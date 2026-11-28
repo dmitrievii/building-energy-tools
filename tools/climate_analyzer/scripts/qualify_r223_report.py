@@ -7,11 +7,23 @@ from pathlib import Path
 import re
 import subprocess
 import pandas as pd
+import numpy as np
 import plotly.graph_objects as go
 import plotly.io as pio
 import plotly.express as px
 
-from epw_climate_analyzer.i18n import SUPPORTED_LOCALES
+from epw_climate_analyzer.i18n import SUPPORTED_LOCALES,tr
+from epw_climate_analyzer.i18n.temperature_specific import ground_figure,mark_specific,event_display,day_indicator_display
+from epw_climate_analyzer.residual_findings import temperature_threshold_figure
+from epw_climate_analyzer.ground_temperature import fit_annual_harmonic,monthly_ground_profile,profile_figure as soil_profile,measured_vs_calculated_table
+from epw_climate_analyzer.extended_visualization import ground_depth_heatmap
+from epw_climate_analyzer.cumulative_resources import degree_profile
+from epw_climate_analyzer.charts import profile_ribbon_chart
+from epw_climate_analyzer.temperature_findings import temperature_figure_interpretation
+from epw_climate_analyzer.p4_extremes import temperature_events,day_indicators
+from epw_climate_analyzer.p4_ui import event_timeline_figure,event_interpretation
+from epw_climate_analyzer.event_severity import bubble_figure,bubble_note
+from epw_climate_analyzer.chart_theme import series_color,event_color
 from epw_climate_analyzer.i18n.explorer import mark_explorer,apply_explorer_display
 from epw_climate_analyzer.i18n.scientific import mark_narrative
 from epw_climate_analyzer.i18n.temperature import localize_degree_figure
@@ -37,6 +49,85 @@ def coordinates(fig):
             for t in raw["data"]]
 
 
+EXTRA_ROUTES=("threshold","ground","ground_heatmap","ground_measured","ground_compare",
+              "ranking","cumulative","event_timeline","event_intensity","event_distribution","day_indicators","monthly_native")
+
+def extra_fixture(route,locale,df,soil,measured,event_df):
+    col="dry_bulb_temperature_c"
+    if route=="threshold":
+        fig,note=temperature_threshold_figure(df,"Monthly",locale=locale)
+    elif route=="ground":
+        fig=ground_figure(soil_profile(soil,measured),locale,"ground.title_profiles")
+        note=tr("ground.note_profiles",locale=locale)
+    elif route=="ground_heatmap":
+        fig=ground_figure(ground_depth_heatmap(soil),locale,"ground.title_heatmap")
+        note=tr("ground.note_heatmap",locale=locale)
+    elif route=="ground_measured":
+        plot=measured.copy()
+        plot["month"]=plot.month_index.map(dict(enumerate(soil.columns,1)))
+        plot["depth"]=plot.depth_m.map(lambda v:f"{v:.2f} m")
+        fig=px.line(plot,x="month",y="temperature_c",color="depth",markers=True,title="Measured shallow ground temperature")
+        fig.update_layout(template="plotly_white",xaxis_title="Month",yaxis_title="Ground temperature [°C]",legend_title="Sensor depth")
+        ground_figure(fig,locale,"ground.mode.measured")
+        note=tr("ground.note_measured",locale=locale)
+    elif route=="ground_compare":
+        comparison=measured_vs_calculated_table(soil,measured)
+        fig=px.scatter(comparison,x="observed_c",y="calculated_c",color="depth_m",hover_data=["month"],title="Calculated vs measured ground temperature")
+        lo=float(min(comparison.observed_c.min(),comparison.calculated_c.min()))
+        hi=float(max(comparison.observed_c.max(),comparison.calculated_c.max()))
+        fig.add_shape(type="line",x0=lo,y0=lo,x1=hi,y1=hi,line={"dash":"dash"})
+        fig.update_layout(template="plotly_white",xaxis_title="Observed [°C]",yaxis_title="Calculated [°C]")
+        ground_figure(fig,locale,"ground.title_compare")
+        note=tr("ground.note_compare",locale=locale)
+    elif route=="ranking":
+        fig=profile_ribbon_chart(df,col,"Daily","Daily temperature extremes","°C")
+        note=temperature_figure_interpretation(df,fig,"profile",locale=locale)
+        mark_specific(fig,locale=locale,title_key="temperature.extreme.title")
+    elif route=="cumulative":
+        fig,note=degree_profile(df,heating_indoor_c=20.,heating_limit_c=12.,cooling_indoor_c=20.,cooling_limit_c=18.3,locale=locale)
+    elif route=="day_indicators":
+        table=day_indicators(event_df).resample("MS").sum(min_count=1)
+        fig=go.Figure()
+        for c in table:fig.add_bar(x=table.index,y=table[c],name=c,marker_color=series_color(str(c),"Frost days and tropical nights"))
+        fig.update_layout(template="plotly_white",title="Frost days and tropical nights",barmode="group",yaxis_title="Complete days",xaxis_title="Period")
+        day_indicator_display(fig,locale)
+        note=tr("finding.temperature.day_indicators",locale=locale) if locale!="en" else temperature_figure_interpretation(event_df,None,"day_indicators")
+    elif route=="monthly_native":
+        monthly=pd.DataFrame({col:[-1.7,12.4,22.3]},index=pd.date_range("2024-01-01",periods=3,freq="MS"))
+        monthly.attrs["canonical_native_resolution"]="monthly"
+        fig=go.Figure(go.Scatter(x=["Jan","Feb","Mar"],y=monthly[col],name="Observed values"))
+        fig.update_layout(title="Dry-bulb temperature · Native observations",xaxis_title="Month",yaxis_title="°C")
+        note=profile_interpretation(monthly,fig,"profile",domain="Temperature",column=col,locale=locale)
+        mark_explorer(fig,locale=locale,quantity="Dry-bulb temperature",chart_type="Time series / Profile",period="Native",representation="Observed values")
+        mark_narrative(fig,locale)
+    else:
+        d,table=temperature_events(event_df,threshold=30.,above=True,minimum=3,stat="max")
+        assert len(table)==1 and float(table.duration.iloc[0])==4.
+        quantity="Daily maximum temperature [°C]"
+        extra=""
+        if route=="event_timeline":
+            style="Event timeline"
+            fig=event_timeline_figure(table,d["max"],unit="days",threshold=30.,above=True,quantity=quantity)
+        elif route=="event_intensity":
+            style="Duration and intensity"
+            fig=bubble_figure(table,unit="days",threshold=30.,above=True,quantity=quantity)
+            extra=bubble_note(table,unit="days",above=True,quantity=quantity)
+        else:
+            style="Duration distribution"
+            duration=table.duration.value_counts().sort_index()
+            fig=go.Figure(go.Bar(x=duration.index,y=duration,name="Number of events",marker_color=event_color(quantity,True)))
+            fig.update_layout(title="Event duration distribution",xaxis_title="Duration [days]",yaxis_title="Number of events")
+        fig.update_layout(template="plotly_white")
+        if locale!="en":fig,note=event_display(fig,table,style,quantity,30.,True,locale)
+        else:note=event_interpretation(table,unit="days",extra_note=extra)
+    # Match the canonical presentation order before localized labels are applied.
+    from epw_climate_analyzer.calendar_heatmap_axes import apply_calendar_heatmap_axes
+    apply_calendar_heatmap_axes(fig)
+    apply_monthly_axes(fig)
+    apply_explorer_display(fig)
+    return fig,note
+
+
 def main(out):
     out.mkdir(parents=True,exist_ok=True)
     col="dry_bulb_temperature_c"
@@ -44,11 +135,19 @@ def main(out):
                      "dew_point_temperature_c":[3.,7.,12.,16.]*48},
                     index=pd.date_range("2024-01-01",periods=192,freq="h"))
     df.attrs["canonical_native_interval_minutes"]=60.
+    idx=pd.date_range("2025-01-01",periods=8760,freq="h")
+    harmonic=fit_annual_harmonic(pd.Series(12+10*np.sin(2*np.pi*np.arange(len(idx))/len(idx)),index=idx))
+    soil=monthly_ground_profile(harmonic,np.array([0.,.1,.2,.5,1.,2.,5.,10.]),2.,2000.,1000.)
+    measured=pd.DataFrame([{"month_index":m,"depth_m":z,"temperature_c":float(soil.loc[z,soil.columns[m-1]])+0.5} for m in range(1,13) for z in (.1,.2,.5)])
+    event_df=pd.DataFrame({col:[32.]*96+[15.]*48+[-2.]*24},index=pd.date_range("2024-01-01",periods=168,freq="h"))
     items=[]
     rows=[]
+    references={}
     for locale in SUPPORTED_LOCALES:
-        for route in ("profile","heatmap","degree"):
-            if route=="profile":
+        for route in ("profile","heatmap","degree")+EXTRA_ROUTES:
+            if route in EXTRA_ROUTES:
+                fig,note=extra_fixture(route,locale,df,soil,measured,event_df)
+            elif route=="profile":
                 fig=go.Figure(go.Scatter(x=["Jan","Feb","Mar"],y=[-1.7,12.4,22.3],name="Mean"))
                 fig.update_layout(title="Temperature: Dry-bulb temperature · Monthly · Mean",xaxis_title="Month",yaxis_title="°C")
                 fig.update_xaxes(tickmode="array",tickvals=["Jan","Feb","Mar"],ticktext=["Jan","Feb","Mar"])
@@ -81,7 +180,11 @@ def main(out):
                 assert [t.marker.color for t in fig.data]==[HEATING_COLOR,COOLING_COLOR], "Fixture must use production palette"
                 note=degree_metric_interpretation(table,metric=metric,locale=locale,**params)
                 localize_degree_figure(fig,locale=locale,aggregation="Daily",metric=metric,h=20.,hl=12.,c=20.,cl=18.3)
-            context={"source":"D2B2-Q deterministic fixture","page":"Temperature","capture locale":locale}
+            if route in EXTRA_ROUTES:
+                actual=coordinates(fig)
+                if locale=="en":references[route]=actual
+                else:assert references[route]==actual,f"{locale}:{route} scientific/colour drift across languages"
+            context={"source":"D3-Q deterministic fixture","page":"Temperature","capture locale":locale}
             item=snapshot(fig,context,note)
             assert validate_snapshot_content(item)
             saved=pio.from_json(item["figure"])

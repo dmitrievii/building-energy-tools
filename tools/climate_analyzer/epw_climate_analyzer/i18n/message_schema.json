@@ -2126,5 +2126,25 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "finding.temperature.monthly_native": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "high": "text",
+      "high_at": "text",
+      "low": "text",
+      "low_at": "text",
+      "quantity": "text",
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.temperature.monthly_empty": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text"
+    },
+    "status": "draft_review"
   }
 }

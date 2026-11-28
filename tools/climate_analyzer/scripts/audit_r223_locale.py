@@ -31,25 +31,31 @@ def audit():
                 "subdaily_narrative":admitted_locale(df,col,route,"ru"),
                 "native_monthly_narrative":admitted_locale(monthly,col,route,"ru"),
                 "note":"Admission does not establish source availability or browser qualification."})
-    app=Path(__file__).resolve().parents[1]/"app.py"
-    tree=ast.parse(app.read_text(encoding="utf-8"))
+    root=Path(__file__).resolve().parents[1]
+    sources={
+        "app.py":("render_extended_variable_chart","render_profile_controls","render_generic_variable_page",
+                  "_render_temperature_degree_days","render_temperature","render_ground_temperature_page"),
+        "epw_climate_analyzer/p3_ui.py":("temperature_threshold_panel",),
+        "epw_climate_analyzer/p4_ui.py":("temperature_panel","_events","_show_table"),
+    }
     candidates=[]
-    for fn in tree.body:
-        if not isinstance(fn,(ast.FunctionDef,ast.AsyncFunctionDef)) or fn.name not in (
-            "render_extended_variable_chart","render_profile_controls","render_generic_variable_page",
-            "_render_temperature_degree_days","render_temperature"):
-            continue
-        for node in ast.walk(fn):
-            if not isinstance(node,ast.Call) or not isinstance(node.func,ast.Attribute) or node.func.attr not in UI_CALLS or not node.args:continue
-            arg=node.args[0]
-            if isinstance(arg,ast.Constant) and isinstance(arg.value,str):
-                candidates.append({"function":fn.name,"line":node.lineno,"call":node.func.attr,"literal":arg.value})
-            elif isinstance(arg,ast.JoinedStr):
-                candidates.append({"function":fn.name,"line":node.lineno,"call":node.func.attr,"literal":"<f-string review>"})
+    for path,functions in sources.items():
+        tree=ast.parse((root/path).read_text(encoding="utf-8"))
+        for fn in tree.body:
+            if not isinstance(fn,(ast.FunctionDef,ast.AsyncFunctionDef)) or fn.name not in functions:
+                continue
+            for node in ast.walk(fn):
+                if not isinstance(node,ast.Call) or not isinstance(node.func,ast.Attribute) or node.func.attr not in UI_CALLS or not node.args:continue
+                arg=node.args[0]
+                if isinstance(arg,ast.Constant) and isinstance(arg.value,str):
+                    candidates.append({"file":path,"function":fn.name,"line":node.lineno,"call":node.func.attr,"literal":arg.value})
+                elif isinstance(arg,ast.JoinedStr):
+                    candidates.append({"file":path,"function":fn.name,"line":node.lineno,"call":node.func.attr,"literal":"<f-string review>"})
     return {"catalog_keys":len(schema),"catalogs":{k:len(v.catalog) for k,v in translations.items()},
             "review_status":dict(status),"narrative_admission":admission,
             "direct_ui_literal_candidates":sorted(candidates,key=lambda x:x["line"]),
-            "unqualified":["native monthly interpretations","cumulative degree profiles",
+            "qualified_baseline":{"commit":"b85a22f63f7b26040abb319cb1a0387708793012","unit":35,"browser":128,"cross_runtime":64,"export":12},
+            "unqualified":["native monthly provider browser paths","ground animation/GIF internal labels","ground multiyear captions and provider browser paths","event-specific browser paths","table headers and diagnostics",
                 "nondefault occurrence basis and heatmap render variants","full chart editor and help copy",
                 "all moisture-temperature browser paths","complete report chrome and automatic report generation",
                 "linguistic approval and Cloud font provisioning"]}

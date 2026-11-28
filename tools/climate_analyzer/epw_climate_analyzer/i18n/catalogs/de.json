@@ -386,5 +386,7 @@
   "temperature.event.none": "Das gewählte Kriterium ergibt null zusammenhängende Ereignisse.",
   "temperature.event.method": "Ereignisse fassen aufeinanderfolgende Beobachtungen zusammen, die die gewählte Schwelle erfüllen. Extremwert und integrierte Schwellenabweichung beschreiben die Intensität; Dauer und Zeitpunkt kennzeichnen anhaltende Klimaepisoden.",
   "temperature.event.bubble_note": "Die Blasenfläche zeigt die kumulierte Schwellenabweichung [K·d]; offene Symbole stehen für Ereignisse genau an der Schwelle. Die größte kumulierte Intensität beträgt {severity} K·d ab {start} über {duration} Tage. Der extremste beobachtete Wert ({stat}) beträgt {peak} °C im Ereignis ab {peak_start}. Dauer, Extremwert und kumulierte Intensität unterscheiden kurze intensive von längeren anhaltenden Episoden.",
-  "temperature.event.csv": "Ergebnisse herunterladen · CSV"
+  "temperature.event.csv": "Ergebnisse herunterladen · CSV",
+  "finding.temperature.monthly_native": "{quantity}: {count} gültige native Monatsbeobachtungen; Minimum {low} {unit} in {low_at}, Maximum {high} {unit} in {high_at}. Monatswerte beschreiben die beobachtete saisonale Variation.",
+  "finding.temperature.monthly_empty": "Keine gültigen nativen Monatsbeobachtungen ({quantity})."
 }

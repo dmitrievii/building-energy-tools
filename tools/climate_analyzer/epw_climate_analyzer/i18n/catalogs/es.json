@@ -386,5 +386,7 @@
   "temperature.event.none": "El criterio seleccionado identifica cero eventos continuos.",
   "temperature.event.method": "Los eventos agrupan observaciones consecutivas que cumplen el umbral seleccionado. El extremo y el exceso integrado describen la intensidad; la duración y el momento identifican episodios climáticos persistentes.",
   "temperature.event.bubble_note": "El área de la burbuja representa el exceso acumulado [K·d]; los símbolos abiertos indican eventos exactamente en el umbral. La máxima intensidad acumulada es {severity} K·d desde {start} durante {duration} días. El valor observado más extremo ({stat}) es {peak} °C en el evento que comienza el {peak_start}. Duración, extremo e intensidad acumulada distinguen episodios breves intensos de condiciones persistentes.",
-  "temperature.event.csv": "Descargar resultados · CSV"
+  "temperature.event.csv": "Descargar resultados · CSV",
+  "finding.temperature.monthly_native": "{quantity}: {count} observaciones mensuales originales válidas; mínimo {low} {unit} en {low_at}, máximo {high} {unit} en {high_at}. Los valores mensuales describen la variación estacional observada.",
+  "finding.temperature.monthly_empty": "No hay observaciones mensuales originales válidas ({quantity})."
 }

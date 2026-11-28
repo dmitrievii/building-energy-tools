@@ -55,6 +55,14 @@ def profile_interpretation(
         label=LABELS.get(column,column.replace("_"," ")).lower()
         unit=UNITS.get(column,"")
         values=pd.to_numeric(df[column],errors="coerce").dropna()
+        from .i18n.scientific import TEMPERATURE_COLUMNS,MOISTURE_TEMPERATURES,quantity_label,number
+        localized=locale!="en" and column in (TEMPERATURE_COLUMNS | MOISTURE_TEMPERATURES)
+        if localized:
+            from .i18n import tr
+            from .i18n.explorer import calendar_label
+            quantity=quantity_label(column,locale)
+            if values.empty:return tr("finding.temperature.monthly_empty",locale=locale,quantity=quantity)
+            return tr("finding.temperature.monthly_native",locale=locale,quantity=quantity,count=str(len(values)),low=number(values.min(),locale),high=number(values.max(),locale),unit=unit,low_at=calendar_label(pd.Timestamp(values.idxmin()).strftime("%b %Y"),locale),high_at=calendar_label(pd.Timestamp(values.idxmax()).strftime("%b %Y"),locale))
         if values.empty:return f"No valid native monthly {label} observations."
         count=f"{len(values):,} valid native monthly {label} observations"
         if aggregation_semantics_for(column) in ("circular mean","paired max direction"):

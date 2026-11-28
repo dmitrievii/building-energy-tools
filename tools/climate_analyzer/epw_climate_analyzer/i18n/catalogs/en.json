@@ -386,5 +386,7 @@
   "temperature.event.none": "The selected criterion identifies zero qualifying continuous events.",
   "temperature.event.method": "Events group consecutive observations meeting the selected threshold. The event peak and integrated threshold excess describe severity; the duration and timing identify persistent climatic episodes.",
   "temperature.event.bubble_note": "Bubble area represents cumulative threshold excess [K·d]; open symbols represent events exactly at the threshold. The greatest cumulative severity is {severity} K·d, beginning {start}, over {duration} days. The most extreme observed {stat} is {peak} °C, in the event beginning {peak_start}. Duration, peak and cumulative severity distinguish short intense episodes from longer persistent conditions.",
-  "temperature.event.csv": "Download results · CSV"
+  "temperature.event.csv": "Download results · CSV",
+  "finding.temperature.monthly_native": "{quantity}: {count} valid native monthly observations; lowest {low} {unit} in {low_at}, highest {high} {unit} in {high_at}. Monthly values describe the observed seasonal variation.",
+  "finding.temperature.monthly_empty": "No valid native monthly {quantity} observations."
 }
