@@ -3369,7 +3369,7 @@ def render_temperature(
     if not chart_options:
         st.info("No air- or ground-temperature observations are available for the current Data filter.")
         return
-    chart_group = st.selectbox("Analysis type", chart_options)
+    chart_group = st.selectbox("Analysis type", chart_options, key="temperature_analysis_type")
 
     if chart_group == "Ground temperature":
         render_ground_temperature_page(

@@ -19,6 +19,10 @@ permissions:
   contents: read
 jobs:
   lifecycle:
+    strategy:
+      fail-fast: false
+      matrix:
+        allocator: ['default', 'arena-2']
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -36,10 +40,17 @@ jobs:
       - run: python -m unittest discover -s tests -p test_mem_perf_r12_hf1.py -v
       - run: npm install --no-save playwright-core@1.55.0
       - name: Run 20 real EPW replacement and disconnect cycles
+        env:
+          HF3D_ALLOCATOR_ARM: ${{ matrix.allocator }}
         run: |
           set -euo pipefail
           mkdir -p artifacts/mem-perf-r12-hf1
           cd ../..
+          # Controlled allocator experiment only. Apply before Python exec;
+          # the default arm retains ordinary allocator behavior.
+          if [ "$HF3D_ALLOCATOR_ARM" = "arena-2" ]; then
+            export MALLOC_ARENA_MAX=2
+          fi
           IGE_R14_BROWSER_QUALIFICATION=1 STREAMLIT_SERVER_DISCONNECTED_SESSION_TTL=0 python tools/climate_analyzer/scripts/run_managed_climate.py --server.headless=true --server.port=8513 > tools/climate_analyzer/artifacts/mem-perf-r12-hf1/server.log 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
@@ -53,5 +64,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: r12-hf1-real-epw-lifecycle
+          name: r12-hf1-real-epw-lifecycle-${{ matrix.allocator }}
           path: tools/climate_analyzer/artifacts/mem-perf-r12-hf1/

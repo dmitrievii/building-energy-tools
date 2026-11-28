@@ -203,38 +203,47 @@ async function reset(p){
  await settle(p);
 }
 async function selectDegreeDays(p){
- const group=p.getByTestId('stMain').getByTestId('stSelectbox').filter({hasText:'Analysis type'});
+ const group=p.getByTestId('stMain').locator('.st-key-temperature_analysis_type').getByTestId('stSelectbox');
  const combo=await uniqueVisible(p,group.getByRole('combobox'),'temperature analysis selector',60000,true);
- // Use the real BaseWeb select surface rather than an arbitrary matching
- // text node. Scope selection to the open popup, never the page body.
- const surface=await uniqueVisible(p,group.locator('[data-baseweb="select"]'),'temperature select surface');
- await surface.click();
- const roleOption=p.getByRole('option',{name:'Degree days',exact:true}).filter({visible:true});
- const menuOption=p.locator('[data-baseweb="menu"],[role="listbox"]').getByText('Degree days',{exact:true}).filter({visible:true});
- const deadline=performance.now()+30000;
- let openedByKeyboard=false;
- while(performance.now()<deadline){
-   await assertNoError(p);
-   if(await roleOption.count()===1){
-     await (await uniqueVisible(p,roleOption,'Degree days option',5000,true)).click();
-     await settle(p);
-     return;
-   }
-   if(await roleOption.count()===0&&await menuOption.count()===1){
-     await (await uniqueVisible(p,menuOption,'Degree days menu entry',5000,true)).click();
-     await settle(p);
-     return;
-   }
-   if(!openedByKeyboard&&await roleOption.count()===0&&await menuOption.count()===0&&
-      await combo.getAttribute('aria-expanded')!=='true'){
-     // Accessible keyboard opening handles builds where focus alone did
-     // not open the popup. Do not retry the option selection itself.
+ const option=p.getByRole('option',{name:'Degree days',exact:true}).filter({visible:true});
+ const menuEntry=p.locator('[role="listbox"],[role="menu"],[data-baseweb="menu"],[data-testid="stSelectboxVirtualDropdown"]').getByText('Degree days',{exact:true}).filter({visible:true});
+ const hasPopup=async()=>await option.count()>0||await menuEntry.count()>0||await combo.getAttribute('aria-expanded')==='true';
+ try{
+   // Use the exposed accessible combobox rather than the implementation
+   // of a particular Streamlit frontend component library.
+   await combo.click();
+   for(let i=0;i<8&&!(await hasPopup());i++)await pause(125);
+   if(!(await hasPopup())){
      await combo.press('ArrowDown');
-     openedByKeyboard=true;
+     for(let i=0;i<8&&!(await hasPopup());i++)await pause(125);
    }
-   await pause(125);
+   const deadline=performance.now()+30000;
+   while(performance.now()<deadline){
+     await assertNoError(p);
+     if(await option.count()===1){
+       await (await uniqueVisible(p,option,'Degree days option',5000,true)).click();
+       await settle(p);
+       return;
+     }
+     if(await option.count()===0&&await menuEntry.count()===1){
+       await (await uniqueVisible(p,menuEntry,'Degree days popup entry',5000,true)).click();
+       await settle(p);
+       return;
+     }
+     await pause(125);
+   }
+   throw Error('Degree days option not uniquely available in open select popup');
+ }catch(e){
+   // Capture the actual widget contract instead of guessing selectors in
+   // subsequent hotfixes. Bounded synthetic-fixture DOM only; no storage.
+   const observed=await p.evaluate(()=>{
+     const host=document.querySelector('.st-key-temperature_analysis_type');
+     const nodes=Array.from(document.querySelectorAll('[role="listbox"],[role="option"],[role="menu"],[data-baseweb="menu"],[data-testid="stSelectboxVirtualDropdown"]')).slice(0,30);
+     return {widget:host?.outerHTML.slice(0,20000),popups:nodes.map(n=>n.outerHTML.slice(0,4000))};
+   }).catch(()=>({error:'widget DOM unavailable'}));
+   await fs.writeFile(path.join(dir,'degree-widget-contract.json'),JSON.stringify(observed,null,2));
+   throw e;
  }
- throw Error('Degree days option not uniquely available in open select popup');
 }
 async function degreePilot(p,cycle){
  await selectDegreeDays(p);
@@ -413,6 +422,7 @@ try{
    if(lastIdle.closed_session_refs_alive!==0)throw Error('Closed AppSessions still reachable: '+lastIdle.closed_session_refs_alive+' '+JSON.stringify(lastIdle.retired_reference_diagnostics));
    completed++;
    console.log("Completed real EPW cycle",completed,"idle anon",lastIdle.memory.process_anon,"retained",JSON.stringify(lastIdle.epw_lifecycle?.alive||{}));
+   console.log('HF3D allocator idle '+JSON.stringify({cycle,allocator:lastIdle.allocator,sessionCaches:lastIdle.session_caches,closedRefs:lastIdle.closed_session_refs_alive}));
  }
  if(process.env.IGE_R143_PERSISTENT_APP!==undefined){
    // Separate from the sequential RSS drift series. Both matrix arms test
@@ -462,6 +472,7 @@ finally{
  // Provisional CI tolerance, not a platform-independent proof of no leak.
  const warmGate=warmDrift!==null&&warmDrift<=64*1024**2;
  if(!preflightOnly&&!error&&completed===cycles&&!warmGate)error='Provisional warm anonymous RSS drift gate failed';
+ console.log('HF3D warm memory gate '+JSON.stringify({completed,cycles,warmDrift,warmGate,error}));
  if(parity&&!preflightOnly)await fs.writeFile(path.join(dir,'scientific-parity.json'),JSON.stringify({schema:'R143-EF',completed,cycles,error,observations:parityRows},null,2));
  await fs.writeFile(path.join(dir,'summary.json'),JSON.stringify({schema:'R13',preflight:preflightResult,preflightOnly,scope:parity?'Real app.py, second EPW dry bulb/dew point +2 K synthetic, exact capture and concurrent reset':'Real app.py, two EPW identities, native reset/reload alternating, no PDF or UTCI; second EPW changes location label only',completed,cycles,error,baseline,lastIdle,idle,warmDrift,warmGate,rows},null,2));
 }
