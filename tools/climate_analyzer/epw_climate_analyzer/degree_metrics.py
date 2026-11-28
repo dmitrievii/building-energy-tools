@@ -231,6 +231,7 @@ def degree_metric_interpretation(
     cooling_indoor_c: float,
     cooling_limit_c: float,
     metric: DegreeMetric,
+    locale: str = "en",
 ) -> str:
     """Return a concise interpretation tied to all four actual inputs."""
     if table.empty:
@@ -239,6 +240,10 @@ def degree_metric_interpretation(
     cooling_column = next((name for name in table.columns if str(name).startswith("Cooling")), None)
     heating = float(table[heating_column].sum()) if heating_column else 0.0
     cooling = float(table[cooling_column].sum()) if cooling_column else 0.0
+    if locale != "en":
+        from .i18n.temperature import localized_degree_finding
+        return localized_degree_finding(table, heating=heating, cooling=cooling, metric=metric, locale=locale,
+            h=heating_indoor_c,hl=heating_limit_c,c=cooling_indoor_c,cl=cooling_limit_c)
     unit = str(table.attrs.get("unit", "K·h" if metric == "Degree-hours" else "K·d"))
     heating_notation = f"HGT {heating_indoor_c:g}/{heating_limit_c:g}"
     cooling_notation = f"KGT {cooling_indoor_c:g}/{cooling_limit_c:g}"

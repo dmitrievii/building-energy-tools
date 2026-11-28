@@ -25,12 +25,14 @@ def _meta(fig):
     return fig.layout.meta if isinstance(fig.layout.meta,dict) else {}
 
 def chart_identity(fig,state):
-    traces=[(t.type,str(t.name or ""),str(getattr(t,"xaxis",None) or ""),
+    canonical=_meta(fig).get("ige_i18n_chart_identity",{})
+    names=canonical.get("trace_names",())
+    traces=[(t.type,names[i] if i<len(names) else str(t.name or ""),str(getattr(t,"xaxis",None) or ""),
              str(getattr(t,"yaxis",None) or ""),str(getattr(t,"subplot",None) or ""),
-             str(getattr(t,"legendgroup",None) or "")) for t in fig.data]
-    axes=[(k,str(getattr(fig.layout,k).title.text or ""))
+             str(getattr(t,"legendgroup",None) or "")) for i,t in enumerate(fig.data)]
+    axes=[(k,canonical.get("axis_titles",{}).get(k,str(getattr(fig.layout,k).title.text or "")))
           for k in sorted((getattr(fig.layout,"_props",{}) or {})) if AXIS_RE.fullmatch(k)]
-    identity=(state.get("climate_analyzer_navigation","source"),str(fig.layout.title.text or ""),
+    identity=(state.get("climate_analyzer_navigation","source"),canonical.get("title",str(fig.layout.title.text or "")),
               str(_meta(fig).get("layout_kind","")),traces,axes)
     base=sha256(json.dumps(identity,ensure_ascii=False).encode()).hexdigest()[:20]
     counts=state.setdefault(COUNTERS,{})

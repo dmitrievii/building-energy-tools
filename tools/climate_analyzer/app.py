@@ -3345,7 +3345,10 @@ def render_temperature(
     ground_native_df: pd.DataFrame | None = None,
 ) -> None:
     """Render temperature-analysis charts."""
-    st.header("Temperature and extremes")
+    from epw_climate_analyzer.i18n import get_locale, tr
+    from epw_climate_analyzer.i18n.temperature import analysis_label
+    locale=get_locale(st.session_state)
+    st.header(tr("temperature.heading", locale=locale))
     measured_ground_source = ground_native_df if ground_native_df is not None else df
     has_air_temperature = (
         "dry_bulb_temperature_c" in df.columns
@@ -3369,7 +3372,7 @@ def render_temperature(
     if not chart_options:
         st.info("No air- or ground-temperature observations are available for the current Data filter.")
         return
-    chart_group = st.selectbox("Analysis type", chart_options, key="temperature_analysis_type")
+    chart_group = st.selectbox(tr("common.analysis_type", locale=locale), chart_options, key="temperature_analysis_type", format_func=lambda value: analysis_label(value,locale))
 
     if chart_group == "Ground temperature":
         render_ground_temperature_page(
@@ -3429,77 +3432,77 @@ def render_temperature(
 
 
 def _render_temperature_degree_days(df):
-    st.caption(
-        "HGT/KGT use two independent temperatures each: the limit selects the heating/cooling period, "
-        "while the temperature difference is measured to the corresponding indoor-air reference."
-    )
-    st.markdown("**Heating degree metric (HGT)**")
+    from epw_climate_analyzer.i18n import get_locale, tr
+    from epw_climate_analyzer.i18n.temperature import (degree_values, metric_label, period_label,
+        representation_label, localize_degree_figure)
+    locale=get_locale(st.session_state)
+    def msg(key, **values):return tr(key,locale=locale,**values)
+    if locale!="en":st.caption(msg("temperature.degree.pilot_notice"))
+    st.caption(msg("temperature.degree.intro"))
+    st.markdown("**"+msg("temperature.degree.heating")+"**")
     heat_col1, heat_col2 = st.columns(2)
     heating_indoor = heat_col1.slider(
-        "Heating indoor air temperature [°C]",
+        msg("temperature.degree.heating_indoor"),
         10.0,
         30.0,
         20.0,
         0.5,
         key="degree_heating_indoor_c",
-        help="Indoor-air reference used for the HGT temperature difference.",
+        help=msg("temperature.degree.heating_indoor_help"),
     )
     heating_limit = heat_col2.slider(
-        "Heating limit [°C]",
+        msg("temperature.degree.heating_limit"),
         -5.0,
         25.0,
         12.0,
         0.5,
         key="degree_heating_limit_c",
-        help="Only intervals/days with mean outdoor temperature below this limit contribute to HGT.",
+        help=msg("temperature.degree.heating_limit_help"),
     )
     if heating_limit > heating_indoor:
-        st.error("Heating limit must not exceed heating indoor air temperature.")
+        st.error(msg("temperature.degree.invalid_heating"))
         return
 
-    st.markdown("**Cooling degree metric (KGT)**")
+    st.markdown("**"+msg("temperature.degree.cooling")+"**")
     cool_col1, cool_col2 = st.columns(2)
     cooling_indoor = cool_col1.slider(
-        "Cooling indoor air temperature [°C]",
+        msg("temperature.degree.cooling_indoor"),
         10.0,
         30.0,
         20.0,
         0.5,
         key="degree_cooling_indoor_c",
-        help="Indoor-air reference used for the KGT temperature difference.",
+        help=msg("temperature.degree.cooling_indoor_help"),
     )
     cooling_limit = cool_col2.slider(
-        "Cooling limit [°C]",
+        msg("temperature.degree.cooling_limit"),
         10.0,
         35.0,
         20.0,
         0.1,
         key="degree_cooling_limit_c",
-        help="Only intervals/days with mean outdoor temperature above this limit contribute to KGT.",
+        help=msg("temperature.degree.cooling_limit_help"),
     )
-    st.caption(
-        f"Current definitions: HGT {heating_indoor:g}/{heating_limit:g} and "
-        f"KGT {cooling_indoor:g}/{cooling_limit:g}."
-    )
+    st.caption(msg("temperature.degree.definitions",**degree_values(heating_indoor,heating_limit,cooling_indoor,cooling_limit,locale)))
 
     method_col, aggregation_col = st.columns(2)
     metric = method_col.radio(
-        "Degree metric",
+        msg("temperature.degree.metric"),
         ["Degree-hours", "Degree-days"],
         horizontal=True,
-        help=(
-            "Degree-hours use every source interval. Degree-days first calculate the mean outdoor temperature of complete observed days; "
-            "they are not obtained by simply dividing degree-hours by 24."
-        ),
+        key="r223_degree_metric",
+        format_func=lambda value:metric_label(value,locale),
+        help=msg("temperature.degree.method_help"),
     )
     aggregation = aggregation_col.selectbox(
-        "Aggregation",
+        msg("common.aggregation"),
         ["Daily", "Weekly", "Monthly", "Seasonal", "Annual"],
+        format_func=lambda value:period_label(value,locale),
         index=2,
         key="degree_metric_aggregation",
     )
     if metric=="Degree-hours":
-        representation=st.radio("Representation",["Period totals","Cumulative annual profile"],horizontal=True,key="r221_degree_representation")
+        representation=st.radio(msg("common.representation"),["Period totals","Cumulative annual profile"],horizontal=True,key="r221_degree_representation",format_func=lambda value:representation_label(value,locale))
         if representation=="Cumulative annual profile":
             from epw_climate_analyzer.cumulative_resources import degree_profile
             try:render_plot(*degree_profile(df,heating_indoor_c=heating_indoor,heating_limit_c=heating_limit,cooling_indoor_c=cooling_indoor,cooling_limit_c=cooling_limit))
@@ -3516,7 +3519,7 @@ def _render_temperature_degree_days(df):
         require_complete_days=True,
     )
     if table.empty:
-        st.info("The selected period contains no complete valid degree-metric periods.")
+        st.info(msg("temperature.degree.empty"))
         return
     unit = str(table.attrs.get("unit", "K·h" if metric == "Degree-hours" else "K·d"))
 
@@ -3551,11 +3554,9 @@ def _render_temperature_degree_days(df):
     set_period_axis_scope(fig,df,aggregation=aggregation)
     apply_monthly_axes(fig)
     fig.update_yaxes(rangemode="tozero")
-    st.caption(
-        "Degree-hours integrate the temperature difference at each source interval. "
-        "Degree-days use complete daily mean outdoor temperature before applying the heating/cooling base. "
-        "Heating and cooling bars are grouped because they are separate indicators, not additive components of one total."
-    )
+    localize_degree_figure(fig,locale=locale,aggregation=aggregation,metric=metric,
+        h=heating_indoor,hl=heating_limit,c=cooling_indoor,cl=cooling_limit)
+    st.caption(msg("temperature.degree.caption"))
     render_plot(
         fig,
         degree_metric_interpretation(
@@ -3565,6 +3566,7 @@ def _render_temperature_degree_days(df):
             cooling_indoor_c=cooling_indoor,
             cooling_limit_c=cooling_limit,
             metric=metric,
+            locale=locale,
         ),
     )
     return

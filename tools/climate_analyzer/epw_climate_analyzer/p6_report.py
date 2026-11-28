@@ -124,6 +124,8 @@ def capture_control(st,fig,key):
     saved_context={**context,"keyed chart settings":_capture_settings(st.session_state),
                    "temperature thresholds":list(st.session_state.get("_p6_temperature_thresholds",(18.,26.)))}
     meta=fig.layout.meta if isinstance(fig.layout.meta,dict) else {}
+    if "ige_i18n_capture_locale" in meta:
+        saved_context["capture locale"]=meta["ige_i18n_capture_locale"]
     if "r219_heatmap_presentation" in meta:
         saved_context["heatmap presentation"]=dict(meta["r219_heatmap_presentation"])
     if "r220_chart_overrides" in meta:
@@ -133,10 +135,12 @@ def capture_control(st,fig,key):
     token=state.get("_p6_page_token")
     if token is None:token=begin_page(state)
     register_figure(state,fig,saved_context,interpretation,button_key)
-    st.button("Add to report",key=button_key,
+    capture_locale=meta.get("ige_i18n_capture_locale","en")
+    from .i18n import tr
+    st.button(tr("common.add_to_report",locale=capture_locale),key=button_key,
               on_click=save_chart_by_token,
               args=(button_key,token),
-              help="Save this displayed figure after global presentation settings are applied.")
+              help=tr("temperature.degree.capture_help",locale=capture_locale))
     notice=st.session_state.get(CAPTURE_MESSAGE_KEY,{})
     if notice.get("key")==button_key:
         if notice.get("ok"):st.success(notice["message"])

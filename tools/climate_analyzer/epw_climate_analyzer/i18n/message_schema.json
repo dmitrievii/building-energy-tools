@@ -477,5 +477,229 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "temperature.heading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.intro": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.heating": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.cooling": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.heating_indoor": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.heating_limit": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.cooling_indoor": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.cooling_limit": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.heating_indoor_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.heating_limit_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.cooling_indoor_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.cooling_limit_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.invalid_heating": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.definitions": {
+    "kind": "text",
+    "fields": {
+      "h": "text",
+      "hl": "text",
+      "c": "text",
+      "cl": "text"
+    },
+    "status": "draft_review"
+  },
+  "temperature.degree.metric": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.days": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.method_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "common.aggregation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "common.representation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.totals": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.cumulative": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.caption": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.title": {
+    "kind": "text",
+    "fields": {
+      "aggregation": "text",
+      "metric": "text",
+      "h": "text",
+      "hl": "text",
+      "c": "text",
+      "cl": "text"
+    },
+    "status": "draft_review"
+  },
+  "temperature.degree.trace_hh": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.trace_ch": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.trace_hd": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.trace_cd": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.period": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.value": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.series": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.finding": {
+    "kind": "text",
+    "fields": {
+      "h": "text",
+      "hl": "text",
+      "heat": "text",
+      "unit": "text",
+      "c": "text",
+      "cl": "text",
+      "cool": "text",
+      "method": "text"
+    },
+    "status": "draft_review"
+  },
+  "temperature.degree.method_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.method_days": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.method_complete_days": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.negative": {
+    "kind": "text",
+    "fields": {
+      "c": "text",
+      "cl": "text"
+    },
+    "status": "draft_review"
+  },
+  "common.automatic_interpretation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.capture_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.degree.pilot_notice": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

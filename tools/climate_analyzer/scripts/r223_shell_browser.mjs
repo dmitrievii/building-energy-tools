@@ -6,6 +6,7 @@ await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
 const url='http://127.0.0.1:8513';
 const langs={en:['English','Upload an EPW weather file','Climate','Temperature'],de:['Deutsch','EPW-Wetterdatei hochladen','Klima','Temperatur'],es:['Español','Cargar un archivo meteorológico EPW','Clima','Temperatura'],ru:['Русский','Загрузить метеофайл EPW','Климат','Температура']};
+const temperatureHeading={en:'Temperature and extremes',de:'Temperatur und Extremwerte',es:'Temperatura y extremos',ru:'Температура и экстремальные значения'};
 const evidence=[];
 let failed=false;
 async function unique(p,loc,label,timeout=90000){
@@ -48,9 +49,9 @@ async function source(p){
  await nav(p,'_r219_nav_Climate_source_button');
 }
 async function upload(p){
- await unique(p,p.getByTestId('stFileUploader'),'EPW uploader');
- // Native file input can be visually hidden; the actual uploader owns it.
- await p.getByTestId('stFileUploader').locator('input[type=file]').setInputFiles('../../research/ige_cmip6/at_graz2021_point_original_output_20261102.epw');
+ const uploader=await unique(p,p.getByTestId('stFileUploader'),'EPW uploader');
+ // Scope the hidden native input to the unique visible uploader.
+ await uploader.locator('input[type=file]').setInputFiles('../../research/ige_cmip6/at_graz2021_point_original_output_20261102.epw');
  await (await unique(p,p.locator('.st-key-_r223_analyze_epw button'),'analyze EPW')).click();
  await unique(p,p.getByTestId('stSidebar').locator('.st-key-_r219_group_Climate button'),'Climate group');
  await settle(p);
@@ -61,7 +62,7 @@ async function temperature(p,lang){
  const button=await unique(p,target,'Temperature route');
  if(!(await button.innerText()).includes(langs[lang][3]))throw Error('Translated Temperature label mismatch '+lang);
  await button.click();await settle(p);
- await unique(p,p.getByRole('heading',{name:'Temperature and extremes',exact:true}),'canonical Temperature renderer');
+ await unique(p,p.getByRole('heading',{name:temperatureHeading[lang],exact:true}),'canonical Temperature renderer');
  await p.getByTestId('stPlotlyChart').first().waitFor({timeout:90000});
 }
 try{
@@ -82,7 +83,7 @@ try{
  await unique(a,a.getByText('Bericht · 1 gespeichertes Diagramm',{exact:true}),'German report count');
  for(const lang of ['es','ru','en']){
    await switchTo(a,lang);
-   await unique(a,a.getByRole('heading',{name:'Temperature and extremes',exact:true}),'same analysis route after switch');
+   await unique(a,a.getByRole('heading',{name:temperatureHeading[lang],exact:true}),'same analysis route after switch');
    const btn=await unique(a,a.getByTestId('stSidebar').locator('.st-key-_r220_page_Temperature button'),'same route ID');
    if(!(await btn.innerText()).includes(langs[lang][3]))throw Error('Navigation label mismatch');
    const counts={es:'Informe · 1 diagrama guardado',ru:'Отчёт · 1 сохранённая диаграмма',en:'Report · 1 saved diagrams'};
