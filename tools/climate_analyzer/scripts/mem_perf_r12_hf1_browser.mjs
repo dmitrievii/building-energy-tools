@@ -144,9 +144,19 @@ async function reset(p){
    await p.getByTestId('stSidebar').locator('.st-key-_r219_service_button button').click();
    await settle(p);
  }
- const consent=p.locator('.st-key-mem_r12_reset_confirm').getByRole('checkbox');
- await consent.check();
+ const consentPanel=p.locator('.st-key-mem_r12_reset_confirm');
+ const consent=consentPanel.getByRole('checkbox');
+ await consent.waitFor({state:'visible',timeout:60000});
+ // Streamlit's React Aria checkbox has a visually styled label which
+ // intercepts pointer events on the native input. Exercise the real
+ // visible label (no forced click or JS state mutation).
+ if(!(await consent.isChecked())){
+   await consentPanel.locator('label').click({timeout:60000});
+   await settle(p);
+ }
+ if(!(await consent.isChecked()))throw Error('Reset confirmation was not accepted');
  await resetButton.waitFor({state:'visible',timeout:60000});
+ if(!(await resetButton.isEnabled()))throw Error('Reset still disabled after confirmation');
  await Promise.all([
    p.waitForEvent('framenavigated',{predicate:f=>f===p.mainFrame(),timeout:60000}),
    resetButton.click()
@@ -186,23 +196,32 @@ try{
      await settle(p);
      const parse=s=>s.match(/full (\d+); fragment (\d+)/).slice(1).map(Number);
      const initial=parse(await marker.innerText());
-     const slider=p.getByTestId('stMain').getByRole('slider').first();
+     const slider=p.locator('.st-key-degree_heating_indoor_c').getByRole('slider');
+     await slider.waitFor({state:'visible',timeout:60000});
      await slider.focus();
      await slider.press('ArrowRight');
+     console.log('Degree pilot cycle '+cycle+': awaiting fragment counter increment');
      await p.waitForFunction(n=>Array.from(document.querySelectorAll('[data-testid="stCaptionContainer"]')).some(e=>{
        const m=e.innerText.match(/R14 degree pilot: full (\d+); fragment (\d+)/);
        return m&&Number(m[2])>n;
      }),initial[1],{timeout:30000});
      const after=parse(await marker.innerText());
      if(after[0]!==initial[0])throw Error('Degree interaction executed full app');
-     const count=await p.getByText(/^Report · \d+ saved diagrams$/).first().innerText();
-     const priorCount=Number(count.match(/\d+/)[0]);
-     await p.getByRole('button',{name:'Add to report',exact:true}).first().click();
+     // A fragment rerun intentionally does not refresh the sidebar basket
+     // count. The figure's own report count reads the same authoritative
+     // session report list and is rendered within the fragment.
+     const localCount=p.getByTestId('stMain').getByText(/^Report: \d+ saved diagram\(s\)\.$/).first();
+     const priorCount=Number((await localCount.innerText()).match(/\d+/)[0]);
+     console.log('Degree pilot cycle '+cycle+': fragment-only slider PASS; report count before '+priorCount);
+     await p.getByTestId('stMain').getByRole('button',{name:'Add to report',exact:true}).first().click();
      await settle(p);
-     await p.waitForFunction(n=>Array.from(document.querySelectorAll('[data-testid="stCaptionContainer"]')).some(el=>{
-       const m=el.innerText.match(/^Report · (\d+) saved diagrams$/);
+     await p.waitForFunction(n=>Array.from(document.querySelectorAll('[data-testid="stMain"] [data-testid="stCaptionContainer"]')).some(el=>{
+       const m=el.innerText.match(/^Report: (\d+) saved diagram\(s\)\.$/);
        return m&&Number(m[1])===n+1;
      }),priorCount,{timeout:30000});
+     const afterSave=parse(await marker.innerText());
+     if(afterSave[0]!==initial[0])throw Error('Degree report capture executed full app');
+     console.log('Degree pilot cycle '+cycle+': fragment-local report capture PASS; count '+(priorCount+1));
      // Keep the lifecycle fixture independent of intentionally saved report data.
      await settle(p);
      const pilot=await snapshot(p,'degree-fragment',cycle);
@@ -279,7 +298,7 @@ try{
  }
  await ctx.close();
 }catch(e){
- error=String(e);console.error(error);
+ error=String(e);console.error(e?.stack||error);
  for(const [i,p] of browser.contexts().flatMap(c=>c.pages()).entries()){
    await p.screenshot({path:path.join(dir,'failure-'+i+'.png'),fullPage:true}).catch(()=>{});
  }
