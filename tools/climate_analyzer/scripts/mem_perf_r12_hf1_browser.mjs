@@ -2,7 +2,10 @@ import {chromium} from 'playwright-core';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {performance} from 'node:perf_hooks';
-const dir='artifacts/mem-perf-r12-hf1';
+const rootDir='artifacts/mem-perf-r12-hf1';
+let dir=rootDir;
+const preflightOnly=process.env.HF1_PREFLIGHT_ONLY==='1';
+let preflightResult={status:'not-run'};
 await fs.mkdir(dir,{recursive:true});
 const source=await fs.readFile('../../research/ige_cmip6/at_graz2021_point_original_output_20261102.epw','utf8');
 // Two distinct valid payloads: identical weather data, distinct location label.
@@ -42,20 +45,56 @@ async function open(ctx){
  await assertNoError(p);
  return p;
 }
+// Streamlit can retain stale DOM nodes during a full or fragment rerun.
+// Wait for one visible target over two observations; never choose an
+// arbitrary duplicate or force-click through a rerun.
+async function uniqueVisible(p,locator,label,timeout=60000,enabled=false){
+ const visible=locator.filter({visible:true});
+ const deadline=performance.now()+timeout;
+ let stable=0,count=0;
+ while(performance.now()<deadline){
+   await assertNoError(p);
+   count=await visible.count();
+   if(count===1){
+     try{
+       if(!enabled||await visible.isEnabled({timeout:500})){
+         if(++stable>=2)return visible;
+       }else stable=0;
+     }catch(e){if(!/strict mode|Timeout|detached/i.test(String(e)))throw e;stable=0;}
+   }else stable=0;
+   await pause(125);
+ }
+ throw Error('Browser interaction not unique/actionable: '+label+'; visible='+count);
+}
 async function settle(p){
+ // A short quiet window after a real action, followed by a bounded wait
+ // for the running indicator(s) to disappear. Multiple stale indicators
+ // are harmless; multiple actionable widgets are not.
  await p.waitForTimeout(350);
- await p.locator('[data-testid="stStatusWidget"]').waitFor({state:'hidden',timeout:60000});
- await assertNoError(p);
+ const busy=p.locator('[data-testid="stStatusWidget"]').filter({visible:true});
+ const deadline=performance.now()+60000;
+ let quiet=0;
+ while(performance.now()<deadline){
+   await assertNoError(p);
+   if(await busy.count()===0){if(++quiet>=3)return;}
+   else quiet=0;
+   await pause(125);
+ }
+ throw Error('Streamlit did not become idle');
 }
 async function snapshot(p,stage,cycle){
- const summary=p.locator('[data-testid="stSidebar"]').getByText('Memory management',{exact:true});
- const inspect=p.getByRole('button',{name:'Inspect retained resources (refresh snapshot)'});
- if(!(await inspect.isVisible()))await summary.click();
- const ts=p.getByText(/^Snapshot captured:/);
- const previous=await ts.count()?await ts.first().innerText():'';
- await inspect.click();
+ // The ordinary service route releases the chart before inspection.
+ // Capture through the qualification-only control on the current analysis page.
+ const panel=p.locator('.st-key-_ige_r14_qualification_snapshot');
+ const inspect=panel.locator('.st-key-_ige_r14_snapshot_inspect button');
+ const inspectTarget=await uniqueVisible(p,inspect,'snapshot inspect',60000,true);
+ const ts=panel.getByText(/^Snapshot captured:/).filter({visible:true});
+ const previous=await ts.count()?await (await uniqueVisible(p,ts,'snapshot timestamp')).innerText():'';
+ await inspectTarget.click();
  await p.waitForFunction(old=>Array.from(document.querySelectorAll('[data-testid="stCaptionContainer"]')).some(e=>e.innerText.startsWith('Snapshot captured:')&&e.innerText!==old),previous,{timeout:60000});
- const download=await Promise.all([p.waitForEvent('download'),p.getByRole('button',{name:'Download memory inventory JSON'}).click()]);
+ await settle(p);
+ const downloadTarget=await uniqueVisible(p,panel.locator('.st-key-_ige_r14_snapshot_download button'),'snapshot download',60000,true);
+ const download=await Promise.all([p.waitForEvent('download'),downloadTarget.click()]);
  const filename=path.join(dir,String(cycle).padStart(2,'0')+'_'+stage+'.json');
  await download[0].saveAs(filename);
  const v=JSON.parse(await fs.readFile(filename,'utf8'));
@@ -78,15 +117,30 @@ async function snapshot(p,stage,cycle){
             persistentRuntime:v.runtime?.persistent_runtime});
  return v;
 }
-async function nav(p,label){
- await p.locator('[data-testid="stSidebar"]').getByText(label,{exact:true}).click();
+const NAV_ROUTES={
+ 'Temperature':{key:'_r220_page_Temperature',group:'Climate'},
+ 'Wind and Ventilation':{key:'_r220_page_Wind_and_Ventilation',group:'Climate'},
+ 'Solar and Radiation':{key:'_r220_page_Solar_and_Radiation',group:'Climate'},
+ 'Climate File Source':{key:'_r219_nav_Climate_source_button'}
+};
+async function nav(p,page){
+ const route=NAV_ROUTES[page];
+ if(!route)throw Error('Unknown qualification route: '+page);
+ const sidebar=p.getByTestId('stSidebar');
+ const target=sidebar.locator('.st-key-'+route.key+' button');
+ if(route.group&&await target.filter({visible:true}).count()===0){
+   const group=await uniqueVisible(p,sidebar.locator('.st-key-_r219_group_'+route.group+' button'),'navigation group '+route.group,60000,true);
+   await group.click();
+   await settle(p);
+ }
+ await (await uniqueVisible(p,target,'navigation '+page,60000,true)).click();
  await settle(p);
 }
 async function upload(p,name,buffer){
  const uploader=p.getByTestId('stFileUploader').filter({hasText:'Choose EPW file'});
  await uploader.locator('input[type=file]').setInputFiles({name,mimeType:'application/octet-stream',buffer});
  await p.getByRole('button',{name:'Analyze this EPW'}).click({timeout:90000});
- await p.locator('[data-testid="stSidebar"]').getByText('Climate — Temperature',{exact:true}).waitFor({timeout:90000});
+ await p.getByTestId('stSidebar').locator('.st-key-_r219_group_Climate button').waitFor({timeout:90000});
  await settle(p);
 }
 async function graph(p,label){
@@ -123,13 +177,188 @@ async function science(p,stage,cycle){
  return v;
 }
 async function reset(p){
- const consent=p.getByText("Confirm deletion of this session's climate data, reports and settings",{exact:true});
- await consent.click();
+ const resetButton=p.locator('.st-key-mem_r12_reset button');
+ if(await resetButton.filter({visible:true}).count()===0){
+   const service=await uniqueVisible(p,p.getByTestId('stSidebar').locator('.st-key-_r219_service_button button'),'service navigation',60000,true);
+   await service.click();
+   await settle(p);
+ }
+ const consentPanel=p.locator('.st-key-mem_r12_reset_confirm');
+ const consent=consentPanel.getByRole('checkbox');
+ await uniqueVisible(p,consent,'reset consent');
+ // Streamlit's React Aria checkbox has a visually styled label which
+ // intercepts pointer events on the native input. Exercise the real
+ // visible label (no forced click or JS state mutation).
+ if(!(await (await uniqueVisible(p,consent,'reset consent')).isChecked())){
+   await (await uniqueVisible(p,consentPanel.locator('label'),'reset consent label')).click();
+   await settle(p);
+ }
+ if(!(await (await uniqueVisible(p,consent,'confirmed reset consent')).isChecked()))throw Error('Reset confirmation was not accepted');
+ const ready=await uniqueVisible(p,resetButton,'enabled reset button',60000,true);
  await Promise.all([
    p.waitForEvent('framenavigated',{predicate:f=>f===p.mainFrame(),timeout:60000}),
-   p.getByRole('button',{name:'Reset session',exact:true}).click()
+   ready.click()
  ]);
  await p.getByRole('heading',{name:'Upload an EPW weather file'}).waitFor({timeout:90000});
+ await settle(p);
+}
+async function selectDegreeDays(p){
+ const group=p.getByTestId('stMain').locator('.st-key-temperature_analysis_type').getByTestId('stSelectbox');
+ const combo=await uniqueVisible(p,group.getByRole('combobox'),'temperature analysis selector',60000,true);
+ const option=p.getByRole('option',{name:'Degree days',exact:true}).filter({visible:true});
+ const menuEntry=p.locator('[role="listbox"],[role="menu"],[data-baseweb="menu"],[data-testid="stSelectboxVirtualDropdown"]').getByText('Degree days',{exact:true}).filter({visible:true});
+ const hasPopup=async()=>await option.count()>0||await menuEntry.count()>0||await combo.getAttribute('aria-expanded')==='true';
+ try{
+   // Use the exposed accessible combobox rather than the implementation
+   // of a particular Streamlit frontend component library.
+   await combo.click();
+   for(let i=0;i<8&&!(await hasPopup());i++)await pause(125);
+   if(!(await hasPopup())){
+     await combo.press('ArrowDown');
+     for(let i=0;i<8&&!(await hasPopup());i++)await pause(125);
+   }
+   const deadline=performance.now()+30000;
+   while(performance.now()<deadline){
+     await assertNoError(p);
+     if(await option.count()===1){
+       await (await uniqueVisible(p,option,'Degree days option',5000,true)).click();
+       await settle(p);
+       return;
+     }
+     if(await option.count()===0&&await menuEntry.count()===1){
+       await (await uniqueVisible(p,menuEntry,'Degree days popup entry',5000,true)).click();
+       await settle(p);
+       return;
+     }
+     await pause(125);
+   }
+   throw Error('Degree days option not uniquely available in open select popup');
+ }catch(e){
+   // Capture the actual widget contract instead of guessing selectors in
+   // subsequent hotfixes. Bounded synthetic-fixture DOM only; no storage.
+   const observed=await p.evaluate(()=>{
+     const host=document.querySelector('.st-key-temperature_analysis_type');
+     const nodes=Array.from(document.querySelectorAll('[role="listbox"],[role="option"],[role="menu"],[data-baseweb="menu"],[data-testid="stSelectboxVirtualDropdown"]')).slice(0,30);
+     return {widget:host?.outerHTML.slice(0,20000),popups:nodes.map(n=>n.outerHTML.slice(0,4000))};
+   }).catch(()=>({error:'widget DOM unavailable'}));
+   await fs.writeFile(path.join(dir,'degree-widget-contract.json'),JSON.stringify(observed,null,2));
+   throw e;
+ }
+}
+async function degreePilot(p,cycle){
+ await selectDegreeDays(p);
+ const marker=p.getByText(/^R14 degree pilot: full /);
+ await uniqueVisible(p,marker,'degree fragment marker');
+ await settle(p);
+ const parse=s=>s.match(/full (\d+); fragment (\d+)/).slice(1).map(Number);
+ const initial=parse(await marker.innerText());
+ const slider=p.locator('.st-key-degree_heating_indoor_c').getByRole('slider');
+ const sliderTarget=await uniqueVisible(p,slider,'heating degree-day slider');
+ await sliderTarget.focus();
+ await sliderTarget.press('ArrowRight');
+ console.log('Degree pilot cycle '+cycle+': awaiting fragment counter increment');
+ await p.waitForFunction(n=>Array.from(document.querySelectorAll('[data-testid="stCaptionContainer"]')).some(e=>{
+   const m=e.innerText.match(/R14 degree pilot: full (\d+); fragment (\d+)/);
+   return m&&Number(m[2])>n;
+ }),initial[1],{timeout:30000});
+ const after=parse(await marker.innerText());
+ if(after[0]!==initial[0])throw Error('Degree interaction executed full app');
+ // A fragment rerun intentionally does not refresh the sidebar basket
+ // count. The figure's own report count reads the same authoritative
+ // session report list and is rendered within the fragment.
+ const localCount=p.getByTestId('stMain').getByText(/^Report: \d+ saved diagram\(s\)\.$/).first();
+ const priorCount=Number((await localCount.innerText()).match(/\d+/)[0]);
+ console.log('Degree pilot cycle '+cycle+': fragment-only slider PASS; report count before '+priorCount);
+ await p.getByTestId('stMain').getByRole('button',{name:'Add to report',exact:true}).first().click();
+ await settle(p);
+ await p.waitForFunction(n=>Array.from(document.querySelectorAll('[data-testid="stMain"] [data-testid="stCaptionContainer"]')).some(el=>{
+   const m=el.innerText.match(/^Report: (\d+) saved diagram\(s\)\.$/);
+   return m&&Number(m[1])===n+1;
+ }),priorCount,{timeout:30000});
+ const afterSave=parse(await marker.innerText());
+ if(afterSave[0]!==initial[0])throw Error('Degree report capture executed full app');
+ console.log('Degree pilot cycle '+cycle+': fragment-local report capture PASS; count '+(priorCount+1));
+ // Keep the lifecycle fixture independent of intentionally saved report data.
+ await settle(p);
+ const pilot=await snapshot(p,'degree-fragment',cycle);
+ if(!pilot.r14_pilot.native_owner||!pilot.r14_pilot.degree_fragment)throw Error('Pilot not activated');
+}
+async function replaceClimate(p){
+ await nav(p,'Climate File Source');
+ await p.getByRole('button',{name:'Choose a different climate'}).click();
+ await p.getByRole('heading',{name:'Upload an EPW weather file'}).waitFor({timeout:60000});
+ await settle(p);
+ const remove=p.getByTestId('stFileUploader').filter({hasText:'Choose EPW file'}).getByRole('button',{name:/remove|delete/i});
+ if(await remove.count()){await remove.first().click();await settle(p);}
+ await upload(p,'hf1-b.epw',second);
+}
+async function preflight(ctx,p){
+ const stages=[];
+ const step=async(name,fn)=>{
+   preflightResult.current=name;
+   console.log('HF3C preflight START '+name);
+   await fn();
+   stages.push(name);
+   console.log('HF3C preflight PASS '+name);
+ };
+ preflightResult={status:'running',stages};
+ dir=path.join(rootDir,'preflight');
+ await fs.mkdir(dir,{recursive:true});
+ try{
+   await step('EPW upload and diagnostic snapshot',async()=>{
+     await upload(p,'hf1-a.epw',a);
+     await snapshot(p,'epw-a',0);
+   });
+   await step('Temperature navigation and chart',()=>graph(p,'Temperature'));
+   if(parity)await step('exact report capture',()=>science(p,'scientific-temperature-a',0));
+   if(process.env.IGE_R14_DEGREE_FRAGMENT==='1')
+     await step('Degree days dropdown, fragment slider and report capture',()=>degreePilot(p,0));
+   else if(!parity)await step('report button and diagnostic snapshot',async()=>{
+     const main=p.getByTestId('stMain');
+     const counter=main.getByText(/^Report: \d+ saved diagram\(s\)\.$/).filter({visible:true}).first();
+     const prior=Number((await counter.innerText()).match(/\d+/)[0]);
+     await main.getByRole('button',{name:'Add to report',exact:true}).filter({visible:true}).first().click();
+     await settle(p);
+     await p.waitForFunction(n=>Array.from(document.querySelectorAll('[data-testid="stMain"] [data-testid="stCaptionContainer"]')).some(el=>{
+       const m=el.innerText.match(/^Report: (\d+) saved diagram\(s\)\.$/);
+       return m&&Number(m[1])===n+1;
+     }),prior,{timeout:30000});
+     await snapshot(p,'report-capture',0);
+   });
+   await step('Wind navigation',()=>graph(p,'Wind and Ventilation'));
+   await step('EPW replacement',()=>replaceClimate(p));
+   await step('Temperature and solar navigation',async()=>{
+     await graph(p,'Temperature');
+     await graph(p,'Solar and Radiation');
+   });
+   const before=await snapshot(p,'before-reset',0);
+   const previous=before.session_runtime.session_reaper.last_idle_server_sample?.captured_at_utc;
+   let minimumCloses;
+   await step('consent, reset, no retained active EPW',async()=>{
+     await reset(p);
+     const v=await snapshot(p,'after-reset',0);
+     if(v.session_resources.some(r=>r.resource==='active_climate_file'))throw Error('Preflight reset retained EPW');
+     minimumCloses=(v.session_runtime.session_reaper.native_closes||0)+1;
+   });
+   await step('disconnect and zero-session cleanup',async()=>{
+     await ctx.close();
+     await pause(3000);
+     ctx=await browser.newContext({acceptDownloads:true});
+     p=await open(ctx);
+     const idle=await freshIdle(p,previous,0,minimumCloses);
+     if(Object.values(idle.epw_lifecycle?.alive||{}).some(n=>n>0)||idle.closed_session_refs_alive!==0)
+       throw Error('Preflight retained EPW or closed session references');
+   });
+   preflightResult.status='passed';
+   return {ctx,p};
+ }catch(e){
+   preflightResult.status='failed';
+   preflightResult.error=String(e);
+   throw e;
+ }finally{
+   await fs.writeFile(path.join(dir,'preflight.json'),JSON.stringify(preflightResult,null,2));
+   dir=rootDir;
+ }
 }
 async function freshIdle(p,previous,cycle,minimumCloses){
  const deadline=performance.now()+20000;
@@ -147,69 +376,35 @@ try{
  let ctx=await browser.newContext({acceptDownloads:true});
  let p=await open(ctx);
  initial=await snapshot(p,'cold-start',0);
+ const ready=await preflight(ctx,p);
+ ctx=ready.ctx;
+ p=ready.p;
+ // Preserve the actual cold-start observation, but keep preflight
+ // samples and parity captures out of the unchanged endurance series.
+ rows.splice(1);
+ for(const key of Object.keys(parityRows))delete parityRows[key];
+ if(preflightOnly){
+   await ctx.close();
+ }else{
  for(let cycle=1;cycle<=cycles;cycle++){
    await upload(p,'hf1-a.epw',a);
    await snapshot(p,'epw-a',cycle);
-   await graph(p,'Climate — Temperature');
+   await graph(p,'Temperature');
    if(parity)await science(p,'scientific-temperature-a',cycle);
-   if(process.env.IGE_R14_DEGREE_FRAGMENT==='1'){
-     const group=p.getByTestId('stSelectbox').filter({hasText:'Analysis type'});
-     const combo=group.getByRole('combobox');
-     await combo.click();
-     // BaseWeb select portals may not expose role=option for every build.
-     await p.getByText('Degree days',{exact:true}).last().click({timeout:30000});
-     const marker=p.getByText(/^R14 degree pilot: full /);
-     await marker.waitFor();
-     await settle(p);
-     const parse=s=>s.match(/full (\d+); fragment (\d+)/).slice(1).map(Number);
-     const initial=parse(await marker.innerText());
-     const slider=p.getByTestId('stMain').getByRole('slider').first();
-     await slider.focus();
-     await slider.press('ArrowRight');
-     await p.waitForFunction(n=>Array.from(document.querySelectorAll('[data-testid="stCaptionContainer"]')).some(e=>{
-       const m=e.innerText.match(/R14 degree pilot: full (\d+); fragment (\d+)/);
-       return m&&Number(m[2])>n;
-     }),initial[1],{timeout:30000});
-     const after=parse(await marker.innerText());
-     if(after[0]!==initial[0])throw Error('Degree interaction executed full app');
-     const count=await p.getByText(/^Report: \d+ saved diagram\(s\)\.$/).first().innerText();
-     const priorCount=Number(count.match(/\d+/)[0]);
-     await p.getByRole('button',{name:'Add to report',exact:true}).first().click();
-     await settle(p);
-     await p.waitForFunction(n=>Array.from(document.querySelectorAll('[data-testid="stCaptionContainer"]')).some(el=>{
-       const m=el.innerText.match(/^Report: (\d+) saved diagram\(s\)\.$/);
-       return m&&Number(m[1])===n+1;
-     }),priorCount,{timeout:30000});
-     // Keep the lifecycle fixture independent of intentionally saved report data.
-     await settle(p);
-     const pilot=await snapshot(p,'degree-fragment',cycle);
-     if(!pilot.r14_pilot.native_owner||!pilot.r14_pilot.degree_fragment)throw Error('Pilot not activated');
-   }
-   await graph(p,'Climate — Wind');
+   if(process.env.IGE_R14_DEGREE_FRAGMENT==='1')await degreePilot(p,cycle);
+   await graph(p,'Wind and Ventilation');
    if(parity)await science(p,'scientific-wind-a',cycle);
    await snapshot(p,'graphs-a',cycle);
-   await nav(p,'Start — Climate source');
-   await p.getByRole('button',{name:'Choose a different climate'}).click();
-   await p.getByRole('heading',{name:'Upload an EPW weather file'}).waitFor({timeout:60000});
-   await settle(p);
-   const remove=p.getByTestId('stFileUploader').filter({hasText:'Choose EPW file'}).getByRole('button',{name:/remove|delete/i});
-   if(await remove.count()){await remove.first().click();await settle(p);}
-   await upload(p,'hf1-b.epw',second);
+   await replaceClimate(p);
    await snapshot(p,'epw-b',cycle);
-   await graph(p,'Climate — Temperature');
+   await graph(p,'Temperature');
    if(parity)await science(p,'scientific-temperature-b',cycle);
-   await graph(p,'Climate — Solar radiation');
+   await graph(p,'Solar and Radiation');
    if(parity)await science(p,'scientific-solar-b',cycle);
    const before=await snapshot(p,'graphs-b',cycle);
    const previous=before.session_runtime.session_reaper.last_idle_server_sample?.captured_at_utc;
-   if(cycle%2===0){
-     const consent=p.getByText("Confirm deletion of this session's climate data, reports and settings",{exact:true});
-     await consent.click();
-     await Promise.all([
-       p.waitForEvent('framenavigated',{predicate:f=>f===p.mainFrame(),timeout:60000}),
-       p.getByRole('button',{name:'Reset session',exact:true}).click()
-     ]);
-   }else await p.reload();
+   if(cycle%2===0)await reset(p);
+   else await p.reload();
    await p.getByRole('heading',{name:'Upload an EPW weather file'}).waitFor({timeout:90000});
    const reload=await snapshot(p,'reload',cycle);
    if(reload.session_resources.some(r=>r.resource==='active_climate_file'))throw Error('Reload retained EPW');
@@ -227,6 +422,7 @@ try{
    if(lastIdle.closed_session_refs_alive!==0)throw Error('Closed AppSessions still reachable: '+lastIdle.closed_session_refs_alive+' '+JSON.stringify(lastIdle.retired_reference_diagnostics));
    completed++;
    console.log("Completed real EPW cycle",completed,"idle anon",lastIdle.memory.process_anon,"retained",JSON.stringify(lastIdle.epw_lifecycle?.alive||{}));
+   console.log('HF3D allocator idle '+JSON.stringify({cycle,allocator:lastIdle.allocator,sessionCaches:lastIdle.session_caches,closedRefs:lastIdle.closed_session_refs_alive}));
  }
  if(process.env.IGE_R143_PERSISTENT_APP!==undefined){
    // Separate from the sequential RSS drift series. Both matrix arms test
@@ -235,7 +431,7 @@ try{
    try{
      const q=await open(other);
      await Promise.all([upload(p,'r143-first.epw',a),upload(q,'r143-second.epw',second)]);
-     await Promise.all([graph(p,'Climate — Temperature'),graph(q,'Climate — Temperature')]);
+     await Promise.all([graph(p,'Temperature'),graph(q,'Temperature')]);
      const sideA=p.getByTestId('stSidebar'),sideB=q.getByTestId('stSidebar');
      const readA=await sideA.innerText(),readB=await sideB.innerText();
      if(readA.includes('HF1-second-source')||!readB.includes('HF1-second-source'))
@@ -261,7 +457,13 @@ try{
    }finally{await other.close();}
  }
  await ctx.close();
-}catch(e){error=String(e);console.error(error);}
+ }
+}catch(e){
+ error=String(e);console.error(e?.stack||error);
+ for(const [i,p] of browser.contexts().flatMap(c=>c.pages()).entries()){
+   await p.screenshot({path:path.join(dir,'failure-'+i+'.png'),fullPage:true}).catch(()=>{});
+ }
+}
 finally{
  await browser.close();
  const idle=[...new Map(rows.filter(r=>r.stage==='idle-observer').map(r=>r.reaper.last_idle_server_sample).filter(Boolean).map(x=>[x.captured_at_utc,x])).values()];
@@ -269,8 +471,9 @@ finally{
  const warmDrift=warm.length>=2?warm.at(-1)-warm[0]:null;
  // Provisional CI tolerance, not a platform-independent proof of no leak.
  const warmGate=warmDrift!==null&&warmDrift<=64*1024**2;
- if(!error&&completed===cycles&&!warmGate)error='Provisional warm anonymous RSS drift gate failed';
- if(parity)await fs.writeFile(path.join(dir,'scientific-parity.json'),JSON.stringify({schema:'R143-EF',completed,cycles,error,observations:parityRows},null,2));
- await fs.writeFile(path.join(dir,'summary.json'),JSON.stringify({schema:'R13',scope:parity?'Real app.py, second EPW dry bulb/dew point +2 K synthetic, exact capture and concurrent reset':'Real app.py, two EPW identities, native reset/reload alternating, no PDF or UTCI; second EPW changes location label only',completed,cycles,error,baseline,lastIdle,idle,warmDrift,warmGate,rows},null,2));
+ if(!preflightOnly&&!error&&completed===cycles&&!warmGate)error='Provisional warm anonymous RSS drift gate failed';
+ console.log('HF3D warm memory gate '+JSON.stringify({completed,cycles,warmDrift,warmGate,error}));
+ if(parity&&!preflightOnly)await fs.writeFile(path.join(dir,'scientific-parity.json'),JSON.stringify({schema:'R143-EF',completed,cycles,error,observations:parityRows},null,2));
+ await fs.writeFile(path.join(dir,'summary.json'),JSON.stringify({schema:'R13',preflight:preflightResult,preflightOnly,scope:parity?'Real app.py, second EPW dry bulb/dew point +2 K synthetic, exact capture and concurrent reset':'Real app.py, two EPW identities, native reset/reload alternating, no PDF or UTCI; second EPW changes location label only',completed,cycles,error,baseline,lastIdle,idle,warmDrift,warmGate,rows},null,2));
 }
-if(error||completed!==cycles)process.exit(1);
+if(error||preflightResult.status!=='passed'||(!preflightOnly&&completed!==cycles))process.exit(1);

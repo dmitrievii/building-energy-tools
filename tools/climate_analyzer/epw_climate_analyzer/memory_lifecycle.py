@@ -358,6 +358,30 @@ def render_sidebar(st):
     from .startup_runtime import profile_diagnostic
     return profile_diagnostic("memory sidebar rendering",_render_sidebar,st)
 
+def render_qualification_snapshot(st,area):
+    """Explicit browser qualification only; capture the still-displayed chart.
+
+    The production service route releases the analysis page on entry. The
+    scientific parity campaign instead needs the original callback boundary,
+    before release_page, to test the actual report and displayed figures.
+    Reuse the production inventory callback without retaining additional charts.
+    """
+    import os
+    if os.environ.get("IGE_R14_BROWSER_QUALIFICATION")!="1":
+        return
+    state=st.session_state
+    panel=area.container(key="_ige_r14_qualification_snapshot")
+    panel.button("Qualification snapshot",key="_ige_r14_snapshot_inspect",
+                 on_click=inspect_resources,args=(state,))
+    inspected=state.get(INVENTORY_KEY)
+    payload=state.get(INVENTORY_BYTES_KEY)
+    if inspected and inspected.get("snapshot_schema")==RUNTIME_INVENTORY_SCHEMA and isinstance(payload,bytes):
+        panel.caption(f"Snapshot captured: {inspected['captured_at_utc']}")
+        panel.download_button("Download qualification inventory",data=payload,
+                              file_name="qualification_inventory.json",mime="application/json",
+                              key="_ige_r14_snapshot_download",on_click="ignore")
+
+
 def render_service_memory(st):
     """Diagnostics are constructed only on the explicit service route."""
     from .startup_runtime import profile_diagnostic
