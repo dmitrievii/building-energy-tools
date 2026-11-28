@@ -94,7 +94,7 @@ def main(out):
                     assert before.get(key)==after.get(key),f"{locale}:{route} trace {i} changed {key}: {str(before.get(key))[:160]} != {str(after.get(key))[:160]}"
             assert [t.name for t in saved.data]==[t.name for t in printed.data],f"{locale}:{route} print trace label mismatch"
             for axis in ("xaxis","yaxis"):
-                assert getattr(saved.layout,axis).title.text==getattr(printed.layout,axis).title.text,f"{locale}:{route}:{axis} title changed"
+                assert getattr(saved.layout,axis).title.text==getattr(printed.layout,axis).title.text,f"{locale}:{route}:{axis} title changed: {getattr(saved.layout,axis).title.text!r} != {getattr(printed.layout,axis).title.text!r}"
             assert printed.layout.title.text is None, "Print heading owns chart title"
             rows.append({"locale":locale,"route":route,"title":item["title"],"interpretation":note,
                          "snapshot_hash":item["figure_interpretation_sha256"],"print_data_and_labels":"PASS"})

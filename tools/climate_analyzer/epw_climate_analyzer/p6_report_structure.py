@@ -205,6 +205,16 @@ def report_figure(fig,*,width_pt,height_pt,font_pt=11,external_zone_legend=False
         meta.update(layout_kind="diurnal_small_multiples",unit=f.layout.yaxis.title.text or meta.get("unit",""))
         f.update_layout(meta=meta)
     degree_identity=(f.layout.meta or {}).get("ige_i18n_chart_identity",{}) if isinstance(f.layout.meta,dict) else {}
+    # Reflow uses canonical labels; print display uses the actual saved labels.
+    degree_display_axes={}
+    degree_display_legend=None
+    if degree_identity:
+        for key,canonical_title in degree_identity.get("axis_titles",{}).items():
+            if key in fig.layout._props:
+                degree_display_axes[key]=getattr(fig.layout,key).title.text
+                getattr(f.layout,key).title.text=canonical_title
+        degree_display_legend=fig.layout.legend.title.text
+        f.layout.title.text=degree_identity.get("title",f.layout.title.text)
     names=[str(n).lower() for n in degree_identity.get("trace_names",())] or [str(getattr(t,"name","") or "").lower() for t in f.data]
     if any("heating degree" in n for n in names) and any("cooling degree" in n for n in names):
         from .degree_metrics import degree_legend_below
@@ -312,6 +322,10 @@ def report_figure(fig,*,width_pt,height_pt,font_pt=11,external_zone_legend=False
     apply_explorer_display(f,print_copy=True)
     if isinstance(f.layout.meta,dict) and f.layout.meta.get("ige_i18n_capture_locale"):
         localize_calendar_ticks(f,f.layout.meta["ige_i18n_capture_locale"])
+    if degree_identity:
+        for key,display_title in degree_display_axes.items():
+            getattr(f.layout,key).title.text=display_title
+        f.layout.legend.title.text=degree_display_legend
     return f
 
 def source_interpretation(df,page,column="",label="",unit="",*,thresholds=(18.,26.),kind=""):

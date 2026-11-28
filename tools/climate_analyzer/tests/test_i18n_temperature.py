@@ -61,5 +61,46 @@ class TemperatureLocaleTests(unittest.TestCase):
             pd.testing.assert_frame_equal(table,before)
 
 
+    def test_localized_degree_print_reflow_preserves_captured_titles(self):
+        from epw_climate_analyzer.degree_metrics import degree_legend_below
+        from epw_climate_analyzer.calendar_heatmap_axes import set_period_axis_scope,apply_monthly_axes
+        from epw_climate_analyzer.temporal_filtering import display_period_labels,time_basis
+        from epw_climate_analyzer.p6_report_structure import report_figure
+        from epw_climate_analyzer.chart_overrides import apply_chart_overrides
+        df=pd.DataFrame({"dry_bulb_temperature_c":[10.,19.,25.,30.]*48},
+                        index=pd.date_range("2024-01-01",periods=192,freq="h"))
+        params=dict(heating_indoor_c=20.,heating_limit_c=12.,cooling_indoor_c=20.,cooling_limit_c=18.3)
+        table=degree_metric_table(df,metric="Degree-hours",aggregation="Daily",require_complete_days=True,**params)
+        data=table.reset_index()
+        data=data.rename(columns={data.columns[0]:"Period"})
+        data["Period"]=display_period_labels(table.index,"Daily",time_basis(df))
+        data=data.melt(id_vars="Period",var_name="Series",value_name="Value")
+        for lang in ("de","es","ru"):
+            for custom in (False,True):
+                f=px.bar(data,x="Period",y="Value",color="Series",barmode="group",title="Daily heating and cooling degree-hours")
+                f.update_layout(xaxis_title="Period",yaxis_title=table.attrs["unit"])
+                degree_legend_below(f)
+                set_period_axis_scope(f,df,aggregation="Daily")
+                apply_monthly_axes(f)
+                localize_degree_figure(f,locale=lang,aggregation="Daily",metric="Degree-hours",h=20.,hl=12.,c=20.,cl=18.3)
+                if custom:
+                    apply_chart_overrides(f,{"axes":{"xaxis":{"title":"Custom · Ось"}},"legend_title":"Custom legend"})
+                note=degree_metric_interpretation(table,metric="Degree-hours",locale=lang,**params)
+                item=snapshot(f,{"page":"Temperature","capture locale":lang},note)
+                saved=pio.from_json(item["figure"])
+                before=pio.to_json(saved)
+                for width in (500,700):
+                    printed=report_figure(saved,width_pt=width,height_pt=320)
+                    self.assertEqual(printed.layout.xaxis.title.text,saved.layout.xaxis.title.text)
+                    self.assertEqual(printed.layout.yaxis.title.text,saved.layout.yaxis.title.text)
+                    self.assertEqual(printed.layout.legend.title.text,saved.layout.legend.title.text)
+                    self.assertEqual([t.name for t in printed.data],[t.name for t in saved.data])
+                    self.assertEqual([list(t.y) for t in printed.data],[list(t.y) for t in saved.data])
+                    self.assertTrue(validate_figure_interpretation(printed,note,require_binding=True))
+                    self.assertIsNone(printed.layout.title.text)
+                self.assertEqual(pio.to_json(saved),before)
+                self.assertTrue(validate_snapshot_content(item))
+
+
 if __name__=="__main__":
     unittest.main()
