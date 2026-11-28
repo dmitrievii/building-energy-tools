@@ -178,6 +178,10 @@ def report_figure(fig,*,width_pt,height_pt,font_pt=11,external_zone_legend=False
     from .chart_overrides import replay_chart_overrides,restore_canonical_labels
     raw=go.Figure(fig).to_plotly_json()
     px=font_pt*96/72
+    # Localized captured figures need an installed Cyrillic-capable font in
+    # Chromium as well as native PDF paragraphs. Preserve legacy EN typography.
+    raw_meta=raw.get("layout",{}).get("meta") or {}
+    print_family="DejaVu Sans, Arial, sans-serif" if isinstance(raw_meta,dict) and raw_meta.get("ige_i18n_capture_locale","en")!="en" else "Arial"
     def restyle(obj):
         if isinstance(obj,dict):
             for k,v in obj.items():
@@ -185,7 +189,7 @@ def report_figure(fig,*,width_pt,height_pt,font_pt=11,external_zone_legend=False
                     if k=="uniformtext":v["minsize"]=px
                     else:
                         v["size"]=px
-                        v["family"]="Arial"
+                        v["family"]=print_family
                 restyle(v)
         elif isinstance(obj,(list,tuple)):
             for v in obj:restyle(v)
@@ -200,7 +204,8 @@ def report_figure(fig,*,width_pt,height_pt,font_pt=11,external_zone_legend=False
         meta=dict(f.layout.meta) if isinstance(f.layout.meta,dict) else {}
         meta.update(layout_kind="diurnal_small_multiples",unit=f.layout.yaxis.title.text or meta.get("unit",""))
         f.update_layout(meta=meta)
-    names=[str(getattr(t,"name","") or "").lower() for t in f.data]
+    degree_identity=(f.layout.meta or {}).get("ige_i18n_chart_identity",{}) if isinstance(f.layout.meta,dict) else {}
+    names=[str(n).lower() for n in degree_identity.get("trace_names",())] or [str(getattr(t,"name","") or "").lower() for t in f.data]
     if any("heating degree" in n for n in names) and any("cooling degree" in n for n in names):
         from .degree_metrics import degree_legend_below
         degree_legend_below(f)
@@ -209,7 +214,7 @@ def report_figure(fig,*,width_pt,height_pt,font_pt=11,external_zone_legend=False
     from .calendar_heatmap_axes import apply_calendar_heatmap_axes,apply_monthly_axes
     w,h=round(width_pt*96/72),round(height_pt*96/72)
     apply_calendar_heatmap_axes(f,width_px=w);apply_monthly_axes(f,width_px=w)
-    f.update_layout(width=w,height=h,autosize=False,font=dict(family="Arial",size=px),
+    f.update_layout(width=w,height=h,autosize=False,font=dict(family=print_family,size=px),
                     paper_bgcolor="white",title_text=None,margin=dict(t=12,autoexpand=True))
     is_map=isinstance(f.layout.meta,dict) and f.layout.meta.get("report_kind")=="station_locator"
     if is_map:

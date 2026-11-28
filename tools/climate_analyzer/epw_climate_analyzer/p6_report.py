@@ -275,11 +275,13 @@ def _pdf_report(items,title,paper,orientation,*,image_renderer=None,use_osm=Fals
     if orientation=="Landscape":page=landscape(page)
     out=Path(staging)/"report.pdf"
     doc=SimpleDocTemplate(str(out),pagesize=page,rightMargin=32,leftMargin=32,topMargin=30,bottomMargin=34,title=title,author="IGE Climate Analyzer")
+    from .i18n.report_fonts import report_fonts
+    regular_font,bold_font=report_fonts(items,title)
     styles=getSampleStyleSheet()
-    styles.add(ParagraphStyle(name="ReportBody",fontName="Helvetica",fontSize=11,leading=13.5,spaceAfter=6,splitLongWords=True))
-    styles.add(ParagraphStyle(name="ReportTitle",fontName="Helvetica-Bold",fontSize=23,leading=26,spaceAfter=9))
-    styles.add(ParagraphStyle(name="ReportChapter",fontName="Helvetica-Bold",fontSize=17,leading=20,spaceAfter=8))
-    styles.add(ParagraphStyle(name="ReportFigure",fontName="Helvetica-Bold",fontSize=13,leading=16,spaceAfter=6))
+    styles.add(ParagraphStyle(name="ReportBody",fontName=regular_font,fontSize=11,leading=13.5,spaceAfter=6,splitLongWords=True))
+    styles.add(ParagraphStyle(name="ReportTitle",fontName=bold_font,fontSize=23,leading=26,spaceAfter=9))
+    styles.add(ParagraphStyle(name="ReportChapter",fontName=bold_font,fontSize=17,leading=20,spaceAfter=8))
+    styles.add(ParagraphStyle(name="ReportFigure",fontName=bold_font,fontSize=13,leading=16,spaceAfter=6))
     def para(value,style="ReportBody"):
         return Paragraph(_safe(value).replace("\n","<br/>"),styles[style])
     width=doc.width-12
@@ -401,7 +403,7 @@ def _pdf_report(items,title,paper,orientation,*,image_renderer=None,use_osm=Fals
             else:body.extend(explanation)
     def footer(canvas,doc):
         export_headroom(f"PDF assembly, page {doc.page}")
-        canvas.saveState();canvas.setFont("Helvetica",9);canvas.setFillColor(colors.HexColor("#52606D"))
+        canvas.saveState();canvas.setFont(regular_font,9);canvas.setFillColor(colors.HexColor("#52606D"))
         canvas.drawString(32,18,"IGE Climate Analyzer");canvas.drawRightString(page[0]-32,18,str(doc.page));canvas.restoreState()
     from .p6_static_render import release_render_worker
     release_render_worker()
