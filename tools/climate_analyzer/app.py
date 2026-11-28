@@ -6621,7 +6621,7 @@ def main() -> None:
         end_phase(phase,"navigation and presentation controls",diagnostic=True)
     st.session_state["_mem_r2_chart_ordinal"]=0
     st.session_state["_plotly_element_counter"]=0
-    from epw_climate_analyzer.memory_lifecycle import begin_rerun,render_service_memory
+    from epw_climate_analyzer.memory_lifecycle import begin_rerun,render_service_memory,render_qualification_snapshot
     high_pressure=begin_rerun(st.session_state,st.session_state.get(NAVIGATION_KEY))
     _r219_filter_area=st.sidebar.container()
     _r219_filter_panel=None
@@ -6634,6 +6634,8 @@ def main() -> None:
         if pages:_sidebar_layout.render_navigation(st,pages,_r219_nav_area)
         _r219_climate_area.caption("Service view · active climate retained")
         return
+    if os.environ.get("IGE_R14_BROWSER_QUALIFICATION")=="1":
+        render_qualification_snapshot(st,service_area)
     profile_diagnostic("report sidebar status",render_report_status,st,report_area)
     if st.session_state.pop("_mem_r12_reset_notice",False):
         st.success("Session reset. Shared scientific runtime retained.")

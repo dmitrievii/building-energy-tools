@@ -48,14 +48,16 @@ async function settle(p){
  await assertNoError(p);
 }
 async function snapshot(p,stage,cycle){
- const summary=p.locator('[data-testid="stSidebar"]').getByText('Memory management',{exact:true});
- const inspect=p.getByRole('button',{name:'Inspect retained resources (refresh snapshot)'});
- if(!(await inspect.isVisible()))await summary.click();
- const ts=p.getByText(/^Snapshot captured:/);
+ // The ordinary service route releases the chart before inspection.
+ // Capture through the qualification-only control on the current analysis page.
+ const panel=p.locator('.st-key-_ige_r14_qualification_snapshot');
+ const inspect=panel.locator('.st-key-_ige_r14_snapshot_inspect button');
+ await inspect.waitFor({state:'visible',timeout:60000});
+ const ts=panel.getByText(/^Snapshot captured:/);
  const previous=await ts.count()?await ts.first().innerText():'';
  await inspect.click();
  await p.waitForFunction(old=>Array.from(document.querySelectorAll('[data-testid="stCaptionContainer"]')).some(e=>e.innerText.startsWith('Snapshot captured:')&&e.innerText!==old),previous,{timeout:60000});
- const download=await Promise.all([p.waitForEvent('download'),p.getByRole('button',{name:'Download memory inventory JSON'}).click()]);
+ const download=await Promise.all([p.waitForEvent('download'),panel.locator('.st-key-_ige_r14_snapshot_download button').click()]);
  const filename=path.join(dir,String(cycle).padStart(2,'0')+'_'+stage+'.json');
  await download[0].saveAs(filename);
  const v=JSON.parse(await fs.readFile(filename,'utf8'));
@@ -78,15 +80,29 @@ async function snapshot(p,stage,cycle){
             persistentRuntime:v.runtime?.persistent_runtime});
  return v;
 }
-async function nav(p,label){
- await p.locator('[data-testid="stSidebar"]').getByText(label,{exact:true}).click();
+const NAV_ROUTES={
+ 'Temperature':{key:'_r220_page_Temperature',group:'Climate'},
+ 'Wind and Ventilation':{key:'_r220_page_Wind_and_Ventilation',group:'Climate'},
+ 'Solar and Radiation':{key:'_r220_page_Solar_and_Radiation',group:'Climate'},
+ 'Climate File Source':{key:'_r219_nav_Climate_source_button'}
+};
+async function nav(p,page){
+ const route=NAV_ROUTES[page];
+ if(!route)throw Error('Unknown qualification route: '+page);
+ const sidebar=p.getByTestId('stSidebar');
+ const target=sidebar.locator('.st-key-'+route.key+' button');
+ if(route.group&&!(await target.isVisible())){
+   await sidebar.locator('.st-key-_r219_group_'+route.group+' button').click();
+   await settle(p);
+ }
+ await target.click({timeout:60000});
  await settle(p);
 }
 async function upload(p,name,buffer){
  const uploader=p.getByTestId('stFileUploader').filter({hasText:'Choose EPW file'});
  await uploader.locator('input[type=file]').setInputFiles({name,mimeType:'application/octet-stream',buffer});
  await p.getByRole('button',{name:'Analyze this EPW'}).click({timeout:90000});
- await p.locator('[data-testid="stSidebar"]').getByText('Climate — Temperature',{exact:true}).waitFor({timeout:90000});
+ await p.getByTestId('stSidebar').locator('.st-key-_r219_group_Climate button').waitFor({timeout:90000});
  await settle(p);
 }
 async function graph(p,label){
@@ -123,13 +139,20 @@ async function science(p,stage,cycle){
  return v;
 }
 async function reset(p){
- const consent=p.getByText("Confirm deletion of this session's climate data, reports and settings",{exact:true});
- await consent.click();
+ const resetButton=p.locator('.st-key-mem_r12_reset button');
+ if(!(await resetButton.isVisible())){
+   await p.getByTestId('stSidebar').locator('.st-key-_r219_service_button button').click();
+   await settle(p);
+ }
+ const consent=p.locator('.st-key-mem_r12_reset_confirm').getByRole('checkbox');
+ await consent.check();
+ await resetButton.waitFor({state:'visible',timeout:60000});
  await Promise.all([
    p.waitForEvent('framenavigated',{predicate:f=>f===p.mainFrame(),timeout:60000}),
-   p.getByRole('button',{name:'Reset session',exact:true}).click()
+   resetButton.click()
  ]);
  await p.getByRole('heading',{name:'Upload an EPW weather file'}).waitFor({timeout:90000});
+ await settle(p);
 }
 async function freshIdle(p,previous,cycle,minimumCloses){
  const deadline=performance.now()+20000;
@@ -150,7 +173,7 @@ try{
  for(let cycle=1;cycle<=cycles;cycle++){
    await upload(p,'hf1-a.epw',a);
    await snapshot(p,'epw-a',cycle);
-   await graph(p,'Climate — Temperature');
+   await graph(p,'Temperature');
    if(parity)await science(p,'scientific-temperature-a',cycle);
    if(process.env.IGE_R14_DEGREE_FRAGMENT==='1'){
      const group=p.getByTestId('stSelectbox').filter({hasText:'Analysis type'});
@@ -172,12 +195,12 @@ try{
      }),initial[1],{timeout:30000});
      const after=parse(await marker.innerText());
      if(after[0]!==initial[0])throw Error('Degree interaction executed full app');
-     const count=await p.getByText(/^Report: \d+ saved diagram\(s\)\.$/).first().innerText();
+     const count=await p.getByText(/^Report · \d+ saved diagrams$/).first().innerText();
      const priorCount=Number(count.match(/\d+/)[0]);
      await p.getByRole('button',{name:'Add to report',exact:true}).first().click();
      await settle(p);
      await p.waitForFunction(n=>Array.from(document.querySelectorAll('[data-testid="stCaptionContainer"]')).some(el=>{
-       const m=el.innerText.match(/^Report: (\d+) saved diagram\(s\)\.$/);
+       const m=el.innerText.match(/^Report · (\d+) saved diagrams$/);
        return m&&Number(m[1])===n+1;
      }),priorCount,{timeout:30000});
      // Keep the lifecycle fixture independent of intentionally saved report data.
@@ -185,10 +208,10 @@ try{
      const pilot=await snapshot(p,'degree-fragment',cycle);
      if(!pilot.r14_pilot.native_owner||!pilot.r14_pilot.degree_fragment)throw Error('Pilot not activated');
    }
-   await graph(p,'Climate — Wind');
+   await graph(p,'Wind and Ventilation');
    if(parity)await science(p,'scientific-wind-a',cycle);
    await snapshot(p,'graphs-a',cycle);
-   await nav(p,'Start — Climate source');
+   await nav(p,'Climate File Source');
    await p.getByRole('button',{name:'Choose a different climate'}).click();
    await p.getByRole('heading',{name:'Upload an EPW weather file'}).waitFor({timeout:60000});
    await settle(p);
@@ -196,20 +219,14 @@ try{
    if(await remove.count()){await remove.first().click();await settle(p);}
    await upload(p,'hf1-b.epw',second);
    await snapshot(p,'epw-b',cycle);
-   await graph(p,'Climate — Temperature');
+   await graph(p,'Temperature');
    if(parity)await science(p,'scientific-temperature-b',cycle);
-   await graph(p,'Climate — Solar radiation');
+   await graph(p,'Solar and Radiation');
    if(parity)await science(p,'scientific-solar-b',cycle);
    const before=await snapshot(p,'graphs-b',cycle);
    const previous=before.session_runtime.session_reaper.last_idle_server_sample?.captured_at_utc;
-   if(cycle%2===0){
-     const consent=p.getByText("Confirm deletion of this session's climate data, reports and settings",{exact:true});
-     await consent.click();
-     await Promise.all([
-       p.waitForEvent('framenavigated',{predicate:f=>f===p.mainFrame(),timeout:60000}),
-       p.getByRole('button',{name:'Reset session',exact:true}).click()
-     ]);
-   }else await p.reload();
+   if(cycle%2===0)await reset(p);
+   else await p.reload();
    await p.getByRole('heading',{name:'Upload an EPW weather file'}).waitFor({timeout:90000});
    const reload=await snapshot(p,'reload',cycle);
    if(reload.session_resources.some(r=>r.resource==='active_climate_file'))throw Error('Reload retained EPW');
@@ -235,7 +252,7 @@ try{
    try{
      const q=await open(other);
      await Promise.all([upload(p,'r143-first.epw',a),upload(q,'r143-second.epw',second)]);
-     await Promise.all([graph(p,'Climate — Temperature'),graph(q,'Climate — Temperature')]);
+     await Promise.all([graph(p,'Temperature'),graph(q,'Temperature')]);
      const sideA=p.getByTestId('stSidebar'),sideB=q.getByTestId('stSidebar');
      const readA=await sideA.innerText(),readB=await sideB.innerText();
      if(readA.includes('HF1-second-source')||!readB.includes('HF1-second-source'))
@@ -261,7 +278,12 @@ try{
    }finally{await other.close();}
  }
  await ctx.close();
-}catch(e){error=String(e);console.error(error);}
+}catch(e){
+ error=String(e);console.error(error);
+ for(const [i,p] of browser.contexts().flatMap(c=>c.pages()).entries()){
+   await p.screenshot({path:path.join(dir,'failure-'+i+'.png'),fullPage:true}).catch(()=>{});
+ }
+}
 finally{
  await browser.close();
  const idle=[...new Map(rows.filter(r=>r.stage==='idle-observer').map(r=>r.reaper.last_idle_server_sample).filter(Boolean).map(x=>[x.captured_at_utc,x])).values()];

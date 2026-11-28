@@ -1,6 +1,12 @@
 name: Climate Analyzer R14.3 real-app ownership and Degree days pilot
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'tools/climate_analyzer/app.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/memory_lifecycle.py'
+      - 'tools/climate_analyzer/scripts/mem_perf_r12_hf1_browser.mjs'
+      - '.github/workflows/climate-analyzer-r14-pilot.yml'
   push:
     branches: [main]
     paths:
@@ -38,7 +44,7 @@ jobs:
           set -euo pipefail
           mkdir -p artifacts/mem-perf-r12-hf1
           cd ../..
-          STREAMLIT_SERVER_DISCONNECTED_SESSION_TTL=0 python tools/climate_analyzer/scripts/run_managed_climate.py --server.headless=true --server.port=8513 > tools/climate_analyzer/artifacts/mem-perf-r12-hf1/server.log 2>&1 &
+          IGE_R14_BROWSER_QUALIFICATION=1 STREAMLIT_SERVER_DISCONNECTED_SESSION_TTL=0 python tools/climate_analyzer/scripts/run_managed_climate.py --server.headless=true --server.port=8513 > tools/climate_analyzer/artifacts/mem-perf-r12-hf1/server.log 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
