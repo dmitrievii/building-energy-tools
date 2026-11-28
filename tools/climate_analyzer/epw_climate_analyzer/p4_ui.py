@@ -13,9 +13,10 @@ from .chart_theme import metric_color, metric_colorscale, series_color, event_co
 def _available(df):
     return {k:v for k,v in VARS.items() if numeric(df,v).notna().any()}
 
-def _show_table(table,key):
+def _show_table(table,key,*,locale="en"):
+    from .i18n import tr
     st.dataframe(table,use_container_width=True)
-    st.download_button("Download results · CSV",table.to_csv(index=True).encode("utf-8"),key+".csv","text/csv",key="p4_csv_"+key)
+    st.download_button(tr("temperature.event.csv",locale=locale),table.to_csv(index=True).encode("utf-8"),key+".csv","text/csv",key="p4_csv_"+key)
 
 def _bars(table,title,unit,render,note):
     fig=go.Figure()
@@ -63,7 +64,9 @@ def event_interpretation(table,*,unit,extra_note=""):
     return (summary+method+" "+extra_note).strip()
 
 
-def _events(table,render,*,key,unit,threshold,series=None,above=True,quantity="Temperature [°C]",step=None,extra_note=""):
+def _events(table,render,*,key,unit,threshold,series=None,above=True,quantity="Temperature [°C]",step=None,extra_note="",locale="en"):
+    from .i18n import tr
+    from .i18n.temperature_specific import EVENT_STYLES,option,event_summary,event_display
     if table.empty:
         if series is not None and series.notna().any():
             st.info("No qualifying continuous events in the selected records. Observations and the selected threshold are shown below.")
@@ -71,13 +74,13 @@ def _events(table,render,*,key,unit,threshold,series=None,above=True,quantity="T
             st.info("No valid observed states or qualifying events in the selected records.")
         if series is None or series.empty:return
     else:
-        st.caption(f"{len(table)} events · longest {table.duration.max():g} {unit}.")
+        st.caption(event_summary(table,locale) if locale!="en" else f"{len(table)} events · longest {table.duration.max():g} {unit}.")
     choices=(["Event timeline"] if series is not None else [])
     if not table.empty:choices+=["Duration and intensity","Duration distribution"]
     chart_key="p4_event_chart_"+key
     if st.session_state.get(chart_key) not in choices:
         st.session_state[chart_key]=choices[0]
-    style=st.selectbox("Chart type",choices,key=chart_key)
+    style=st.selectbox(tr("explorer.chart_type",locale=locale),choices,key=chart_key,format_func=lambda v:option(v,EVENT_STYLES,locale))
     fig=go.Figure()
     if style=="Event timeline":
         fig=event_timeline_figure(table,series,unit=unit,threshold=threshold,above=above,quantity=quantity,step=step)
@@ -90,26 +93,34 @@ def _events(table,render,*,key,unit,threshold,series=None,above=True,quantity="T
         fig.add_bar(x=d.index,y=d,name="Number of events",marker_color=event_color(quantity,above))
         fig.update_layout(title="Event duration distribution",xaxis_title="Duration ["+unit+"]",yaxis_title="Number of events")
     fig.update_layout(template="plotly_white")
-    render(fig,event_interpretation(table,unit=unit,extra_note=extra_note))
-    _show_table(table,key)
+    if locale!="en":render(*event_display(fig,table,style,quantity,threshold,above,locale))
+    else:render(fig,event_interpretation(table,unit=unit,extra_note=extra_note))
+    _show_table(table,key,locale=locale)
 
 def temperature_panel(df,render):
-    view=st.selectbox("Extreme-day analysis",["Heatwaves, cold spells and consecutive days","Frost days and tropical nights"],key="p4_temperature_view")
+    from .i18n import get_locale,tr
+    from .i18n.temperature_specific import EVENT_VIEWS,option,day_indicator_display
+    from .i18n.explorer import label
+    locale=get_locale(st.session_state)
+    def msg(key,**values):return tr(key,locale=locale,**values)
+    view=st.selectbox(msg("temperature.event.analysis"),list(EVENT_VIEWS),key="p4_temperature_view",format_func=lambda v:option(v,EVENT_VIEWS,locale))
     try:
         if view=="Frost days and tropical nights":
             a=p.day_indicators(df)
             tab=a.resample("MS").sum(min_count=1)
             from .temperature_findings import temperature_figure_interpretation
-            _bars(tab,"Frost days and tropical nights","Complete days",render,
+            def capture(fig,note):
+                render(day_indicator_display(fig,locale),msg("finding.temperature.day_indicators") if locale!="en" else note)
+            _bars(tab,"Frost days and tropical nights","Complete days",capture,
                   temperature_figure_interpretation(df,None,"day_indicators"))
-            _show_table(tab,"temperature_days");return
-        above=st.radio("Event type",["Heat","Cold"],horizontal=True,key="p4_temp_event_type")=="Heat"
-        method=st.selectbox("Daily temperature statistic",["Maximum","Mean","Minimum"],index=0 if above else 2,key="p4_temp_stat_"+str(above))
-        threshold=st.number_input("Threshold [°C]",value=30. if above else 0.,step=.5,key="p4_temp_thresh_"+str(above))
-        minimum=st.number_input("Minimum consecutive days",min_value=1,max_value=60,value=3,step=1,key="p4_temp_days")
+            _show_table(tab,"temperature_days",locale=locale);return
+        above=st.radio(msg("temperature.event.type"),["Heat","Cold"],horizontal=True,key="p4_temp_event_type",format_func=lambda v:msg("temperature.event."+v.lower()))=="Heat"
+        method=st.selectbox(msg("temperature.event.statistic"),["Maximum","Mean","Minimum"],index=0 if above else 2,key="p4_temp_stat_"+str(above),format_func=lambda v:label(v,locale))
+        threshold=st.number_input(msg("temperature.event.threshold"),value=30. if above else 0.,step=.5,key="p4_temp_thresh_"+str(above))
+        minimum=st.number_input(msg("temperature.event.minimum"),min_value=1,max_value=60,value=3,step=1,key="p4_temp_days")
         d,a=p.temperature_events(df,threshold=threshold,above=above,minimum=minimum,stat={"Maximum":"max","Mean":"mean","Minimum":"min"}[method])
-        st.caption(f"Complete days: {d['mean'].notna().sum()} of {len(d)} calendar days in the selected span.")
-        _events(a,render,key="temperature",unit="days",threshold=threshold,series=d[{"Maximum":"max","Mean":"mean","Minimum":"min"}[method]],above=above,quantity=f"Daily {method.lower()} temperature [°C]")
+        st.caption(msg("temperature.event.complete",valid=str(d["mean"].notna().sum()),total=str(len(d))))
+        _events(a,render,key="temperature",unit="days",threshold=threshold,series=d[{"Maximum":"max","Mean":"mean","Minimum":"min"}[method]],above=above,quantity=f"Daily {method.lower()} temperature [°C]",locale=locale)
     except ValueError as exc:st.warning(str(exc))
 
 def persistence_panel(df,render,*,wind=False):

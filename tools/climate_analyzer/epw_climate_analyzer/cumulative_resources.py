@@ -55,7 +55,7 @@ def monthly_accumulation(df,values):
     cumulative=totals.groupby(level="year").cumsum(skipna=True)
     return pd.DataFrame({"monthly":totals,"cumulative":cumulative,"coverage":coverage},index=grid)
 
-def profile_figure(df,contributions,*,title,unit,detail="",colors=None):
+def profile_figure(df,contributions,*,title,unit,detail="",colors=None,degree_locale="en",degree_parameters=None):
     """One trace per quantity/year. A partial-month marker flags incomplete scope."""
     f=go.Figure()
     months=list(calendar.month_abbr)[1:]
@@ -102,6 +102,9 @@ def profile_figure(df,contributions,*,title,unit,detail="",colors=None):
     if time_basis(df)==CALENDAR_PROFILE:note+="Each calendar year is kept separate rather than pooling equivalent months. "
     if _monthly_source(df):note+="Native monthly coverage counts published valid monthly records. "
     if detail:note+=detail
+    if degree_locale!="en":
+        from .i18n.temperature_specific import cumulative_degree_display
+        return cumulative_degree_display(f,df,summaries,degree_locale,degree_parameters)
     return f,note
 
 def extensive_profile(df,column):
@@ -113,7 +116,7 @@ def extensive_profile(df,column):
     return profile_figure(df,{label:v*factor},title=f"{label} · cumulative annual profile",unit=unit,
         colors={label:metric_color(column)},detail="Source interval totals are summed in their physical units.")
 
-def degree_profile(df,*,heating_indoor_c=20.,heating_limit_c=12.,cooling_indoor_c=26.,cooling_limit_c=26.):
+def degree_profile(df,*,heating_indoor_c=20.,heating_limit_c=12.,cooling_indoor_c=26.,cooling_limit_c=26.,locale="en"):
     from .degree_metrics import _validate_parameters,_degree_contributions
     dt=_admit(df)
     if dt is None:raise ValueError("Degree-hours require hourly or finer source observations.")
@@ -124,7 +127,7 @@ def degree_profile(df,*,heating_indoor_c=20.,heating_limit_c=12.,cooling_indoor_
     h,c=_degree_contributions(t,**args)
     return profile_figure(df,{"Heating degree-hours (HGT)":h*dt,"Cooling degree-hours (KGT)":c*dt},
         title=f"Cumulative degree-hours · HGT {heating_indoor_c:g}/{heating_limit_c:g}; KGT {cooling_indoor_c:g}/{cooling_limit_c:g}",
-        unit="K·h",colors={"Heating degree-hours (HGT)":HEATING_COLOR,"Cooling degree-hours (KGT)":COOLING_COLOR},detail="The existing two-temperature HGT/KGT selection and signed differences are retained; KGT may decrease when the cooling limit lies below the indoor reference.")
+        unit="K·h",colors={"Heating degree-hours (HGT)":HEATING_COLOR,"Cooling degree-hours (KGT)":COOLING_COLOR},detail="The existing two-temperature HGT/KGT selection and signed differences are retained; KGT may decrease when the cooling limit lies below the indoor reference.",degree_locale=locale,degree_parameters=(heating_indoor_c,heating_limit_c,cooling_indoor_c,cooling_limit_c))
 
 def ventilation_profile(df,*,fixed=None):
     from .decisions import natural_ventilation_condition

@@ -206,6 +206,56 @@ async function explorerCampaign(p,other){
  }
 }
 
+
+const specificNames={"en":["Threshold conditions","Ground temperature","Monthly profiles vs depth","Extreme days","Daily extremes and ranking","Degree days","Cumulative annual profile","Degree-hours"],"de":["Schwellenwertanalyse","Bodentemperatur","Monatliche Tiefenprofile","Extremtage","Tagesextreme und Rangfolge","Gradtage","Kumuliertes Jahresprofil","Gradstunden"],"es":["Condiciones de umbral","Temperatura del suelo","Perfiles mensuales según profundidad","Días extremos","Extremos diarios y clasificación","Grados-día","Perfil anual acumulado","Grados-hora"],"ru":["Анализ пороговых значений","Температура грунта","Месячные профили по глубине","Дни с экстремальными температурами","Суточные экстремумы и ранжирование","Градусо-сутки","Накопительный годовой профиль","Градусо-часы"]};
+const specificEvidence={};
+async function specificCampaign(p,other){
+ await switchTo(p,'en');
+ const refs={};
+ for(const lang of ['en','de','es','ru']){
+   if(lang!=='en')await switchTo(p,lang);
+   const labels=specificNames[lang];
+   for(const kind of ['threshold','ground','ranking','cumulative']){
+     if(kind==='threshold')await chooseOption(p,'temperature_analysis_type',labels[0]);
+     if(kind==='ground'){
+       await chooseOption(p,'temperature_analysis_type',labels[1]);
+       await chooseOption(p,'ground_temperature_analysis',labels[2]);
+     }
+     if(kind==='ranking'){
+       await chooseOption(p,'temperature_analysis_type',labels[3]);
+       await chooseOption(p,'p4_temperature_extremes',labels[4]);
+     }
+     if(kind==='cumulative'){
+       await chooseOption(p,'temperature_analysis_type',labels[5]);
+       await (await unique(p,p.locator('.st-key-r223_degree_metric').getByText(labels[7],{exact:true}),'degree hours')).click();
+       await settle(p);
+       await (await unique(p,p.locator('.st-key-r221_degree_representation').getByText(labels[6],{exact:true}),'cumulative')).click();
+       await settle(p);
+     }
+     await unique(p,p.getByTestId('stPlotlyChart'),'temperature '+lang+' '+kind);
+     const prior=await inspect(p,'specific-'+lang+'-'+kind+'-before');
+     assert.equal(prior.displayed.length,1);
+     const row=prior.displayed[0];
+     if(lang==='en')refs[kind]=row;
+     else{
+       assert.equal(row.arrays,refs[kind].arrays,'Temperature arrays '+lang+' '+kind);
+       assert.notEqual(row.interpretation,refs[kind].interpretation,'Temperature narrative '+lang+' '+kind);
+     }
+     await (await unique(p,p.getByTestId('stMain').getByRole('button',{name:captureNames[lang],exact:true}),'specific capture')).click();
+     await settle(p);
+     const after=await inspect(p,'specific-'+lang+'-'+kind+'-saved');
+     assert.deepEqual(after.capture.before,after.capture.saved);
+     assert.equal(after.capture.before.arrays,row.arrays);
+     assert.equal(after.capture.before.interpretation,row.interpretation);
+     assert.ok(after.capture.sequence>(prior.capture?.sequence||0));
+     assert.deepEqual(after.saved.slice(0,prior.saved.length),prior.saved);
+     specificEvidence[lang+':'+kind]={arrays:row.arrays,figure:row.figure,layout:row.layout,interpretation:row.interpretation};
+     evidence.push('specific '+lang+' '+kind+' PASS');
+   }
+   await heading(other,'en');
+ }
+}
+
 try{
  const ca=await browser.newContext({acceptDownloads:true}),cb=await browser.newContext({acceptDownloads:true});
  const a=await ca.newPage(),b=await cb.newPage();
@@ -234,6 +284,7 @@ try{
  }
  await degreeCampaign(a,b);
  await explorerCampaign(a,b);
+ await specificCampaign(a,b);
  await switchTo(a,'ru');await source(a);await heading(a,'ru');
  await unique(a,a.locator('.st-key-_r223_choose_different_climate button'),'active climate retained');
  await a.reload();await heading(a,'en');
@@ -243,7 +294,7 @@ try{
  failed=true;console.error(e.stack||e);
  for(const [i,p] of browser.contexts().flatMap(c=>c.pages()).entries())await p.screenshot({path:out+'/failure-'+i+'.png',fullPage:true}).catch(()=>{});
 }finally{
- await fs.writeFile(out+'/summary.json',JSON.stringify({failed,evidence,degreeEvidence,explorerEvidence},null,2));
+ await fs.writeFile(out+'/summary.json',JSON.stringify({failed,evidence,degreeEvidence,explorerEvidence,specificEvidence},null,2));
  await browser.close();
 }
 if(failed)process.exit(1);

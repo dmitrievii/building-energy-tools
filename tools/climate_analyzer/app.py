@@ -3554,7 +3554,7 @@ def _render_temperature_degree_days(df):
         representation=st.radio(msg("common.representation"),["Period totals","Cumulative annual profile"],horizontal=True,key="r221_degree_representation",format_func=lambda value:representation_label(value,locale))
         if representation=="Cumulative annual profile":
             from epw_climate_analyzer.cumulative_resources import degree_profile
-            try:render_plot(*degree_profile(df,heating_indoor_c=heating_indoor,heating_limit_c=heating_limit,cooling_indoor_c=cooling_indoor,cooling_limit_c=cooling_limit))
+            try:render_plot(*degree_profile(df,heating_indoor_c=heating_indoor,heating_limit_c=heating_limit,cooling_indoor_c=cooling_indoor,cooling_limit_c=cooling_limit,locale=locale))
             except ValueError as exc:st.info(str(exc))
             return
     table = degree_metric_table(

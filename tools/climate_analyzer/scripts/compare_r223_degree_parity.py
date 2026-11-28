@@ -20,5 +20,11 @@ def main():
         assert a["explorerEvidence"][key]==b["explorerEvidence"][key],f"Explorer runtime divergence: {key}"
         print(f"PASS explorer {key}")
     print("PASS: 40/40 matched explorer observations")
+    required={f"{lang}:{kind}" for lang in ("en","de","es","ru") for kind in ("threshold","ground","ranking","cumulative")}
+    assert set(a["specificEvidence"])==set(b["specificEvidence"])==required
+    for key in sorted(required):
+        assert a["specificEvidence"][key]==b["specificEvidence"][key],f"Temperature-specific runtime divergence: {key}"
+        print(f"PASS temperature {key}")
+    print("PASS: 16/16 matched temperature-specific observations")
 if __name__=="__main__":
     main()
