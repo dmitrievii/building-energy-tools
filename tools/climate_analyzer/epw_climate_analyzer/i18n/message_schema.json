@@ -1149,5 +1149,195 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "finding.temperature.exposure": {
+    "kind": "text",
+    "fields": {
+      "low_hours": "text",
+      "low": "text",
+      "high_hours": "text",
+      "high": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.temperature.envelope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.temperature.no_data": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.temperature.native": {
+    "kind": "text",
+    "fields": {
+      "hours": "text",
+      "low": "text",
+      "high": "text",
+      "mean": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.temperature.profile": {
+    "kind": "text",
+    "fields": {
+      "metric": "text",
+      "low_at": "text",
+      "low": "text",
+      "high_at": "text",
+      "high": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.temperature.profile_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.temperature.band_percentile": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.temperature.band_minmax": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.temperature.heatmap": {
+    "kind": "text",
+    "fields": {
+      "low": "text",
+      "low_at": "text",
+      "high": "text",
+      "high_at": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.temperature.heatmap_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.temperature.heatmap_statistic": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.temperature.duration": {
+    "kind": "text",
+    "fields": {
+      "hours": "text",
+      "median": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.temperature.distribution": {
+    "kind": "text",
+    "fields": {
+      "median": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.temperature.monthly_medians": {
+    "kind": "text",
+    "fields": {
+      "high_month": "text",
+      "high": "text",
+      "low_month": "text",
+      "low": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.temperature.distribution_context": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.profile.single_cell": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.profile.cell_stat": {
+    "kind": "text",
+    "fields": {
+      "stat": "text",
+      "comparison": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.profile.point": {
+    "kind": "text",
+    "fields": {
+      "index": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.moisture.profile": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "metric": "text",
+      "low_at": "text",
+      "low": "text",
+      "unit": "text",
+      "high_at": "text",
+      "high": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.moisture.profile_empty": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.moisture.band_percentile": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.moisture.band_minmax": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.moisture.dew_context": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.moisture.wet_context": {
+    "kind": "text",
+    "fields": {
+      "depression": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.moisture.wet_context_only": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.moisture.no_data": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.profile.quantile_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.extended_partial": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

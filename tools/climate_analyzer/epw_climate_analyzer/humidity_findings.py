@@ -119,7 +119,7 @@ def _physical_context(df, column):
 
 def humidity_figure_interpretation(
     df, fig, kind, *, column="", title="", args=(),
-    surface_c=15., airflow_m3_h=1000., target_g_kg=9.,
+    surface_c=15., airflow_m3_h=1000., target_g_kg=9., locale="en",
 ):
     """Plot-aware interpretation shared by Streamlit, the atlas, and reports."""
     kind = str(kind).lower()
@@ -227,6 +227,9 @@ def humidity_figure_interpretation(
         return "No physical quantity was selected for interpretation."
     v = numeric(df, column).dropna()
     if v.empty:
+        if locale!="en" and column in (DP,WB):
+            from .i18n import tr
+            return tr("finding.moisture.no_data",locale=locale,quantity=tr("quantity.dew_point" if column==DP else "quantity.wet_bulb",locale=locale))
         return f"No valid {LABELS.get(column, column)} observations support this plot."
     unit = UNITS.get(column, "")
     name = LABELS.get(column, column)
@@ -264,6 +267,16 @@ def humidity_figure_interpretation(
         plotted, x = _plotted_series(fig, centre)
         if plotted.empty:
             plotted, x = _plotted_series(fig)
+        if locale!="en" and column in (DP,WB):
+            from .i18n import tr
+            from .i18n.scientific import number,when
+            from .i18n.explorer import label as local_label
+            quantity=tr("quantity.dew_point" if column==DP else "quantity.wet_bulb",locale=locale)
+            if column==DP:context=tr("finding.moisture.dew_context",locale=locale)
+            else:
+                paired=_coincident(df,T,WB)
+                context=tr("finding.moisture.wet_context",locale=locale,depression=number((paired[T]-paired[WB]).median(),locale)) if not paired.empty else tr("finding.moisture.wet_context_only",locale=locale)
+            if plotted.empty:return tr("finding.moisture.profile_empty",locale=locale,quantity=quantity)+" "+context
         if plotted.empty:
             return f"Selected {name} profile contains no numeric plotted ordinates. " + context
         smallest, largest = int(plotted.idxmin()), int(plotted.idxmax())
@@ -272,6 +285,10 @@ def humidity_figure_interpretation(
         band = ("P05–P95 shows the central 90% of observed values in each plotted period. "
                 if band_type=="percentile" else
                 "Min–max shows observed period extrema. " if band_type=="minmax" else "")
+        if locale!="en" and column in (DP,WB):
+            band=tr("finding.moisture.band_percentile",locale=locale) if band_type=="percentile" else tr("finding.moisture.band_minmax",locale=locale) if band_type=="minmax" else ""
+            text=tr("finding.moisture.profile",locale=locale,quantity=quantity,metric=local_label(centre.capitalize(),locale),low_at=when(at(smallest),locale),high_at=when(at(largest),locale),low=number(plotted.iloc[smallest],locale),high=number(plotted.iloc[largest],locale),unit=unit)
+            return " ".join(x for x in (text,band,context) if x)
         return (
             f"In this selected {name} profile, the plotted {centre} is lowest at "
             f"{at(smallest)} ({_fmt(plotted.iloc[smallest])} {unit}) and highest at "

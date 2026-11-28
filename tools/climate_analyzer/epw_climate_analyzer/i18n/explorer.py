@@ -184,10 +184,11 @@ def apply_explorer_display(fig, *, print_copy=False):
         old = str(trace.name or "")
         if old in LABELS:
             trace.name = label(old, locale)
+        elif spec["chart_type"] in ("Typical daily profile","Ridgeline plot"):
+            trace.name = calendar_label(old,locale)
     localize_calendar_ticks(fig, locale)
-    # The interpretation has not yet been translated. Do not mark the saved
-    # content as a fully localized narrative; explicitly record both languages.
+    # Capture narrative language independently of presentation language.
     meta[CAPTURE_LOCALE] = locale
-    meta["ige_i18n_interpretation_locale"] = "en"
+    meta.setdefault("ige_i18n_interpretation_locale", "en")
     fig.update_layout(meta=meta)
     return fig

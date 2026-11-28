@@ -10,6 +10,7 @@ const langs={en:['English','Upload an EPW weather file','Climate','Temperature']
 const temperatureHeading={en:'Temperature and extremes',de:'Temperatur und Extremwerte',es:'Temperatura y extremos',ru:'Температура и экстремальные значения'};
 const evidence=[];
 const degreeEvidence={};
+const explorerEvidence={};
 let failed=false;
 async function unique(p,loc,label,timeout=90000){
  const deadline=Date.now()+timeout;
@@ -145,6 +146,65 @@ async function degreeCampaign(p,other){
  }
 }
 
+
+const variableExplorer={en:'Temperature variable explorer',de:'Temperaturkenngrössen analysieren',es:'Explorador de variables de temperatura',ru:'Анализ температурных показателей'};
+const chartNames={en:['Time series / Profile','Heat map','Histogram'],de:['Zeitreihe / Profil','Heatmap','Histogramm'],es:['Serie temporal / Perfil','Mapa de calor','Histograma'],ru:['Временной ряд / Профиль','Тепловая карта','Гистограмма']};
+async function chooseOption(p,key,value){
+ const combo=await unique(p,p.getByTestId('stMain').locator('.st-key-'+key).getByRole('combobox'),key);
+ await combo.click();
+ const option=p.getByRole('option',{name:value,exact:true}).filter({visible:true});
+ const entry=p.locator('[role="listbox"],[role="menu"],[data-baseweb="menu"],[data-testid="stSelectboxVirtualDropdown"]').getByText(value,{exact:true}).filter({visible:true});
+ await p.waitForTimeout(500);
+ if(!(await option.count())&&!(await entry.count())&&await combo.getAttribute('aria-expanded')!=='true')await combo.press('ArrowDown');
+ const deadline=Date.now()+30000;
+ while(Date.now()<deadline){
+   if(await option.count()===1){await option.click();await settle(p);return;}
+   if(await option.count()===0&&await entry.count()===1){await entry.click();await settle(p);return;}
+   await p.waitForTimeout(150);
+ }
+ throw Error('Option not uniquely available '+key+' '+value);
+}
+async function explorerCampaign(p,other){
+ await switchTo(p,'en');
+ await chooseOption(p,'temperature_analysis_type',variableExplorer.en);
+ const refs={};
+ // The existing shell and degree campaign saved 9 diagrams.
+ let expectedCount=9;
+ for(const lang of ['en','de','es','ru']){
+   if(lang!=='en')await switchTo(p,lang);
+   for(const [i,kind] of ['profile','heatmap','histogram'].entries()){
+     await chooseOption(p,'explorer_temperature_chart_type',chartNames[lang][i]);
+     await unique(p,p.getByTestId('stPlotlyChart'),'explorer chart '+lang+' '+kind);
+     const prior=await inspect(p,'explorer-'+lang+'-'+kind+'-before');
+     assert.equal(prior.displayed.length,1);
+     assert.equal(prior.saved.length,expectedCount);
+     const row=prior.displayed[0];
+     if(lang==='en')refs[kind]=row;
+     else{
+       assert.equal(row.arrays,refs[kind].arrays,'Explorer arrays '+lang+' '+kind);
+       assert.notEqual(row.interpretation,refs[kind].interpretation,'Explorer narrative '+lang+' '+kind);
+     }
+     // Save only the profile for each language. English and German profiles
+     // may already be in the basket; exact duplicate capture is permitted,
+     // but the callback must resolve and match the actual displayed chart.
+     if(kind==='profile'){
+       await (await unique(p,p.getByTestId('stMain').getByRole('button',{name:captureNames[lang],exact:true}),'explorer capture '+lang)).click();
+       await settle(p);
+       const after=await inspect(p,'explorer-'+lang+'-'+kind+'-saved');
+       assert.deepEqual(after.capture.before,after.capture.saved);
+       assert.equal(after.capture.before.arrays,row.arrays);
+       assert.equal(after.capture.before.interpretation,row.interpretation);
+       assert.ok(after.saved.length===expectedCount||after.saved.length===expectedCount+1);
+       assert.deepEqual(after.saved.slice(0,expectedCount),prior.saved);
+       expectedCount=after.saved.length;
+     }
+     explorerEvidence[lang+':'+kind]={arrays:row.arrays,figure:row.figure,layout:row.layout,interpretation:row.interpretation};
+     evidence.push('explorer '+lang+' '+kind+' PASS');
+   }
+   await heading(other,'en');
+ }
+}
+
 try{
  const ca=await browser.newContext({acceptDownloads:true}),cb=await browser.newContext({acceptDownloads:true});
  const a=await ca.newPage(),b=await cb.newPage();
@@ -158,7 +218,7 @@ try{
  await upload(a);await temperature(a,'de');
  // Save a chart in the English analysis page; the shell language must not
  // change the active route or discard the report.
- await a.getByTestId('stMain').getByRole('button',{name:'Add to report',exact:true}).first().click();
+ await (await unique(a,a.getByTestId('stMain').getByRole('button',{name:captureNames.de,exact:true}),'German explorer capture')).click();
  await settle(a);
  await unique(a,a.getByText('Bericht · 1 gespeichertes Diagramm',{exact:true}),'German report count');
  for(const lang of ['es','ru','en']){
@@ -172,6 +232,7 @@ try{
    evidence.push('active EPW, route and report retained '+lang);
  }
  await degreeCampaign(a,b);
+ await explorerCampaign(a,b);
  await switchTo(a,'ru');await source(a);await heading(a,'ru');
  await unique(a,a.locator('.st-key-_r223_choose_different_climate button'),'active climate retained');
  await a.reload();await heading(a,'en');
@@ -181,7 +242,7 @@ try{
  failed=true;console.error(e.stack||e);
  for(const [i,p] of browser.contexts().flatMap(c=>c.pages()).entries())await p.screenshot({path:out+'/failure-'+i+'.png',fullPage:true}).catch(()=>{});
 }finally{
- await fs.writeFile(out+'/summary.json',JSON.stringify({failed,evidence,degreeEvidence},null,2));
+ await fs.writeFile(out+'/summary.json',JSON.stringify({failed,evidence,degreeEvidence,explorerEvidence},null,2));
  await browser.close();
 }
 if(failed)process.exit(1);

@@ -14,5 +14,11 @@ def main():
             assert x[field]==y[field],f"{key}: runtime divergence in {field}"
         print(f"PASS {key}: arrays, full figure, layout and interpretation")
     print("PASS: 8/8 matched degree observations across native and persistent runtime")
+    explorer={f"{lang}:{kind}" for lang in ("en","de","es","ru") for kind in ("profile","heatmap","histogram")}
+    assert set(a["explorerEvidence"])==set(b["explorerEvidence"])==explorer
+    for key in sorted(explorer):
+        assert a["explorerEvidence"][key]==b["explorerEvidence"][key],f"Explorer runtime divergence: {key}"
+        print(f"PASS explorer {key}")
+    print("PASS: 12/12 matched explorer observations")
 if __name__=="__main__":
     main()

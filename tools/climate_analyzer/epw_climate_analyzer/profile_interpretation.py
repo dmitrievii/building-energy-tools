@@ -35,7 +35,7 @@ MOIST_AIR_QUANTITIES=frozenset((
 
 def profile_interpretation(
     df,fig,kind,*,domain,column,title="",args=(),thresholds=(18.,26.),
-    latitude=None,plane="reference vertical south-facing plane",
+    latitude=None,plane="reference vertical south-facing plane",locale="en",
 ):
     """Interpret an actual profile figure consistently in all delivery formats.
 
@@ -74,11 +74,11 @@ def profile_interpretation(
     if column in MOIST_AIR_QUANTITIES:
         from .humidity_findings import humidity_figure_interpretation
         return humidity_figure_interpretation(
-            df,fig,canonical,column=column,title=actual_title,args=args)
+            df,fig,canonical,column=column,title=actual_title,args=args,locale=locale)
     if name.startswith("temperature"):
         from .temperature_findings import temperature_figure_interpretation
         return temperature_figure_interpretation(
-            df,fig,canonical,column=column,title=actual_title,thresholds=thresholds)
+            df,fig,canonical,column=column,title=actual_title,thresholds=thresholds,locale=locale)
     if name.startswith("humidity"):
         from .humidity_findings import humidity_figure_interpretation
         return humidity_figure_interpretation(
@@ -169,7 +169,7 @@ def quantity_domain(column,domain=""):
 
 
 def generic_figure_interpretation(df,fig,kind,*,domain,column,title="",args=(),
-                                  thresholds=(18.,26.),latitude=None,plane=None):
+                                  thresholds=(18.,26.),latitude=None,plane=None,locale="en"):
     """Shared website/standard/atlas interpreter for a variable representation.
 
     The caller supplies the actual plotted scope (wet-only and selected months
@@ -185,7 +185,7 @@ def generic_figure_interpretation(df,fig,kind,*,domain,column,title="",args=(),
     args=tuple(args or ())
     if route in PROFILE_KINDS:
         return profile_interpretation(df,fig,route,domain=family,column=column,
-            title=actual_title,args=args,thresholds=thresholds,latitude=latitude,plane=plane)
+            title=actual_title,args=args,thresholds=thresholds,latitude=latitude,plane=plane,locale=locale)
     from .p66_catalogue import LABELS,UNITS
     label=LABELS.get(column,column.replace("_"," "))
     # Non-profile titles are presentation labels; construct the same semantic
@@ -236,7 +236,7 @@ def generic_figure_interpretation(df,fig,kind,*,domain,column,title="",args=(),
     if family.startswith("Temperature"):
         from .temperature_findings import temperature_figure_interpretation
         note=temperature_figure_interpretation(df,fig,route,column=column,
-            title=semantic_title,thresholds=thresholds)
+            title=semantic_title,thresholds=thresholds,locale=locale)
     elif family.startswith("Humidity"):
         from .humidity_findings import humidity_figure_interpretation
         note=humidity_figure_interpretation(df,fig,route,column=column,title=semantic_title,args=args)
@@ -258,8 +258,16 @@ def generic_figure_interpretation(df,fig,kind,*,domain,column,title="",args=(),
     if route=="heatmap" and len(args)>=3:
         from .aggregations import heatmap_has_single_observation_cells
         if heatmap_has_single_observation_cells(df,args[0],args[1]):
-            note+=" Each occupied calendar cell represents its corresponding source observation."
-        else:note+=f" Cell statistic: {args[2]}; comparison: {args[1]}."
+            if locale!="en":
+                from .i18n import tr
+                note+=" "+tr("finding.profile.single_cell",locale=locale)
+            else:note+=" Each occupied calendar cell represents its corresponding source observation."
+        else:
+            if locale!="en":
+                from .i18n import tr
+                from .i18n.explorer import label as local_label
+                note+=" "+tr("finding.profile.cell_stat",locale=locale,stat=local_label(args[2],locale),comparison=local_label(args[1],locale))
+            else:note+=f" Cell statistic: {args[2]}; comparison: {args[1]}."
     if route=="duration" and any(getattr(t,"name","")=="Quantiles" for t in fig.data):
         from .p4_design_charts import DESIGN_NOTE
         note+=" "+DESIGN_NOTE

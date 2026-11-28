@@ -32,15 +32,19 @@ def _temperature_plot_series(fig, name=None):
     return pd.Series(dtype=float), []
 
 
-def temperature_figure_interpretation(df, fig, kind, *, column="dry_bulb_temperature_c", title="", thresholds=(18., 26.)):
+def temperature_figure_interpretation(df, fig, kind, *, column="dry_bulb_temperature_c", title="", thresholds=(18., 26.), locale="en"):
     """Interpret the *selected figure*, not an unrelated annual summary.
 
     Plot values reflect actual figure aggregations; source counts reflect valid
     records in the active selection. Temperature thresholds are outdoor screens.
     """
+    from .i18n.scientific import message,number,hours as local_hours,threshold,when
+    from .i18n.explorer import label as local_label
+    def msg(key, **values):return message("finding.temperature."+key,locale,**values)
+    def n(value):return number(value,locale)
     data = pd.to_numeric(df.get(column, pd.Series(dtype=float)), errors="coerce").dropna()
     if data.empty:
-        return "No valid temperature observations support the selected figure."
+        return msg("no_data") if locale!="en" else "No valid temperature observations support the selected figure."
     name = title or getattr(getattr(getattr(fig, "layout", None), "title", None), "text", "") or ""
     lower_name = name.lower()
     kind = canonical_profile_kind(kind,name)
@@ -56,7 +60,11 @@ def temperature_figure_interpretation(df, fig, kind, *, column="dry_bulb_tempera
     else:
         climate = "Use this temperature series to identify seasonal exposure, extremes and opportunities for envelope design."
 
+    if locale!="en":
+        climate=(msg("exposure",low_hours=local_hours(h_low,locale),high_hours=local_hours(h_high,locale),low=threshold(low,locale),high=threshold(high,locale)) if column=="dry_bulb_temperature_c" else msg("envelope"))
+
     if kind in ("time_series", "native") or (kind == "time series / profile" and "observed values" in lower_name):
+        if locale!="en":return msg("native",hours=local_hours(hours,locale),low=n(data.min()),high=n(data.max()),mean=n(data.mean()))+" "+climate
         return (f"Observed temperatures over {total} range from {_fmt(data.min())} to "
                 f"{_fmt(data.max())} °C (mean {_fmt(data.mean())} °C). " + climate)
 
@@ -66,7 +74,7 @@ def temperature_figure_interpretation(df, fig, kind, *, column="dry_bulb_tempera
         if series.empty:
             series, x = _temperature_plot_series(fig)
         if series.empty:
-            return "Selected temperature profile reflects only valid observations. " + climate
+            return (msg("profile_empty")+" " if locale!="en" else "Selected temperature profile reflects only valid observations. ") + climate
         lo, hi = int(series.idxmin()), int(series.idxmax())
         at = lambda idx: format_plotted_time(x[idx], df, title=name) if idx < len(x) else f"point {idx+1}"
         band_type = profile_band(fig,kind,name)
@@ -74,6 +82,9 @@ def temperature_figure_interpretation(df, fig, kind, *, column="dry_bulb_tempera
                     if band_type=="percentile" else
                     "The min–max band describes observed extremes within each plotted period. "
                     if band_type=="minmax" else "")
+        if locale!="en":
+            band=msg("band_percentile") if band_type=="percentile" else msg("band_minmax") if band_type=="minmax" else ""
+            return " ".join(x for x in (msg("profile",metric=local_label(metric,locale),low_at=when(at(lo),locale),high_at=when(at(hi),locale),low=n(series.iloc[lo]),high=n(series.iloc[hi])),band,climate) if x)
         return (f"In this selected profile, the plotted {metric.lower()} is lowest at "
                 f"{at(lo)} ({_fmt(series.iloc[lo])} °C) and highest at "
                 f"{at(hi)} ({_fmt(series.iloc[hi])} °C). {envelope}" + climate)
@@ -81,23 +92,32 @@ def temperature_figure_interpretation(df, fig, kind, *, column="dry_bulb_tempera
     if kind in ("heatmap", "heat map"):
         traces = [t for t in getattr(fig, "data", ()) if getattr(t, "type", "") == "heatmap"]
         if not traces:
-            return "Temperature heatmap represents the selected cell statistic. " + climate
+            return (msg("heatmap_statistic")+" " if locale!="en" else "Temperature heatmap represents the selected cell statistic. ") + climate
         trace = traces[0]
         z = np.asarray(trace.z, dtype=float)
         if z.ndim != 2 or not np.isfinite(z).any():
-            return "No valid temperature cells are plotted."
+            return msg("heatmap_empty") if locale!="en" else "No valid temperature cells are plotted."
         lo, hi = np.unravel_index(np.nanargmin(z), z.shape), np.unravel_index(np.nanargmax(z), z.shape)
         cell = lambda pos: format_heatmap_cell(fig, trace, pos, df)
+        if locale!="en":return msg("heatmap",low=n(z[lo]),high=n(z[hi]),low_at=when(cell(lo),locale),high_at=when(cell(hi),locale))+" "+climate
         return (f"For the selected heatmap statistic, the lowest displayed cell is "
                 f"{_fmt(z[lo])} °C ({cell(lo)}) and the highest is {_fmt(z[hi])} °C ({cell(hi)}). "
                 "The absolute colour scale reveals the timing and seasonal concentration of outdoor temperatures. " + climate)
 
     if kind in ("duration", "duration curve"):
+        if locale!="en":return msg("duration",hours=local_hours(hours,locale),p05=n(data.quantile(.05)),median=n(data.median()),p95=n(data.quantile(.95)))+" "+climate
         return (f"The temperature duration curve ranks {total} by frequency, revealing the number of hours at each outdoor temperature. "
                 f"P05 = {_fmt(data.quantile(.05))} °C, median = {_fmt(data.median())} °C, "
                 f"P95 = {_fmt(data.quantile(.95))} °C. " + climate)
 
     if kind in ("histogram", "box", "violin", "monthly boxplot", "monthly violin plot"):
+        if locale!="en":
+            parts=[msg("distribution",p05=n(data.quantile(.05)),p95=n(data.quantile(.95)),median=n(data.median()))]
+            if kind in ("box","violin","monthly boxplot","monthly violin plot") and isinstance(data.index,pd.DatetimeIndex):
+                monthly=data.groupby(data.index.month).median()
+                if not monthly.empty:parts.append(msg("monthly_medians",high_month=str(int(monthly.idxmax())),low_month=str(int(monthly.idxmin())),high=n(monthly.max()),low=n(monthly.min())))
+            parts.append(msg("distribution_context"))
+            return " ".join(parts)
         base = (f"The observed distribution spans {_fmt(data.quantile(.05))}–"
                 f"{_fmt(data.quantile(.95))} °C from P05 to P95; median {_fmt(data.median())} °C. ")
         if kind in ("box", "violin", "monthly boxplot", "monthly violin plot") and isinstance(data.index, pd.DatetimeIndex):

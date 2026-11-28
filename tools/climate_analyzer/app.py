@@ -1999,7 +1999,11 @@ def render_plot(fig, text: str) -> None:
     finally:
         st.session_state.pop(INTERPRETATION_KEY,None)
         end_phase(phase,"chart presentation and enqueue")
-    render_interpretation(text)
+    if isinstance(fig.layout.meta,dict) and fig.layout.meta.get("ige_i18n_interpretation_locale","en")!="en":
+        from epw_climate_analyzer.i18n import tr
+        st.markdown("#### "+tr("common.automatic_interpretation",locale=fig.layout.meta["ige_i18n_interpretation_locale"]))
+        st.info(text)
+    else:render_interpretation(text)
 
 
 
@@ -2199,7 +2203,8 @@ def render_climate_summary_charts(df: pd.DataFrame) -> None:
 
 def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="extended_variable"):
     """Shared P1 explorer controls and physical capability guard."""
-    from epw_climate_analyzer.i18n.explorer import explorer_locale, option_label
+    from epw_climate_analyzer.i18n.explorer import explorer_locale, option_label, mark_explorer
+    from epw_climate_analyzer.p66_catalogue import LABELS
     locale=explorer_locale(st.session_state)
     def display(value):return option_label(value,locale)
     from epw_climate_analyzer.extended_visualization import (
@@ -2219,6 +2224,7 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
             fig,note=ridgeline_figure(df,column,unit,LABELS.get(column,column.replace("_"," ")),grouping=grouping,bins=bins,quantiles=quantiles,wet_only=wet_only)
         except ValueError as exc:
             st.info(str(exc));return
+        mark_explorer(fig,locale=locale,quantity=LABELS.get(column,column),chart_type=chart_type)
         render_plot(fig,note)
         return
     if chart_type=="Typical daily profile":
@@ -2237,6 +2243,7 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
         subset=df.loc[df.index.month.isin([MONTHS[m] for m in months])]
         note=generic_figure_interpretation(subset,fig,"diurnal",domain="",
             column=column,args=(style,centre.lower(),band))
+        mark_explorer(fig,locale=locale,quantity=LABELS.get(column,column),chart_type=chart_type)
         render_plot(fig,note)
     else:
         v=pd.to_numeric(df[column],errors="coerce").dropna()
@@ -2284,6 +2291,7 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
         from epw_climate_analyzer.profile_interpretation import generic_figure_interpretation
         note=generic_figure_interpretation(df,fig,"occurrence",domain="",
             column=column,args=(basis,statistic))
+        mark_explorer(fig,locale=locale,quantity=LABELS.get(column,column),chart_type=chart_type)
         render_plot(fig,note)
 
 
@@ -2334,7 +2342,7 @@ def render_generic_variable_page(
     from epw_climate_analyzer.i18n import tr
     locale=explorer_locale(st.session_state)
     def display(value):return option_label(value,locale)
-    if locale!="en":st.caption(tr("explorer.partial",locale=locale))
+    if locale!="en":st.caption(tr("explorer.extended_partial",locale=locale))
     available_labels = [
         label
         for label in variable_labels
@@ -2380,6 +2388,7 @@ def render_generic_variable_page(
         from epw_climate_analyzer.profile_interpretation import generic_figure_interpretation
         note=generic_figure_interpretation(df,fig,"amplitude",domain=title_prefix,
             column=column,args=(aggregation,))
+        mark_explorer(fig,locale=locale,quantity=variable_label,chart_type=chart_type)
         render_plot(fig,note)
         return
     if chart_type in ("Typical daily profile","Monthly occurrence classes","Ridgeline plot"):
@@ -2490,13 +2499,16 @@ def render_generic_variable_page(
         else:
             fig = monthly_box_chart(chart_df, column, f"{title_prefix}: {variable_label} monthly boxplot", unit, violin=False)
 
+    from epw_climate_analyzer.i18n.scientific import admitted_locale,mark_narrative
+    narrative_locale=admitted_locale(chart_df,column,chart_type,locale,fig)
     if chart_type=="Time series / Profile":
         from epw_climate_analyzer.profile_interpretation import profile_interpretation
         text=profile_interpretation(
             chart_df,fig,chart_type,domain=title_prefix,column=column,
-            thresholds=temperature_thresholds or (18.,26.),
+            thresholds=temperature_thresholds or (18.,26.),locale=narrative_locale,
             plane=chart_df.attrs.get("r24_solar_plane",
                                      "reference vertical south-facing plane"))
+        mark_narrative(fig,narrative_locale)
         render_plot(fig,text)
         return
     from epw_climate_analyzer.profile_interpretation import generic_figure_interpretation,quantity_domain
@@ -2510,7 +2522,7 @@ def render_generic_variable_page(
             args=(basis,ascending,"probability" if axis_representation=="Probability [%]" else "hours") if chart_type=="Duration curve" else (basis,)
         text=generic_figure_interpretation(chart_df,fig,chart_type,
             domain=title_prefix,column=column,args=args,
-            thresholds=temperature_thresholds or (18.,26.))
+            thresholds=temperature_thresholds or (18.,26.),locale=narrative_locale)
     elif interpretation_factory:
         text=interpretation_factory(chart_df,column,variable_label.lower(),unit)
     else:
@@ -2520,6 +2532,7 @@ def render_generic_variable_page(
             period=heatmap_period if chart_type=="Heat map" else None,
             comparison=compare_across if chart_type=="Heat map" else None,
             statistic=cell_label if chart_type=="Heat map" else None)
+    mark_narrative(fig,narrative_locale)
     render_plot(fig, text)
 
 
