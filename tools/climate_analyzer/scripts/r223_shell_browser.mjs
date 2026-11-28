@@ -1,6 +1,7 @@
 // R2.23 C: actual browser session shell qualification; no arbitrary duplicate selection.
 import {chromium} from 'playwright-core';
 import fs from 'node:fs/promises';
+import assert from 'node:assert/strict';
 const out='artifacts/i18n/browser';
 await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
@@ -8,13 +9,15 @@ const url='http://127.0.0.1:8513';
 const langs={en:['English','Upload an EPW weather file','Climate','Temperature'],de:['Deutsch','EPW-Wetterdatei hochladen','Klima','Temperatur'],es:['Español','Cargar un archivo meteorológico EPW','Clima','Temperatura'],ru:['Русский','Загрузить метеофайл EPW','Климат','Температура']};
 const temperatureHeading={en:'Temperature and extremes',de:'Temperatur und Extremwerte',es:'Temperatura y extremos',ru:'Температура и экстремальные значения'};
 const evidence=[];
+const degreeEvidence={};
 let failed=false;
 async function unique(p,loc,label,timeout=90000){
  const deadline=Date.now()+timeout;
  const visible=loc.filter({visible:true});
+ let stable=0;
  while(Date.now()<deadline){
    if(await p.locator('[data-testid="stException"]').filter({visible:true}).count())throw Error('Application exception during '+label);
-   if(await visible.count()===1)return visible;
+   if(await visible.count()===1){if(++stable>=2)return visible;}else stable=0;
    await p.waitForTimeout(150);
  }
  throw Error('Not uniquely visible: '+label+' count='+await visible.count());
@@ -49,6 +52,7 @@ async function source(p){
  await nav(p,'_r219_nav_Climate_source_button');
 }
 async function upload(p){
+ await settle(p);
  const uploader=await unique(p,p.getByTestId('stFileUploader'),'EPW uploader');
  // Scope the hidden native input to the unique visible uploader.
  await uploader.locator('input[type=file]').setInputFiles('../../research/ige_cmip6/at_graz2021_point_original_output_20261102.epw');
@@ -65,8 +69,84 @@ async function temperature(p,lang){
  await unique(p,p.getByRole('heading',{name:temperatureHeading[lang],exact:true}),'canonical Temperature renderer');
  await p.getByTestId('stPlotlyChart').first().waitFor({timeout:90000});
 }
+
+const degreeNames={en:'Degree days',de:'Gradtage',es:'Grados-día',ru:'Градусо-сутки'};
+const metricNames={en:['Degree-hours','Degree-days'],de:['Gradstunden','Gradtage'],es:['Grados-hora','Grados-día'],ru:['Градусо-часы','Градусо-сутки']};
+const captureNames={en:'Add to report',de:'Zum Bericht hinzufügen',es:'Añadir al informe',ru:'Добавить в отчёт'};
+const heatNames={en:['Heating degree-hours (HGT)','Heating degree-days (HGT)'],de:['Heizgradstunden (HGT)','Heizgradtage (HGT)'],es:['Grados-hora de calefacción (HGT)','Grados-día de calefacción (HGT)'],ru:['Градусо-часы отопления (HGT)','Градусо-сутки отопления (HGT)']};
+async function chooseDegree(p,lang){
+ const group=p.getByTestId('stMain').locator('.st-key-temperature_analysis_type');
+ const combo=await unique(p,group.getByRole('combobox'),'Temperature analysis combobox');
+ await combo.click();
+ const option=p.getByRole('option',{name:degreeNames[lang],exact:true}).filter({visible:true});
+ const entry=p.locator('[role="listbox"],[role="menu"],[data-baseweb="menu"],[data-testid="stSelectboxVirtualDropdown"]').getByText(degreeNames[lang],{exact:true}).filter({visible:true});
+ await p.waitForTimeout(500);
+ if(!(await option.count())&&!(await entry.count())&&await combo.getAttribute('aria-expanded')!=='true')await combo.press('ArrowDown');
+ const deadline=Date.now()+30000;
+ while(Date.now()<deadline){
+   if(await option.count()===1){await option.click();await settle(p);return;}
+   if(await option.count()===0&&await entry.count()===1){await entry.click();await settle(p);return;}
+   await p.waitForTimeout(150);
+ }
+ throw Error('Degree option not uniquely available '+lang);
+}
+async function inspect(p,name){
+ const panel=p.locator('.st-key-_ige_r14_qualification_snapshot');
+ const ts=panel.getByText(/^Snapshot captured:/).filter({visible:true});
+ const previous=await ts.count()?await (await unique(p,ts,'snapshot timestamp')).innerText():'';
+ await (await unique(p,panel.locator('.st-key-_ige_r14_snapshot_inspect button'),'snapshot inspect')).click();
+ await p.waitForFunction(old=>Array.from(document.querySelectorAll('[data-testid="stCaptionContainer"]')).some(e=>e.innerText.startsWith('Snapshot captured:')&&e.innerText!==old),previous,{timeout:60000});
+ await settle(p);
+ const target=await unique(p,panel.locator('.st-key-_ige_r14_snapshot_download button'),'snapshot download');
+ const [download]=await Promise.all([p.waitForEvent('download'),target.click()]);
+ const filename=out+'/'+name+'.json';
+ await download.saveAs(filename);
+ const value=JSON.parse(await fs.readFile(filename,'utf8'));
+ if(value.snapshot_schema!=='MEM-PERF-R13-HF2'||!value.r143_parity)throw Error('Missing scientific parity evidence');
+ return value.r143_parity;
+}
+async function degreeCampaign(p,other){
+ // Start from English, then switch without reselecting the canonical analysis.
+ await switchTo(p,'en');await chooseDegree(p,'en');
+ const ref={};
+ let expectedCount=1; // existing explorer capture from the shell qualification
+ for(const lang of ['en','de','es','ru']){
+   if(lang!=='en')await switchTo(p,lang);
+   await unique(p,p.locator('.st-key-degree_heating_indoor_c').getByRole('slider'),'retained degree analysis '+lang);
+   for(const [i,metric] of ['hours','days'].entries()){
+     const radio=p.locator('.st-key-r223_degree_metric');
+     await (await unique(p,radio.getByText(metricNames[lang][i],{exact:true}),'metric '+lang+' '+metric)).click();
+     await settle(p);
+     // Check the actual Plotly legend text (not just the localized control).
+     await unique(p,p.getByTestId('stPlotlyChart').getByText(heatNames[lang][i],{exact:true}),'degree legend '+lang+' '+metric);
+     const prior=await inspect(p,'degree-'+lang+'-'+metric+'-before');
+     assert.equal(prior.displayed.length,1,'Expected one displayed degree chart');
+     assert.equal(prior.saved.length,expectedCount);
+     const row=prior.displayed[0];
+     if(lang==='en')ref[metric]=row;
+     else{
+       assert.equal(row.arrays,ref[metric].arrays,'Coordinate parity '+lang+' '+metric);
+       assert.notEqual(row.interpretation,ref[metric].interpretation,'Narrative must be localized');
+     }
+     await (await unique(p,p.getByTestId('stMain').getByRole('button',{name:captureNames[lang],exact:true}),'capture degree '+lang)).click();
+     await settle(p);
+     const after=await inspect(p,'degree-'+lang+'-'+metric+'-saved');
+     expectedCount++;
+     assert.equal(after.saved.length,expectedCount,'Report count after capture');
+     assert.ok(after.capture,'Missing callback fingerprint');
+     assert.deepEqual(after.capture.before,after.capture.saved,'Exact displayed/saved parity');
+     assert.equal(after.capture.before.arrays,row.arrays,'Capture arrays');
+     assert.equal(after.capture.before.interpretation,row.interpretation,'Capture narrative');
+     assert.deepEqual(after.saved.slice(0,-1),prior.saved,'Earlier snapshots changed');
+     degreeEvidence[lang+':'+metric]={arrays:row.arrays,figure:row.figure,layout:row.layout,interpretation:row.interpretation,capture:after.capture.saved};
+     evidence.push('degree '+lang+' '+metric+' arrays and exact capture PASS');
+   }
+   await heading(other,'en');
+ }
+}
+
 try{
- const ca=await browser.newContext(),cb=await browser.newContext();
+ const ca=await browser.newContext({acceptDownloads:true}),cb=await browser.newContext({acceptDownloads:true});
  const a=await ca.newPage(),b=await cb.newPage();
  await Promise.all([a.goto(url),b.goto(url)]);
  await Promise.all([heading(a,'en'),heading(b,'en')]);
@@ -91,6 +171,7 @@ try{
    await heading(b,'en');
    evidence.push('active EPW, route and report retained '+lang);
  }
+ await degreeCampaign(a,b);
  await switchTo(a,'ru');await source(a);await heading(a,'ru');
  await unique(a,a.locator('.st-key-_r223_choose_different_climate button'),'active climate retained');
  await a.reload();await heading(a,'en');
@@ -100,7 +181,7 @@ try{
  failed=true;console.error(e.stack||e);
  for(const [i,p] of browser.contexts().flatMap(c=>c.pages()).entries())await p.screenshot({path:out+'/failure-'+i+'.png',fullPage:true}).catch(()=>{});
 }finally{
- await fs.writeFile(out+'/summary.json',JSON.stringify({failed,evidence},null,2));
+ await fs.writeFile(out+'/summary.json',JSON.stringify({failed,evidence,degreeEvidence},null,2));
  await browser.close();
 }
 if(failed)process.exit(1);

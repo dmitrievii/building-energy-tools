@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 C multilingual shell browser
+name: Climate Analyzer R2.23 D1-Q multilingual shell and degree parity
 on:
   workflow_dispatch:
   push:
@@ -30,6 +30,8 @@ jobs:
       - name: Run real multilingual browser sessions
         env:
           IGE_R143_PERSISTENT_APP: ${{ matrix.persistent }}
+          IGE_R143_PARITY: '1'
+          IGE_R14_BROWSER_QUALIFICATION: '1'
         run: |
           set -euo pipefail
           mkdir -p artifacts/i18n/browser
@@ -45,3 +47,13 @@ jobs:
         with:
           name: r223-shell-${{ matrix.persistent }}
           path: tools/climate_analyzer/artifacts/i18n/browser/
+  compare:
+    needs: shell
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r223-shell-*
+          path: qualification
+      - run: python tools/climate_analyzer/scripts/compare_r223_degree_parity.py qualification/r223-shell-0/summary.json qualification/r223-shell-1/summary.json
