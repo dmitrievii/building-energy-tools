@@ -188,10 +188,12 @@ def apply_explorer_display(fig, *, print_copy=False):
         if re.fullmatch(r"[xy]axis\d*", name):
             axis = getattr(fig.layout, name)
             if not prefs.get("axes", {}).get(name, {}).get("title") and axis.title.text:
-                axis.title.text = label(axis.title.text, locale)
+                axis.title.text = spec.get("explicit_labels",{}).get(axis.title.text,label(axis.title.text, locale))
     for trace in fig.data:
         old = str(trace.name or "")
-        if old in LABELS:
+        if old in spec.get("explicit_names",{}):
+            trace.name=spec["explicit_names"][old]
+        elif old in LABELS:
             trace.name = label(old, locale)
         elif spec["chart_type"] in ("Typical daily profile","Ridgeline plot"):
             trace.name = calendar_label(old,locale)
@@ -204,6 +206,8 @@ def apply_explorer_display(fig, *, print_copy=False):
                 for sep in (": ","="," "):
                     hover=re.sub(r"(^|<br>)"+re.escape(source+sep),lambda m:m.group(1)+translated+sep,hover)
             trace.hovertemplate=hover
+    if not prefs.get("legend_title") and fig.layout.legend.title.text:
+        fig.layout.legend.title.text=spec.get("explicit_labels",{}).get(fig.layout.legend.title.text,fig.layout.legend.title.text)
     localize_calendar_ticks(fig, locale)
     # Capture narrative language independently of presentation language.
     meta[CAPTURE_LOCALE] = locale

@@ -374,11 +374,15 @@ def reference_eligibility_panel(df,render,*,reference_df=None,names=("nv","night
 
 def temperature_threshold_panel(df,render):
     from .residual_findings import temperature_threshold_figure
-    period=st.selectbox("Aggregation",["Monthly","Weekly","Daily","Seasonal"],key="temperature_threshold_period")
-    mode=st.radio("Condition",["Below heating threshold","Above cooling threshold","Heating and cooling thresholds","Frost hours (Tdry < 0 °C)","Nighttime hours > 20 °C (20:00–06:59)"],key="temperature_threshold_mode")
-    low=st.slider("Heating threshold [°C]",-5.,25.,18.,.5,key="temperature_condition_heating") if mode in ("Below heating threshold","Heating and cooling thresholds") else 18.
-    high=st.slider("Cooling threshold [°C]",15.,40.,26.,.5,key="temperature_condition_cooling") if mode in ("Above cooling threshold","Heating and cooling thresholds") else 26.
-    try:render(*temperature_threshold_figure(df,period,low=low,high=high,mode=mode))
+    from .i18n import get_locale,tr
+    from .i18n.temperature_specific import THRESHOLD_MODES,option
+    from .i18n.temperature import period_label
+    locale=get_locale(st.session_state)
+    period=st.selectbox(tr("common.aggregation",locale=locale),["Monthly","Weekly","Daily","Seasonal"],key="temperature_threshold_period",format_func=lambda v:period_label(v,locale))
+    mode=st.radio(tr("temperature.threshold.condition",locale=locale),list(THRESHOLD_MODES),key="temperature_threshold_mode",format_func=lambda v:option(v,THRESHOLD_MODES,locale))
+    low=st.slider(tr("temperature.threshold.heat_input",locale=locale),-5.,25.,18.,.5,key="temperature_condition_heating") if mode in ("Below heating threshold","Heating and cooling thresholds") else 18.
+    high=st.slider(tr("temperature.threshold.cool_input",locale=locale),15.,40.,26.,.5,key="temperature_condition_cooling") if mode in ("Above cooling threshold","Heating and cooling thresholds") else 26.
+    try:render(*temperature_threshold_figure(df,period,low=low,high=high,mode=mode,locale=locale))
     except ValueError as exc:st.info(str(exc))
 
 

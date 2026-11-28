@@ -3416,7 +3416,7 @@ def render_temperature(
     if has_air_temperature:
         chart_options.extend(["Degree days", "Extreme days"])
     if not chart_options:
-        st.info("No air- or ground-temperature observations are available for the current Data filter.")
+        st.info(tr("temperature.no_observations",locale=locale))
         return
     chart_group = st.selectbox(tr("common.analysis_type", locale=locale), chart_options, key="temperature_analysis_type", format_func=lambda value: analysis_label(value,locale))
 
@@ -3459,9 +3459,10 @@ def render_temperature(
         from epw_climate_analyzer.p3_ui import temperature_threshold_panel
         temperature_threshold_panel(df,render_plot)
     else:
-        st.subheader("Extreme daily conditions")
+        from epw_climate_analyzer.i18n.temperature_specific import EXTREME_MODES,option,mark_specific
+        st.subheader(tr("temperature.extreme.heading",locale=locale))
         if interval_count_metrics:
-            view=st.selectbox("View",["Extreme events and day indicators","Daily extremes and ranking"],key="p4_temperature_extremes")
+            view=st.selectbox(tr("temperature.extreme.view",locale=locale),list(EXTREME_MODES),key="p4_temperature_extremes",format_func=lambda v:option(v,EXTREME_MODES,locale))
             if view=="Extreme events and day indicators":
                 from epw_climate_analyzer.p4_ui import temperature_panel
                 temperature_panel(df,render_plot)
@@ -3474,7 +3475,9 @@ def render_temperature(
         col2.dataframe(coldest, use_container_width=True)
         fig = profile_ribbon_chart(df, "dry_bulb_temperature_c", "Daily", "Daily temperature extremes", "°C")
         from epw_climate_analyzer.temperature_findings import temperature_figure_interpretation
-        render_plot(fig,temperature_figure_interpretation(df,fig,"profile",thresholds=(heat_threshold,cool_threshold)))
+        note=temperature_figure_interpretation(df,fig,"profile",thresholds=(heat_threshold,cool_threshold),locale=locale)
+        mark_specific(fig,locale=locale,title_key="temperature.extreme.title")
+        render_plot(fig,note)
 
 
 def _render_temperature_degree_days(df):
@@ -6096,7 +6099,15 @@ def render_ground_temperature_page(df: pd.DataFrame, *, source_label: str, nativ
     )
     from epw_climate_analyzer.historical_capabilities import has_numeric_observations
 
-    st.header("Ground temperature")
+    from epw_climate_analyzer.i18n import get_locale,tr
+    from epw_climate_analyzer.i18n.temperature_specific import GROUND_MODES,option,ground_figure
+    from epw_climate_analyzer.i18n.formatting import format_number
+    locale=get_locale(st.session_state)
+    def msg(key,**values):return tr(key,locale=locale,**values)
+    def number(value,decimals=2):return format_number(float(value),locale=locale,decimals=decimals)
+    def draw(fig,title_key,note_key,**values):
+        render_plot(ground_figure(fig,locale,title_key,title_values=values),msg(note_key))
+    st.header(msg("temperature.analysis.ground"))
     measured_source = native_df if native_df is not None else df
     measured_all = measured_monthly_ground(measured_source)
     can_calculate = has_numeric_observations(df, "dry_bulb_temperature_c")
@@ -6109,7 +6120,7 @@ def render_ground_temperature_page(df: pd.DataFrame, *, source_label: str, nativ
     represented_years = available_years(df) if can_calculate else []
     if can_calculate and len(represented_years) > 1 and time_basis(df) == CHRONOLOGICAL:
         selected_year = st.selectbox(
-            "Ground-profile year",
+            msg("ground.year"),
             represented_years,
             index=len(represented_years) - 1,
             key="ground_profile_year",
@@ -6129,7 +6140,7 @@ def render_ground_temperature_page(df: pd.DataFrame, *, source_label: str, nativ
             "Equivalent calendar dates contribute to the same annual cycle; the annual cycle shows the typical seasonal pattern across the selected years."
         )
     elif can_calculate and represented_years:
-        st.caption(f"Single-year ground-profile calculation from the represented source year {int(represented_years[0])}.")
+        st.caption(msg("ground.single_year",year=str(int(represented_years[0]))))
 
     measured = measured_monthly_ground(calculation_measured_source) if can_calculate else measured_all
 
@@ -6141,15 +6152,15 @@ def render_ground_temperature_page(df: pd.DataFrame, *, source_label: str, nativ
     max_depth = 15.0
     step = 0.25
     if can_calculate:
-        with st.expander("Calculated-profile soil properties", expanded=False):
-            st.caption("Defaults reproduce the generic-soil assumptions in the reference workbook. They are model inputs, not EPW measurements.")
+        with st.expander(msg("ground.soil"), expanded=False):
+            st.caption(msg("ground.soil_help"))
             c1, c2, c3 = st.columns(3)
-            conductivity = c1.number_input("Thermal conductivity λ [W/(m·K)]", min_value=0.1, max_value=10.0, value=2.0, step=0.1)
-            density = c2.number_input("Density ρ [kg/m³]", min_value=500.0, max_value=3500.0, value=2000.0, step=50.0)
-            heat_capacity = c3.number_input("Specific heat c [J/(kg·K)]", min_value=300.0, max_value=3000.0, value=1000.0, step=50.0)
+            conductivity = c1.number_input(msg("ground.conductivity"), min_value=0.1, max_value=10.0, value=2.0, step=0.1,key="r223_ground_conductivity")
+            density = c2.number_input(msg("ground.density"), min_value=500.0, max_value=3500.0, value=2000.0, step=50.0,key="r223_ground_density")
+            heat_capacity = c3.number_input(msg("ground.capacity"), min_value=300.0, max_value=3000.0, value=1000.0, step=50.0,key="r223_ground_capacity")
             d1, d2 = st.columns(2)
-            max_depth = d1.number_input("Maximum depth [m]", min_value=1.0, max_value=50.0, value=15.0, step=1.0)
-            step = d2.selectbox("Depth resolution [m]", [0.1, 0.25, 0.5, 1.0], index=1)
+            max_depth = d1.number_input(msg("ground.max_depth"), min_value=1.0, max_value=50.0, value=15.0, step=1.0,key="r223_ground_max_depth")
+            step = d2.selectbox(msg("ground.resolution"), [0.1, 0.25, 0.5, 1.0], index=1,key="r223_ground_resolution")
         try:
             harmonic = fit_annual_harmonic(pd.to_numeric(calculation_df["dry_bulb_temperature_c"], errors="coerce"))
             depths = pd.Series(range(int(round(float(max_depth) / float(step))) + 1), dtype=float).to_numpy() * float(step)
@@ -6165,27 +6176,25 @@ def render_ground_temperature_page(df: pd.DataFrame, *, source_label: str, nativ
     if profile is not None and not measured.empty:
         modes.append("Measured vs calculated")
     if not modes:
-        st.info("No ground-temperature display can be generated for the active interval.")
+        st.info(msg("ground.none"))
         return
-    mode = st.selectbox("Analysis type", modes, key="ground_temperature_analysis")
+    mode = st.selectbox(msg("common.analysis_type"), modes, key="ground_temperature_analysis",format_func=lambda v:option(v,GROUND_MODES,locale))
 
     if profile is not None and harmonic is not None:
-        st.caption(
-            f"Calculated profile: first annual harmonic of outdoor dry-bulb temperature; 1-D periodic semi-infinite ground conduction. "
-            f"Mean {harmonic.mean_c:.2f} °C · annual amplitude {harmonic.amplitude_c:.2f} K · damping depth "
-            f"{damping_depth_m(float(conductivity), float(density), float(heat_capacity)):.2f} m."
-        )
+        st.caption(msg("ground.harmonic",mean=number(harmonic.mean_c),amplitude=number(harmonic.amplitude_c),depth=number(damping_depth_m(float(conductivity),float(density),float(heat_capacity)))))
     if not measured.empty:
         st.caption(f"Observed points: {source_label} ground-temperature measurements at provider sensor depths (0.10 / 0.20 / 0.50 m where available).")
 
     if mode == "Monthly profiles vs depth":
-        render_plot(profile_figure(profile, measured if not measured.empty else None), "Lines are calculated monthly mean profiles; open markers are measured GeoSphere shallow-soil monthly means where available.")
+        draw(profile_figure(profile, measured if not measured.empty else None),"ground.title_profiles","ground.note_profiles")
     elif mode == "Depth–time heatmap":
         from epw_climate_analyzer.extended_visualization import ground_depth_heatmap
-        render_plot(ground_depth_heatmap(profile, source_frames=(df, measured_source), temperature_thresholds=tuple(st.session_state.get("_p6_temperature_thresholds",(18.,26.)))), "Calculated monthly soil temperatures from the existing harmonic model; depth increases downwards. No measured deep temperatures are inferred.")
+        draw(ground_depth_heatmap(profile, source_frames=(df, measured_source), temperature_thresholds=tuple(st.session_state.get("_p6_temperature_thresholds",(18.,26.)))),"ground.title_heatmap","ground.note_heatmap")
     elif mode == "Animated monthly profile":
+        if locale!="en":st.caption(msg("ground.pending_animation"))
         render_plot(animated_profile_figure(profile, measured if not measured.empty else None), "Interactive loop through January–December. The axes stay fixed while the calculated profile moves with seasonal phase lag and attenuation.")
     elif mode == "Looping GIF":
+        if locale!="en":st.caption(msg("ground.pending_animation"))
         gif_speed = st.slider("Frame duration [ms]", 300, 1500, 700, 100, key="ground_gif_duration")
         from epw_climate_analyzer.chart_presentation import settings_from_state
         gif_bytes = animated_profile_gif_bytes(
@@ -6202,7 +6211,7 @@ def render_ground_temperature_page(df: pd.DataFrame, *, source_label: str, nativ
         )
         st.caption("The GIF is a visualization of the already calculated monthly profile; it depicts the previously calculated monthly profile.")
     elif mode == "Temperature through year at selected depth":
-        depth = st.slider("Depth [m]", 0.0, float(max_depth), min(2.0, float(max_depth)), float(step))
+        depth = st.slider(msg("ground.depth"), 0.0, float(max_depth), min(2.0, float(max_depth)), float(step),key="r223_ground_depth")
         values = {month: float(pd.Series(profile[month].to_numpy(), index=profile.index).reindex(profile.index.union([depth])).interpolate(method="index").loc[depth]) for month in profile.columns}
         series = pd.DataFrame({"month": list(values), "temperature_c": list(values.values())})
         fig = px.line(series, x="month", y="temperature_c", markers=True, title=f"Calculated ground temperature at {depth:g} m",color_discrete_sequence=[metric_color("ground_temperature_0_10m_c")])
@@ -6214,30 +6223,27 @@ def render_ground_temperature_page(df: pd.DataFrame, *, source_label: str, nativ
             height=520,
         )
         fig.update_yaxes(range=list(temperature_range))
-        render_plot(
-            fig,
-            "Calculated monthly mean temperature at the selected depth. The temperature axis is held to the common annual profile range so seasonal-amplitude damping with increasing depth remains visually comparable.",
-        )
+        draw(fig,"ground.title_depth","ground.note_depth",depth=number(depth,2))
     elif mode == "Measured shallow ground temperature":
         plot = measured.copy()
         plot["month"] = plot["month_index"].map({v: k for k, v in MONTHS.items()})
         plot["depth"] = plot["depth_m"].map(lambda v: f"{v:.2f} m")
         fig = px.line(plot, x="month", y="temperature_c", color="depth", markers=True, title="Measured shallow ground temperature")
         fig.update_layout(template="plotly_white", xaxis_title="Month", yaxis_title="Ground temperature [°C]", legend_title="Sensor depth")
-        render_plot(fig, "Monthly means of measured provider ground-temperature sensors; no deep profile is inferred from these points.")
+        draw(fig,"ground.mode.measured","ground.note_measured")
     else:
         comparison = measured_vs_calculated_table(profile, measured)
         comparison["error_c"] = comparison["error_c"].round(2)
         st.dataframe(comparison[["month", "depth_m", "observed_c", "calculated_c", "error_c"]], hide_index=True, use_container_width=True)
         mae = float(comparison["error_c"].abs().mean()) if not comparison.empty else float("nan")
-        st.metric("Mean absolute model–measurement difference", f"{mae:.2f} K")
+        st.metric(msg("ground.mae"), f"{mae:.2f} K")
         fig = px.scatter(comparison, x="observed_c", y="calculated_c", color="depth_m", hover_data=["month"], title="Calculated vs measured ground temperature")
         if not comparison.empty:
             lo = float(min(comparison["observed_c"].min(), comparison["calculated_c"].min()))
             hi = float(max(comparison["observed_c"].max(), comparison["calculated_c"].max()))
             fig.add_shape(type="line", x0=lo, y0=lo, x1=hi, y1=hi, line={"dash": "dash"})
         fig.update_layout(template="plotly_white", xaxis_title="Observed [°C]", yaxis_title="Calculated [°C]")
-        render_plot(fig, "Validation view for the generic periodic-soil model against measured GeoSphere shallow-soil temperatures.")
+        draw(fig,"ground.title_compare","ground.note_compare")
 
 def render_historical_solar(df: pd.DataFrame) -> None:
     """Render measured horizontal solar analyses without fabricating DNI."""

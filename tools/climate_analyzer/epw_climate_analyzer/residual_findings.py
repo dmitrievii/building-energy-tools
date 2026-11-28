@@ -75,25 +75,36 @@ def snow_hours_figure(df,aggregation="Monthly"):
     set_period_axis_scope(f,df,aggregation=aggregation);apply_monthly_axes(f)
     return (f,snow_summary(df)+f" Native snow observations use {native_interval_hours(df)*60:g}-minute intervals.")
 
-def temperature_threshold_figure(df,aggregation,*,low=18.,high=26.,mode="Heating and cooling thresholds"):
+def temperature_threshold_figure(df,aggregation,*,low=18.,high=26.,mode="Heating and cooling thresholds",locale="en"):
     from .chart_theme import HEATING_COLOR,COOLING_COLOR
     v=_numeric(df,T);dt=native_interval_hours(df)
-    if low>high:raise ValueError("Heating threshold must not exceed cooling threshold.")
+    from .i18n import tr
+    if low>high:raise ValueError(tr("temperature.threshold.invalid",locale=locale))
     pairs=[(f"Below {low:g} °C",v.lt(low),HEATING_COLOR),(f"Above {high:g} °C",v.gt(high),COOLING_COLOR)]
     if mode=="Below heating threshold":pairs=pairs[:1]
     elif mode=="Above cooling threshold":pairs=pairs[1:]
     elif mode=="Frost hours (Tdry < 0 °C)":pairs=[("Below 0 °C",v.lt(0),HEATING_COLOR)]
     elif mode!="Heating and cooling thresholds":
         pairs=[("Above 20 °C · 20:00–06:59",v.gt(20)&((df.index.hour>=20)|(df.index.hour<=6)),COOLING_COLOR)]
-    f=go.Figure();parts=[]
+    f=go.Figure();parts=[];localized_parts=[];localized_names={}
     for label,mask,color in pairs:
         x=_period(df,mask.astype(float).where(v.notna())*dt,aggregation)
-        if x.empty:raise ValueError("No valid temperature observations.")
+        if x.empty:raise ValueError(tr("temperature.threshold.empty",locale=locale))
         f.add_bar(x=x.index,y=x,name=label,marker_color=color)
-        parts.append(f"{label}: {float((mask&v.notna()).sum()*dt):,.1f} h")
+        amount=float((mask&v.notna()).sum()*dt)
+        parts.append(f"{label}: {amount:,.1f} h")
+        if locale!="en":
+            from .i18n.temperature_specific import threshold_trace_label
+            from .i18n.formatting import format_number
+            localized_names[label]=threshold_trace_label(label,locale)
+            localized_parts.append(f"{localized_names[label]}: {format_number(amount,locale=locale,grouping=True)} h")
     f.update_layout(template="plotly_white",title="Temperature threshold hours",xaxis_title="Period",yaxis_title="Hours",barmode="group",legend=dict(orientation="h",y=-.23))
     from .calendar_heatmap_axes import set_period_axis_scope,apply_monthly_axes
     set_period_axis_scope(f,df,aggregation=aggregation);apply_monthly_axes(f)
+    if locale!="en":
+        from .i18n.temperature_specific import mark_specific
+        mark_specific(f,locale=locale,title_key="temperature.threshold.title",names=localized_names)
+        return f,tr("finding.temperature.threshold_summary",locale=locale,parts="; ".join(localized_parts),hours=format_number(float(v.notna().sum()*dt),locale=locale,grouping=True),aggregation=tr("period."+aggregation.lower(),locale=locale))
     return f,("The selected outdoor-temperature thresholds identify "+ "; ".join(parts)+
         f" across {float(v.notna().sum()*dt):,.1f} valid observed hours. Bars describe their {aggregation.lower()} timing and support seasonal heating, cooling and envelope-exposure assessment.")
 
