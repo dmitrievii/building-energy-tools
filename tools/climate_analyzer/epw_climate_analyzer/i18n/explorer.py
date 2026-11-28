@@ -83,7 +83,7 @@ LABELS = {
     "Value":"explorer.value","Date":"explorer.date","Probability density":"explorer.density",
     "Bin centre":"explorer.bin_centre","Constant value":"explorer.constant",
     "Observed hours":"explorer.observed_hours","Observed days":"explorer.observed_days",
-    "Day of year":"explorer.day_of_year","Quantiles":"explorer.quantile"
+    "Day of year":"explorer.day_of_year","Quantiles":"explorer.quantile","Share of observed intervals [%]":"explorer.share"
 }
 MONTHS = [["Jan","January"],["Feb","February"],["Mar","March"],["Apr","April"],["May","May"],["Jun","June"],["Jul","July"],["Aug","August"],["Sep","September"],["Oct","October"],["Nov","November"],["Dec","December"]]
 PENDING = "ige_i18n_explorer_presentation"
@@ -121,6 +121,11 @@ def calendar_label(value, locale):
                 parts[index] = tr(f"calendar.month_{n}_{form}", locale=locale) + suffix
                 break
     return "<br>".join(parts)
+
+
+def class_label(value,locale):
+    if locale=="en":return value
+    return re.sub(r"(?<=\d)\.(?=\d)",",",value)
 
 
 def option_label(value, locale):
@@ -190,6 +195,8 @@ def apply_explorer_display(fig, *, print_copy=False):
             trace.name = label(old, locale)
         elif spec["chart_type"] in ("Typical daily profile","Ridgeline plot"):
             trace.name = calendar_label(old,locale)
+        elif spec["chart_type"]=="Monthly occurrence classes":
+            trace.name=class_label(old,locale)
         hover=getattr(trace,"hovertemplate",None)
         if hover:
             for source in ("Maximum","Minimum","Mean","Median","Value","Date","Sorted duration [h]","Bin centre","Probability density","Constant value"):

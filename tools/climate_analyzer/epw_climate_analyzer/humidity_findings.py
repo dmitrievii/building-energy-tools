@@ -235,12 +235,27 @@ def humidity_figure_interpretation(
     name = LABELS.get(column, column)
     context = _physical_context(df, column)
     hours = _duration_hours_from_count(df, len(v))
+    localized=locale!="en" and column in (DP,WB)
+    if localized:
+        from .i18n import tr
+        from .i18n.scientific import quantity_label,moisture_context,number,when,hours as local_hours
+        quantity=quantity_label(column,locale)
+        context=moisture_context(df,column,locale)
+        def msg(key,**values):return tr("finding.moisture."+key,locale=locale,**values)
+        def n(value):return number(value,locale)
+        def quantiles():return dict(p05=n(v.quantile(.05)),median=n(v.median()),p95=n(v.quantile(.95)))
 
     if kind in ("time_series", "native"):
         # Actual source observations are plotted on a chronological x axis.
         # Interpret their extrema in time rather than reusing a timeless
         # distribution description (also used in HTML/PDF via this function).
         low,high=v.idxmin(),v.idxmax()
+        if localized:
+            text=msg("native",quantity=quantity,hours=local_hours(hours,locale),mean=n(v.mean()),low=n(v.min()),high=n(v.max()),unit=unit,**quantiles())
+            if isinstance(v.index,pd.DatetimeIndex):
+                from .period_display import format_timestamp,source_year
+                text+=" "+msg("timing",low=n(v.min()),high=n(v.max()),unit=unit,low_at=when(format_timestamp(low,multiple_years=source_year(df) is None,with_time=True),locale),high_at=when(format_timestamp(high,multiple_years=source_year(df) is None,with_time=True),locale))
+            return text+" "+context
         coverage=(
             f"{len(v):,} valid source observations representing {_fmt_hours(hours)} h"
             if not np.isclose(native_interval_hours(df),1.) else
@@ -299,15 +314,17 @@ def humidity_figure_interpretation(
     if kind in ("heatmap", "heat map"):
         traces = [tr for tr in getattr(fig, "data", ()) if getattr(tr, "type", "") == "heatmap"]
         if not traces:
+            if localized:return msg("heatmap_empty")+" "+context
             return f"{name.capitalize()} heatmap is based on the selected cell statistic. " + context
         tr = traces[0]
         z = np.asarray(tr.z, dtype=float)
         if z.ndim != 2 or not np.isfinite(z).any():
-            return "No finite heatmap cells are displayed."
+            return msg("heatmap_empty") if localized else "No finite heatmap cells are displayed."
         lo = np.unravel_index(np.nanargmin(z), z.shape)
         hi = np.unravel_index(np.nanargmax(z), z.shape)
         from .period_display import format_heatmap_cell
         location = lambda p: format_heatmap_cell(fig, tr, p, df)
+        if localized:return msg("heatmap",quantity=quantity,low=n(z[lo]),high=n(z[hi]),unit=unit,low_at=when(location(lo),locale),high_at=when(location(hi),locale))+" "+context
         return (
             f"Selected {name} cell statistic ranges from {_fmt(z[lo])} {unit} "
             f"({location(lo)}) to {_fmt(z[hi])} {unit} ({location(hi)}). "
@@ -315,6 +332,7 @@ def humidity_figure_interpretation(
         )
 
     if kind in ("duration", "duration curve"):
+        if localized:return msg("duration",quantity=quantity,hours=local_hours(hours,locale),unit=unit,**quantiles())+" "+context
         return (
             f"The {name} duration curve ranks {_fmt_hours(hours)} observed hours "
             "in ranked order, revealing the duration associated with different humidity levels. "
@@ -323,6 +341,12 @@ def humidity_figure_interpretation(
         )
 
     if kind in ("histogram", "box", "violin", "monthly boxplot", "monthly violin plot"):
+        if localized:
+            text=msg("distribution",quantity=quantity,unit=unit,**quantiles())
+            if kind in ("box","violin","monthly boxplot","monthly violin plot") and isinstance(v.index,pd.DatetimeIndex):
+                monthly=v.groupby(v.index.month).median()
+                if not monthly.empty:text+=" "+msg("monthly_medians",high_month=str(int(monthly.idxmax())),low_month=str(int(monthly.idxmin())))
+            return text+" "+context
         sentence = (
             f"{name.capitalize()} P05–P95 interval is "
             f"{_fmt(v.quantile(.05))}–{_fmt(v.quantile(.95))} {unit}; "

@@ -194,6 +194,9 @@ def generic_figure_interpretation(df,fig,kind,*,domain,column,title="",args=(),
     if not args:semantic_title=actual_title
     from .i18n.scientific import TEMPERATURE_COLUMNS,MOISTURE_TEMPERATURES
     localized=locale!="en" and column in (TEMPERATURE_COLUMNS | MOISTURE_TEMPERATURES)
+    if localized and route=="occurrence":
+        from .i18n.scientific import occurrence_finding
+        return occurrence_finding(df,fig,column,args,locale,thresholds)
     if route=="diurnal":
         # Use the centre curves actually drawn by diurnal_figure. They contain
         # complete clock-hour aggregates (including extensive interval sums).
@@ -259,7 +262,7 @@ def generic_figure_interpretation(df,fig,kind,*,domain,column,title="",args=(),
             title=semantic_title,thresholds=thresholds,locale=locale)
     elif family.startswith("Humidity"):
         from .humidity_findings import humidity_figure_interpretation
-        note=humidity_figure_interpretation(df,fig,route,column=column,title=semantic_title,args=args)
+        note=humidity_figure_interpretation(df,fig,route,column=column,title=semantic_title,args=args,locale=locale)
     elif family.startswith("Wind"):
         from .wind_findings import wind_figure_interpretation
         note=wind_figure_interpretation(df,fig,route,column=column,title=semantic_title,args=args)

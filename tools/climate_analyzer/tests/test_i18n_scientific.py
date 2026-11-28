@@ -40,7 +40,7 @@ class ScientificLocaleTests(unittest.TestCase):
             self.assertIn("20,0",a)
     def test_explicit_scope_and_english_fallback(self):
         self.assertEqual(admitted_locale(self.df,"dry_bulb_temperature_c","Heat map","de",self.fig),"de")
-        self.assertEqual(admitted_locale(self.df,"dew_point_temperature_c","Heat map","ru",self.fig),"en")
+        self.assertEqual(admitted_locale(self.df,"dew_point_temperature_c","Heat map","ru",self.fig),"ru")
         self.assertEqual(admitted_locale(self.df,"wet_bulb_temperature_c","Time series / Profile","es",self.fig),"es")
         self.assertEqual(admitted_locale(self.df,"dry_bulb_temperature_c","Ridgeline plot","ru",self.fig),"ru")
         fig=go.Figure(self.fig)
@@ -71,6 +71,19 @@ class ScientificLocaleTests(unittest.TestCase):
             fig,text=ridgeline_figure(self.df,col,"°C","Dry-bulb temperature",locale=lang)
             self.assertEqual(to_json(base),to_json(fig))
             self.assertNotEqual(text,note)
+
+    def test_moisture_distribution_and_occurrence(self):
+        from epw_climate_analyzer.extended_visualization import occurrence_table,occurrence_figure
+        for col in ("dew_point_temperature_c","wet_bulb_temperature_c"):
+            heat=go.Figure(go.Heatmap(x=[1,2],y=[0,1],z=[[5.,10.],[15.,20.]]))
+            heat.update_layout(xaxis_title="Month",yaxis_title="Hour of day")
+            occurrence=occurrence_figure(occurrence_table(self.df,col,[0,5,10,15,20,25],basis="Hours"),"°C","Hours")
+            for route,fig,args in (("Histogram",self.fig,("all",)),("Duration curve",self.fig,("all",)),("Heat map",heat,("month","Hour of day","Mean")),("occurrence",occurrence,("Hours","Mean"))):
+                en=generic_figure_interpretation(self.df,fig,route,domain="Temperature",column=col,args=args)
+                for lang in ("de","es","ru"):
+                    text=generic_figure_interpretation(self.df,fig,route,domain="Temperature",column=col,args=args,locale=lang)
+                    self.assertNotEqual(text,en)
+                    self.assertTrue(text)
 
 if __name__=="__main__":
     unittest.main()

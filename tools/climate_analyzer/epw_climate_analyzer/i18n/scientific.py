@@ -14,15 +14,11 @@ NARRATIVE_LOCALE = "ige_i18n_interpretation_locale"
 def admitted_locale(df, column, route, locale, fig=None):
     if locale == "en" or str(df.attrs.get("canonical_native_resolution","")).lower()=="monthly":
         return "en"
-    if column in TEMPERATURE_COLUMNS and route in ("Time series / Profile","Heat map","Duration curve","Histogram","Monthly boxplot","Monthly violin plot","Typical daily profile","Amplitude","Ridgeline plot"):
-        return locale
-    if column in MOISTURE_TEMPERATURES and route in ("Typical daily profile","Amplitude","Ridgeline plot"):
-        return locale
-    if column in MOISTURE_TEMPERATURES and route=="Time series / Profile":
-        from ..profile_interpretation import canonical_profile_kind
-        if canonical_profile_kind(route, str(fig.layout.title.text or "")) in ("profile","percentile"):
-            return locale
-    return "en"
+    if column not in TEMPERATURE_COLUMNS | MOISTURE_TEMPERATURES:
+        return "en"
+    return locale if route in ("Time series / Profile","Heat map","Duration curve","Histogram",
+        "Monthly boxplot","Monthly violin plot","Typical daily profile","Monthly occurrence classes",
+        "Ridgeline plot","Amplitude") else "en"
 
 
 def quantity_label(column, locale):
@@ -41,6 +37,42 @@ def moisture_context(df,column,locale):
         paired=_coincident(df,T,WB)
         return tr("finding.moisture.wet_context",locale=locale,depression=number((paired[T]-paired[WB]).median(),locale)) if not paired.empty else tr("finding.moisture.wet_context_only",locale=locale)
     return ""
+
+
+def occurrence_finding(df,fig,column,args,locale,thresholds):
+    import pandas as pd
+    from ..aggregations import native_interval_hours
+    from ..interpretations import _duration_hours_from_count
+    from ..occurrence_reference import REFERENCES,reference_edges
+    from ..extended_visualization import DEW_POINT_OCCURRENCE_EDGES
+    from .explorer import class_label
+    basis=args[0] if args else "Hours"
+    stat=args[1] if len(args)>1 else "Mean"
+    counts=[]
+    for trace in fig.data:
+        values=pd.to_numeric(pd.Series(list(trace.y)),errors="coerce").dropna()
+        if len(values):counts.append((float(values.mean() if basis=="Percentage" else values.sum()),str(trace.name or "")))
+    dominant=(max(counts)[1] if column in TEMPERATURE_COLUMNS else max(counts,key=lambda pair:pair[0])[1]) if counts else ""
+    parts=[tr("finding.extended.occurrence",locale=locale,quantity=quantity_label(column,locale),
+        dominant=class_label(dominant,locale) if dominant else tr("finding.extended.unknown_class",locale=locale))]
+    parts.append(tr("finding.extended.occurrence_days",locale=locale,stat=label(stat,locale)) if basis=="Days" else
+        tr("finding.extended.occurrence_pct" if basis=="Percentage" else "finding.extended.occurrence_hours",locale=locale))
+    edges=tuple((fig.layout.meta or {}).get("occurrence_edges",()))
+    if column in REFERENCES:
+        fixed=edges==reference_edges(column,basis=basis,daily_stat=stat,interval_hours=native_interval_hours(df))
+        parts.append(tr("finding.extended.reference_fixed" if fixed else "finding.extended.reference_selected",locale=locale))
+        parts.append(tr("finding.extended.wet_classes" if column=="wet_bulb_temperature_c" else "finding.extended.dry_classes",locale=locale))
+    if column=="dew_point_temperature_c":
+        if basis=="Days":parts.append(tr("finding.extended.dew_daily_"+{"Maximum":"max","Minimum":"min"}.get(stat,"mean"),locale=locale))
+        if edges==DEW_POINT_OCCURRENCE_EDGES:parts.append(tr("finding.extended.dew_classes",locale=locale))
+    if column in MOISTURE_TEMPERATURES:parts.append(moisture_context(df,column,locale))
+    elif column=="dry_bulb_temperature_c":
+        low,high=map(float,thresholds);v=pd.to_numeric(df[column],errors="coerce").dropna()
+        parts.append(tr("finding.temperature.exposure",locale=locale,low=threshold(low,locale),high=threshold(high,locale),
+            low_hours=hours(_duration_hours_from_count(df,int(v.lt(low).sum())),locale),
+            high_hours=hours(_duration_hours_from_count(df,int(v.gt(high).sum())),locale)))
+    else:parts.append(tr("finding.temperature.envelope",locale=locale))
+    return " ".join(parts)
 
 
 def message(key, locale, **values):

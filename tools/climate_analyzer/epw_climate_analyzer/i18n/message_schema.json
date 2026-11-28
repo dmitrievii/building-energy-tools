@@ -1447,5 +1447,154 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "finding.moisture.native": {
+    "kind": "text",
+    "fields": {
+      "high": "text",
+      "hours": "text",
+      "low": "text",
+      "mean": "text",
+      "median": "text",
+      "p05": "text",
+      "p95": "text",
+      "quantity": "text",
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.moisture.timing": {
+    "kind": "text",
+    "fields": {
+      "high": "text",
+      "high_at": "text",
+      "low": "text",
+      "low_at": "text",
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.moisture.heatmap": {
+    "kind": "text",
+    "fields": {
+      "high": "text",
+      "high_at": "text",
+      "low": "text",
+      "low_at": "text",
+      "quantity": "text",
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.moisture.heatmap_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.moisture.duration": {
+    "kind": "text",
+    "fields": {
+      "hours": "text",
+      "median": "text",
+      "p05": "text",
+      "p95": "text",
+      "quantity": "text",
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.moisture.distribution": {
+    "kind": "text",
+    "fields": {
+      "median": "text",
+      "p05": "text",
+      "p95": "text",
+      "quantity": "text",
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.moisture.monthly_medians": {
+    "kind": "text",
+    "fields": {
+      "high_month": "text",
+      "low_month": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.extended.occurrence": {
+    "kind": "text",
+    "fields": {
+      "dominant": "text",
+      "quantity": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.extended.occurrence_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.extended.occurrence_days": {
+    "kind": "text",
+    "fields": {
+      "stat": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.extended.occurrence_pct": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.extended.reference_fixed": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.extended.reference_selected": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.extended.dry_classes": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.extended.wet_classes": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.extended.dew_classes": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.extended.dew_daily_max": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.extended.dew_daily_min": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.extended.dew_daily_mean": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.extended.unknown_class": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.share": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

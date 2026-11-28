@@ -2294,7 +2294,7 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
         fig=occurrence_figure(table,unit,basis)
         from epw_climate_analyzer.profile_interpretation import generic_figure_interpretation
         note=generic_figure_interpretation(df,fig,"occurrence",domain="",
-            column=column,args=(basis,statistic))
+            column=column,args=(basis,statistic),locale=narrative_locale)
         mark_explorer(fig,locale=locale,quantity=LABELS.get(column,column),chart_type=chart_type)
         mark_narrative(fig,narrative_locale)
         render_plot(fig,note)
