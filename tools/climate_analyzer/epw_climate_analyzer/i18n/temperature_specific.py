@@ -50,6 +50,8 @@ def ground_figure(fig,locale,title_key,*,title_values=None):
         old=str(trace.name or "")
         if old.endswith(" observed"):
             names[old]=tr("ground.observed_month",locale=locale,month=calendar_label(old[:-9],locale))
+        elif old in ("Calculated profile","GeoSphere observed"):
+            names[old]=tr("ground.calculated_profile" if old=="Calculated profile" else "ground.geosphere_observed",locale=locale)
         else:
             names[old]=calendar_label(old,locale)
     labels={k:tr(v,locale=locale) for k,v in GROUND_LABELS.items()}
@@ -128,3 +130,17 @@ def event_display(fig,table,style,quantity,threshold_value,above,locale):
     return mark_specific(fig,locale=locale,title_key="temperature.event.title_"+keys[style],
         names=names,labels={quantity:translated_quantity,"Duration [days]":tr("temperature.event.duration",locale=locale),
         "Number of events":tr("temperature.event.count",locale=locale)}),note
+
+
+def animated_ground_display(fig,locale):
+    """Keep canonical frame names and animation arguments; translate display only."""
+    if locale=="en" or not fig.frames:return fig
+    first=calendar_label(fig.frames[0].name,locale)
+    ground_figure(fig,locale,"ground.animation_title",title_values={"month":first})
+    for menu in fig.layout.updatemenus:
+        for button in menu.buttons:
+            if button.label in ("Play","Pause"):button.label=tr("ground."+button.label.lower(),locale=locale)
+    for slider in fig.layout.sliders:
+        slider.currentvalue.prefix=tr("explorer.month",locale=locale)+": "
+        for step in slider.steps:step.label=calendar_label(step.label,locale)
+    return fig

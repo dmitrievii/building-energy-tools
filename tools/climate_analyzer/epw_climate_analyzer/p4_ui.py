@@ -69,9 +69,9 @@ def _events(table,render,*,key,unit,threshold,series=None,above=True,quantity="T
     from .i18n.temperature_specific import EVENT_STYLES,option,event_summary,event_display
     if table.empty:
         if series is not None and series.notna().any():
-            st.info("No qualifying continuous events in the selected records. Observations and the selected threshold are shown below.")
+            st.info(tr("temperature.event.none_timeline",locale=locale))
         else:
-            st.info("No valid observed states or qualifying events in the selected records.")
+            st.info(tr("temperature.event.no_valid",locale=locale))
         if series is None or series.empty:return
     else:
         st.caption(event_summary(table,locale) if locale!="en" else f"{len(table)} events · longest {table.duration.max():g} {unit}.")

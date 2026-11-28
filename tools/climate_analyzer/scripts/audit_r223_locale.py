@@ -55,7 +55,7 @@ def audit():
             "review_status":dict(status),"narrative_admission":admission,
             "direct_ui_literal_candidates":sorted(candidates,key=lambda x:x["line"]),
             "qualified_baseline":{"commit":"b85a22f63f7b26040abb319cb1a0387708793012","unit":35,"browser":128,"cross_runtime":64,"export":12},
-            "unqualified":["native monthly provider browser paths","ground animation/GIF internal labels","ground multiyear captions and provider browser paths","event-specific browser paths","table headers and diagnostics",
+            "unqualified":["native monthly provider browser paths","ground animation/GIF visual and browser qualification","ground multiyear and provider browser paths","event-specific browser paths","table headers and diagnostics",
                 "nondefault occurrence basis and heatmap render variants","full chart editor and help copy",
                 "all moisture-temperature browser paths","complete report chrome and automatic report generation",
                 "linguistic approval and Cloud font provisioning"]}

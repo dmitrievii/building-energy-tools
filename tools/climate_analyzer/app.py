@@ -6100,7 +6100,7 @@ def render_ground_temperature_page(df: pd.DataFrame, *, source_label: str, nativ
     from epw_climate_analyzer.historical_capabilities import has_numeric_observations
 
     from epw_climate_analyzer.i18n import get_locale,tr
-    from epw_climate_analyzer.i18n.temperature_specific import GROUND_MODES,option,ground_figure
+    from epw_climate_analyzer.i18n.temperature_specific import GROUND_MODES,option,ground_figure,animated_ground_display
     from epw_climate_analyzer.i18n.formatting import format_number
     locale=get_locale(st.session_state)
     def msg(key,**values):return tr(key,locale=locale,**values)
@@ -6112,7 +6112,7 @@ def render_ground_temperature_page(df: pd.DataFrame, *, source_label: str, nativ
     measured_all = measured_monthly_ground(measured_source)
     can_calculate = has_numeric_observations(df, "dry_bulb_temperature_c")
     if not can_calculate and measured_all.empty:
-        st.info("Neither outdoor dry-bulb temperature nor measured ground temperatures are available in this climate interval.")
+        st.info(msg("ground.no_observations"))
         return
 
     calculation_df = df
@@ -6124,21 +6124,15 @@ def render_ground_temperature_page(df: pd.DataFrame, *, source_label: str, nativ
             represented_years,
             index=len(represented_years) - 1,
             key="ground_profile_year",
-            help="Chronological multi-year data are fitted year by year so interannual differences are not collapsed.",
+            help=msg("ground.year_help"),
         )
         calculation_df = filter_year(df, int(selected_year))
         measured_index = pd.DatetimeIndex(measured_source.index)
         calculation_measured_source = measured_source.loc[measured_index.year == int(selected_year)].copy()
         calculation_measured_source.attrs.update(measured_source.attrs)
-        st.caption(
-            f"Chronological multi-year mode: the calculated annual harmonic and measured monthly ground values are shown for {int(selected_year)} only. "
-            "Choose another real source year to compare interannual ground-temperature behaviour."
-        )
+        st.caption(msg("ground.chronological",year=str(int(selected_year))))
     elif can_calculate and len(represented_years) > 1 and time_basis(df) == CALENDAR_PROFILE:
-        st.caption(
-            "Calendar profile multi-year mode: one climatological annual harmonic is fitted jointly from all represented years using calendar phase. "
-            "Equivalent calendar dates contribute to the same annual cycle; the annual cycle shows the typical seasonal pattern across the selected years."
-        )
+        st.caption(msg("ground.calendar_profile"))
     elif can_calculate and represented_years:
         st.caption(msg("ground.single_year",year=str(int(represented_years[0]))))
 
@@ -6166,7 +6160,7 @@ def render_ground_temperature_page(df: pd.DataFrame, *, source_label: str, nativ
             depths = pd.Series(range(int(round(float(max_depth) / float(step))) + 1), dtype=float).to_numpy() * float(step)
             profile = monthly_ground_profile(harmonic, depths, float(conductivity), float(density), float(heat_capacity))
         except Exception as exc:
-            st.warning(f"Calculated ground-temperature profile is unavailable: {exc}")
+            st.warning(msg("ground.unavailable",reason=str(exc)))
 
     modes: list[str] = []
     if profile is not None:
@@ -6183,7 +6177,7 @@ def render_ground_temperature_page(df: pd.DataFrame, *, source_label: str, nativ
     if profile is not None and harmonic is not None:
         st.caption(msg("ground.harmonic",mean=number(harmonic.mean_c),amplitude=number(harmonic.amplitude_c),depth=number(damping_depth_m(float(conductivity),float(density),float(heat_capacity)))))
     if not measured.empty:
-        st.caption(f"Observed points: {source_label} ground-temperature measurements at provider sensor depths (0.10 / 0.20 / 0.50 m where available).")
+        st.caption(msg("ground.measured_source",source=source_label))
 
     if mode == "Monthly profiles vs depth":
         draw(profile_figure(profile, measured if not measured.empty else None),"ground.title_profiles","ground.note_profiles")
@@ -6191,25 +6185,23 @@ def render_ground_temperature_page(df: pd.DataFrame, *, source_label: str, nativ
         from epw_climate_analyzer.extended_visualization import ground_depth_heatmap
         draw(ground_depth_heatmap(profile, source_frames=(df, measured_source), temperature_thresholds=tuple(st.session_state.get("_p6_temperature_thresholds",(18.,26.)))),"ground.title_heatmap","ground.note_heatmap")
     elif mode == "Animated monthly profile":
-        if locale!="en":st.caption(msg("ground.pending_animation"))
-        render_plot(animated_profile_figure(profile, measured if not measured.empty else None), "Interactive loop through January–December. The axes stay fixed while the calculated profile moves with seasonal phase lag and attenuation.")
+        render_plot(animated_ground_display(animated_profile_figure(profile, measured if not measured.empty else None),locale),msg("ground.animation_note"))
     elif mode == "Looping GIF":
-        if locale!="en":st.caption(msg("ground.pending_animation"))
-        gif_speed = st.slider("Frame duration [ms]", 300, 1500, 700, 100, key="ground_gif_duration")
+        gif_speed = st.slider(msg("ground.frame_duration"), 300, 1500, 700, 100, key="ground_gif_duration")
         from epw_climate_analyzer.chart_presentation import settings_from_state
         gif_bytes = animated_profile_gif_bytes(
             profile, measured if not measured.empty else None, duration_ms=int(gif_speed),
-            transparent=settings_from_state(st.session_state).transparent,
+            transparent=settings_from_state(st.session_state).transparent,locale=locale,
         )
-        st.image(gif_bytes, caption="Looping January–December ground-temperature profile")
+        st.image(gif_bytes, caption=msg("ground.gif_caption"))
         st.download_button(
-            "Download GIF",
+            msg("ground.gif_download"),
             data=gif_bytes,
             file_name="ground_temperature_monthly_loop.gif",
             mime="image/gif",
             key="ground_temperature_gif_download",
         )
-        st.caption("The GIF is a visualization of the already calculated monthly profile; it depicts the previously calculated monthly profile.")
+        st.caption(msg("ground.gif_note"))
     elif mode == "Temperature through year at selected depth":
         depth = st.slider(msg("ground.depth"), 0.0, float(max_depth), min(2.0, float(max_depth)), float(step),key="r223_ground_depth")
         values = {month: float(pd.Series(profile[month].to_numpy(), index=profile.index).reindex(profile.index.union([depth])).interpolate(method="index").loc[depth]) for month in profile.columns}
@@ -6234,9 +6226,10 @@ def render_ground_temperature_page(df: pd.DataFrame, *, source_label: str, nativ
     else:
         comparison = measured_vs_calculated_table(profile, measured)
         comparison["error_c"] = comparison["error_c"].round(2)
-        st.dataframe(comparison[["month", "depth_m", "observed_c", "calculated_c", "error_c"]], hide_index=True, use_container_width=True)
+        display_columns=(None if locale=="en" else {"month":msg("explorer.month"),"depth_m":msg("ground.depth"),"observed_c":msg("ground.axis_observed"),"calculated_c":msg("ground.axis_calculated"),"error_c":msg("ground.error")})
+        st.dataframe(comparison[["month", "depth_m", "observed_c", "calculated_c", "error_c"]], hide_index=True, use_container_width=True,column_config=display_columns)
         mae = float(comparison["error_c"].abs().mean()) if not comparison.empty else float("nan")
-        st.metric(msg("ground.mae"), f"{mae:.2f} K")
+        st.metric(msg("ground.mae"), (f"{mae:.2f} K" if locale=="en" or not pd.notna(mae) else number(mae)+" K"))
         fig = px.scatter(comparison, x="observed_c", y="calculated_c", color="depth_m", hover_data=["month"], title="Calculated vs measured ground temperature")
         if not comparison.empty:
             lo = float(min(comparison["observed_c"].min(), comparison["calculated_c"].min()))

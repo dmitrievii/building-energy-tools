@@ -2146,5 +2146,118 @@
       "quantity": "text"
     },
     "status": "draft_review"
+  },
+  "ground.no_observations": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "ground.year_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "ground.chronological": {
+    "kind": "text",
+    "fields": {
+      "year": "text"
+    },
+    "status": "draft_review"
+  },
+  "ground.calendar_profile": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "ground.unavailable": {
+    "kind": "text",
+    "fields": {
+      "reason": "text"
+    },
+    "status": "draft_review"
+  },
+  "ground.measured_source": {
+    "kind": "text",
+    "fields": {
+      "source": "text"
+    },
+    "status": "draft_review"
+  },
+  "ground.animation_title": {
+    "kind": "text",
+    "fields": {
+      "month": "text"
+    },
+    "status": "draft_review"
+  },
+  "ground.animation_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "ground.calculated_profile": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "ground.geosphere_observed": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "ground.play": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "ground.pause": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "ground.frame_duration": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "ground.gif_caption": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "ground.gif_download": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "ground.gif_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "ground.gif_calculated": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "ground.gif_observed": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "ground.error": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.event.none_timeline": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.event.no_valid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

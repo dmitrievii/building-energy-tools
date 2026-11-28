@@ -260,6 +260,7 @@ def animated_profile_gif_bytes(
     width: int = 900,
     height: int = 650,
     transparent: bool = False,
+    locale: str = "en",
 ) -> bytes:
     """Render a fixed-axis, infinitely looping 12-month GIF.
 
@@ -292,6 +293,16 @@ def animated_profile_gif_bytes(
     plot_left, plot_right = left, int(width) - right
     plot_top, plot_bottom = top, int(height) - bottom
     font = ImageFont.load_default()
+    if locale!="en":
+        from .i18n.report_fonts import _font_paths
+        from .i18n import tr
+        from .i18n.explorer import calendar_label
+        from .i18n.formatting import format_number
+        font=ImageFont.truetype(str(_font_paths()[0]),size=12)
+        def msg(key,**values):return tr(key,locale=locale,**values)
+        def number(value):return format_number(float(value),locale=locale,decimals=1)
+    else:
+        def number(value):return f"{value:.1f}"
 
     def map_x(value: float) -> int:
         return int(round(plot_left + (float(value) - x_min) / (x_max - x_min) * (plot_right - plot_left)))
@@ -313,21 +324,27 @@ def animated_profile_gif_bytes(
         image = Image.new("RGBA" if transparent else "RGB", (int(width), int(height)),
                           (255, 255, 255, 0) if transparent else background)
         draw = ImageDraw.Draw(image)
-        draw.text((left, 20), f"Ground-temperature profile — {month}", fill=axis, font=font)
+        title=f"Ground-temperature profile — {month}" if locale=="en" else msg("ground.animation_title",month=calendar_label(month,locale))
+        draw.text((left, 20), title, fill=axis, font=font)
 
         for tick in x_ticks:
             x = map_x(float(tick))
             draw.line((x, plot_top, x, plot_bottom), fill=grid, width=1)
-            draw.text((x - 18, plot_bottom + 12), f"{tick:.1f}", fill=axis, font=font)
+            draw.text((x - 18, plot_bottom + 12), number(tick), fill=axis, font=font)
         for tick in z_ticks:
             y = map_y(float(tick))
             draw.line((plot_left, y, plot_right, y), fill=grid, width=1)
-            draw.text((25, y - 6), f"{tick:.1f}", fill=axis, font=font)
+            draw.text((25, y - 6), number(tick), fill=axis, font=font)
 
         draw.line((plot_left, plot_top, plot_left, plot_bottom), fill=axis, width=2)
         draw.line((plot_left, plot_bottom, plot_right, plot_bottom), fill=axis, width=2)
-        draw.text(((plot_left + plot_right) // 2 - 72, int(height) - 32), "Ground temperature [degC]", fill=axis, font=font)
-        draw.text((8, 45), "Depth [m]", fill=axis, font=font)
+        if locale=="en":
+            draw.text(((plot_left + plot_right) // 2 - 72, int(height) - 32), "Ground temperature [degC]", fill=axis, font=font)
+            draw.text((8, 45), "Depth [m]", fill=axis, font=font)
+        else:
+            axis_text=msg("ground.axis_temperature")
+            draw.text(((plot_left+plot_right-draw.textlength(axis_text,font=font))/2,int(height)-32),axis_text,fill=axis,font=font)
+            draw.text((8,45),msg("ground.depth"),fill=axis,font=font)
 
         # Keep the annual context faintly visible while the active month moves.
         for background_month in months:
@@ -355,12 +372,21 @@ def animated_profile_gif_bytes(
                 radius = 5
                 draw.ellipse((x - radius, y - radius, x + radius, y + radius), outline=observed, width=3)
 
-        draw.line((plot_right - 210, 35, plot_right - 175, 35), fill=active, width=4)
-        draw.text((plot_right - 165, 29), "Calculated", fill=axis, font=font)
-        if measured is not None and not measured.empty:
-            x0, y0 = plot_right - 85, 35
-            draw.ellipse((x0 - 4, y0 - 4, x0 + 4, y0 + 4), outline=observed, width=2)
-            draw.text((x0 + 10, 29), "Observed", fill=axis, font=font)
+        if locale=="en":
+            draw.line((plot_right - 210, 35, plot_right - 175, 35), fill=active, width=4)
+            draw.text((plot_right - 165, 29), "Calculated", fill=axis, font=font)
+            if measured is not None and not measured.empty:
+                x0, y0 = plot_right - 85, 35
+                draw.ellipse((x0 - 4, y0 - 4, x0 + 4, y0 + 4), outline=observed, width=2)
+                draw.text((x0 + 10, 29), "Observed", fill=axis, font=font)
+        else:
+            calculated=msg("ground.gif_calculated")
+            draw.line((left,55,left+25,55),fill=active,width=4)
+            draw.text((left+32,48),calculated,fill=axis,font=font)
+            if measured is not None and not measured.empty:
+                x0=left+int(draw.textlength(calculated,font=font))+49;y0=55
+                draw.ellipse((x0-4,y0-4,x0+4,y0+4),outline=observed,width=2)
+                draw.text((x0+10,48),msg("ground.gif_observed"),fill=axis,font=font)
         if transparent:
             # GIF supports single-index (binary) transparency. Reserve index
             # 255 explicitly so none of the plotted data colours is removed.
