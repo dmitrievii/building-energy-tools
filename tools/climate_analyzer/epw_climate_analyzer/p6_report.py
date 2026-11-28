@@ -158,13 +158,14 @@ def render_report_status(st,area=None):
     """Visible basket count and capture of the prior displayed page."""
     state=st.session_state
     area=st.sidebar if area is None else area
-    area.caption(f"Report · {len(state.get(REPORT_KEY,[]))} saved diagrams")
+    from .i18n.ui import ui_text
+    area.caption(ui_text(state,"report.sidebar_count",count=len(state.get(REPORT_KEY,[]))))
     from .ui_contract import NAVIGATION_KEY
     token=begin_page(state)
     if state.get(NAVIGATION_KEY) not in ("Report","Climate File Source"):
-        area.button("Add all displayed diagrams",key="p6_capture_all",
+        area.button(ui_text(state,"report.capture_all"),key="p6_capture_all",
                           on_click=save_current_page,args=(token,),
-                          help="Capture every Plotly diagram on the current analysis page.")
+                          help=ui_text(state,"report.capture_help"))
         if state.get("_p6_bulk_notice"):area.caption(state.pop("_p6_bulk_notice"))
 
 

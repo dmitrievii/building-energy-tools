@@ -71,5 +71,32 @@
   "report.example.diagram_count": {
     "one": "{count} gespeichertes Diagramm",
     "other": "{count} gespeicherte Diagramme"
-  }
+  },
+  "app.tagline": "Klimaanalyse für Gebäudeentwurf und Gebäudeperformance",
+  "app.intro": "Analysieren Sie EPW-Wetterdateien und Stationsmessdaten zu Temperatur, Feuchte, Solarstrahlung, Wind und Niederschlag sowie das Potenzial passiver Entwurfsstrategien und die Grundlagen für frühe Entscheidungen zur Gebäudetechnik.",
+  "app.partial_notice": "Die Übersetzung der Benutzeroberfläche wird schrittweise ergänzt. Analyseseiten, Diagramme und Berichte bleiben derzeit auf Englisch.",
+  "about.label": "Über die Anwendung",
+  "about.legal": "Rechtliche Hinweise",
+  "about.engineering": "Climate Analyzer ist ein Forschungs- und Lehrwerkzeug zur Erkundung von Klimadaten und zur Unterstützung früher Entwurfsphasen. Die Ergebnisse ersetzen weder projektspezifische fachliche Beurteilungen noch normative Nachweise, Zertifizierungen oder die Verantwortung der Fachplanenden.",
+  "about.independence": "Eigenständiges persönliches Forschungs- und Lehrprojekt. Die akademische Zugehörigkeit dient ausschliesslich der biografischen Einordnung; dies ist keine offizielle Website, kein offizieller Dienst und kein offizielles Produkt der Technischen Universität Graz.",
+  "about.content": "### Über Climate Analyzer\n\nClimate Analyzer ist eine wissenschaftliche Plattform zur Klimaanalyse und Visualisierung für Architektur, Bauphysik, Umweltgestaltung und Gebäudeenergieperformance.\n\nDie Plattform überführt Klimadaten in architektonische und ingenieurtechnische Erkenntnisse und unterstützt klimaangepasstes Entwerfen, passive Strategien und fundierte Entscheidungen.\n\n**Funktionen**\n\n- Klimadatenanalyse und statistische Auswertung\n- Temperatur, Luftfeuchte und Psychrometrie\n- Solarstrahlung, Himmelszustand und Tageslicht\n- Windanalyse und Potenzial natürlicher Lüftung\n- Niederschlag und Schnee\n- Sonnenschutz und passive Entwurfsstrategien\n- Thermischer Komfort im Freien\n- Klimavergleich und umfassende Klimaberichte\n\n**Wissenschaftlicher Ansatz**\n\nClimate Analyzer verbindet etablierte physikalische Modelle, meteorologische Datenverarbeitung und statistische Methoden mit dem Schwerpunkt auf wissenschaftlicher Konsistenz, Transparenz und Reproduzierbarkeit.\n\n**Entwicklung**\n\nEntwickelt von Ivan Dmitriev als unabhängiges Forschungs- und Lehrprojekt der Initiative Building Energy Tools.\n\nInstitut für Gebäude und Energie (IGE)  \nTechnische Universität Graz, Österreich\n\n**Anwendungsbereich**\n\nDie Plattform unterstützt Forschung, Lehre und architektonische sowie ingenieurtechnische Planung. Projektspezifische technische Nachweise bleiben in der Verantwortung der Planenden.\n",
+  "source.intro": "Beginnen Sie mit einer EPW-Wetterdatei, wählen Sie ein geprüftes Klima von Climate.OneBuilding, laden Sie historische Stationsmessdaten von GeoSphere Austria oder erzeugen Sie ein Forschungs-Klimajahr. Ein Gebäudemodell ist nicht erforderlich.",
+  "source.current": "Aktuelles Klima: {name}",
+  "source.details": "Details zur Datenquelle",
+  "source.mode.upload": "EPW hochladen",
+  "source.mode.find": "Klima suchen",
+  "source.mode.geosphere": "GeoSphere Austria",
+  "source.mode.generate": "Klima generieren",
+  "source.upload_help": "Verwenden Sie eine vorhandene EnergyPlus Weather-Datei (EPW). Die Datei wird für die aktuelle Sitzung verarbeitet.",
+  "source.no_active": "Kein aktives Klima · Datenquelle wählen",
+  "service.active_climate": "Serviceansicht · aktives Klima bleibt erhalten",
+  "common.data_filters": "Datenfilter",
+  "common.reset_filters": "Filter zurücksetzen",
+  "common.reset_notice": "Sitzung zurückgesetzt. Gemeinsame wissenschaftliche Laufzeitumgebung bleibt erhalten.",
+  "report.sidebar_count": {
+    "one": "Bericht · {count} gespeichertes Diagramm",
+    "other": "Bericht · {count} gespeicherte Diagramme"
+  },
+  "report.capture_all": "Alle angezeigten Diagramme hinzufügen",
+  "report.capture_help": "Alle Plotly-Diagramme auf der aktuellen Analyseseite übernehmen."
 }

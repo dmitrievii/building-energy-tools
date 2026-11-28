@@ -1634,31 +1634,30 @@ def render_geosphere_source() -> None:
 def render_climate_file_source() -> None:
     """Render the product entry page for local or catalog climate selection."""
     st.title(APP_NAME)
-    st.markdown(f"#### {APP_TAGLINE}")
-    st.write(APP_INTRO)
-    from epw_climate_analyzer.about_content import ABOUT_MARKDOWN
-    with st.expander("About", expanded=False):
-        st.markdown(ABOUT_MARKDOWN)
-    with st.expander("Legal notice", expanded=False):
-        st.write(APP_ENGINEERING_DISCLAIMER)
-        st.write(APP_INDEPENDENCE_NOTICE)
-    st.write(
-        "Start with an EPW weather file, select a reviewed Climate.OneBuilding climate, or load measured "
-        "historical station observations from GeoSphere Austria, or generate a research climate year. No building model is required."
-    )
+    from epw_climate_analyzer.i18n import get_locale, tr
+    from epw_climate_analyzer.i18n.ui import source_label
+    locale = get_locale(st.session_state)
+    st.markdown(f"#### {tr('app.tagline', locale=locale)}")
+    st.write(tr("app.intro", locale=locale))
+    with st.expander(tr("about.label", locale=locale), expanded=False):
+        st.markdown(tr("about.content", locale=locale))
+    with st.expander(tr("about.legal", locale=locale), expanded=False):
+        st.write(tr("about.engineering", locale=locale))
+        st.write(tr("about.independence", locale=locale))
+    st.write(tr("source.intro", locale=locale))
 
     active = get_active_climate_file()
     active_historical = get_active_canonical_climate()
     if active is not None or active_historical is not None:
         active_name = active.name if active is not None else active_historical.display_name
-        st.success(f"Current climate: {active_name}")
-        with st.expander("Data source details", expanded=False):
+        st.success(tr("source.current", locale=locale, name=active_name))
+        with st.expander(tr("source.details", locale=locale), expanded=False):
             if active is not None:
                 st.caption(active.source)
             else:
                 st.caption(f"{active_historical.provenance.provider} | {active_historical.provenance.dataset}")
                 st.caption(active_historical.provenance.source_reference)
-        if st.button("Choose a different climate"):
+        if st.button(tr("source.choose_different", locale=locale), key="_r223_choose_different_climate"):
             clear_active_climate_file()
             st.rerun()
 
@@ -1666,6 +1665,7 @@ def render_climate_file_source() -> None:
     source_mode = st.radio(
         "Climate source",
         ["Upload EPW", "Find climate", "GeoSphere Austria", "Generate climate"],
+        format_func=lambda value: source_label(value, locale),
         horizontal=True,
         label_visibility="collapsed",
         key="climate_source_mode",
@@ -1677,11 +1677,11 @@ def render_climate_file_source() -> None:
         return
 
     if source_mode == "Upload EPW":
-        st.subheader("Upload an EPW weather file")
-        st.write("Use an EnergyPlus Weather (EPW) file that you already have. The file is processed for the current session.")
-        local_file = st.file_uploader("Choose EPW file", type=["epw"], key="local_epw_upload"+st.session_state.get("_mem_r12_reset_epoch",""))
+        st.subheader(tr("source.upload_heading", locale=locale))
+        st.write(tr("source.upload_help", locale=locale))
+        local_file = st.file_uploader(tr("source.choose_epw", locale=locale), type=["epw"], key="local_epw_upload"+st.session_state.get("_mem_r12_reset_epoch",""))
         if local_file is not None:
-            if st.button("Analyze this EPW", type="primary"):
+            if st.button(tr("source.analyze_epw", locale=locale), type="primary", key="_r223_analyze_epw"):
                 set_active_climate_file(local_file.name, local_file.getvalue(), "Local upload | user-provided EPW | transient session")
                 st.rerun()
         return
@@ -6564,6 +6564,8 @@ def main() -> None:
         st.session_state["_r14_full_runs"]=st.session_state.get("_r14_full_runs",0)+1
     st.sidebar.caption("Building Energy Tools")
     st.sidebar.title(APP_NAME)
+    from epw_climate_analyzer.i18n.ui import render_language_selector, ui_text
+    render_language_selector(st)
     _sidebar_layout.render_nav_style(st)
     global _r219_nav_area, _r219_climate_area, _r219_filter_area, _r219_filter_panel
     _r219_climate_area=st.sidebar.container()
@@ -6632,18 +6634,18 @@ def main() -> None:
     if _sidebar_layout.render_service(st,service_area,render_service_memory):
         pages=st.session_state.get("_r219_available_pages")
         if pages:_sidebar_layout.render_navigation(st,pages,_r219_nav_area)
-        _r219_climate_area.caption("Service view · active climate retained")
+        _r219_climate_area.caption(ui_text(st.session_state, "service.active_climate"))
         return
     if os.environ.get("IGE_R14_BROWSER_QUALIFICATION")=="1":
         render_qualification_snapshot(st,service_area)
     profile_diagnostic("report sidebar status",render_report_status,st,report_area)
     if st.session_state.pop("_mem_r12_reset_notice",False):
-        st.success("Session reset. Shared scientific runtime retained.")
+        st.success(ui_text(st.session_state, "common.reset_notice"))
     active_file = get_active_climate_file()
     active_canonical = get_active_canonical_climate()
 
     if active_file is None and active_canonical is None:
-        _r219_climate_area.caption("No active climate · choose a source")
+        _r219_climate_area.caption(ui_text(st.session_state, "source.no_active"))
         profile_diagnostic("inactive climate source rendering",render_climate_file_source)
         return
     if st.session_state.get(NAVIGATION_KEY) not in ("Climate File Source","Data Quality"):

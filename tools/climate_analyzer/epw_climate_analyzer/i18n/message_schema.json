@@ -353,5 +353,129 @@
       "count": "count"
     },
     "status": "example_only"
+  },
+  "app.tagline": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "app.intro": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "app.partial_notice": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "about.label": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "about.legal": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "about.engineering": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "about.independence": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "about.content": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source.intro": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source.current": {
+    "kind": "text",
+    "fields": {
+      "name": "text"
+    },
+    "status": "draft_review"
+  },
+  "source.details": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source.mode.upload": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source.mode.find": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source.mode.geosphere": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source.mode.generate": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source.upload_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source.no_active": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "service.active_climate": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "common.data_filters": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "common.reset_filters": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "common.reset_notice": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.sidebar_count": {
+    "kind": "plural",
+    "fields": {
+      "count": "count"
+    },
+    "status": "draft_review"
+  },
+  "report.capture_all": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.capture_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

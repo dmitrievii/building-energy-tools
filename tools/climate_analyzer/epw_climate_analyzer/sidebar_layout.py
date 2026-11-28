@@ -199,6 +199,9 @@ def render_navigation(st,pages,area=None):
     """Persistent server-owned group toggles and canonical page selection."""
     area=area if area is not None else st.sidebar
     state=st.session_state
+    from .i18n import get_locale
+    from .i18n.ui import group_label, page_label
+    locale=get_locale(state)
     pages=tuple(pages)
     if not pages:return None
     if state.get(NAVIGATION_KEY) not in pages:
@@ -210,17 +213,18 @@ def render_navigation(st,pages,area=None):
     tree=area.container(key="_r220_navigation_tree")
     for group,members in groups:
         key="_r219_nav_"+group.replace(" ","_")
+        display_group=group_label(group,locale)
         selected=active in members and not state.get(SERVICE_KEY)
         if group in EXPANDABLE:
             opened=group in state[OPEN_GROUPS]
-            _nav_row(tree,group+(" ▾" if opened else " ▸"),"_r219_group_"+group,
+            _nav_row(tree,display_group+(" ▾" if opened else " ▸"),"_r219_group_"+group,
                      ICONS[group],selected and not opened,toggle_group,(state,group))
             if opened:
                 for page in members:
-                    _nav_row(tree,short_label(page),page_button_key(page),ICONS[page],
+                    _nav_row(tree,page_label(page,locale),page_button_key(page),ICONS[page],
                              active==page and not state.get(SERVICE_KEY),select_page,(state,page))
         else:
-            _nav_row(tree,group,key+"_button",ICONS[group],selected,select_page,(state,members[0]))
+            _nav_row(tree,display_group,key+"_button",ICONS[group],selected,select_page,(state,members[0]))
     return state[NAVIGATION_KEY]
 
 
@@ -229,11 +233,13 @@ def render_service(st,area,render_memory):
     state=st.session_state
     def toggle():
         state[SERVICE_KEY]=not state.get(SERVICE_KEY,False)
-    area.button("Service & Diagnostics",key="_r219_service_button",icon=":material/build:",on_click=toggle,
+    from .i18n.ui import ui_text
+    label=ui_text(state,"nav.service")
+    area.button(label,key="_r219_service_button",icon=":material/build:",on_click=toggle,
                 use_container_width=True,type="tertiary")
     if not state.get(SERVICE_KEY,False):return False
-    st.header("Service & Diagnostics")
-    st.button("Back to analysis",key="_r219_service_back",on_click=toggle)
+    st.header(label)
+    st.button(ui_text(state,"common.back_to_analysis"),key="_r219_service_back",on_click=toggle)
     from .runtime_identity import RUNTIME_BUILD_ID
     from .ui_contract import APP_RELEASE_LABEL
     st.caption(f"{APP_RELEASE_LABEL} · runtime {RUNTIME_BUILD_ID[:12]}")
@@ -271,8 +277,9 @@ def remember_filters(state):
 
 def filter_panel(st,area=None):
     area=area if area is not None else st.sidebar
-    panel=area.expander("Data filters",expanded=False,icon=":material/calendar_month:")
-    panel.button("Reset filters",key="_r219_reset_filters",on_click=reset_filters,args=(st.session_state,))
+    from .i18n.ui import ui_text
+    panel=area.expander(ui_text(st.session_state,"common.data_filters"),expanded=False,icon=":material/calendar_month:")
+    panel.button(ui_text(st.session_state,"common.reset_filters"),key="_r219_reset_filters",on_click=reset_filters,args=(st.session_state,))
     return panel
 
 def filter_summary(panel,spec):

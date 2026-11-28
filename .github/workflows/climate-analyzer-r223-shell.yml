@@ -1,0 +1,47 @@
+name: Climate Analyzer R2.23 C multilingual shell browser
+on:
+  workflow_dispatch:
+  push:
+    branches: [climate-r223-i18n]
+    paths:
+      - 'tools/climate_analyzer/**'
+      - '.github/workflows/climate-analyzer-r223-shell.yml'
+permissions:
+  contents: read
+jobs:
+  shell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        persistent: ['0','1']
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -p 'test_i18n_*.py' -v
+      - run: npm install --no-save playwright-core@1.55.0
+      - name: Run real multilingual browser sessions
+        env:
+          IGE_R143_PERSISTENT_APP: ${{ matrix.persistent }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/i18n/browser
+          cd ../..
+          STREAMLIT_SERVER_DISCONNECTED_SESSION_TTL=0 python tools/climate_analyzer/scripts/run_managed_climate.py --server.headless=true --server.port=8513 > tools/climate_analyzer/artifacts/i18n/browser/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+          cd tools/climate_analyzer
+          node scripts/r223_shell_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r223-shell-${{ matrix.persistent }}
+          path: tools/climate_analyzer/artifacts/i18n/browser/

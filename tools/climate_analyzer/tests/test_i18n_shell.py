@@ -1,0 +1,81 @@
+"""R2.23 C: frozen English text, canonical identity and session-local shell."""
+import unittest
+from epw_climate_analyzer.i18n import tr, get_locale
+from epw_climate_analyzer.i18n.ui import (
+    LANGUAGE_WIDGET_KEY, LANGUAGE_NAMES, GROUP_MESSAGES, PAGE_MESSAGES,
+    SOURCE_MESSAGES, render_language_selector, group_label, page_label, source_label,
+)
+from epw_climate_analyzer import sidebar_layout, ui_contract, about_content
+
+
+class FakeSidebar:
+    def __init__(self, selection):
+        self.selection = selection
+        self.captions = []
+    def radio(self, label, options, **kwargs):
+        self.options = tuple(options)
+        self.kwargs = kwargs
+        return self.selection
+    def caption(self, text):
+        self.captions.append(text)
+
+
+class FakeApp:
+    def __init__(self, selection, state=None):
+        self.session_state = {} if state is None else state
+        self.sidebar = FakeSidebar(selection)
+
+
+class ShellTests(unittest.TestCase):
+    def test_exact_frozen_english_copy(self):
+        for key, value in {
+            "app.tagline": ui_contract.APP_TAGLINE, "app.intro": ui_contract.APP_INTRO,
+            "about.content": about_content.ABOUT_MARKDOWN,
+            "about.engineering": ui_contract.APP_ENGINEERING_DISCLAIMER,
+            "about.independence": ui_contract.APP_INDEPENDENCE_NOTICE,
+        }.items():
+            self.assertEqual(tr(key, locale="en"), value)
+        for group, members in sidebar_layout.GROUPS:
+            self.assertEqual(group_label(group, "en"), group)
+            if group in sidebar_layout.EXPANDABLE:
+                for page in members:
+                    self.assertEqual(page_label(page, "en"), sidebar_layout.short_label(page))
+        for mode in SOURCE_MESSAGES:
+            self.assertEqual(source_label(mode, "en"), mode)
+        self.assertEqual(tr("report.sidebar_count", locale="en", count=1), "Report · 1 saved diagrams")
+
+    def test_complete_canonical_navigation_mapping(self):
+        self.assertEqual(set(PAGE_MESSAGES), set(ui_contract.NAVIGATION_PAGES))
+        self.assertEqual(set(GROUP_MESSAGES), {g for g, _ in sidebar_layout.GROUPS})
+        for lang in LANGUAGE_NAMES:
+            for page in PAGE_MESSAGES:
+                self.assertTrue(page_label(page, lang))
+                self.assertTrue(sidebar_layout.page_button_key(page).startswith("_r220_page_"))
+
+    def test_language_selection_only_changes_locale_fields(self):
+        state = {ui_contract.NAVIGATION_KEY: "Temperature", "climate_source_mode": "Upload EPW",
+                 "_p6_report_items": [object()], "active_climate_file": object()}
+        original = dict(state)
+        a = FakeApp("de", state)
+        self.assertEqual(render_language_selector(a), "de")
+        self.assertEqual(get_locale(state), "de")
+        self.assertEqual(a.sidebar.kwargs["key"], LANGUAGE_WIDGET_KEY)
+        self.assertEqual(a.sidebar.kwargs["format_func"]("ru"), "Русский")
+        self.assertTrue(a.sidebar.captions)
+        for key, value in original.items():
+            self.assertIs(state[key], value)
+        b = FakeApp("en")
+        self.assertEqual(render_language_selector(b), "en")
+        self.assertFalse(b.sidebar.captions)
+        self.assertEqual(get_locale(a.session_state), "de")
+        self.assertEqual(get_locale({}), "en")
+
+    def test_canonical_page_callback_is_not_translated(self):
+        state = {}
+        sidebar_layout.select_page(state, "Temperature")
+        self.assertEqual(state[ui_contract.NAVIGATION_KEY], "Temperature")
+        self.assertEqual(page_label(state[ui_contract.NAVIGATION_KEY], "ru"), "Температура")
+
+
+if __name__ == "__main__":
+    unittest.main()

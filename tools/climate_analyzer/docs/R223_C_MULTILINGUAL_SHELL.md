@@ -1,0 +1,8 @@
+# R2.23 C — Multilingual shell pilot
+
+Stage B CI passed. This is branch-only first UI integration; no production merge.
+- Native sidebar language radio: English / Deutsch / Español / Русский. Stable key and canonical locale values. Initial default en. Ordinary reruns, navigation and active source changes preserve session selection. New browser session/full reload/native session reset defaults to English, consistent with R2.22 ownership. No browser storage, cookies, URL parameters or process-wide locale.
+- Localized navigation display, service header/back button, filter panel shell, report sidebar count/capture-all action, entry page, About/legal and EPW upload shell. Existing route IDs, source-mode values, page keys, widget callbacks and report contents unchanged.
+- Partial translation warning in non-English locales; all analysis charts/interpretations, report contents, provider-specific forms and diagnostic details remain English. Streamlit-native uploader/control copy is outside this pilot. English canonical text retained, including the legacy report count phrase.
+- Catalogs now 94 keys each. Translations are drafts pending scientific/editorial review. About Markdown is trusted static catalog content; never insert untrusted dynamic data into unsafe HTML.
+- Unit tests validate exact frozen English text, route identity, source-mode identity, and session separation. Browser workflow exercises real EPW sessions, native and persistent runtime arms, localized source entry and navigation, active chart/report retention and concurrent language isolation, plus reload. Explicit reset, provider and generated source switching, full English parity/memory regression and other native UI surfaces remain later qualification gates.

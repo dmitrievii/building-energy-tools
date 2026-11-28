@@ -71,5 +71,32 @@
   "report.example.diagram_count": {
     "one": "{count} saved diagram",
     "other": "{count} saved diagrams"
-  }
+  },
+  "app.tagline": "Climate analysis for building design and building performance",
+  "app.intro": "Explore EPW weather files and measured station data for temperature, moisture, solar radiation, wind, precipitation, passive-design potential and early HVAC decision support.",
+  "app.partial_notice": "Interface translation in progress. Analysis pages, charts and reports currently remain in English.",
+  "about.label": "About",
+  "about.legal": "Legal notice",
+  "about.engineering": "Climate Analyzer is a research and teaching aid for climate-data exploration and early design support. Outputs are not a substitute for project-specific engineering judgement, regulatory verification, certification or professional design responsibility.",
+  "about.independence": "Independent personal research and teaching project. Academic affiliation is stated for biographical context only; this is not an official website, service or product of Graz University of Technology.",
+  "about.content": "### About Climate Analyzer\n\nClimate Analyzer is a scientific climate analysis and visualization platform for architecture, building physics, environmental design and building energy performance.\n\nThe platform translates climatic data into architectural and engineering design insights, supporting climate-responsive design, passive strategies and informed decision-making.\n\n**Capabilities**\n\n- Climate data exploration and statistical analysis\n- Temperature, humidity and psychrometric analysis\n- Solar radiation, sky conditions and daylight\n- Wind analysis and natural ventilation potential\n- Precipitation and snow analysis\n- Solar shading and passive design strategies\n- Outdoor thermal comfort\n- Climate comparison and comprehensive climate reporting\n\n**Scientific approach**\n\nClimate Analyzer integrates established physical models, meteorological data processing and statistical methods, with an emphasis on scientific consistency, transparency and reproducibility.\n\n**Development**\n\nDeveloped by Ivan Dmitriev as an independent research and teaching project within the Building Energy Tools initiative.\n\nInstitute of Buildings and Energy (IGE)  \nGraz University of Technology, Austria\n\n**Application scope**\n\nThe platform supports research, education and architectural and engineering design. Project-specific engineering verification remains the responsibility of the designer.\n",
+  "source.intro": "Start with an EPW weather file, select a reviewed Climate.OneBuilding climate, or load measured historical station observations from GeoSphere Austria, or generate a research climate year. No building model is required.",
+  "source.current": "Current climate: {name}",
+  "source.details": "Data source details",
+  "source.mode.upload": "Upload EPW",
+  "source.mode.find": "Find climate",
+  "source.mode.geosphere": "GeoSphere Austria",
+  "source.mode.generate": "Generate climate",
+  "source.upload_help": "Use an EnergyPlus Weather (EPW) file that you already have. The file is processed for the current session.",
+  "source.no_active": "No active climate · choose a source",
+  "service.active_climate": "Service view · active climate retained",
+  "common.data_filters": "Data filters",
+  "common.reset_filters": "Reset filters",
+  "common.reset_notice": "Session reset. Shared scientific runtime retained.",
+  "report.sidebar_count": {
+    "one": "Report · {count} saved diagrams",
+    "other": "Report · {count} saved diagrams"
+  },
+  "report.capture_all": "Add all displayed diagrams",
+  "report.capture_help": "Capture every Plotly diagram on the current analysis page."
 }

@@ -1,0 +1,62 @@
+"""R2.23 C: small session-owned UI presentation adapter.
+
+Language choices never replace canonical page/source option values.
+No Streamlit import or process-global active locale.
+"""
+from .locale import get_locale, set_locale, SUPPORTED_LOCALES, DEFAULT_LOCALE
+from .translator import tr
+
+LANGUAGE_WIDGET_KEY = "_ige_i18n_language"
+LANGUAGE_NAMES = {"en": "English", "de": "Deutsch", "es": "Español", "ru": "Русский"}
+GROUP_MESSAGES = {
+    "Climate source": "nav.group.source", "Overview": "nav.group.overview",
+    "Climate": "nav.group.climate", "Explore": "nav.group.explore",
+    "Design": "nav.group.design", "Report": "nav.group.report",
+}
+PAGE_MESSAGES = {
+    "Temperature": "nav.temperature", "Humidity and Psychrometrics": "nav.humidity",
+    "Solar and Radiation": "nav.solar", "Wind and Ventilation": "nav.wind",
+    "Sky and Daylight": "nav.sky", "Precipitation and Snow": "nav.precipitation",
+    "Time Series and Overlay": "nav.time_series", "Climate Anomalies": "nav.anomalies",
+    "Compare Climates": "nav.compare", "Data Quality": "nav.quality",
+    "Natural Ventilation": "nav.ventilation", "Shading analysis": "nav.shading",
+    "HVAC and Passive Design": "nav.hvac", "Outdoor Thermal Comfort": "nav.comfort",
+    "Climate File Source": "nav.group.source", "Overview": "nav.group.overview", "Report": "nav.group.report",
+}
+SOURCE_MESSAGES = {
+    "Upload EPW": "source.mode.upload", "Find climate": "source.mode.find",
+    "GeoSphere Austria": "source.mode.geosphere", "Generate climate": "source.mode.generate",
+}
+
+
+def ui_text(state, key, **values):
+    return tr(key, locale=get_locale(state), **values)
+
+
+def group_label(group, locale):
+    return tr(GROUP_MESSAGES[group], locale=locale)
+
+
+def page_label(page, locale):
+    return tr(PAGE_MESSAGES[page], locale=locale)
+
+
+def source_label(source, locale):
+    return tr(SOURCE_MESSAGES[source], locale=locale)
+
+
+def render_language_selector(st):
+    state = st.session_state
+    locale = get_locale(state)
+    # Stable label and option vocabulary prevent widget identity changes.
+    # A separate scalar survives reruns even if the widget is later unmounted.
+    if LANGUAGE_WIDGET_KEY not in state:
+        state[LANGUAGE_WIDGET_KEY] = locale
+    selected = st.sidebar.radio("Language", SUPPORTED_LOCALES,
+                                key=LANGUAGE_WIDGET_KEY, horizontal=True,
+                                format_func=LANGUAGE_NAMES.__getitem__,
+                                label_visibility="collapsed")
+    locale = set_locale(state, selected)
+    if locale != DEFAULT_LOCALE:
+        st.sidebar.caption(tr("app.partial_notice", locale=locale))
+    return locale

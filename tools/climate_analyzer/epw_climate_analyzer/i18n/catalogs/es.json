@@ -71,5 +71,32 @@
   "report.example.diagram_count": {
     "one": "{count} diagrama guardado",
     "other": "{count} diagramas guardados"
-  }
+  },
+  "app.tagline": "Análisis climático para el diseño y el rendimiento de edificios",
+  "app.intro": "Explore archivos meteorológicos EPW y datos de estaciones sobre temperatura, humedad, radiación solar, viento y precipitación, así como el potencial del diseño pasivo y el apoyo a decisiones tempranas de climatización.",
+  "app.partial_notice": "La traducción de la interfaz está en curso. Las páginas de análisis, los gráficos y los informes aún están en inglés.",
+  "about.label": "Acerca de",
+  "about.legal": "Aviso legal",
+  "about.engineering": "Climate Analyzer es una herramienta de investigación y docencia para explorar datos climáticos y apoyar las primeras fases de diseño. Sus resultados no sustituyen el criterio técnico específico del proyecto, la verificación normativa, la certificación ni la responsabilidad profesional del diseño.",
+  "about.independence": "Proyecto personal e independiente de investigación y docencia. La afiliación académica se indica únicamente como contexto biográfico; este no es un sitio web, servicio ni producto oficial de la Universidad Técnica de Graz.",
+  "about.content": "### Acerca de Climate Analyzer\n\nClimate Analyzer es una plataforma científica de análisis y visualización climática para arquitectura, física de edificios, diseño ambiental y rendimiento energético de edificios.\n\nLa plataforma transforma los datos climáticos en información para el diseño arquitectónico y la ingeniería, apoyando el diseño adaptado al clima, las estrategias pasivas y la toma de decisiones fundamentadas.\n\n**Funciones**\n\n- Exploración de datos climáticos y análisis estadístico\n- Análisis de temperatura, humedad y psicrometría\n- Radiación solar, condiciones del cielo y luz natural\n- Análisis del viento y potencial de ventilación natural\n- Análisis de precipitación y nieve\n- Protección solar y estrategias de diseño pasivo\n- Confort térmico exterior\n- Comparación climática e informes climáticos completos\n\n**Enfoque científico**\n\nClimate Analyzer integra modelos físicos consolidados, procesamiento de datos meteorológicos y métodos estadísticos, con énfasis en la coherencia científica, la transparencia y la reproducibilidad.\n\n**Desarrollo**\n\nDesarrollado por Ivan Dmitriev como proyecto independiente de investigación y docencia dentro de la iniciativa Building Energy Tools.\n\nInstituto de Edificios y Energía (IGE)  \nUniversidad Técnica de Graz, Austria\n\n**Ámbito de aplicación**\n\nLa plataforma apoya la investigación, la enseñanza y el diseño arquitectónico y de ingeniería. La verificación técnica específica de cada proyecto sigue siendo responsabilidad del proyectista.\n",
+  "source.intro": "Comience con un archivo meteorológico EPW, seleccione un clima revisado de Climate.OneBuilding, cargue observaciones históricas de GeoSphere Austria o genere un año climático de investigación. No se requiere un modelo de edificio.",
+  "source.current": "Clima actual: {name}",
+  "source.details": "Detalles de la fuente de datos",
+  "source.mode.upload": "Cargar EPW",
+  "source.mode.find": "Buscar clima",
+  "source.mode.geosphere": "GeoSphere Austria",
+  "source.mode.generate": "Generar clima",
+  "source.upload_help": "Utilice un archivo EnergyPlus Weather (EPW) que ya tenga. El archivo se procesa para la sesión actual.",
+  "source.no_active": "Sin clima activo · seleccione una fuente",
+  "service.active_climate": "Vista de servicio · se conserva el clima activo",
+  "common.data_filters": "Filtros de datos",
+  "common.reset_filters": "Restablecer filtros",
+  "common.reset_notice": "Sesión restablecida. Se conserva el entorno científico compartido.",
+  "report.sidebar_count": {
+    "one": "Informe · {count} diagrama guardado",
+    "other": "Informe · {count} diagramas guardados"
+  },
+  "report.capture_all": "Añadir todos los gráficos mostrados",
+  "report.capture_help": "Guardar todos los gráficos Plotly de la página de análisis actual."
 }
