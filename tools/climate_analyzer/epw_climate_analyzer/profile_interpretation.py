@@ -192,6 +192,8 @@ def generic_figure_interpretation(df,fig,kind,*,domain,column,title="",args=(),
     # description from controls rather than infer science from a page heading.
     semantic_title=label+" · "+route+" · "+" · ".join(map(str,args))
     if not args:semantic_title=actual_title
+    from .i18n.scientific import TEMPERATURE_COLUMNS,MOISTURE_TEMPERATURES
+    localized=locale!="en" and column in (TEMPERATURE_COLUMNS | MOISTURE_TEMPERATURES)
     if route=="diurnal":
         # Use the centre curves actually drawn by diurnal_figure. They contain
         # complete clock-hour aggregates (including extensive interval sums).
@@ -208,12 +210,21 @@ def generic_figure_interpretation(df,fig,kind,*,domain,column,title="",args=(),
             low=min(points,key=lambda p:p[0]);high=max(points,key=lambda p:p[0])
             centre=str(args[1]).lower() if len(args)>1 else "mean"
             unit=UNITS.get(column,str(fig.layout.yaxis.title.text or ""))
+            if localized:
+                from .i18n import tr
+                from .i18n.scientific import quantity_label,number,moisture_context
+                from .i18n.explorer import calendar_label,label as local_label
+                text=tr("finding.extended.diurnal",locale=locale,quantity=quantity_label(column,locale),metric=local_label(centre.capitalize(),locale),low_month=calendar_label(low[1],locale),high_month=calendar_label(high[1],locale),low_time=f"{int(low[2]):02d}:00",high_time=f"{int(high[2]):02d}:00",low=number(low[0],locale),high=number(high[0],locale),unit=unit)
+                return (text+" "+moisture_context(df,column,locale)).strip()
             return (f"The plotted month–hour {centre} of {label.lower()} is lowest in "
                     f"{low[1]} at {int(low[2]):02d}:00 ({low[0]:,.1f} {unit}) and highest in "
                     f"{high[1]} at {int(high[2]):02d}:00 ({high[0]:,.1f} {unit}). "
                     "Equivalent calendar-month clock hours pool complete source hours; "
                     "the daily contrast identifies the timing and magnitude of recurring conditions."
                     +(" "+_quantity_physics(df,column) if family.startswith("Humidity") else ""))
+        if localized:
+            from .i18n import tr
+            return tr("finding.extended.no_points",locale=locale)
     if route=="amplitude":
         import numpy as np
         from .period_display import format_plotted_time
@@ -228,11 +239,20 @@ def generic_figure_interpretation(df,fig,kind,*,domain,column,title="",args=(),
             period=str(args[0]).lower() if args else "selected-period"
             when=format_plotted_time(high[1],df,title=semantic_title)
             mean=float(np.mean([v for v,_ in values]))
+            if localized:
+                from .i18n import tr
+                from .i18n.scientific import quantity_label,number,moisture_context,when as local_when
+                from .i18n.explorer import label as local_label
+                text=tr("finding.extended.amplitude",locale=locale,quantity=quantity_label(column,locale),period=local_label(period.capitalize(),locale),mean=number(mean,locale),high=number(high[0],locale),at=local_when(when,locale))
+                return (text+" "+moisture_context(df,column,locale)).strip()
             return (f"The mean plotted {period} {label.lower()} amplitude is {mean:,.1f} K; "
                     f"maximum {high[0]:,.1f} K at {when}. "
                     "Amplitude equals the observed within-period maximum minus minimum. "
                     "At least two valid observations define a period range."
                     +(" "+_quantity_physics(df,column) if family.startswith("Humidity") else ""))
+        if localized:
+            from .i18n import tr
+            return tr("finding.extended.no_points",locale=locale)
     if family.startswith("Temperature"):
         from .temperature_findings import temperature_figure_interpretation
         note=temperature_figure_interpretation(df,fig,route,column=column,
@@ -270,7 +290,10 @@ def generic_figure_interpretation(df,fig,kind,*,domain,column,title="",args=(),
             else:note+=f" Cell statistic: {args[2]}; comparison: {args[1]}."
     if route=="duration" and any(getattr(t,"name","")=="Quantiles" for t in fig.data):
         from .p4_design_charts import DESIGN_NOTE
-        note+=" "+DESIGN_NOTE
+        if localized:
+            from .i18n import tr
+            note+=" "+tr("finding.profile.quantile_full",locale=locale)
+        else:note+=" "+DESIGN_NOTE
     if route in ("duration","histogram","box","violin") and args and args[0]=="wet":
         note+=" The distribution contains positive precipitation intervals."
     if route=="occurrence" and args:

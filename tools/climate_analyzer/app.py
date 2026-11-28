@@ -2205,7 +2205,9 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
     """Shared P1 explorer controls and physical capability guard."""
     from epw_climate_analyzer.i18n.explorer import explorer_locale, option_label, mark_explorer
     from epw_climate_analyzer.p66_catalogue import LABELS
+    from epw_climate_analyzer.i18n.scientific import admitted_locale,mark_narrative
     locale=explorer_locale(st.session_state)
+    narrative_locale=admitted_locale(df,column,chart_type,locale)
     def display(value):return option_label(value,locale)
     from epw_climate_analyzer.extended_visualization import (
         compatible_types, diurnal_statistics, diurnal_figure, occurrence_table, occurrence_figure,
@@ -2221,10 +2223,11 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
         quantiles=st.checkbox(display("Show median and P05–P95"),value=True,key=key_prefix+"_ridge_quantiles")
         wet_only=(st.radio("Distribution basis",["Wet intervals only","All intervals including dry periods"],horizontal=True,key=key_prefix+"_ridge_wet")=="Wet intervals only" if column=="liquid_precipitation_depth_mm" else False)
         try:
-            fig,note=ridgeline_figure(df,column,unit,LABELS.get(column,column.replace("_"," ")),grouping=grouping,bins=bins,quantiles=quantiles,wet_only=wet_only)
+            fig,note=ridgeline_figure(df,column,unit,LABELS.get(column,column.replace("_"," ")),grouping=grouping,bins=bins,quantiles=quantiles,wet_only=wet_only,locale=narrative_locale)
         except ValueError as exc:
             st.info(str(exc));return
         mark_explorer(fig,locale=locale,quantity=LABELS.get(column,column),chart_type=chart_type)
+        mark_narrative(fig,narrative_locale)
         render_plot(fig,note)
         return
     if chart_type=="Typical daily profile":
@@ -2242,8 +2245,9 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
         from epw_climate_analyzer.profile_interpretation import generic_figure_interpretation
         subset=df.loc[df.index.month.isin([MONTHS[m] for m in months])]
         note=generic_figure_interpretation(subset,fig,"diurnal",domain="",
-            column=column,args=(style,centre.lower(),band))
+            column=column,args=(style,centre.lower(),band),locale=narrative_locale)
         mark_explorer(fig,locale=locale,quantity=LABELS.get(column,column),chart_type=chart_type)
+        mark_narrative(fig,narrative_locale)
         render_plot(fig,note)
     else:
         v=pd.to_numeric(df[column],errors="coerce").dropna()
@@ -2292,6 +2296,7 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
         note=generic_figure_interpretation(df,fig,"occurrence",domain="",
             column=column,args=(basis,statistic))
         mark_explorer(fig,locale=locale,quantity=LABELS.get(column,column),chart_type=chart_type)
+        mark_narrative(fig,narrative_locale)
         render_plot(fig,note)
 
 
@@ -2386,9 +2391,12 @@ def render_generic_variable_page(
                                  format_func=display,key=scope+"_amplitude_aggregation")
         fig=amplitude_figure(df,column,aggregation,variable_label)
         from epw_climate_analyzer.profile_interpretation import generic_figure_interpretation
+        from epw_climate_analyzer.i18n.scientific import admitted_locale,mark_narrative
+        narrative_locale=admitted_locale(df,column,chart_type,locale,fig)
         note=generic_figure_interpretation(df,fig,"amplitude",domain=title_prefix,
-            column=column,args=(aggregation,))
+            column=column,args=(aggregation,),locale=narrative_locale)
         mark_explorer(fig,locale=locale,quantity=variable_label,chart_type=chart_type)
+        mark_narrative(fig,narrative_locale)
         render_plot(fig,note)
         return
     if chart_type in ("Typical daily profile","Monthly occurrence classes","Ridgeline plot"):
@@ -2490,7 +2498,7 @@ def render_generic_variable_page(
                 if percentages:
                     add_design_quantiles(fig,chart_df,column,unit,ascending=ascending,
                                          percentage=axis_representation=="Probability [%]",percentages=percentages)
-                    st.caption(DESIGN_NOTE)
+                    st.caption(tr("finding.profile.quantile_full",locale=locale) if locale!="en" else DESIGN_NOTE)
         elif chart_type == "Histogram":
             bins = st.slider(display("Histogram bins"), 10, 120, 40,key=scope+"_bins")
             fig = histogram_chart(chart_df, column, f"{title_prefix}: {variable_label} histogram", unit, bins=bins)

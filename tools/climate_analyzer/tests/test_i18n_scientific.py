@@ -42,15 +42,35 @@ class ScientificLocaleTests(unittest.TestCase):
         self.assertEqual(admitted_locale(self.df,"dry_bulb_temperature_c","Heat map","de",self.fig),"de")
         self.assertEqual(admitted_locale(self.df,"dew_point_temperature_c","Heat map","ru",self.fig),"en")
         self.assertEqual(admitted_locale(self.df,"wet_bulb_temperature_c","Time series / Profile","es",self.fig),"es")
-        self.assertEqual(admitted_locale(self.df,"dry_bulb_temperature_c","Ridgeline plot","ru",self.fig),"en")
+        self.assertEqual(admitted_locale(self.df,"dry_bulb_temperature_c","Ridgeline plot","ru",self.fig),"ru")
         fig=go.Figure(self.fig)
         fig.add_scatter(x=[1],y=[1],name="Quantiles")
-        self.assertEqual(admitted_locale(self.df,"dry_bulb_temperature_c","Duration curve","de",fig),"en")
+        self.assertEqual(admitted_locale(self.df,"dry_bulb_temperature_c","Duration curve","de",fig),"de")
     def test_distribution_from_source_quantiles(self):
         for lang in ("de","es","ru"):
             text=generic_figure_interpretation(self.df,self.fig,"Histogram",domain="Temperature",column="dry_bulb_temperature_c",args=("all",),locale=lang)
             self.assertIn("10,0",text)
             self.assertIn("30,0",text)
             self.assertIn("20,0",text)
+    def test_extended_interpretation(self):
+        from epw_climate_analyzer.ridgeline import ridgeline_figure
+        from epw_climate_analyzer.extended_visualization import diurnal_statistics,diurnal_figure,amplitude_figure
+        col="dry_bulb_temperature_c"
+        table=diurnal_statistics(self.df,col,[1])
+        diurnal=diurnal_figure(table,col,"°C")
+        amp=amplitude_figure(self.df,col,"Daily","Dry-bulb temperature")
+        for route,fig,args in (("diurnal",diurnal,("Overlay","mean","P05–P95")),("amplitude",amp,("Daily",))):
+            en=generic_figure_interpretation(self.df,fig,route,domain="Temperature",column=col,args=args)
+            for lang in ("de","es","ru"):
+                text=generic_figure_interpretation(self.df,fig,route,domain="Temperature",column=col,args=args,locale=lang)
+                self.assertNotEqual(text,en)
+                self.assertTrue(text)
+        from plotly.io import to_json
+        base,note=ridgeline_figure(self.df,col,"°C","Dry-bulb temperature")
+        for lang in ("de","es","ru"):
+            fig,text=ridgeline_figure(self.df,col,"°C","Dry-bulb temperature",locale=lang)
+            self.assertEqual(to_json(base),to_json(fig))
+            self.assertNotEqual(text,note)
+
 if __name__=="__main__":
     unittest.main()

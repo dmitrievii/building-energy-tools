@@ -253,5 +253,20 @@
   "finding.moisture.wet_context_only": "La depresión de bulbo húmedo informa sobre el potencial de enfriamiento evaporativo.",
   "finding.moisture.no_data": "No hay observaciones válidas para el gráfico ({quantity}).",
   "finding.profile.quantile_note": "Los marcadores muestran cuantiles empíricos interpolados linealmente para las probabilidades elegidas.",
-  "explorer.extended_partial": "Se han traducido algunos controles y etiquetas. Algunas interpretaciones científicas y detalles siguen en inglés."
+  "explorer.extended_partial": "Se han traducido algunos controles y etiquetas. Algunas interpretaciones científicas y detalles siguen en inglés.",
+  "finding.extended.diurnal": "{quantity}: el estadístico mensual-horario ({metric}) alcanza su mínimo en {low_month} a las {low_time} ({low} {unit}) y su máximo en {high_month} a las {high_time} ({high} {unit}). Se agrupan las horas completas equivalentes de cada mes calendario. El contraste diario identifica el momento y la magnitud de las condiciones recurrentes.",
+  "finding.extended.amplitude": "{quantity}: amplitud media representada ({period}) {mean} K; máxima {high} K en {at}. La amplitud es la diferencia entre el máximo y el mínimo observados del período. Se requieren al menos dos observaciones válidas.",
+  "finding.extended.no_points": "No hay observaciones válidas para esta representación.",
+  "finding.extended.ridge": "{quantity}: distribuciones ({period}) de {groups} grupos, {count} observaciones válidas. Mediana mínima {low} {unit} ({low_group}); máxima {high} {unit} ({high_group}). Intervalo P05–P95 más amplio: {wide_group}, {p05}–{p95} {unit}. Las crestas comparten un eje físico y una escala de densidad; el área de cada distribución agrupada es uno. Los grupos constantes se muestran como puntos. Los grupos calendario equivalentes reúnen los años seleccionados.",
+  "finding.extended.ridge_quantiles": "Los segmentos de base indican P05–P95 y los puntos las medianas.",
+  "finding.profile.quantile_full": "Los marcadores muestran cuantiles empíricos interpolados linealmente en posiciones seleccionadas de la curva ordenada (descendente: excedencia; ascendente: frecuencia acumulada). 0 % y 100 % son los extremos observados. Las horas equivalentes usan la duración válida observada. Los cuantiles definen una envolvente meteorológica empírica específica de la fuente; la cola observada inclusiva se informa por separado cuando se repiten valores.",
+  "explorer.value": "Valor",
+  "explorer.date": "Fecha",
+  "explorer.density": "Densidad de probabilidad",
+  "explorer.bin_centre": "Centro del intervalo",
+  "explorer.constant": "Valor constante",
+  "explorer.observed_hours": "Horas observadas",
+  "explorer.observed_days": "Días observados",
+  "explorer.day_of_year": "Día del año",
+  "explorer.quantile": "Cuantiles"
 }

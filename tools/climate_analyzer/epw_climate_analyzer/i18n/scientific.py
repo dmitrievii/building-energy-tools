@@ -14,17 +14,33 @@ NARRATIVE_LOCALE = "ige_i18n_interpretation_locale"
 def admitted_locale(df, column, route, locale, fig=None):
     if locale == "en" or str(df.attrs.get("canonical_native_resolution","")).lower()=="monthly":
         return "en"
-    if column in TEMPERATURE_COLUMNS and route in ("Time series / Profile","Heat map","Duration curve","Histogram","Monthly boxplot","Monthly violin plot"):
-        # Keep the whole canonical narrative if the design-quantile note is
-        # active, until its complete engineering wording is reviewed.
-        if route=="Duration curve" and fig is not None and any(t.name=="Quantiles" for t in fig.data):
-            return "en"
+    if column in TEMPERATURE_COLUMNS and route in ("Time series / Profile","Heat map","Duration curve","Histogram","Monthly boxplot","Monthly violin plot","Typical daily profile","Amplitude","Ridgeline plot"):
+        return locale
+    if column in MOISTURE_TEMPERATURES and route in ("Typical daily profile","Amplitude","Ridgeline plot"):
         return locale
     if column in MOISTURE_TEMPERATURES and route=="Time series / Profile":
         from ..profile_interpretation import canonical_profile_kind
         if canonical_profile_kind(route, str(fig.layout.title.text or "")) in ("profile","percentile"):
             return locale
     return "en"
+
+
+def quantity_label(column, locale):
+    key={"dry_bulb_temperature_c":"quantity.dry_bulb",
+         "dry_bulb_temperature_min_c":"explorer.ground_min",
+         "dry_bulb_temperature_max_c":"explorer.ground_max",
+         "dew_point_temperature_c":"quantity.dew_point",
+         "wet_bulb_temperature_c":"quantity.wet_bulb"}.get(column)
+    return tr(key,locale=locale) if key else column
+
+
+def moisture_context(df,column,locale):
+    from ..humidity_findings import _coincident,T,WB,DP
+    if column==DP:return tr("finding.moisture.dew_context",locale=locale)
+    if column==WB:
+        paired=_coincident(df,T,WB)
+        return tr("finding.moisture.wet_context",locale=locale,depression=number((paired[T]-paired[WB]).median(),locale)) if not paired.empty else tr("finding.moisture.wet_context_only",locale=locale)
+    return ""
 
 
 def message(key, locale, **values):

@@ -1343,5 +1343,109 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "finding.extended.diurnal": {
+    "kind": "text",
+    "fields": {
+      "high": "text",
+      "high_month": "text",
+      "high_time": "text",
+      "low": "text",
+      "low_month": "text",
+      "low_time": "text",
+      "metric": "text",
+      "quantity": "text",
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.extended.amplitude": {
+    "kind": "text",
+    "fields": {
+      "at": "text",
+      "high": "text",
+      "mean": "text",
+      "period": "text",
+      "quantity": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.extended.no_points": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.extended.ridge": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "groups": "text",
+      "high": "text",
+      "high_group": "text",
+      "low": "text",
+      "low_group": "text",
+      "p05": "text",
+      "p95": "text",
+      "period": "text",
+      "quantity": "text",
+      "unit": "text",
+      "wide_group": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.extended.ridge_quantiles": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.profile.quantile_full": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.value": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.date": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.density": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.bin_centre": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.constant": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.observed_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.observed_days": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.day_of_year": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.quantile": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

@@ -79,7 +79,11 @@ LABELS = {
     "Winter": "season.winter",
     "Spring": "season.spring",
     "Summer": "season.summer",
-    "Autumn": "season.autumn"
+    "Autumn": "season.autumn",
+    "Value":"explorer.value","Date":"explorer.date","Probability density":"explorer.density",
+    "Bin centre":"explorer.bin_centre","Constant value":"explorer.constant",
+    "Observed hours":"explorer.observed_hours","Observed days":"explorer.observed_days",
+    "Day of year":"explorer.day_of_year","Quantiles":"explorer.quantile"
 }
 MONTHS = [["Jan","January"],["Feb","February"],["Mar","March"],["Apr","April"],["May","May"],["Jun","June"],["Jul","July"],["Aug","August"],["Sep","September"],["Oct","October"],["Nov","November"],["Dec","December"]]
 PENDING = "ige_i18n_explorer_presentation"
@@ -186,6 +190,13 @@ def apply_explorer_display(fig, *, print_copy=False):
             trace.name = label(old, locale)
         elif spec["chart_type"] in ("Typical daily profile","Ridgeline plot"):
             trace.name = calendar_label(old,locale)
+        hover=getattr(trace,"hovertemplate",None)
+        if hover:
+            for source in ("Maximum","Minimum","Mean","Median","Value","Date","Sorted duration [h]","Bin centre","Probability density","Constant value"):
+                translated=label(source,locale)
+                for sep in (": ","="," "):
+                    hover=re.sub(r"(^|<br>)"+re.escape(source+sep),lambda m:m.group(1)+translated+sep,hover)
+            trace.hovertemplate=hover
     localize_calendar_ticks(fig, locale)
     # Capture narrative language independently of presentation language.
     meta[CAPTURE_LOCALE] = locale

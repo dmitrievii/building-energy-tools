@@ -1,0 +1,3 @@
+# R2.23 D2B2 — Extended explorer findings
+
+After the independent schema recovery, add 15 message keys (264 total), localized diurnal, amplitude, ridgeline and duration design-quantile narratives for admitted temperature quantities using existing statistical intermediates. English unchanged. Additional known axis/hover labels. Expanded browser matrix: nine explorer representations × four locales × two runtimes, plus existing degree campaign. No production merge. Occurrence narratives and moisture nonprofile/native monthly branches remain pending, as do complete semantic class labels, contour and circular geometry and full PDF/HTML export. Test results are not yet established.

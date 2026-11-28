@@ -17,7 +17,7 @@ from .climate_model import aggregation_semantics_for
 
 
 def ridgeline_figure(df, column, unit, label, *, grouping="Monthly",
-                     bins=40, quantiles=True, wet_only=False):
+                     bins=40, quantiles=True, wet_only=False, locale="en"):
     if not isinstance(df.index, pd.DatetimeIndex):
         raise ValueError("Dated source observations are required.")
     if aggregation_semantics_for(column) == "circular mean" or "direction" in column:
@@ -115,4 +115,11 @@ def ridgeline_figure(df, column, unit, label, *, grouping="Monthly",
             "each binned distribution has unit probability area. Constant groups are shown as points. "
             "Equivalent calendar groups pool selected source years."
             + (" Baseline segments mark P05–P95 and points mark medians." if quantiles else "") + scope)
+    if locale!="en" and not wet_only:
+        from .i18n import tr,format_number
+        from .i18n.scientific import quantity_label
+        from .i18n.explorer import calendar_label,label as local_label
+        def n(value):return format_number(float(value),locale=locale,decimals=2)
+        note=tr("finding.extended.ridge",locale=locale,quantity=quantity_label(column,locale),period=local_label(grouping,locale),groups=str(len(profiles)),count=format_number(len(values),locale=locale,decimals=0,grouping=True),low=n(low[3]),high=n(high[3]),low_group=calendar_label(low[0],locale),high_group=calendar_label(high[0],locale),wide_group=calendar_label(broad[0],locale),p05=n(broad[2]),p95=n(broad[4]),unit=unit)
+        if quantiles:note+=" "+tr("finding.extended.ridge_quantiles",locale=locale)
     return f, note

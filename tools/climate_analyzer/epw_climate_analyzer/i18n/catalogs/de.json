@@ -253,5 +253,20 @@
   "finding.moisture.wet_context_only": "Die Feuchtkugeldifferenz ist ein Kennwert für das Potenzial der Verdunstungskühlung.",
   "finding.moisture.no_data": "Für das Diagramm ({quantity}) liegen keine gültigen Beobachtungen vor.",
   "finding.profile.quantile_note": "Die Marker zeigen linear interpolierte empirische Stichprobenquantile zu den gewählten Wahrscheinlichkeiten.",
-  "explorer.extended_partial": "Ausgewählte Bedienelemente und Diagrammbeschriftungen sind übersetzt. Einzelne wissenschaftliche Interpretationen und Diagrammdetails bleiben auf Englisch."
+  "explorer.extended_partial": "Ausgewählte Bedienelemente und Diagrammbeschriftungen sind übersetzt. Einzelne wissenschaftliche Interpretationen und Diagrammdetails bleiben auf Englisch.",
+  "finding.extended.diurnal": "{quantity}: Die dargestellte Monats-Stunden-Statistik ({metric}) erreicht ihr Minimum in {low_month} um {low_time} ({low} {unit}) und ihr Maximum in {high_month} um {high_time} ({high} {unit}). Gleiche Uhrstunden eines Kalendermonats fassen vollständige Quellstunden zusammen. Der Tagesverlauf zeigt Zeitpunkt und Stärke wiederkehrender Bedingungen.",
+  "finding.extended.amplitude": "{quantity}: mittlere dargestellte Amplitude ({period}) {mean} K; Maximum {high} K bei {at}. Die Amplitude ist die Differenz zwischen beobachtetem Maximum und Minimum je Periode. Mindestens zwei gültige Beobachtungen bestimmen die Spannweite.",
+  "finding.extended.no_points": "Für diese Darstellung liegen keine gültigen Diagrammwerte vor.",
+  "finding.extended.ridge": "{quantity}: Verteilungen ({period}) über {groups} dargestellte Gruppen mit {count} gültigen Quellbeobachtungen. Niedrigster Median {low} {unit} ({low_group}); höchster {high} {unit} ({high_group}). Breitestes P05–P95-Intervall: {wide_group}, {p05}–{p95} {unit}. Die Verteilungen teilen eine physikalische Werteachse und Dichteskala; die Fläche jeder klassierten Verteilung beträgt eins. Konstante Gruppen erscheinen als Punkte. Gleiche Kalendergruppen fassen die gewählten Quelljahre zusammen.",
+  "finding.extended.ridge_quantiles": "Basisliniensegmente markieren P05–P95, Punkte die Mediane.",
+  "finding.profile.quantile_full": "Marker zeigen linear interpolierte empirische Stichprobenquantile an gewählten Positionen der sortierten Kurve (absteigend: Überschreitung; aufsteigend: kumulierte Häufigkeit). 0 % und 100 % sind die beobachteten Endpunkte. Äquivalente Stunden beziehen sich auf gültige Beobachtungsdauer. Quantilpositionen definieren einen empirischen quellenspezifischen Wetterbereich; bei wiederholten Werten wird der inklusive beobachtete Randbereich separat angegeben.",
+  "explorer.value": "Wert",
+  "explorer.date": "Datum",
+  "explorer.density": "Wahrscheinlichkeitsdichte",
+  "explorer.bin_centre": "Klassenmitte",
+  "explorer.constant": "Konstanter Wert",
+  "explorer.observed_hours": "Beobachtungsstunden",
+  "explorer.observed_days": "Beobachtungstage",
+  "explorer.day_of_year": "Tag des Jahres",
+  "explorer.quantile": "Quantile"
 }

@@ -253,5 +253,20 @@
   "finding.moisture.wet_context_only": "Wet-bulb depression is informative for evaporative cooling potential.",
   "finding.moisture.no_data": "No valid {quantity} observations support this plot.",
   "finding.profile.quantile_note": "Markers are linearly interpolated empirical sample quantiles at the selected probabilities.",
-  "explorer.extended_partial": "Selected controls and diagram labels are localized. Some scientific interpretations and chart details remain in English."
+  "explorer.extended_partial": "Selected controls and diagram labels are localized. Some scientific interpretations and chart details remain in English.",
+  "finding.extended.diurnal": "{quantity}: the plotted month–hour statistic ({metric}) is lowest in {low_month} at {low_time} ({low} {unit}) and highest in {high_month} at {high_time} ({high} {unit}). Equivalent calendar-month clock hours pool complete source hours. The daily contrast identifies the timing and magnitude of recurring conditions.",
+  "finding.extended.amplitude": "{quantity}: mean plotted amplitude ({period}) {mean} K; maximum {high} K at {at}. Amplitude equals the observed within-period maximum minus minimum. At least two valid observations define a period range.",
+  "finding.extended.no_points": "No valid plotted observations support this representation.",
+  "finding.extended.ridge": "{quantity}: distributions ({period}) across {groups} represented groups, {count} valid source observations. Lowest median {low} {unit} ({low_group}); highest {high} {unit} ({high_group}). Widest P05–P95 interval: {wide_group}, {p05}–{p95} {unit}. Ridges share a physical value axis and probability-density scale; each binned distribution has unit probability area. Constant groups appear as points. Equivalent calendar groups pool selected source years.",
+  "finding.extended.ridge_quantiles": "Baseline segments mark P05–P95 and points mark medians.",
+  "finding.profile.quantile_full": "Markers are linearly interpolated empirical sample quantiles at selected positions on the sorted curve (descending: exceedance; ascending: cumulative frequency). 0% and 100% are the observed endpoints. Equivalent hours use valid observed duration. Quantile positions define an empirical source-specific weather envelope; the inclusive observed tail is reported separately for repeated source values.",
+  "explorer.value": "Value",
+  "explorer.date": "Date",
+  "explorer.density": "Probability density",
+  "explorer.bin_centre": "Bin centre",
+  "explorer.constant": "Constant value",
+  "explorer.observed_hours": "Observed hours",
+  "explorer.observed_days": "Observed days",
+  "explorer.day_of_year": "Day of year",
+  "explorer.quantile": "Quantiles"
 }

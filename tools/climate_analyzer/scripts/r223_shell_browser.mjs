@@ -148,7 +148,7 @@ async function degreeCampaign(p,other){
 
 
 const variableExplorer={en:'Temperature variable explorer',de:'Temperaturkenngrössen analysieren',es:'Explorador de variables de temperatura',ru:'Анализ температурных показателей'};
-const chartNames={en:['Time series / Profile','Heat map','Histogram'],de:['Zeitreihe / Profil','Heatmap','Histogramm'],es:['Serie temporal / Perfil','Mapa de calor','Histograma'],ru:['Временной ряд / Профиль','Тепловая карта','Гистограмма']};
+const chartNames={"en":["Time series / Profile","Heat map","Histogram","Duration curve","Monthly boxplot","Monthly violin plot","Typical daily profile","Ridgeline plot","Amplitude"],"de":["Zeitreihe / Profil","Heatmap","Histogramm","Dauerlinie","Monatlicher Boxplot","Monatlicher Violinplot","Typisches Tagesprofil","Ridgeline-Diagramm","Amplitude"],"es":["Serie temporal / Perfil","Mapa de calor","Histograma","Curva de duración","Diagrama de cajas mensual","Gráfico de violín mensual","Perfil diario típico","Gráfico de densidades apiladas","Amplitud"],"ru":["Временной ряд / Профиль","Тепловая карта","Гистограмма","Кривая обеспеченности","Месячная диаграмма размаха","Месячная скрипичная диаграмма","Типичный суточный профиль","Каскад распределений","Амплитуда"]};
 async function chooseOption(p,key,value){
  const combo=await unique(p,p.getByTestId('stMain').locator('.st-key-'+key).getByRole('combobox'),key);
  await combo.click();
@@ -172,7 +172,7 @@ async function explorerCampaign(p,other){
  let expectedCount=9;
  for(const lang of ['en','de','es','ru']){
    if(lang!=='en')await switchTo(p,lang);
-   for(const [i,kind] of ['profile','heatmap','histogram'].entries()){
+   for(const [i,kind] of ["profile","heatmap","histogram","duration","box","violin","diurnal","ridge","amplitude"].entries()){
      await chooseOption(p,'explorer_temperature_chart_type',chartNames[lang][i]);
      await unique(p,p.getByTestId('stPlotlyChart'),'explorer chart '+lang+' '+kind);
      const prior=await inspect(p,'explorer-'+lang+'-'+kind+'-before');
@@ -195,6 +195,7 @@ async function explorerCampaign(p,other){
        assert.equal(after.capture.before.arrays,row.arrays);
        assert.equal(after.capture.before.interpretation,row.interpretation);
        assert.ok(after.saved.length===expectedCount||after.saved.length===expectedCount+1);
+       assert.ok(after.capture.sequence>(prior.capture?.sequence||0),'Capture callback did not run');
        assert.deepEqual(after.saved.slice(0,expectedCount),prior.saved);
        expectedCount=after.saved.length;
      }
