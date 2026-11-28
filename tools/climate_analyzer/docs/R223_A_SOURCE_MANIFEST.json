@@ -1,0 +1,1162 @@
+{
+  "schema": "R223-A-source-inventory-1",
+  "baseline_commit": "480998b349834311531a5271ff64f1ccf7c468b2",
+  "baseline_tree": "d125db94f53568818e3214048cdcfe9fe8dabf46",
+  "scope": "app.py and package Python source files; classification is a review queue, not proof of translatability",
+  "file_count": 192,
+  "source_bytes": 2874771,
+  "files": [
+    {
+      "path": "app.py",
+      "bytes": 363649,
+      "git_blob": "0674940057791ffdb77da96b1d1831c574f09f8d",
+      "review_group": "app-shell-and-legacy-ui"
+    },
+    {
+      "path": "epw_climate_analyzer/__init__.py",
+      "bytes": 59,
+      "git_blob": "f8920a62ab3f3bc5283b0a76267dbb6df05cdf41",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/about_content.py",
+      "bytes": 1492,
+      "git_blob": "c20d79c9eba13cbdbc18a90657064bca2eeb92f9",
+      "review_group": "presentation"
+    },
+    {
+      "path": "epw_climate_analyzer/aggregations.py",
+      "bytes": 28129,
+      "git_blob": "05d5c5ce8e9d5af608952910ccc34cdeae71ac65",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/analysis_clock.py",
+      "bytes": 7818,
+      "git_blob": "7b785f32ac9aa8ef381bb972bfed7b7f3e4d44f3",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/anomaly_ui.py",
+      "bytes": 2844,
+      "git_blob": "e33f6fe8a73d80272bb778ef3eb8a7d8f8fc4956",
+      "review_group": "presentation"
+    },
+    {
+      "path": "epw_climate_analyzer/architectural_shading.py",
+      "bytes": 8383,
+      "git_blob": "e0d1c89d8b411fe497468c5cf4513d4c83b26698",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/architectural_underlay.py",
+      "bytes": 1755,
+      "git_blob": "fd689636b52d572809fa89f9ba5d4f049ae91366",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/atlas_isolation.py",
+      "bytes": 7479,
+      "git_blob": "2bb4c4becb3723e2382c00a1a4fd4f85e3cf6aee",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/atlas_profile.py",
+      "bytes": 6658,
+      "git_blob": "863b052e32c93724945b624f9f30c80942fcf2dc",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/atlas_worker.py",
+      "bytes": 1524,
+      "git_blob": "e9c13583de8428b5334de4d1ed882081450470ad",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/byte_cache.py",
+      "bytes": 13899,
+      "git_blob": "626048ac0a47cee6b2ed0cf070a8ad69b279c67c",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/calendar_heatmap_axes.py",
+      "bytes": 36123,
+      "git_blob": "7a6fa3349a17d034ee53262429953eaa4c77d377",
+      "review_group": "chart-presentation-and-builders"
+    },
+    {
+      "path": "epw_climate_analyzer/canonical_hourly.py",
+      "bytes": 11344,
+      "git_blob": "ca38114c1d21a414c62dd356a8c66cc60642a4a5",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/catalog_runtime.py",
+      "bytes": 9555,
+      "git_blob": "844b0dffc2d35c0ab2163b892c8dfd9542150e04",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/chart_lifecycle.py",
+      "bytes": 1541,
+      "git_blob": "49f98831a8a81332d99a258435af75e30d974566",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/chart_overrides.py",
+      "bytes": 9677,
+      "git_blob": "903f228e427695d14f35231f468649414064aa4d",
+      "review_group": "chart-presentation-and-builders"
+    },
+    {
+      "path": "epw_climate_analyzer/chart_presentation.py",
+      "bytes": 33724,
+      "git_blob": "ff89166893488d49270c2a3905d98a782460e730",
+      "review_group": "presentation"
+    },
+    {
+      "path": "epw_climate_analyzer/chart_theme.py",
+      "bytes": 23831,
+      "git_blob": "b1c4caae8ada87fd90f60e3e6f1f5fa468aa78b0",
+      "review_group": "chart-presentation-and-builders"
+    },
+    {
+      "path": "epw_climate_analyzer/charts.py",
+      "bytes": 85639,
+      "git_blob": "33ba0165a68076b07202ffd8761fdf72adee7a34",
+      "review_group": "chart-presentation-and-builders"
+    },
+    {
+      "path": "epw_climate_analyzer/circular_contours.py",
+      "bytes": 8776,
+      "git_blob": "778dd51e3ea8e9f0a06ebd30a3833640faeb267d",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/circular_heatmap.py",
+      "bytes": 12217,
+      "git_blob": "2cec74aad5803fa372329ecc991df68aae03e304",
+      "review_group": "chart-presentation-and-builders"
+    },
+    {
+      "path": "epw_climate_analyzer/climate_anomalies.py",
+      "bytes": 15541,
+      "git_blob": "4a0abdea63ccdc4a352f211670fb3157e6159abe",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/climate_maps.py",
+      "bytes": 3210,
+      "git_blob": "1a1afd71dad7d1c20a1124e72a88cee996c53210",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/climate_model.py",
+      "bytes": 17217,
+      "git_blob": "ecfb927ab1ca43bca106bd1c03f79a361067bddc",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/climate_sources.py",
+      "bytes": 34781,
+      "git_blob": "605c90ce184ef83c509354bc0d82963de4d606af",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/cloud_memory_ownership.py",
+      "bytes": 6341,
+      "git_blob": "e28a93f5734124dc57d8da4b83283695953b9737",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/comparison.py",
+      "bytes": 52995,
+      "git_blob": "e6b603985fac799926b675a2e7120697537ccd19",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/comparison_engine.py",
+      "bytes": 12181,
+      "git_blob": "2732b78d73071e9d6ffa997def096475b97e449a",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/comparison_memory_hotfix.py",
+      "bytes": 14142,
+      "git_blob": "d6d10cad8a459b9171ea02ed55cfcba98e4e028d",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/cumulative_resources.py",
+      "bytes": 8895,
+      "git_blob": "01e6c6e81cdd3ce83a079fd33ee38335352769ad",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/daylight.py",
+      "bytes": 6029,
+      "git_blob": "a305a51ca8f67287bb1e13b5d87887867e1fbbde",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/decisions.py",
+      "bytes": 10955,
+      "git_blob": "8ff4b7f5aa83c495fa0d6858f13f1569f30483cf",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/degree_metrics.py",
+      "bytes": 11908,
+      "git_blob": "938b8475729abe998705cf0886de0e6d3957b81c",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/directional_climate.py",
+      "bytes": 23654,
+      "git_blob": "d94341216099cd3b8898605cacbd76852898b807",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/duration_axes.py",
+      "bytes": 2098,
+      "git_blob": "76fcc64d0f5a704bf2de089b568b4f74607cf838",
+      "review_group": "chart-presentation-and-builders"
+    },
+    {
+      "path": "epw_climate_analyzer/engine/__init__.py",
+      "bytes": 500,
+      "git_blob": "e5d46be6f895351341a27f1ec6b6ab22317faf9b",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/engine/__main__.py",
+      "bytes": 3402,
+      "git_blob": "c066eb899b59db4cf424b6cfd1926c56070e5400",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/engine/contracts.py",
+      "bytes": 11066,
+      "git_blob": "9af7ddfffc0f8b1d61f4b4eec6916f200a80240f",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/engine/epw.py",
+      "bytes": 13074,
+      "git_blob": "8d3e45f941332bc28d1fe57ae82c558042eedd0a",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/engine/f1.py",
+      "bytes": 12395,
+      "git_blob": "a7c60653f1535121f38460f3acec850c44236d51",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/engine/f1_base.py",
+      "bytes": 12350,
+      "git_blob": "6e71ff535330cc79e437319e6f692c3ac7f02d15",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/engine/f1_sources.py",
+      "bytes": 16607,
+      "git_blob": "6eabb91796e7e4abc8a096838bfc87ec5e88d3c1",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/engine/future.py",
+      "bytes": 26571,
+      "git_blob": "c4aaca20079ecc9cac6eb8e6a03fd8fa7567c68a",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/engine/historical.py",
+      "bytes": 23580,
+      "git_blob": "8692b18f14507b9ff4b427e5f310c881b28f1792",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/engine/model_sources.py",
+      "bytes": 7904,
+      "git_blob": "3f8a93683876a3982289dc52333e7c587351b514",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/engine/point_interpolation.py",
+      "bytes": 20087,
+      "git_blob": "688893f7aeaa23536bc25ffa18059cdfdb402080",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/engine/source_cache.py",
+      "bytes": 3560,
+      "git_blob": "ded9ec2c73752b9f4a4030fcd5ac6d6ad9ee4d8c",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/engine/station_epw_admission.py",
+      "bytes": 14054,
+      "git_blob": "2d969c26033a70d226f58009f1df1d063ce9abfb",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/engine/station_year.py",
+      "bytes": 13825,
+      "git_blob": "c7e77f676c283546f680fc9b6e36ee7a6921c89c",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/engine/thermodynamics.py",
+      "bytes": 5263,
+      "git_blob": "53f5bbd17b7ac87769c28060947b36b3a6f7ca92",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/engine_analysis.py",
+      "bytes": 9419,
+      "git_blob": "077c65185194601140d5089792a4f8dd8bdb5c36",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/engine_application.py",
+      "bytes": 9319,
+      "git_blob": "cdabdb1d59622e6113d6780890de29f4a56a22de",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/engine_display.py",
+      "bytes": 2073,
+      "git_blob": "cf6bae9408635e949fba5d0910d1cdea7e437545",
+      "review_group": "presentation"
+    },
+    {
+      "path": "epw_climate_analyzer/engine_psychrometrics.py",
+      "bytes": 2536,
+      "git_blob": "5db3ceb3827059831867079efe7157b1118767a4",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/engine_station_product.py",
+      "bytes": 10528,
+      "git_blob": "fac5467bdb2dea7f631a901a42ac35082328049e",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/engine_ui.py",
+      "bytes": 28336,
+      "git_blob": "c7726ac1674e04cd1277f9fba92924301d242aaa",
+      "review_group": "presentation"
+    },
+    {
+      "path": "epw_climate_analyzer/epw_download_surface.py",
+      "bytes": 3037,
+      "git_blob": "6b93d2465ee577707687aa19c2af0b8c56e4e97f",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/epw_extended.py",
+      "bytes": 1661,
+      "git_blob": "f9e83a233c895eacf91e40bdabaa296b997e3b40",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/epw_header.py",
+      "bytes": 6247,
+      "git_blob": "5d9eb428668c5dfd1b0d538a6d88f05c7c1f2875",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/epw_lifecycle.py",
+      "bytes": 944,
+      "git_blob": "28cdcd1208f71127f992ba846d14cf1f8db878cd",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/epw_parser.py",
+      "bytes": 17043,
+      "git_blob": "dab8d950580345cfb467fb74abcbd6cec683fadc",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/event_severity.py",
+      "bytes": 3593,
+      "git_blob": "2bc62dacdd6a2a27562c5afc15f594c909235e28",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/exporting.py",
+      "bytes": 7103,
+      "git_blob": "4e99cbac20dc0fe8d024e879b24afbca3dd2e9b7",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/extended_visualization.py",
+      "bytes": 36833,
+      "git_blob": "bb0e20c4e27c4cb5c4409bc2ebe1a5d38c20f354",
+      "review_group": "chart-presentation-and-builders"
+    },
+    {
+      "path": "epw_climate_analyzer/facade_orientation.py",
+      "bytes": 7239,
+      "git_blob": "b943df63b5350c4062ead34c5891834253506227",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/figure_interpretation_contract.py",
+      "bytes": 3540,
+      "git_blob": "66cc053d731e8d7e0c844ad9354116c3daabb456",
+      "review_group": "interpretation"
+    },
+    {
+      "path": "epw_climate_analyzer/future_point_reference.py",
+      "bytes": 10150,
+      "git_blob": "edb4ba7b8eb6245bf4fe13e4c9ca70b0955aba3b",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/future_selected.py",
+      "bytes": 23032,
+      "git_blob": "c02fc6c11b1569dd8b59bebb45a43290e173b9e8",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/future_selected_ui.py",
+      "bytes": 20344,
+      "git_blob": "d715139bf30eb2ca9ea958ff331788751c251b9d",
+      "review_group": "presentation"
+    },
+    {
+      "path": "epw_climate_analyzer/geosphere.py",
+      "bytes": 48471,
+      "git_blob": "a1185e07bca7b0fa865f7d4b3e6658cf625b48f9",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/geosphere_monthly.py",
+      "bytes": 21468,
+      "git_blob": "260b94bc0fc2c05afa2bd531c2ec29b3e1bb55a6",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/geosphere_monthly_request_surface.py",
+      "bytes": 23212,
+      "git_blob": "1dcd09bcf55317bcab7cd4acc2f125bf481a7172",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/geosphere_query_parameters.py",
+      "bytes": 1257,
+      "git_blob": "8129d0c68ed7fde3bbc7d1b26a5b3db426a5710a",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/geosphere_request_form.py",
+      "bytes": 12601,
+      "git_blob": "c14bbd8523e90ed46684271c1673d62b51dc8475",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/geosphere_resource_overlay.py",
+      "bytes": 2065,
+      "git_blob": "2ecdd2a8409e272f818b8f50e2e2796b5499745b",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/geosphere_station_year.py",
+      "bytes": 19054,
+      "git_blob": "60f88309c361f20708ee583682aa29055d0f73c7",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/ground_temperature.py",
+      "bytes": 18309,
+      "git_blob": "fefcfb0e9c66ba6788bc10c07564006395c5f045",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/heatmap_controls.py",
+      "bytes": 5219,
+      "git_blob": "9624f1b663cd095e68bea32520115447f80caab0",
+      "review_group": "presentation"
+    },
+    {
+      "path": "epw_climate_analyzer/heatmap_presentation.py",
+      "bytes": 11387,
+      "git_blob": "9aeaf774545ac73bbc26736914c17cd97f4bdf58",
+      "review_group": "presentation"
+    },
+    {
+      "path": "epw_climate_analyzer/historical.py",
+      "bytes": 12036,
+      "git_blob": "00ca9be9f902194d6d64fd2a84cf8433e0443d22",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/historical_capabilities.py",
+      "bytes": 9114,
+      "git_blob": "7db1949912da77b879a7fe668c345ef1deb5bfb5",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/humidity_display.py",
+      "bytes": 2351,
+      "git_blob": "64c85c3fcd5b30b04621842a162473b0380826c1",
+      "review_group": "presentation"
+    },
+    {
+      "path": "epw_climate_analyzer/humidity_findings.py",
+      "bytes": 21408,
+      "git_blob": "78e969a66c62cfc4512dacd5811a7a0638dc286f",
+      "review_group": "interpretation"
+    },
+    {
+      "path": "epw_climate_analyzer/hvac_findings.py",
+      "bytes": 11100,
+      "git_blob": "14f4386696327b576ac2346d0405593c2c98fbf2",
+      "review_group": "interpretation"
+    },
+    {
+      "path": "epw_climate_analyzer/interannual_presentation.py",
+      "bytes": 3621,
+      "git_blob": "4dfb5b0d8d082683cbfb6e70909c7ac5b94650b0",
+      "review_group": "presentation"
+    },
+    {
+      "path": "epw_climate_analyzer/interannual_profiles.py",
+      "bytes": 8314,
+      "git_blob": "fc663b0564c70d2326d3bca49f5ef2ab186a4189",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/interannual_year_highlight.py",
+      "bytes": 16003,
+      "git_blob": "92a89c5c73c0a8f97b91b0bb4095f6a486405737",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/interpretations.py",
+      "bytes": 15674,
+      "git_blob": "168ef9fd487ae714dbf007d88529f5df0203e473",
+      "review_group": "interpretation"
+    },
+    {
+      "path": "epw_climate_analyzer/location_picker.py",
+      "bytes": 9217,
+      "git_blob": "9fba52b21d88cfc010ace62ea3c2c9aee9e4c6a2",
+      "review_group": "presentation"
+    },
+    {
+      "path": "epw_climate_analyzer/memory_lifecycle.py",
+      "bytes": 26858,
+      "git_blob": "ac7d790260248633f267aa4e6fda45bf16421572",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/memory_recovery.py",
+      "bytes": 5287,
+      "git_blob": "5fd63247dab6aba945d6f0ba11cf2f80c841ff0d",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/monthly_radiation.py",
+      "bytes": 12404,
+      "git_blob": "94ab41497151cb0a76f22923fafaa1838832ba92",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/occurrence_reference.py",
+      "bytes": 5863,
+      "git_blob": "52e0765212172f696348a232fd6b958c0235b6ac",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/p3_adaptive_chart.py",
+      "bytes": 7702,
+      "git_blob": "c0ce18df0f5826ef823eea26b6dc88a6911d00b8",
+      "review_group": "chart-presentation-and-builders"
+    },
+    {
+      "path": "epw_climate_analyzer/p3_comfort.py",
+      "bytes": 12103,
+      "git_blob": "c7af4bd58e61637c81c71c905baadaf43ef8321b",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/p3_persistence_chart.py",
+      "bytes": 1406,
+      "git_blob": "9e7ce1f303d7da4ff4206d4ca20b409d47910080",
+      "review_group": "chart-presentation-and-builders"
+    },
+    {
+      "path": "epw_climate_analyzer/p3_ui.py",
+      "bytes": 25407,
+      "git_blob": "b4348d2ec01fe0f2b5fbbbef8cf97219e2c59628",
+      "review_group": "presentation"
+    },
+    {
+      "path": "epw_climate_analyzer/p4_design_charts.py",
+      "bytes": 11203,
+      "git_blob": "3e249adecad14f38bb6ad729696fbe9180494f1b",
+      "review_group": "chart-presentation-and-builders"
+    },
+    {
+      "path": "epw_climate_analyzer/p4_extremes.py",
+      "bytes": 12471,
+      "git_blob": "716698f606052af9f9284224dbf7c6951971e579",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/p4_ui.py",
+      "bytes": 22141,
+      "git_blob": "75bf0eb76d88c34f5b8fd371b882d189b500737b",
+      "review_group": "presentation"
+    },
+    {
+      "path": "epw_climate_analyzer/p66_catalogue.py",
+      "bytes": 24934,
+      "git_blob": "b4523b29ce3b9b7c3a7df87d9889cca904756eec",
+      "review_group": "report-and-export"
+    },
+    {
+      "path": "epw_climate_analyzer/p66_export.py",
+      "bytes": 24589,
+      "git_blob": "d9fc608e9830023c9fd9ae90ab3bbc6fdd6e5796",
+      "review_group": "report-and-export"
+    },
+    {
+      "path": "epw_climate_analyzer/p66_memory.py",
+      "bytes": 5112,
+      "git_blob": "f31d5497d950538cde0e179f4fce020cc0cad34b",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/p66_render.py",
+      "bytes": 37008,
+      "git_blob": "5b74aefa9717a127bf157ac6e1a8e9f2fee21b69",
+      "review_group": "report-and-export"
+    },
+    {
+      "path": "epw_climate_analyzer/p66_ui.py",
+      "bytes": 14647,
+      "git_blob": "65b7212c398b8cbdb49b9966d393e57e3774abc0",
+      "review_group": "presentation"
+    },
+    {
+      "path": "epw_climate_analyzer/p6_dashboard.py",
+      "bytes": 16995,
+      "git_blob": "e64c12debf4d351d865097756d9913a9b55bf105",
+      "review_group": "report-and-export"
+    },
+    {
+      "path": "epw_climate_analyzer/p6_osm_map.py",
+      "bytes": 6149,
+      "git_blob": "daf35e64417e1b0ce16d7f3a709efe0ccf24d60b",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/p6_render_worker.py",
+      "bytes": 1148,
+      "git_blob": "a5eda81bf6ca0fa0d08fd62f688ba7a376d3aa92",
+      "review_group": "report-and-export"
+    },
+    {
+      "path": "epw_climate_analyzer/p6_report.py",
+      "bytes": 40020,
+      "git_blob": "2cbe312d5189d1742dac6d28e948367461631b4e",
+      "review_group": "report-and-export"
+    },
+    {
+      "path": "epw_climate_analyzer/p6_report_structure.py",
+      "bytes": 45704,
+      "git_blob": "ac43446daeab258b11d9ccd034c0b5d1273ddc27",
+      "review_group": "report-and-export"
+    },
+    {
+      "path": "epw_climate_analyzer/p6_static_render.py",
+      "bytes": 13753,
+      "git_blob": "8e9a60bb09e0bad58ea1e566e6618c2aa1e1b8e4",
+      "review_group": "report-and-export"
+    },
+    {
+      "path": "epw_climate_analyzer/palette_audit.py",
+      "bytes": 3132,
+      "git_blob": "7ee2790ee331801448c31c24cf10559c1e8781b7",
+      "review_group": "chart-presentation-and-builders"
+    },
+    {
+      "path": "epw_climate_analyzer/passive_design_findings.py",
+      "bytes": 7321,
+      "git_blob": "9ab4a7198eb87a7ba02bca75eef12ae8522a2184",
+      "review_group": "interpretation"
+    },
+    {
+      "path": "epw_climate_analyzer/period_display.py",
+      "bytes": 8085,
+      "git_blob": "05e968e7163faf57a79b8fd39483777531ce6ec3",
+      "review_group": "presentation"
+    },
+    {
+      "path": "epw_climate_analyzer/persistent_app_runtime.py",
+      "bytes": 3089,
+      "git_blob": "21ef7891e945604a8b100e95d2c8cb9ebf7b0c94",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/point_interpolation.py",
+      "bytes": 29224,
+      "git_blob": "b4cf66fec3d08ca2d161620023da3402d71d2ce6",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/point_interpolation_ui.py",
+      "bytes": 14025,
+      "git_blob": "4bafb7473d2bcffba1b55f6bbf5c9c967a3ef6a9",
+      "review_group": "presentation"
+    },
+    {
+      "path": "epw_climate_analyzer/precipitation.py",
+      "bytes": 15884,
+      "git_blob": "86422bfb642ffde227f22df97e10fed07e74e11a",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/precipitation_findings.py",
+      "bytes": 14279,
+      "git_blob": "67e63b03b7206c6ab37234d2bde5dcc1718547bd",
+      "review_group": "interpretation"
+    },
+    {
+      "path": "epw_climate_analyzer/process_memory.py",
+      "bytes": 10076,
+      "git_blob": "88c9a03947ba5e4750f4f400ad823afbb9599a09",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/profile_interpretation.py",
+      "bytes": 16258,
+      "git_blob": "6de06a891d809eb35edcaad224e700e88f4cd427",
+      "review_group": "interpretation"
+    },
+    {
+      "path": "epw_climate_analyzer/psychrometric_consistency.py",
+      "bytes": 14649,
+      "git_blob": "afc279091734ba896b7560e66f2aecbbee8f00f8",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/psychrometric_distribution.py",
+      "bytes": 19424,
+      "git_blob": "1bf7791e3f8464370725b9d84e8759b784a17a2d",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/psychrometrics.py",
+      "bytes": 13076,
+      "git_blob": "d955b75973626ae4084456582112d2c85304cb09",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/quality_policy.py",
+      "bytes": 3629,
+      "git_blob": "cd0186631c02f2483846653c6f60332ed73e343c",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/r12_fixture_data.py",
+      "bytes": 397,
+      "git_blob": "32175310e23d61cfa0b46e7567c5dac3e455fbdf",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/r143_scientific_parity.py",
+      "bytes": 2471,
+      "git_blob": "09afc830ffacf9883a12eb9367fb996ae9adc087",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/relationship_findings.py",
+      "bytes": 3739,
+      "git_blob": "b22a0892ad9146bc99fa29b5fe5e55b72e3de447",
+      "review_group": "interpretation"
+    },
+    {
+      "path": "epw_climate_analyzer/release_info.py",
+      "bytes": 1147,
+      "git_blob": "bac7f88b6efc9a08ab87cddb6bfd9c4a119147d7",
+      "review_group": "presentation"
+    },
+    {
+      "path": "epw_climate_analyzer/report_synthesis.py",
+      "bytes": 4981,
+      "git_blob": "78dfeede1b0f48b93671b1a49e57c3f462147e25",
+      "review_group": "interpretation"
+    },
+    {
+      "path": "epw_climate_analyzer/residual_findings.py",
+      "bytes": 13520,
+      "git_blob": "26478a181a8b9bb9623c808987909f948f7ddd1c",
+      "review_group": "interpretation"
+    },
+    {
+      "path": "epw_climate_analyzer/ridgeline.py",
+      "bytes": 6628,
+      "git_blob": "8c45b3973f977c26ee07538139078bb539d84fd7",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/runtime_identity.py",
+      "bytes": 1406,
+      "git_blob": "796d98975d41007196d10013f534609233fb0538",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/runtime_loop_patch.py",
+      "bytes": 2255,
+      "git_blob": "78a19843cb24fd4ca49409434b2b63c6136219cf",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/runtime_module_guard.py",
+      "bytes": 10988,
+      "git_blob": "966646b2004f365029e026a5dd376800a7386185",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/sensitivity_ui.py",
+      "bytes": 10766,
+      "git_blob": "a199395e055bcc84488a257e4eeeac38903efa4c",
+      "review_group": "presentation"
+    },
+    {
+      "path": "epw_climate_analyzer/session_memory.py",
+      "bytes": 3182,
+      "git_blob": "94d6dbec7fc3cbd093054f9ee6b3a8103e21a40a",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/session_reaper.py",
+      "bytes": 17630,
+      "git_blob": "85daf6b61a24c14ce38dcfb77ef3d5a47ed261fb",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/shading_calendar.py",
+      "bytes": 7927,
+      "git_blob": "d121a93ff5e3b2a862d6d0b71a637ff4e31bae64",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/shading_findings.py",
+      "bytes": 14084,
+      "git_blob": "287fd04ae654ba60edc39842e2e31aa6c9ebc283",
+      "review_group": "interpretation"
+    },
+    {
+      "path": "epw_climate_analyzer/shading_sketch.py",
+      "bytes": 4732,
+      "git_blob": "7fb46d1332be906b24b357c031f4eb46bc6e2572",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/shading_temporal.py",
+      "bytes": 6070,
+      "git_blob": "c8eb747f584bced3ff05729fba7831f7eb3b554d",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/sidebar_layout.py",
+      "bytes": 16794,
+      "git_blob": "d7bfeb0650dba4cd0c314b107f4248338c61598d",
+      "review_group": "presentation"
+    },
+    {
+      "path": "epw_climate_analyzer/site_elevation.py",
+      "bytes": 2247,
+      "git_blob": "75b21414493546557539192af7e7e95779908104",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/sky_distribution.py",
+      "bytes": 14069,
+      "git_blob": "0077fb892dbdfe9395f0321ef39a257339fc9f46",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/sky_findings.py",
+      "bytes": 18093,
+      "git_blob": "7c983da2819c0f8ffcfb50924784fc73ddd7add7",
+      "review_group": "interpretation"
+    },
+    {
+      "path": "epw_climate_analyzer/solar.py",
+      "bytes": 20069,
+      "git_blob": "ca8361dfdd89d6d2bcf195f134c1bf68ccfed955",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/solar_findings.py",
+      "bytes": 23912,
+      "git_blob": "978cf225294c6942459d8c255bec0c2c19963d3f",
+      "review_group": "interpretation"
+    },
+    {
+      "path": "epw_climate_analyzer/solar_shading.py",
+      "bytes": 9669,
+      "git_blob": "239fed259d423ba87c4980373c1d6e76f367cab2",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/source_parity_contract_closure.py",
+      "bytes": 32817,
+      "git_blob": "62d1badd25089f1afba9a8ac8d4fae169fb1809d",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/source_parity_contract_guard.py",
+      "bytes": 4736,
+      "git_blob": "b7fb7cb88f5efbbed2f8468da25a8b59ef6aaf42",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/source_parity_contract_guidance_hotfix.py",
+      "bytes": 17020,
+      "git_blob": "366bcb9a8620ada371c48f34a893c0bef824375e",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/source_parity_fixes.py",
+      "bytes": 8272,
+      "git_blob": "d511d5d96e7ca062d9492b375d79ee7cc961116e",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/source_parity_ground.py",
+      "bytes": 4055,
+      "git_blob": "f33ab369340ad69d4d181ea27e4c1604c6c52b37",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/source_parity_longterm_followup.py",
+      "bytes": 20685,
+      "git_blob": "304b23f96fbc67dabd4853e995bc2d612c8ef399",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/source_parity_longterm_hotfix.py",
+      "bytes": 20093,
+      "git_blob": "52f5afda4bfbb49f4652af2b284ca87324486ee0",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/source_parity_monthly.py",
+      "bytes": 11168,
+      "git_blob": "b9728f6476dfc232cc7390c768cf57a3e7ad2ac0",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/source_parity_monthly_canonical.py",
+      "bytes": 22289,
+      "git_blob": "68b4bc62d7b7cbd22174208432db2701b6d46e8c",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/source_parity_monthly_catalogue.py",
+      "bytes": 1464,
+      "git_blob": "8cb9b33cb0b81dce21b6d9fecad17cf2da1a7980",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/source_parity_monthly_cleanup.py",
+      "bytes": 31190,
+      "git_blob": "d3971828fdab868efaf5053f2cd3dc1e1ac2dfe5",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/source_parity_monthly_overlay_hotfix.py",
+      "bytes": 3574,
+      "git_blob": "423ef0ba296d1e28f153fe0ddd2f1c1490f9e0d4",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/source_parity_monthly_selection_state.py",
+      "bytes": 13275,
+      "git_blob": "a1bdba5a005403e099ae0dd6431107b721e0d068",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/source_parity_monthly_surface_guard.py",
+      "bytes": 8064,
+      "git_blob": "1ea8f97f6b47b04310759c8440c87f450357771b",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/source_parity_monthly_visual_contract.py",
+      "bytes": 2876,
+      "git_blob": "cacc179d495fedb7921fda6b946d69cd47456439",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/source_parity_resolution.py",
+      "bytes": 1678,
+      "git_blob": "8260ba3ccf0103790b7afc9803f5c9dce2113ddf",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/source_parity_resource_bounds.py",
+      "bytes": 6374,
+      "git_blob": "0e2eb4c1b76f286ff0d65d3eed727e08f8b4758c",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/source_parity_runtime.py",
+      "bytes": 19453,
+      "git_blob": "d155c148f9e324128801055c93d90e9680ef405f",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/source_parity_streamlit_surface.py",
+      "bytes": 1963,
+      "git_blob": "f81ec96a8f04a68ec7b532ccb2222dcc7ba243cb",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/source_parity_ui.py",
+      "bytes": 60610,
+      "git_blob": "99d696cece46951cad36090d7431805166ef5213",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/source_parity_ux_followup.py",
+      "bytes": 27443,
+      "git_blob": "8eee2b660e85f4e5c0f95769a787a387f8c840bb",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/source_parity_variable_form_compat.py",
+      "bytes": 6626,
+      "git_blob": "f840f238c86231a85407d1ccf1411eb6f66a23da",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/startup_runtime.py",
+      "bytes": 14745,
+      "git_blob": "eb79a660f9b8f1c67001cb19ba5d55e9663fcbc1",
+      "review_group": "runtime-sensitive"
+    },
+    {
+      "path": "epw_climate_analyzer/station_admission.py",
+      "bytes": 4658,
+      "git_blob": "48834c0311d06d8c4bee44364b545ffdcdb4d0ad",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/station_coverage.py",
+      "bytes": 3970,
+      "git_blob": "8e81ce325b15f9a16e171a8d00c8227f0271de1e",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/station_gap_recovery.py",
+      "bytes": 7725,
+      "git_blob": "1a885cec275a7012276d7eec28d30e80b5298adf",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/station_group_snapshot.py",
+      "bytes": 3397,
+      "git_blob": "36e1358084b45209d34452e827ff395747c4019f",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/station_reconstruction.py",
+      "bytes": 18316,
+      "git_blob": "f7501a40b053bf1d1f35763970052d5829d9a9ed",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/station_year_ui.py",
+      "bytes": 8533,
+      "git_blob": "005e237a5917e26e875f0b010e405d0cbc592688",
+      "review_group": "presentation"
+    },
+    {
+      "path": "epw_climate_analyzer/statistics.py",
+      "bytes": 25996,
+      "git_blob": "60ccd3d6cfbe4aea4354a7be57201d7234f018ba",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/sun_path_views.py",
+      "bytes": 23721,
+      "git_blob": "f7a6105b82b036fbf8e18bea4a33aeac93192e78",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/surface_radiation_views.py",
+      "bytes": 2002,
+      "git_blob": "02b8040e0f9f9020c45b121123dee052cc794b4f",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/temperature_findings.py",
+      "bytes": 11613,
+      "git_blob": "68c4605da47006061c658714943c60e46d609efb",
+      "review_group": "interpretation"
+    },
+    {
+      "path": "epw_climate_analyzer/temporal_filtering.py",
+      "bytes": 11699,
+      "git_blob": "4c72a6ff4a6d46beb1af31215eb774c23e452e35",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/threshold_sensitivity.py",
+      "bytes": 19849,
+      "git_blob": "b5858f47c8dc0e49bf0570ad0710c371456c6af0",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/timeseries.py",
+      "bytes": 25849,
+      "git_blob": "99f908af1d925e7f804c17920b80fb7d3e214187",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/ui_contract.py",
+      "bytes": 6801,
+      "git_blob": "02a4837788e09ebe9be68c34a7bd15f263402fc9",
+      "review_group": "presentation"
+    },
+    {
+      "path": "epw_climate_analyzer/utci_findings.py",
+      "bytes": 12127,
+      "git_blob": "e85482db9c4df5fdf595624d7514957c5645b640",
+      "review_group": "interpretation"
+    },
+    {
+      "path": "epw_climate_analyzer/utci_perf.py",
+      "bytes": 5196,
+      "git_blob": "f8f22b2bc1421d237d00ae02d6e8017aebcc1a0a",
+      "review_group": "mixed-domain-review"
+    },
+    {
+      "path": "epw_climate_analyzer/utci_presentation.py",
+      "bytes": 4012,
+      "git_blob": "6abecbf03e703fdbb570601ff7d8e73b3c6c476b",
+      "review_group": "presentation"
+    },
+    {
+      "path": "epw_climate_analyzer/wind_findings.py",
+      "bytes": 19713,
+      "git_blob": "ff7500a23823d2f13a82f73624238eadc6e95be0",
+      "review_group": "interpretation"
+    },
+    {
+      "path": "epw_climate_analyzer/wind_rose_selection.py",
+      "bytes": 2134,
+      "git_blob": "3c8ae704f3d8bf073f380f7a8d1b793fa4d78cb5",
+      "review_group": "mixed-domain-review"
+    }
+  ]
+}

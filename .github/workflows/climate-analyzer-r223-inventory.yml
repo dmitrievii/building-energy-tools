@@ -1,0 +1,29 @@
+name: Climate Analyzer R2.23 A string inventory
+on:
+  workflow_dispatch:
+  push:
+    branches: [climate-r223-i18n]
+    paths:
+      - 'tools/climate_analyzer/**'
+      - '.github/workflows/climate-analyzer-r223-inventory.yml'
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: python -m unittest discover -s tests -p test_i18n_inventory.py -v
+      - run: python scripts/i18n_inventory.py --output artifacts/i18n/r223-string-inventory.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r223-string-inventory
+          path: tools/climate_analyzer/artifacts/i18n/r223-string-inventory.json
+          if-no-files-found: error
+          retention-days: 90
