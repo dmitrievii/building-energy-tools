@@ -16,7 +16,10 @@ from epw_climate_analyzer.i18n.explorer import mark_explorer,apply_explorer_disp
 from epw_climate_analyzer.i18n.scientific import mark_narrative
 from epw_climate_analyzer.i18n.temperature import localize_degree_figure
 from epw_climate_analyzer.profile_interpretation import profile_interpretation,generic_figure_interpretation
-from epw_climate_analyzer.degree_metrics import degree_metric_table,degree_metric_interpretation
+from epw_climate_analyzer.degree_metrics import degree_metric_table,degree_metric_interpretation,degree_legend_below
+from epw_climate_analyzer.chart_theme import HEATING_COLOR,COOLING_COLOR
+from epw_climate_analyzer.temporal_filtering import display_period_labels,time_basis
+from epw_climate_analyzer.calendar_heatmap_axes import set_period_axis_scope,apply_monthly_axes
 from epw_climate_analyzer.p6_report import snapshot,printable_html,pdf_report
 from epw_climate_analyzer.p6_report_structure import report_figure
 from epw_climate_analyzer.figure_interpretation_contract import validate_snapshot_content,validate_figure_interpretation
@@ -66,8 +69,16 @@ def main(out):
                 table=degree_metric_table(df,metric=metric,aggregation="Daily",require_complete_days=True,**params)
                 data=table.reset_index()
                 data=data.rename(columns={data.columns[0]:"Period"}).melt(id_vars="Period",var_name="Series",value_name="Value")
-                fig=px.bar(data,x="Period",y="Value",color="Series",title="Heating and cooling degree-hours")
-                fig.update_layout(xaxis_title="Period",yaxis_title=table.attrs["unit"])
+                # Match the production renderer before localization and capture.
+                data["Period"]=data["Period"].map(dict(zip(table.index,display_period_labels(table.index,"Daily",time_basis(df)))))
+                fig=px.bar(data,x="Period",y="Value",color="Series",barmode="group",
+                    title="Daily heating and cooling degree-hours (HGT 20/12; KGT 20/18.3)")
+                fig.update_layout(template="plotly_white",xaxis_title="Period",yaxis_title=table.attrs["unit"],legend_title_text="Indicator")
+                degree_legend_below(fig)
+                set_period_axis_scope(fig,df,aggregation="Daily")
+                apply_monthly_axes(fig)
+                fig.update_yaxes(rangemode="tozero")
+                assert [t.marker.color for t in fig.data]==[HEATING_COLOR,COOLING_COLOR], "Fixture must use production palette"
                 note=degree_metric_interpretation(table,metric=metric,locale=locale,**params)
                 localize_degree_figure(fig,locale=locale,aggregation="Daily",metric=metric,h=20.,hl=12.,c=20.,cl=18.3)
             context={"source":"D2B2-Q deterministic fixture","page":"Temperature","capture locale":locale}
@@ -76,7 +87,11 @@ def main(out):
             saved=pio.from_json(item["figure"])
             printed=report_figure(saved,width_pt=500,height_pt=320)
             assert validate_figure_interpretation(printed,note,require_binding=True)
-            assert coordinates(saved)==coordinates(printed),f"{locale}:{route} changed print coordinates"
+            original,rendered=coordinates(saved),coordinates(printed)
+            assert len(original)==len(rendered),f"{locale}:{route} trace count changed"
+            for i,(before,after) in enumerate(zip(original,rendered)):
+                for key in sorted(set(before)|set(after)):
+                    assert before.get(key)==after.get(key),f"{locale}:{route} trace {i} changed {key}: {str(before.get(key))[:160]} != {str(after.get(key))[:160]}"
             assert [t.name for t in saved.data]==[t.name for t in printed.data],f"{locale}:{route} print trace label mismatch"
             for axis in ("xaxis","yaxis"):
                 assert getattr(saved.layout,axis).title.text==getattr(printed.layout,axis).title.text,f"{locale}:{route}:{axis} title changed"
@@ -84,6 +99,7 @@ def main(out):
             rows.append({"locale":locale,"route":route,"title":item["title"],"interpretation":note,
                          "snapshot_hash":item["figure_interpretation_sha256"],"print_data_and_labels":"PASS"})
             items.append(item)
+            print(f"PASS print geometry, palette and labels {locale}:{route}",flush=True)
     frozen=deepcopy(items)
     html=printable_html(items,"Climate Analyzer — multilingual capture","A4","Portrait").decode("utf-8")
     for item in items:
