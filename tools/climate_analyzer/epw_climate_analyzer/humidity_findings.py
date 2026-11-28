@@ -237,11 +237,11 @@ def humidity_figure_interpretation(
     hours = _duration_hours_from_count(df, len(v))
     localized=locale!="en" and column in (DP,WB)
     if localized:
-        from .i18n import tr
+        from .i18n import tr as translate_message
         from .i18n.scientific import quantity_label,moisture_context,number,when,hours as local_hours
         quantity=quantity_label(column,locale)
         context=moisture_context(df,column,locale)
-        def msg(key,**values):return tr("finding.moisture."+key,locale=locale,**values)
+        def msg(key,**values):return translate_message("finding.moisture."+key,locale=locale,**values)
         def n(value):return number(value,locale)
         def quantiles():return dict(p05=n(v.quantile(.05)),median=n(v.median()),p95=n(v.quantile(.95)))
 
