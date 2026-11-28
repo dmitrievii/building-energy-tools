@@ -66,6 +66,12 @@ if getattr(_navigation_contract,"RUNTIME_UI_SCHEMA",None)!="MEM-PERF-R6" or any(
 # Never silently mix its old reload protocol with the new binding snapshots.
 import sys as _runtime_sys
 _loaded_parity=_runtime_sys.modules.get("epw_climate_analyzer.source_parity_runtime")
+if _loaded_parity is not None:
+    # sys.modules publishes a module before its body has finished executing.
+    # Join Python's import lock for simultaneous cold browser sessions before
+    # adjudicating schema compatibility. Do not eagerly import on a cold path.
+    from importlib import import_module as _runtime_import_module
+    _loaded_parity=_runtime_import_module("epw_climate_analyzer.source_parity_runtime")
 if _loaded_parity is not None and (
     getattr(_loaded_parity,"RUNTIME_PARITY_SCHEMA",None)!="MEM-PERF-R6" or
     getattr(_loaded_parity,"RUNTIME_INVALIDATION_SCHEMA",None)!="MEM-PERF-R8"):
