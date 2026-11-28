@@ -1,0 +1,357 @@
+{
+  "nav.group.source": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nav.group.overview": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nav.group.climate": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nav.group.explore": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nav.group.design": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nav.group.report": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nav.temperature": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nav.humidity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nav.solar": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nav.wind": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nav.sky": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nav.precipitation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nav.time_series": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nav.anomalies": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nav.compare": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nav.quality": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nav.ventilation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nav.shading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nav.hvac": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nav.comfort": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nav.service": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "common.back_to_analysis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "common.language": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "common.add_to_report": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "common.analysis_type": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source.choose_epw": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source.analyze_epw": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source.upload_heading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source.choose_different": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.analysis.variable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.analysis.ground": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.analysis.threshold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.analysis.degree_days": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.analysis.extreme": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "period.hourly": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "period.daily": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "period.weekly": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "period.monthly": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "period.seasonal": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "period.annual": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "season.winter": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "season.spring": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "season.summer": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "season.autumn": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "stat.mean": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "stat.minimum": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "stat.maximum": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "quantity.dry_bulb": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "quantity.dew_point": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "quantity.wet_bulb": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "quantity.relative_humidity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "quantity.humidity_ratio": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "quantity.enthalpy": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "quantity.specific_volume": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "quantity.moist_air_density": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "quantity.station_pressure": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "quantity.global_horizontal_irradiation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "quantity.direct_normal_irradiation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "quantity.diffuse_horizontal_irradiation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "quantity.irradiance": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "quantity.wind_speed": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "quantity.wind_direction": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "quantity.illuminance": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "quantity.precipitation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "quantity.snow_depth": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "quantity.heating_degree_days": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "quantity.cooling_degree_days": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "quantity.utci": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.example.temperature_mean": {
+    "kind": "text",
+    "fields": {
+      "value": "number",
+      "unit": "text"
+    },
+    "status": "example_only"
+  },
+  "report.example.diagram_count": {
+    "kind": "plural",
+    "fields": {
+      "count": "count"
+    },
+    "status": "example_only"
+  }
+}

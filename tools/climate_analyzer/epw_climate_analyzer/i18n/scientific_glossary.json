@@ -1,0 +1,170 @@
+[
+  {
+    "id": "dry_bulb",
+    "label_key": "quantity.dry_bulb",
+    "source_column_candidate": "dry_bulb_temperature_c",
+    "unit": "°C",
+    "definition": "Air temperature measured by a dry-bulb thermometer.",
+    "review_status": "draft_scientific_review"
+  },
+  {
+    "id": "dew_point",
+    "label_key": "quantity.dew_point",
+    "source_column_candidate": "dew_point_temperature_c",
+    "unit": "°C",
+    "definition": "Temperature at which air reaches saturation when cooled at unchanged water-vapour content and pressure.",
+    "review_status": "draft_scientific_review"
+  },
+  {
+    "id": "wet_bulb",
+    "label_key": "quantity.wet_bulb",
+    "source_column_candidate": "wet_bulb_temperature_c",
+    "unit": "°C",
+    "definition": "Temperature defined by the applicable wet-bulb measurement or thermodynamic model; retain the method provenance.",
+    "review_status": "draft_scientific_review"
+  },
+  {
+    "id": "relative_humidity",
+    "label_key": "quantity.relative_humidity",
+    "source_column_candidate": "relative_humidity_pct",
+    "unit": "%",
+    "definition": "Ratio of actual vapour pressure to saturation vapour pressure at the same air temperature.",
+    "review_status": "draft_scientific_review"
+  },
+  {
+    "id": "humidity_ratio",
+    "label_key": "quantity.humidity_ratio",
+    "source_column_candidate": null,
+    "unit": "g/kg dry air",
+    "definition": "Mass of water vapour per mass of dry air; distinguish from relative humidity and volumetric humidity.",
+    "review_status": "draft_scientific_review"
+  },
+  {
+    "id": "enthalpy",
+    "label_key": "quantity.enthalpy",
+    "source_column_candidate": "moist_air_enthalpy_kj_kg",
+    "unit": "kJ/kg dry air",
+    "definition": "Specific enthalpy of moist air per unit mass of dry air under the adopted reference convention.",
+    "review_status": "draft_scientific_review"
+  },
+  {
+    "id": "specific_volume",
+    "label_key": "quantity.specific_volume",
+    "source_column_candidate": "specific_volume_m3_kg",
+    "unit": "m³/kg dry air",
+    "definition": "Volume of moist air per unit mass of dry air.",
+    "review_status": "draft_scientific_review"
+  },
+  {
+    "id": "moist_air_density",
+    "label_key": "quantity.moist_air_density",
+    "source_column_candidate": "moist_air_density_kg_m3",
+    "unit": "kg/m³",
+    "definition": "Mass of moist air per volume of moist air.",
+    "review_status": "draft_scientific_review"
+  },
+  {
+    "id": "station_pressure",
+    "label_key": "quantity.station_pressure",
+    "source_column_candidate": "atmospheric_station_pressure_pa",
+    "unit": "Pa",
+    "definition": "Atmospheric pressure at station elevation.",
+    "review_status": "draft_scientific_review"
+  },
+  {
+    "id": "global_horizontal_irradiation",
+    "label_key": "quantity.global_horizontal_irradiation",
+    "source_column_candidate": null,
+    "unit": "Wh/m²",
+    "definition": "Time-integrated total shortwave solar energy per horizontal area.",
+    "review_status": "draft_scientific_review"
+  },
+  {
+    "id": "direct_normal_irradiation",
+    "label_key": "quantity.direct_normal_irradiation",
+    "source_column_candidate": null,
+    "unit": "Wh/m²",
+    "definition": "Time-integrated direct-beam solar energy per area normal to the solar beam.",
+    "review_status": "draft_scientific_review"
+  },
+  {
+    "id": "diffuse_horizontal_irradiation",
+    "label_key": "quantity.diffuse_horizontal_irradiation",
+    "source_column_candidate": null,
+    "unit": "Wh/m²",
+    "definition": "Time-integrated diffuse shortwave solar energy incident per horizontal area.",
+    "review_status": "draft_scientific_review"
+  },
+  {
+    "id": "irradiance",
+    "label_key": "quantity.irradiance",
+    "source_column_candidate": null,
+    "unit": "W/m²",
+    "definition": "Radiant power incident per unit area; distinguish from irradiation (energy per area).",
+    "review_status": "draft_scientific_review"
+  },
+  {
+    "id": "wind_speed",
+    "label_key": "quantity.wind_speed",
+    "source_column_candidate": "wind_speed_m_s",
+    "unit": "m/s",
+    "definition": "Magnitude of wind velocity.",
+    "review_status": "draft_scientific_review"
+  },
+  {
+    "id": "wind_direction",
+    "label_key": "quantity.wind_direction",
+    "source_column_candidate": "wind_direction_deg",
+    "unit": "deg",
+    "definition": "Meteorological direction from which wind blows; preserve canonical angular convention.",
+    "review_status": "draft_scientific_review"
+  },
+  {
+    "id": "illuminance",
+    "label_key": "quantity.illuminance",
+    "source_column_candidate": "global_horizontal_illuminance_lux",
+    "unit": "lux",
+    "definition": "Luminous flux incident per horizontal area, weighted by the photopic response.",
+    "review_status": "draft_scientific_review"
+  },
+  {
+    "id": "precipitation",
+    "label_key": "quantity.precipitation",
+    "source_column_candidate": null,
+    "unit": "mm",
+    "definition": "Liquid precipitation depth for the stated accumulation interval.",
+    "review_status": "draft_scientific_review"
+  },
+  {
+    "id": "snow_depth",
+    "label_key": "quantity.snow_depth",
+    "source_column_candidate": "snow_depth_cm",
+    "unit": "cm",
+    "definition": "Depth of accumulated snow at the observation time.",
+    "review_status": "draft_scientific_review"
+  },
+  {
+    "id": "heating_degree_days",
+    "label_key": "quantity.heating_degree_days",
+    "source_column_candidate": null,
+    "unit": "K·d",
+    "definition": "Accumulated positive heating temperature difference under the selected base and aggregation method.",
+    "review_status": "draft_scientific_review"
+  },
+  {
+    "id": "cooling_degree_days",
+    "label_key": "quantity.cooling_degree_days",
+    "source_column_candidate": null,
+    "unit": "K·d",
+    "definition": "Accumulated positive cooling temperature difference under the selected base and aggregation method.",
+    "review_status": "draft_scientific_review"
+  },
+  {
+    "id": "utci",
+    "label_key": "quantity.utci",
+    "source_column_candidate": null,
+    "unit": "°C",
+    "definition": "Equivalent temperature index based on outdoor thermal stress; preserve the UTCI method and categories.",
+    "review_status": "draft_scientific_review"
+  }
+]
