@@ -67,6 +67,37 @@ class UniversalPaletteTests(unittest.TestCase):
             actual=tr.line.color if tr.type=="scatter" else tr.marker.color
             self.assertEqual(actual,SHADING_IRRADIATION_COLORS[tr.name])
 
+    def test_r222_shading_geometry_quantity_and_palette_parity(self):
+        from epw_climate_analyzer import p66_catalogue as cat
+        from epw_climate_analyzer.p66_render import make_figure
+        from epw_climate_analyzer.threshold_sensitivity import shading_geometry_figure
+        from r28_specialized_routes import atlas_live
+        from r28_interpretation_audit import fixture
+        df=fixture()
+        d=cat.Diagram("r222-palette",cat.SHADE,"Shading geometry","shading_geometry_sensitivity")
+        atlas,note=make_figure(d,df,{})
+        live,live_note=atlas_live(d,df,{})
+        printed=report_figure(atlas,width_pt=500,height_pt=310)
+        intercepted,_=shading_geometry_figure(df,np.linspace(0,2,11),np.linspace(0,2,11),
+            geometry=cat.GEOMETRY,quantity="intercepted")
+        self.assertIn("Remaining total irradiation",atlas.data[0].colorbar.title.text)
+        self.assertIn("Remaining total irradiation",live.data[0].colorbar.title.text)
+        self.assertEqual(note,live_note)
+        expected=inspect_palette(live)
+        self.assertFalse(expected["implicit_channels"])
+        for f in (atlas,printed):
+            actual=inspect_palette(f)
+            self.assertFalse(actual["implicit_channels"])
+            self.assertEqual(actual["signature"],expected["signature"])
+            np.testing.assert_allclose(f.data[0].z,live.data[0].z)
+        # Different physical quantities must retain distinct numeric domains.
+        remaining=np.asarray(atlas.data[0].z,float)
+        blocked=np.asarray(intercepted.data[0].z,float)
+        self.assertGreater(float(remaining[0,0]),0.)
+        np.testing.assert_allclose(remaining+blocked,remaining[0,0])
+        self.assertEqual(float(intercepted.data[0].z[0][0]),0.)
+        self.assertTrue(np.all(np.diff(remaining,axis=1)<=1e-10))
+
     def test_contour_and_invisible_helper_are_explicitly_classified(self):
         f=go.Figure(go.Contour(z=[[1.,2.],[3.,4.]],contours={"coloring":"none"},line={"color":"#2563EB"}))
         f.add_scatter(x=[None],y=[None],opacity=0.)

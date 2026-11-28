@@ -39,7 +39,7 @@ def atlas_live(d,df,context):
         return figure(df,a[0],np.linspace(*spec.x_range,21),np.linspace(*spec.y_range,21),percentage=False)
     if k=="shading_geometry_sensitivity":
         from epw_climate_analyzer.threshold_sensitivity import shading_geometry_figure
-        return shading_geometry_figure(df,np.linspace(0,2,11),np.linspace(0,2,11),geometry=cat.GEOMETRY)
+        return shading_geometry_figure(df,np.linspace(0,2,11),np.linspace(0,2,11),geometry=cat.GEOMETRY,quantity="remaining")
     if k=="cumulative_resource":
         from epw_climate_analyzer.cumulative_resources import extensive_profile
         return extensive_profile(df,c)
