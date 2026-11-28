@@ -1230,14 +1230,18 @@
     "kind": "text",
     "fields": {
       "hours": "text",
-      "median": "text"
+      "median": "text",
+      "p05": "text",
+      "p95": "text"
     },
     "status": "draft_review"
   },
   "finding.temperature.distribution": {
     "kind": "text",
     "fields": {
-      "median": "text"
+      "median": "text",
+      "p05": "text",
+      "p95": "text"
     },
     "status": "draft_review"
   },
