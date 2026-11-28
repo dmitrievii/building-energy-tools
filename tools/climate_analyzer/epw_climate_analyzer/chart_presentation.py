@@ -707,6 +707,8 @@ def install_global_chart_presentation(st: Any | None = None) -> None:
                     opacity=st.session_state.get(_key("underlay_opacity"),.75))
             except (ValueError,OSError) as exc:
                 st.warning(f"Reference image unavailable: {exc}")
+        from .i18n.explorer import apply_explorer_display
+        apply_explorer_display(fig)
         kwargs["config"] = merge_plotly_config(kwargs.get("config"), settings)
         if settings.transparent:
             # Streamlit theme defaults must not substitute an opaque canvas.

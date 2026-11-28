@@ -1,0 +1,193 @@
+"""R2.23 D2A: explicit explorer labels and calendar display, never coordinate translation."""
+import re
+from .translator import tr
+from .locale import get_locale
+
+LABELS = {
+    "Variable": "explorer.variable",
+    "Chart type": "explorer.chart_type",
+    "Time series / Profile": "explorer.profile",
+    "Heat map": "explorer.heatmap",
+    "Duration curve": "explorer.duration",
+    "Histogram": "explorer.histogram",
+    "Monthly boxplot": "explorer.box",
+    "Monthly violin plot": "explorer.violin",
+    "Typical daily profile": "explorer.diurnal",
+    "Monthly occurrence classes": "explorer.occurrence",
+    "Ridgeline plot": "explorer.ridge",
+    "Amplitude": "explorer.amplitude",
+    "Native": "explorer.native",
+    "Observed values": "explorer.observed",
+    "Observed value": "explorer.observed_value",
+    "Yearly values": "explorer.yearly",
+    "Min–mean–max": "explorer.min_mean_max",
+    "P05–median–P95": "explorer.percentile",
+    "Median": "explorer.median",
+    "Total": "explorer.total",
+    "Circular mean": "explorer.circular_mean",
+    "Statistic": "explorer.statistic",
+    "Heat-map aggregation": "explorer.heatmap_aggregation",
+    "Compare across": "explorer.compare_across",
+    "Day": "explorer.day",
+    "Week": "explorer.week",
+    "Month": "explorer.month",
+    "Year": "explorer.year",
+    "Hour of day": "explorer.hour",
+    "Time": "explorer.time",
+    "Hours": "explorer.hours",
+    "Days": "explorer.days",
+    "Percentage": "explorer.percentage",
+    "Sorted duration [h]": "explorer.sorted_duration",
+    "Ascending order": "explorer.ascending",
+    "Axis representation": "explorer.axis_representation",
+    "Physical hours": "explorer.physical_hours",
+    "Probability [%]": "explorer.probability",
+    "Histogram bins": "explorer.bins",
+    "Dry-bulb temperature minimum": "explorer.ground_min",
+    "Dry-bulb temperature maximum": "explorer.ground_max",
+    "Dry-bulb temperature": "quantity.dry_bulb",
+    "Dew-point temperature": "quantity.dew_point",
+    "Wet-bulb temperature": "quantity.wet_bulb",
+    "Distribution grouping": "explorer.distribution_group",
+    "Common distribution bins": "explorer.distribution_bins",
+    "Show median and P05–P95": "explorer.quantiles",
+    "Profile months": "explorer.profile_months",
+    "Profile display": "explorer.profile_display",
+    "Overlay": "explorer.overlay",
+    "Small multiples": "explorer.small_multiples",
+    "Centre statistic": "explorer.centre",
+    "Variability band": "explorer.band",
+    "Min–max": "explorer.minmax",
+    "None": "explorer.none",
+    "Occurrence basis": "explorer.occurrence_basis",
+    "Daily statistic": "explorer.daily_statistic",
+    "Class boundaries (comma-separated)": "explorer.class_boundaries",
+    "Lower 5% boundary (P05)": "explorer.p05",
+    "Upper 5% boundary (P95)": "explorer.p95",
+    "Aggregation": "common.aggregation",
+    "Representation": "common.representation",
+    "Period": "temperature.degree.period",
+    "Mean": "stat.mean",
+    "Minimum": "stat.minimum",
+    "Maximum": "stat.maximum",
+    "Hourly": "period.hourly",
+    "Daily": "period.daily",
+    "Weekly": "period.weekly",
+    "Monthly": "period.monthly",
+    "Seasonal": "period.seasonal",
+    "Annual": "period.annual",
+    "Winter": "season.winter",
+    "Spring": "season.spring",
+    "Summer": "season.summer",
+    "Autumn": "season.autumn"
+}
+MONTHS = [["Jan","January"],["Feb","February"],["Mar","March"],["Apr","April"],["May","May"],["Jun","June"],["Jul","July"],["Aug","August"],["Sep","September"],["Oct","October"],["Nov","November"],["Dec","December"]]
+PENDING = "ige_i18n_explorer_presentation"
+CAPTURE_LOCALE = "ige_i18n_capture_locale"
+
+
+def explorer_locale(state):
+    # First admitted consumer is Temperature. Other callers keep EN until
+    # their quantity terminology and provider compatibility are qualified.
+    return get_locale(state) if state.get("climate_analyzer_navigation") == "Temperature" else "en"
+
+
+def label(value, locale):
+    key = LABELS.get(value)
+    return tr(key, locale=locale) if key else value
+
+
+def calendar_label(value, locale):
+    if locale == "en" or not isinstance(value, str):
+        return value
+    # Calendar tick labels only. Preserve HTML separators, numeric values,
+    # original coordinates, year/ordinal and user-provided text.
+    parts = value.split("<br>")
+    for index, part in enumerate(parts):
+        match = re.fullmatch(r"([A-Za-z]+)(\s+\d{4})?", part.strip())
+        if not match:
+            continue
+        token, suffix = match.group(1), match.group(2) or ""
+        if token in ("Winter", "Spring", "Summer", "Autumn"):
+            parts[index] = label(token, locale) + suffix
+            continue
+        for n, (short, full) in enumerate(MONTHS, 1):
+            if token == short or token == full:
+                form = "short" if token == short else "long"
+                parts[index] = tr(f"calendar.month_{n}_{form}", locale=locale) + suffix
+                break
+    return "<br>".join(parts)
+
+
+def option_label(value, locale):
+    return calendar_label(label(value, locale), locale)
+
+
+def mark_explorer(fig, *, locale, quantity, chart_type, period=None, representation=None,
+                  comparison=None, statistic=None):
+    if locale == "en":
+        return fig
+    if chart_type == "Time series / Profile" and period and representation:
+        title = tr("explorer.profile_title", locale=locale, quantity=label(quantity, locale),
+                   period=label(period, locale), representation=label(representation, locale))
+    elif chart_type == "Heat map" and period and comparison and statistic:
+        title = tr("explorer.heatmap_title", locale=locale, quantity=label(quantity, locale),
+                   period=label(period, locale), comparison=label(comparison, locale),
+                   statistic=label(statistic, locale), representation=label(chart_type, locale))
+    else:
+        title = tr("explorer.title", locale=locale, quantity=label(quantity, locale),
+                   representation=label(chart_type, locale))
+    meta = dict(fig.layout.meta or {})
+    meta[PENDING] = {"locale": locale, "title": title,
+                     "canonical_title": str(fig.layout.title.text or ""),
+                     "chart_type": chart_type}
+    fig.update_layout(meta=meta)
+    return fig
+
+
+def localize_calendar_ticks(fig, locale):
+    if locale == "en":
+        return fig
+    for name in tuple(fig.layout._props):
+        if not re.fullmatch(r"[xy]axis\d*", name):
+            continue
+        axis = getattr(fig.layout, name)
+        if axis.ticktext is not None:
+            axis.ticktext = [calendar_label(v, locale) for v in axis.ticktext]
+        # Seasonal categories may have no explicit ticktext. Use the existing
+        # category coordinates rather than rewriting the underlying arrays.
+        elif axis.categoryarray is not None and axis.tickvals is None:
+            values = list(axis.categoryarray)
+            shown = [calendar_label(v, locale) for v in values]
+            if values != shown:
+                axis.update(tickmode="array", tickvals=values, ticktext=shown)
+    return fig
+
+
+def apply_explorer_display(fig, *, print_copy=False):
+    """Call after canonical reflow and chart overrides. No new scientific data."""
+    meta = dict(fig.layout.meta or {})
+    spec = meta.get(PENDING)
+    if not spec:
+        return fig
+    locale = spec["locale"]
+    prefs = meta.get("r220_chart_overrides", {})
+    # The current editor is authoritative; never translate a user override.
+    if not print_copy and not prefs.get("title"):
+        fig.layout.title.text = spec["title"]
+    for name in tuple(fig.layout._props):
+        if re.fullmatch(r"[xy]axis\d*", name):
+            axis = getattr(fig.layout, name)
+            if not prefs.get("axes", {}).get(name, {}).get("title") and axis.title.text:
+                axis.title.text = label(axis.title.text, locale)
+    for trace in fig.data:
+        old = str(trace.name or "")
+        if old in LABELS:
+            trace.name = label(old, locale)
+    localize_calendar_ticks(fig, locale)
+    # The interpretation has not yet been translated. Do not mark the saved
+    # content as a fully localized narrative; explicitly record both languages.
+    meta[CAPTURE_LOCALE] = locale
+    meta["ige_i18n_interpretation_locale"] = "en"
+    fig.update_layout(meta=meta)
+    return fig

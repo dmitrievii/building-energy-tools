@@ -2199,6 +2199,9 @@ def render_climate_summary_charts(df: pd.DataFrame) -> None:
 
 def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="extended_variable"):
     """Shared P1 explorer controls and physical capability guard."""
+    from epw_climate_analyzer.i18n.explorer import explorer_locale, option_label
+    locale=explorer_locale(st.session_state)
+    def display(value):return option_label(value,locale)
     from epw_climate_analyzer.extended_visualization import (
         compatible_types, diurnal_statistics, diurnal_figure, occurrence_table, occurrence_figure,
     )
@@ -2208,9 +2211,9 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
     if chart_type=="Ridgeline plot":
         from epw_climate_analyzer.ridgeline import ridgeline_figure
         from epw_climate_analyzer.p66_catalogue import LABELS
-        grouping=st.selectbox("Distribution grouping",["Monthly","Seasonal"],key=key_prefix+"_ridge_grouping")
-        bins=st.slider("Common distribution bins",10,100,40,5,key=key_prefix+"_ridge_bins")
-        quantiles=st.checkbox("Show median and P05–P95",value=True,key=key_prefix+"_ridge_quantiles")
+        grouping=st.selectbox(display("Distribution grouping"),["Monthly","Seasonal"],format_func=display,key=key_prefix+"_ridge_grouping")
+        bins=st.slider(display("Common distribution bins"),10,100,40,5,key=key_prefix+"_ridge_bins")
+        quantiles=st.checkbox(display("Show median and P05–P95"),value=True,key=key_prefix+"_ridge_quantiles")
         wet_only=(st.radio("Distribution basis",["Wet intervals only","All intervals including dry periods"],horizontal=True,key=key_prefix+"_ridge_wet")=="Wet intervals only" if column=="liquid_precipitation_depth_mm" else False)
         try:
             fig,note=ridgeline_figure(df,column,unit,LABELS.get(column,column.replace("_"," ")),grouping=grouping,bins=bins,quantiles=quantiles,wet_only=wet_only)
@@ -2220,14 +2223,14 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
         return
     if chart_type=="Typical daily profile":
         represented=sorted(set(pd.DatetimeIndex(df.index).month))
-        months=st.multiselect("Profile months", [m for m,n in MONTHS.items() if n in represented],
+        months=st.multiselect(display("Profile months"), [m for m,n in MONTHS.items() if n in represented],
                               default=[m for m,n in MONTHS.items() if n in represented],
-                              key=key_prefix+"_months")
+                              format_func=display,key=key_prefix+"_months")
         if not months:
             return
-        style=st.selectbox("Profile display",["Overlay","Small multiples"],key=key_prefix+"_display")
-        centre=st.selectbox("Centre statistic",["Mean","Median"],key=key_prefix+"_centre")
-        band=st.selectbox("Variability band",["P05–P95","Min–max","None"],key=key_prefix+"_band")
+        style=st.selectbox(display("Profile display"),["Overlay","Small multiples"],format_func=display,key=key_prefix+"_display")
+        centre=st.selectbox(display("Centre statistic"),["Mean","Median"],format_func=display,key=key_prefix+"_centre")
+        band=st.selectbox(display("Variability band"),["P05–P95","Min–max","None"],format_func=display,key=key_prefix+"_band")
         table=diurnal_statistics(df,column,[MONTHS[m] for m in months])
         fig=diurnal_figure(table,column,unit,representation=style,centre=centre.lower(),band=band)
         from epw_climate_analyzer.profile_interpretation import generic_figure_interpretation
@@ -2240,13 +2243,13 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
         if v.empty:
             return
         from epw_climate_analyzer.extended_visualization import occurrence_default_edges,occurrence_boundary_label,DEPTH_OCCURRENCE_COLUMNS,ILLUMINANCE_OCCURRENCE_COLUMNS,ILLUMINANCE_OCCURRENCE_NOTE,radiation_occurrence_kind,radiation_occurrence_note,WIND_SPEED_COLUMNS,WIND_OCCURRENCE_NOTE
-        basis=st.selectbox("Occurrence basis",["Hours","Days","Percentage"],key=key_prefix+"_occ_basis")
+        basis=st.selectbox(display("Occurrence basis"),["Hours","Days","Percentage"],format_func=display,key=key_prefix+"_occ_basis")
         statistic="Mean"
         if basis=="Days":
             from epw_climate_analyzer.climate_model import aggregation_semantics_for
             extensive=aggregation_semantics_for(column)=="sum"
-            statistic=st.selectbox("Daily statistic",["Total","Mean","Minimum","Maximum"] if extensive else ["Mean","Minimum","Maximum"],
-                                   key=key_prefix+"_day_stat")
+            statistic=st.selectbox(display("Daily statistic"),["Total","Mean","Minimum","Maximum"] if extensive else ["Mean","Minimum","Maximum"],
+                                   format_func=display,key=key_prefix+"_day_stat")
         cadence=native_interval_hours(df)
         default=", ".join(occurrence_boundary_label(x) for x in occurrence_default_edges(v,column,basis=basis,daily_stat=statistic,interval_hours=cadence))
         depth=column in DEPTH_OCCURRENCE_COLUMNS
@@ -2285,6 +2288,9 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
 
 
 def render_profile_controls(df,column,unit,title,scope,default="Monthly"):
+    from epw_climate_analyzer.i18n.explorer import explorer_locale, option_label, mark_explorer
+    locale=explorer_locale(st.session_state)
+    def display(value):return option_label(value,locale)
     from epw_climate_analyzer.aggregations import profile_aggregations,profile_representation_options
     from epw_climate_analyzer.charts import time_series_profile_chart
     from epw_climate_analyzer.temporal_filtering import INTERANNUAL_OVERLAY
@@ -2292,7 +2298,7 @@ def render_profile_controls(df,column,unit,title,scope,default="Monthly"):
     if not periods:raise ValueError("No supported temporal aggregation.")
     key=scope+"_aggregation"
     if st.session_state.get(key) not in periods:st.session_state[key]=default if default in periods else periods[0]
-    aggregation=st.selectbox("Aggregation",periods,key=key,format_func=lambda p:"Native observations" if p=="Native" else p)
+    aggregation=st.selectbox(display("Aggregation"),periods,key=key,format_func=display)
     representations=profile_representation_options(df,column,aggregation)
     if len(representations)==1:
         representation=representations[0]
@@ -2300,14 +2306,17 @@ def render_profile_controls(df,column,unit,title,scope,default="Monthly"):
     else:
         key=scope+"_profile_representation"
         if st.session_state.get(key) not in representations:st.session_state[key]=representations[0]
-        representation=st.selectbox("Representation",representations,key=key)
+        representation=st.selectbox(display("Representation"),representations,format_func=display,key=key)
     if aggregation=="Native":st.caption("Native observations retain their actual timestamps and are not pooled across years.")
     elif time_basis(df)==INTERANNUAL_OVERLAY:
         st.caption("Each real year is aggregated separately using canonical quantity semantics. Optional envelopes describe the distribution of those yearly values.")
     elif representation=="Total":
         st.caption("Sum of valid source interval quantities; calendar profiles average equivalent per-year totals. No missing values are synthesized.")
 
-    return time_series_profile_chart(df,column,aggregation,f"{title} · {aggregation} · {representation}",unit,representation)
+    fig=time_series_profile_chart(df,column,aggregation,f"{title} · {aggregation} · {representation}",unit,representation)
+    if locale!="en":
+        mark_explorer(fig,locale=locale,quantity=title.split(": ",1)[-1],chart_type="Time series / Profile",period=aggregation,representation=representation)
+    return fig
 
 
 def render_generic_variable_page(
@@ -2321,6 +2330,11 @@ def render_generic_variable_page(
     variable_key: str | None = None,
 ) -> None:
     """Render a generic variable explorer with chart-type and aggregation controls."""
+    from epw_climate_analyzer.i18n.explorer import explorer_locale, option_label, mark_explorer
+    from epw_climate_analyzer.i18n import tr
+    locale=explorer_locale(st.session_state)
+    def display(value):return option_label(value,locale)
+    if locale!="en":st.caption(tr("explorer.partial",locale=locale))
     available_labels = [
         label
         for label in variable_labels
@@ -2337,7 +2351,7 @@ def render_generic_variable_page(
             return
         variable_label = fixed_variable_label
     else:
-        variable_label = st.selectbox("Variable", available_labels, index=available_labels.index(selected_default), key=variable_key)
+        variable_label = st.selectbox(display("Variable"), available_labels, index=available_labels.index(selected_default), key=variable_key or ("r223_temperature_variable" if locale!="en" or title_prefix=="Temperature" else None),format_func=display)
     column, unit = VARIABLES[variable_label]
     chart_types = [
         "Time series / Profile",
@@ -2358,10 +2372,10 @@ def render_generic_variable_page(
         st.session_state[scope+"_profile_representation"]="Min–mean–max" if old_type.startswith("Profile") else "P05–median–P95"
         st.session_state[chart_key]="Time series / Profile"
     if st.session_state.get(chart_key) not in chart_types:st.session_state[chart_key]=chart_types[0]
-    chart_type = st.selectbox("Chart type", chart_types, key=chart_key)
+    chart_type = st.selectbox(display("Chart type"), chart_types, format_func=display,key=chart_key)
     if chart_type=="Amplitude":
-        aggregation=st.selectbox("Aggregation",["Daily","Weekly","Monthly","Seasonal","Annual"],
-                                 key=scope+"_amplitude_aggregation")
+        aggregation=st.selectbox(display("Aggregation"),["Daily","Weekly","Monthly","Seasonal","Annual"],
+                                 format_func=display,key=scope+"_amplitude_aggregation")
         fig=amplitude_figure(df,column,aggregation,variable_label)
         from epw_climate_analyzer.profile_interpretation import generic_figure_interpretation
         note=generic_figure_interpretation(df,fig,"amplitude",domain=title_prefix,
@@ -2396,9 +2410,9 @@ def render_generic_variable_page(
         else:
             st.caption("Distribution includes observed dry intervals at 0 mm as well as wet intervals.")
     if chart_type == "Heat map":
-        heatmap_period = st.selectbox("Heat-map aggregation", ["Day", "Week", "Month"], index=0,key=scope+"_heatmap_period")
+        heatmap_period = st.selectbox(display("Heat-map aggregation"), ["Day", "Week", "Month"], format_func=display,index=0,key=scope+"_heatmap_period")
         compare_options = ["Hour of day"] if time_basis(df) == CHRONOLOGICAL else ["Hour of day", "Year"]
-        compare_across = st.selectbox("Compare across", compare_options, index=0,key=scope+"_compare_across")
+        compare_across = st.selectbox(display("Compare across"), compare_options,format_func=display,index=0,key=scope+"_compare_across")
         if time_basis(df) == CHRONOLOGICAL and is_multiyear(df):
             st.caption("Chronological heat maps keep every real day, week or month in sequence across years. Switch Time basis to Calendar profile to align equivalent calendar periods and compare years directly.")
         from epw_climate_analyzer.aggregations import heatmap_scope_statistics,heatmap_has_single_observation_cells
@@ -2419,8 +2433,8 @@ def render_generic_variable_page(
             statistic_key=scope+"_statistic"
             if st.session_state.get(statistic_key) not in statistic_options:st.session_state[statistic_key]=default_statistic
             statistic = st.selectbox(
-                "Statistic",statistic_options,key=statistic_key,
-                format_func=lambda value: statistic_labels.get(value,value),
+                display("Statistic"),statistic_options,key=statistic_key,
+                format_func=lambda value: display(statistic_labels.get(value,value)),
                 help="The statistic reduces all source observations contributing to a cell. P05–P95 describes the middle 90% of observations. Extensive variables default to Total; state variables default to Mean.",
             )
         cell_label="Observed value" if single else statistic
@@ -2456,9 +2470,9 @@ def render_generic_variable_page(
         if chart_type=="Time series / Profile":
             fig=render_profile_controls(df,column,unit,f"{title_prefix}: {variable_label}",scope)
         elif chart_type == "Duration curve":
-            ascending = st.checkbox("Ascending order", value=False,key=scope+"_ascending")
+            ascending = st.checkbox(display("Ascending order"), value=False,key=scope+"_ascending")
             direction = "ascending" if ascending else "descending"
-            axis_representation=st.selectbox("Axis representation",["Physical hours","Probability [%]"],key=scope+"_duration_axis_representation")
+            axis_representation=st.selectbox(display("Axis representation"),["Physical hours","Probability [%]"],format_func=display,key=scope+"_duration_axis_representation")
             fig = (probability_figure(chart_df,column,unit,ascending) if axis_representation=="Probability [%]"
                    else duration_chart(chart_df, column, f"{title_prefix}: {variable_label} {direction} duration curve", unit, ascending=ascending))
             from epw_climate_analyzer.p4_design_charts import add_design_quantiles,supports_design_quantiles,duration_quantile_controls,DESIGN_NOTE
@@ -2469,7 +2483,7 @@ def render_generic_variable_page(
                                          percentage=axis_representation=="Probability [%]",percentages=percentages)
                     st.caption(DESIGN_NOTE)
         elif chart_type == "Histogram":
-            bins = st.slider("Histogram bins", 10, 120, 40,key=scope+"_bins")
+            bins = st.slider(display("Histogram bins"), 10, 120, 40,key=scope+"_bins")
             fig = histogram_chart(chart_df, column, f"{title_prefix}: {variable_label} histogram", unit, bins=bins)
         elif chart_type == "Monthly violin plot":
             fig = monthly_box_chart(chart_df, column, f"{title_prefix}: {variable_label} monthly violin plot", unit, violin=True)
@@ -2501,6 +2515,11 @@ def render_generic_variable_page(
         text=interpretation_factory(chart_df,column,variable_label.lower(),unit)
     else:
         text=variable_interpretation(chart_df,column,variable_label.lower(),unit)
+    if chart_type in ("Heat map","Duration curve","Histogram","Monthly boxplot","Monthly violin plot"):
+        mark_explorer(fig,locale=locale,quantity=variable_label,chart_type=chart_type,
+            period=heatmap_period if chart_type=="Heat map" else None,
+            comparison=compare_across if chart_type=="Heat map" else None,
+            statistic=cell_label if chart_type=="Heat map" else None)
     render_plot(fig, text)
 
 

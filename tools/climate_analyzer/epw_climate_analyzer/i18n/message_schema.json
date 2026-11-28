@@ -701,5 +701,453 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "explorer.variable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.chart_type": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.profile": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.heatmap": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.duration": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.histogram": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.box": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.violin": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.diurnal": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.occurrence": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.ridge": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.amplitude": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.native": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.observed": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.observed_value": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.yearly": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.min_mean_max": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.percentile": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.median": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.total": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.circular_mean": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.statistic": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.heatmap_aggregation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.compare_across": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.day": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.week": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.month": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.year": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.hour": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.time": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.days": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.percentage": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.sorted_duration": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.ascending": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.descending": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.ascending_value": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.axis_representation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.physical_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.probability": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.bins": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.ground_min": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.ground_max": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.distribution_group": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.distribution_bins": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.quantiles": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.profile_months": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.profile_display": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.overlay": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.small_multiples": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.centre": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.band": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.minmax": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.none": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.occurrence_basis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.daily_statistic": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.class_boundaries": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.p05": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.p95": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.title": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "representation": "text"
+    },
+    "status": "draft_review"
+  },
+  "explorer.profile_title": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "period": "text",
+      "representation": "text"
+    },
+    "status": "draft_review"
+  },
+  "explorer.heatmap_title": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "period": "text",
+      "comparison": "text",
+      "statistic": "text",
+      "representation": "text"
+    },
+    "status": "draft_review"
+  },
+  "explorer.partial": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "calendar.month_1_short": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "calendar.month_1_long": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "calendar.month_2_short": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "calendar.month_2_long": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "calendar.month_3_short": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "calendar.month_3_long": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "calendar.month_4_short": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "calendar.month_4_long": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "calendar.month_5_short": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "calendar.month_5_long": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "calendar.month_6_short": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "calendar.month_6_long": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "calendar.month_7_short": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "calendar.month_7_long": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "calendar.month_8_short": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "calendar.month_8_long": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "calendar.month_9_short": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "calendar.month_9_long": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "calendar.month_10_short": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "calendar.month_10_long": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "calendar.month_11_short": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "calendar.month_11_long": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "calendar.month_12_short": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "calendar.month_12_long": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

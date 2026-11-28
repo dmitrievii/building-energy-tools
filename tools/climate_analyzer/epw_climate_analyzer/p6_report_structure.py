@@ -191,6 +191,9 @@ def report_figure(fig,*,width_pt,height_pt,font_pt=11,external_zone_legend=False
             for v in obj:restyle(v)
     restyle(raw)
     f=restore_canonical_labels(go.Figure(raw))
+    # Reflow uses the canonical explorer title, not a translated title.
+    explorer_spec=(f.layout.meta or {}).get("ige_i18n_explorer_presentation",{}) if isinstance(f.layout.meta,dict) else {}
+    if explorer_spec:f.layout.title.text=explorer_spec["canonical_title"]
     from .extended_visualization import diurnal_panel_rows,reflow_diurnal_panels
     if diurnal_panel_rows(f):
         # Mark legacy saved snapshots before stripping the report title.
@@ -299,7 +302,12 @@ def report_figure(fig,*,width_pt,height_pt,font_pt=11,external_zone_legend=False
             f.layout.margin.b=max(f.layout.margin.b or 0,round((rows+3)*(px+7)))
             f.layout.legend.update(yref="paper",y=1.035,yanchor="bottom")
             f.layout.margin.t=max(46,round(px*3))
-    return replay_chart_overrides(reflow_diurnal_panels(f,font_size=px),include_title=False)
+    f=replay_chart_overrides(reflow_diurnal_panels(f,font_size=px),include_title=False)
+    from .i18n.explorer import apply_explorer_display,localize_calendar_ticks
+    apply_explorer_display(f,print_copy=True)
+    if isinstance(f.layout.meta,dict) and f.layout.meta.get("ige_i18n_capture_locale"):
+        localize_calendar_ticks(f,f.layout.meta["ige_i18n_capture_locale"])
+    return f
 
 def source_interpretation(df,page,column="",label="",unit="",*,thresholds=(18.,26.),kind=""):
     """Use the same interpretation functions as the analysis pages, with
