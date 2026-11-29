@@ -139,6 +139,10 @@ def calendar_result(frame,metric,period,dimension,statistic,*,device=TOTAL_DEVIC
     from .figure_interpretation_contract import bind_figure_interpretation
     title=metric+" · "+device+" · "+{"day":"Daily","week":"Weekly","month":"Monthly"}[period]
     fig=shading_calendar(frame,metric,period,dimension,statistic,title=title,threshold=threshold,device=device,locale=locale)
+    from .i18n.shading_integration import calendar_title
+    from .aggregations import heatmap_has_single_observation_cells
+    cell="Observed value" if heatmap_has_single_observation_cells(frame,period,dimension) and metric!="Direct-beam reduction" else statistic
+    fig.update_layout(title=calendar_title(metric,period,dimension,cell,device,locale,threshold))
     table,_=shading_matrix(frame,metric,period,dimension,statistic)
     note=shading_temporal_interpretation(frame,metric,device=device,threshold=threshold,locale=locale)
     bind_figure_interpretation(fig,note)

@@ -91,6 +91,7 @@ def quantity_label(value,locale):
 def mark(fig,locale):
     meta=dict(fig.layout.meta or {})
     meta["ige_i18n_interpretation_locale"]=locale
+    meta["ige_i18n_capture_locale"]=locale
     fig.update_layout(meta=meta)
     return fig
 

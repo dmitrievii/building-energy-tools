@@ -391,6 +391,9 @@ def make_figure(d,df,context,reference_df=None,cache=None):
         from .figure_interpretation_contract import bind_figure_interpretation
         bind_figure_interpretation(f,note)
         return f,note
+    elif k=="shading_sunpath":
+        from .sun_path_views import sunpath_figure
+        return sunpath_figure(df,a[0],inverted=bool(a[1]),shading_geometry=cat.GEOMETRY,locale=locale)
     elif k=="shading_mask":
         from .shading_sketch import window_shading_sketch
         from .shading_findings import shading_mask_interpretation

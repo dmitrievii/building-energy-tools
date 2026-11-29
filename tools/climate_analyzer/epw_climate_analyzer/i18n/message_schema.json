@@ -11499,5 +11499,115 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "shading.integration.polar": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.integration.inverted": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.integration.technical": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.integration.mask_method": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.integration.missing_reference": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.integration.geometry": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.integration.irradiation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.integration.orientation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.integration.standard_energy": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.integration.sensitivity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.integration.occurrence_threshold": {
+    "kind": "text",
+    "fields": {
+      "metric": "text",
+      "threshold": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.integration.calendar": {
+    "kind": "text",
+    "fields": {
+      "device": "text",
+      "dimension": "text",
+      "metric": "text",
+      "period": "text",
+      "statistic": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.integration.rose": {
+    "kind": "text",
+    "fields": {
+      "chart": "text",
+      "metric": "text",
+      "year": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.integration.screen_map": {
+    "kind": "text",
+    "fields": {
+      "hour": "text",
+      "period": "text",
+      "screen": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.integration.screen_total": {
+    "kind": "text",
+    "fields": {
+      "period": "text",
+      "screen": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.integration.screening_boundary": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.integration.interpretation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.integration.unavailable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

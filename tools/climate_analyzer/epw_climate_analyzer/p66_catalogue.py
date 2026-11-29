@@ -224,6 +224,8 @@ def catalogue(df,context,coverage=FULL):
     from .shading_calendar import OCCURRENCE,shading_statistics,DEFAULT_THRESHOLD
     geometry_ok=hourly and has(Z,AZ)
     add(SHADE,"Window shading · Geometry","shading_mask",args=("Geometry",),ok=geometry_ok)
+    for style,inverted in (("2D",False),("2D",True),("Technical",False)):
+        add(SHADE,"Geometric shading mask · "+("inverted " if inverted else "")+style+" sun path","shading_sunpath",args=(style,inverted),ok=geometry_ok and site_ok)
     for metric in (AREA,OCCURRENCE,ENERGY,REDUCTION):
         ok=geometry_ok if metric in (AREA,OCCURRENCE) else solar_ok
         for period in (("day",) if coverage==REP else ("day","week","month")):

@@ -19,6 +19,7 @@ from html import escape
 import pandas as pd
 import plotly.io as pio
 from .p66_catalogue import LEVELS
+from .i18n.shading_integration import chapter_display,msg as shading_msg,atlas_title
 from .p66_render import make_figure,NotApplicable
 from .p6_report_structure import CHAPTERS,concise_context,site_details,locator_figure,capture_statistics,report_figure,zone_legend_entries,complex_figure
 
@@ -134,7 +135,7 @@ class PdfWriter:
     def begin_chapter(self,chapter):
         if self.n:self.end()
         self.chapter=chapter
-        y=self.text(CHAPTERS.get(chapter,chapter),self.margin,self.size[1]-self.margin,self.width,self.header_style)-8
+        y=self.text(chapter_display(chapter,self.locale,CHAPTERS.get(chapter,chapter)),self.margin,self.size[1]-self.margin,self.width,self.header_style)-8
         self.stats(capture_statistics(self.df,chapter)["chapter"],y)
         self.end()
     def add(self,d,fig,note):
@@ -193,7 +194,7 @@ class PdfWriter:
         self.n+=1
         if continued:
             self.end()
-            y=self.text(d.title+" — Interpretation",self.margin,self.size[1]-self.margin,self.width,self.header_style)-10
+            y=self.text(d.title+" — "+(shading_msg("interpretation",self.locale) if d.chapter=="Shading analysis" else "Interpretation"),self.margin,self.size[1]-self.margin,self.width,self.header_style)-10
             # Long explanatory text may continue on further pages; no truncation.
             remaining=Paragraph(escape(note).replace("\n","<br/>"),self.body_style)
             while remaining:
@@ -218,7 +219,7 @@ class PdfWriter:
 def _html_header(title,context,chapter,df):
     stats=capture_statistics(df,chapter)["chapter"]
     table="<table>"+ "".join("<tr>"+"".join("<td>"+escape(str(v))+"</td>" for v in row)+"</tr>" for row in stats)+"</table>"
-    return ("<!doctype html><html lang='"+escape(context.get("ige_locale","en"),quote=True)+"'><head><meta charset='utf-8'><title>"+escape(title)+"</title><style>body{font:11pt Arial,sans-serif;margin:28px;color:#202830} h1,h2,h3{margin:10px 0} table{border-collapse:collapse;width:100%}td{padding:5px;border-bottom:1px solid #ddd}.panel{break-inside:avoid;margin:24px 0}.plot{width:100%;min-height:400px} @media print{button{display:none}} </style><script src='plotly.min.js'></script></head><body><h1>"+escape(title)+"</h1><h2>"+escape(CHAPTERS.get(chapter,chapter))+"</h2><p>"+escape(concise_context(context))+"</p>"+table)
+    return ("<!doctype html><html lang='"+escape(context.get("ige_locale","en"),quote=True)+"'><head><meta charset='utf-8'><title>"+escape(title)+"</title><style>body{font:11pt Arial,sans-serif;margin:28px;color:#202830} h1,h2,h3{margin:10px 0} table{border-collapse:collapse;width:100%}td{padding:5px;border-bottom:1px solid #ddd}.panel{break-inside:avoid;margin:24px 0}.plot{width:100%;min-height:400px} @media print{button{display:none}} </style><script src='plotly.min.js'></script></head><body><h1>"+escape(title)+"</h1><h2>"+escape(chapter_display(chapter,context.get("ige_locale","en"),CHAPTERS.get(chapter,chapter)))+"</h2><p>"+escape(concise_context(context))+"</p>"+table)
 def _html_panel(d,fig,note,seq):
     zones=zone_legend_entries(fig)
     from .extended_visualization import diurnal_panel_rows
@@ -309,7 +310,7 @@ def _generate_atlas(diagrams,df,context,*,reference_df=None,title="Comprehensive
                 finally:
                     html_output.close();html_output=None
                 name=f"{slug(chapter)}-{part_no:03d}.html"
-                html_files.append((name,CHAPTERS.get(chapter,chapter),part_no,part_count))
+                html_files.append((name,chapter_display(chapter,context.get("ige_locale","en"),CHAPTERS.get(chapter,chapter)),part_no,part_count))
                 part_size=0;part_count=0;part_no+=1
                 check_archive()
             def write_panel(panel):
@@ -343,7 +344,10 @@ def _generate_atlas(diagrams,df,context,*,reference_df=None,title="Comprehensive
                     meta=fig.layout.meta if isinstance(fig.layout.meta,dict) else {}
                     spec=meta.get("ige_i18n_explorer_presentation",{})
                     shown=d
-                    if spec and spec.get("locale","en")!="en":
+                    if d.chapter=="Shading analysis" and context.get("ige_locale","en")!="en":
+                        from dataclasses import replace
+                        shown=replace(d,title=atlas_title(d,context["ige_locale"]))
+                    elif spec and spec.get("locale","en")!="en":
                         from dataclasses import replace
                         shown=replace(d,title=str(fig.layout.title.text or spec["title"]))
                     if not isinstance(note,str) or not note.strip():

@@ -500,4 +500,16 @@ def sunpath_figure(df,style,colour="None",*,inverted=False,cold=18.,warm=26.,
         overlay_shading_mask(fig,inverted=inverted,technical=style=="Technical",**shading_geometry)
     args=(style,colour,inverted,cold,warm,shading_geometry)
     note=solar_figure_interpretation(df,fig,"sunpath_view",args=args,locale=locale)
+    if shading_geometry is not None:
+        from .i18n.shading_integration import msg,mask_key
+        from .i18n.shading_geometry import mark
+        from .figure_interpretation_contract import bind_figure_interpretation
+        if solar_reference(df) is None:
+            # Missing reference paths are different from unavailable geometry.
+            note=msg("missing_reference",locale)+" "+note
+        fig.update_layout(title=msg(mask_key(style,inverted),"en"))
+        fig=display(fig,locale,style,shading=True,inverted=inverted)
+        mark(fig,locale)
+        bind_figure_interpretation(fig,note)
+        return fig,note
     return display(fig,locale,style),note

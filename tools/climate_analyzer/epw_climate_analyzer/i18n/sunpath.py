@@ -17,7 +17,7 @@ LABELS={
 "Cold conditions":"cold_class","Intermediate conditions":"mid_class","Hot conditions":"hot_class",
 "Temperature [°C]":"temperature_axis","Sky dome grid":"grid","Illustrative cube":"cube_name",
 "Cube edges":"cube_edges","Compass":"compass","Azimuth":"az_short","Elevation":"el_short",
-"Window shaded area":"shaded_area","month_index":"month_index","hour_of_day":"hour_of_day",
+"Window shaded area":"shaded_area","Solar azimuth":"az_short","Solar elevation":"el_short","month_index":"month_index","hour_of_day":"hour_of_day",
 "solar_elevation_deg":"elevation","solar_azimuth_deg":"azimuth","zenith_angle_deg":"zenith",
 "Astronomical reference unavailable: site coordinates and clock are required.":"missing",
 "Astronomical reference unavailable":"missing_title",
@@ -49,13 +49,13 @@ def note(args,locale):
         parts.append(msg("note_radiation",locale,quantity=quantity(colour,locale)))
     parts.append(msg("note_design",locale))
     if shading is not None:
-        from ..solar_shading import shaded_fraction
-        az=float(shading.get("facade",180.))
-        fractions=100*np.asarray(shaded_fraction(np.full(3,az,dtype=float),np.array([20.,45.,70.]),**shading),dtype=float)
-        parts.append(msg("mask_note",locale,az=threshold(az,locale),low=number(fractions[0],locale),mid=number(fractions[1],locale),high=number(fractions[2],locale)))
+        from ..shading_findings import shading_mask_interpretation
+        from .shading_integration import msg as shading_msg
+        parts.append(shading_mask_interpretation(shading,locale=locale))
+        parts.append(shading_msg("mask_method",locale))
     return " ".join(parts)
 
-def display(fig,locale,style):
+def display(fig,locale,style,*,shading=False,inverted=False):
     if locale=="en":return fig
     from ..sun_path_views import MONTH_NAMES
     from ..solar_shading import MASK_CLASSES
@@ -99,4 +99,7 @@ def display(fig,locale,style):
     for ann in fig.layout.annotations or ():
         if ann.text in translations:ann.text=translations[ann.text]
     title_key="missing_title" if fig.layout.title.text=="Astronomical reference unavailable" else {"2D":"polar","Technical":"technical","3D":"dome"}[style]
+    if shading:
+        from .shading_integration import mask_key
+        return mark_specific(fig,locale=locale,title_key="shading.integration."+mask_key(style,inverted),names=names,labels=axes)
     return mark_specific(fig,locale=locale,title_key="solar.sunpath."+title_key,names=names,labels=axes)

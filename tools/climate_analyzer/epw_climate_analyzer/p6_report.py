@@ -425,7 +425,10 @@ def render_report(df=None,reference_df=None):
         render_atlas(df,st.session_state.get(CONTEXT_KEY,{}),reference_df)
         return
     st.caption("Captured charts, their interpretations and cross-chapter climatic findings are frozen to each source and filter scope. Chapters follow the scientific report sequence.")
-    context=st.session_state.get(CONTEXT_KEY,{})
+    from .i18n import get_locale
+    from .i18n.shading_integration import chapter_display,standard_title
+    locale=get_locale(st.session_state)
+    context={**st.session_state.get(CONTEXT_KEY,{}),"ige_locale":locale}
     available=available_catalog(df,context)
     if available:
         with st.expander("Add standard diagrams / presets",expanded=True):
@@ -449,7 +452,7 @@ def render_report(df=None,reference_df=None):
             if b.button("Clear standard selection",key="p6_clear_standard"):
                 st.session_state[chosen_key]=[]
             chosen=st.multiselect("Available standard diagrams",list(keys),
-                        format_func=lambda k:f"{CHAPTERS.get(keys[k][1],keys[k][1])} — {keys[k][2]}",key=chosen_key)
+                        format_func=lambda k:chapter_display(keys[k][1],locale,CHAPTERS.get(keys[k][1],keys[k][1]))+" — "+standard_title(keys[k],locale),key=chosen_key)
             st.session_state["_p6_catalog_saved"]=chosen
             custom_name=st.text_input("Save custom preset as",key="p6_custom_preset_name",max_chars=60)
             if st.button("Save preset",disabled=not chosen or not custom_name.strip(),key="p6_save_custom_preset"):

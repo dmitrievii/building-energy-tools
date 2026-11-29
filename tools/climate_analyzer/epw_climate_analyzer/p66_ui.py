@@ -28,6 +28,7 @@ def render_atlas(df,context,reference_df=None):
     locale=get_locale(st.session_state)
     def msg(key,**values):return tr("atlas."+key,locale=locale,**values)
     def opt(value):return msg(ATLAS_OPTIONS[value]) if value in ATLAS_OPTIONS else value
+    from .i18n.shading_integration import atlas_title,msg as shading_msg
     def chapter_name(c):return tr(CHAPTER_KEYS[c],locale=locale) if c in CHAPTER_KEYS else CHAPTERS.get(c,c)
     st.subheader(msg("title"))
     st.caption(msg("scope_note"))
@@ -76,7 +77,7 @@ def render_atlas(df,context,reference_df=None):
         summary.append({"Chapter":chapter_name(chapter),"Available":sum(d.status=="available" for d in rows),"Unavailable":sum(d.status!="available" for d in rows)})
     st.dataframe(pd.DataFrame(summary),hide_index=True,use_container_width=True)
     with st.expander(msg("catalogue"),expanded=False):
-        st.dataframe(pd.DataFrame([{"Chapter":chapter_name(d.chapter),"Diagram":d.title,"Status":d.status,"Reason":d.reason} for d in selected]),hide_index=True,use_container_width=True)
+        st.dataframe(pd.DataFrame([{"Chapter":chapter_name(d.chapter),"Diagram":atlas_title(d,locale),"Status":d.status,"Reason":shading_msg("unavailable",locale) if d.chapter=="Shading analysis" and d.status=="unsupported" and d.reason=="Required source quantities or temporal resolution unavailable." else d.reason} for d in selected]),hide_index=True,use_container_width=True)
     st.download_button(msg("download_catalogue"),data=manifest_csv([asdict(d) for d in selected]),file_name="atlas_catalogue.csv",mime="text/csv",key="p66_catalogue_csv")
     title=st.text_input(msg("atlas_title"),value="Comprehensive Diagram Atlas",key="p66_title",max_chars=160)
     mode=st.radio(msg("organization"),PDF_MODES,index=0,key="p66_output",format_func=opt)

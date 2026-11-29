@@ -393,12 +393,13 @@ CATALOG=[
 ("shade","Shading analysis","Solar protection screening",G,"h","shade"),
 ("shading_energy","Shading analysis","Reference window · monthly direct interception",G,"kWh/m²","shading_ledger"),
 ("shading_orientation","Shading analysis","Shading performance across eight façades",G,"kWh/m²","shading_orientation"),
+("shading_sunpath","Shading analysis","Geometric shading mask · 2D sun path","solar_azimuth_deg","%","shading_sunpath"),
 ("utci","Outdoor Thermal Comfort","Monthly UTCI stress",T,"h","utci"),
 ("utci_shading","Outdoor Thermal Comfort","Outdoor thermal exposure · direct-beam shade benefit",T,"K","utci_shading")]
-PRESETS={"Architectural climate study":("temperature_profile","temperature_heatmap","psychrometric","ghi","facade","solar_exposure","sunpath","wind_rose","wind_orientation","daylight","sky_cover","exterior_light","rain","rain_severity","rain_wind","snow_cover","climograph","nv","night","shade","shading_energy","shading_orientation",
+PRESETS={"Architectural climate study":("temperature_profile","temperature_heatmap","psychrometric","ghi","facade","solar_exposure","sunpath","wind_rose","wind_orientation","daylight","sky_cover","exterior_light","rain","rain_severity","rain_wind","snow_cover","climograph","nv","night","shade","shading_energy","shading_orientation","shading_sunpath",
                                   "utci","utci_shading","hvac_energy","hvac_economizer","hvac_design_hot"),
 "Climate overview":("temperature_profile","humidity_profile","ghi","wind_rose","sky_cover","rain","rain_severity","rain_wind","climograph"),
-"Passive design":("temperature_heatmap","psychrometric","facade","solar_exposure","wind_rose","wind_orientation","sky_cover","exterior_light","nv","night","shade","shading_energy","shading_orientation","utci","utci_shading"),
+"Passive design":("temperature_heatmap","psychrometric","facade","solar_exposure","wind_rose","wind_orientation","sky_cover","exterior_light","nv","night","shade","shading_energy","shading_orientation","shading_sunpath","utci","utci_shading"),
 "HVAC & engineering":("temperature_profile","temperature_duration","humidity_ratio","psychrometric","wind_speed","degree","hvac_energy","hvac_economizer","hvac_design_hot","hvac_design_cold","hvac_critical","nv","night","utci"),
 "All standard diagrams":tuple(x[0] for x in CATALOG)}
 
@@ -411,7 +412,7 @@ def available_catalog(df,context):
        "illumination":("global_horizontal_illuminance_lux",),
        "relative_sunshine":("sunshine_duration_s",),
        "shading_ledger":(G,D,N,"solar_apparent_zenith_deg","solar_azimuth_deg"),
-       "shading_orientation":(G,D,N,"solar_apparent_zenith_deg","solar_azimuth_deg",T),
+       "shading_orientation":(G,D,N,"solar_apparent_zenith_deg","solar_azimuth_deg"),
        "facade":(G,D,N,"solar_apparent_zenith_deg","solar_azimuth_deg"),
        "facade_temperature":(G,D,N,"solar_apparent_zenith_deg","solar_azimuth_deg",T),
        "sunpath":(N,"solar_apparent_zenith_deg","solar_azimuth_deg"),"windrose":(V,"wind_direction_deg"),"wind_panel":(V,"wind_direction_deg"),"wind_orientation":(V,"wind_direction_deg"),
@@ -439,9 +440,9 @@ def available_catalog(df,context):
         elif kind=="climograph":
             from .extended_visualization import climate_summary_table
             ok=has(T,P) and not climate_summary_table(df).empty
-        elif kind=="sunpath":
+        elif kind in ("sunpath","shading_sunpath"):
             from .sun_path_views import solar_reference
-            ok=has(N,"solar_apparent_zenith_deg","solar_azimuth_deg") and solar_reference(df) is not None
+            ok=has("solar_apparent_zenith_deg","solar_azimuth_deg") and (kind=="shading_sunpath" or has(N)) and solar_reference(df) is not None
         elif kind=="rain_days":
             from .precipitation import complete_daily_precipitation
             ok=has(P) and complete_daily_precipitation(df).notna().any()
@@ -521,6 +522,10 @@ def standard_figure(entry,df,context,reference_df=None):
         lo,hi=temperature_thresholds(context)
         fig,note,_=facade_temperature_analysis(df,cold=lo,hot=hi,locale=context.get("ige_locale","en"))
 
+    elif kind=="shading_sunpath":
+        from .p66_catalogue import GEOMETRY
+        from .sun_path_views import sunpath_figure
+        return sunpath_figure(df,"2D",shading_geometry=GEOMETRY,locale=context.get("ige_locale","en"))
     elif kind in ("shading_ledger","shading_orientation"):
         from .p66_catalogue import GEOMETRY
         from .shading_findings import monthly_shading_result,orientation_shading_result
