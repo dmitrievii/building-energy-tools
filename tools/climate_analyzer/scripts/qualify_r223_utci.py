@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 from qualify_r223_report import normalized
-from qualify_r223_wind_nv import physical
+from qualify_r223_wind_nv import physical as base_physical
 from epw_climate_analyzer import p3_comfort as p
 from epw_climate_analyzer.epw_parser import parse_epw
 from epw_climate_analyzer.p66_catalogue import Diagram,OTC
@@ -23,6 +23,15 @@ from epw_climate_analyzer.i18n.utci import display,sensitivity_display
 from epw_climate_analyzer.utci_findings import paired_monthly_figure,paired_delta_figure,paired_threshold_figure,mrt_monthly_figure,utci_sensitivity_inputs
 from epw_climate_analyzer.utci_presentation import stress_heatmap,duration_figure,add_stress_bands
 from epw_climate_analyzer.figure_interpretation_contract import validate_snapshot_content
+def physical(fig):
+    # Include the categorical palette and numeric stress-band geometry as well
+    # as canonical trace arrays. Presentation-only legend text is excluded.
+    rows=base_physical(fig)
+    raw=json.loads(fig.to_json())
+    for row,t in zip(rows,raw["data"]):
+        for k in ("colorscale","zmin","zmax","zauto","zsmooth"):
+            if k in t:row[k]=t[k]
+    return {"traces":rows,"shapes":raw["layout"].get("shapes",[])}
 def fixture(source):
     raw=parse_epw(source).data
     df=raw.loc[(raw.index.month.isin([1,6,7,12]))&(raw.index.day<=7)].copy()
@@ -65,7 +74,8 @@ def main(out,source):
             elif k=="utci_pair_stress":f=paired_threshold_figure(df,common)
             else:f=mrt_monthly_figure(mrt.where(paired.notna().all(axis=1)))
             return display(f,df,paired,k,locale)
-        cases.append((Diagram(k,OTC,k,k),builder))
+        title={"utci_pair":"UTCI · paired sun versus shade","utci_pair_delta":"UTCI · monthly direct-beam shading benefit","utci_pair_stress":"UTCI · paired heat-stress exposure","utci_pair_mrt":"Mean radiant temperature · sun and shade"}[k]
+        cases.append((Diagram(k,OTC,title,k),builder))
     for axis in ("Temperature–wind","Temperature–radiant offset","Wind–radiant offset"):
         def builder(locale,axis=axis):
             x,y,args,xl,yl=utci_sensitivity_inputs(axis)

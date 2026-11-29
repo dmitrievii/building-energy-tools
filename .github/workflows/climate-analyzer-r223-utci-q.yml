@@ -8,7 +8,10 @@ on:
       - 'tools/climate_analyzer/app.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/**'
       - 'tools/climate_analyzer/epw_climate_analyzer/utci*.py'
-      - 'tools/climate_analyzer/epw_climate_analyzer/p4_ui.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/p3_comfort.py'
+      - 'tools/climate_analyzer/tests/test_outdoor_comfort_r29.py'
+      - 'tools/climate_analyzer/tests/test_p3_comfort.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/p3_ui.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/p4_extremes.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/p66_render.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/p66_catalogue.py'
@@ -18,6 +21,7 @@ on:
       - 'tools/climate_analyzer/scripts/qualify_r223_utci.py'
       - 'tools/climate_analyzer/scripts/r223_utci_browser.mjs'
       - 'tools/climate_analyzer/tests/test_i18n_explorer.py'
+      - 'tools/climate_analyzer/tests/test_i18n_utci.py'
 permissions:
   contents: read
 jobs:
@@ -37,7 +41,8 @@ jobs:
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_utci*.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_explorer.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_core.py'
-      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_utci*.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_outdoor_comfort_r29.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_p3_comfort.py'
       - run: PYTHONPATH=. python scripts/qualify_r223_utci.py --out artifacts/i18n/utci-report --source ../../research/ige_cmip6/at_graz2021_point_original_output_20261102.epw
       - uses: actions/upload-artifact@v4
         if: always()

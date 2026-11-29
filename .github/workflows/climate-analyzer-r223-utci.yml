@@ -8,6 +8,9 @@ on:
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/**'
       - 'tools/climate_analyzer/epw_climate_analyzer/p3_ui.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/utci*.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/p3_comfort.py'
+      - 'tools/climate_analyzer/tests/test_outdoor_comfort_r29.py'
+      - 'tools/climate_analyzer/tests/test_p3_comfort.py'
       - 'tools/climate_analyzer/tests/test_i18n_utci.py'
 permissions:
   contents: read
@@ -26,4 +29,5 @@ jobs:
       - run: pip install -r requirements.txt
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_utci.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_core.py'
-      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_utci*.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_outdoor_comfort_r29.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_p3_comfort.py'
