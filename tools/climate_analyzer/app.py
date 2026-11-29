@@ -4547,7 +4547,11 @@ def render_solar(df: pd.DataFrame) -> None:
 
 def render_wind(df: pd.DataFrame) -> None:
     """Render one capability-gated wind UI for every canonical climate source."""
-    st.header("Wind and ventilation climate")
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.wind import label
+    locale = get_locale(st.session_state)
+    def display(value): return label(value, locale)
+    st.header(display("Wind and ventilation climate"))
     st.caption(WIND_DIRECTION_FROM_NOTE)
 
     def numeric(column: str) -> bool:
@@ -4580,7 +4584,7 @@ def render_wind(df: pd.DataFrame) -> None:
         if hourly_capable(df):
             options.append("Climate-responsive ventilation orientation")
     if not options:
-        st.info("No usable wind observations are available in the selected interval.")
+        st.info(display("No usable wind observations are available in the selected interval."))
         return
 
     old_wind_choice = st.session_state.get("wind_analysis_type")
@@ -4591,7 +4595,7 @@ def render_wind(df: pd.DataFrame) -> None:
             st.session_state["wind_analysis_type"] = "Wind rose"
     elif old_wind_choice not in options:
         st.session_state["wind_analysis_type"] = "Wind rose" if "Wind rose" in options and old_wind_choice is not None else options[0]
-    chart_group = st.selectbox("Analysis type", options, key="wind_analysis_type")
+    chart_group = st.selectbox(display("Analysis type"), options, key="wind_analysis_type", format_func=display)
     if chart_group == "Wind variable explorer":
         default = "Wind speed" if "Wind speed" in variable_labels else variable_labels[0]
         render_generic_variable_page(df, variable_labels, default, "Wind", None)
@@ -4662,15 +4666,15 @@ def render_wind(df: pd.DataFrame) -> None:
 
     dataset_labels = [item[0] for item in paired_datasets]
     selected_dataset = (
-        st.selectbox("Wind dataset", dataset_labels, key="wind_paired_dataset")
+        st.selectbox(display("Wind dataset"), dataset_labels, key="wind_paired_dataset", format_func=display)
         if len(dataset_labels) > 1 else dataset_labels[0]
     )
     _, speed_column, direction_column = next(item for item in paired_datasets if item[0] == selected_dataset)
 
     from epw_climate_analyzer.wind_rose_selection import available_wind_months, select_wind_rose_period
 
-    aggregation = st.selectbox("Time aggregation", ["Annual", "Monthly", "Monthly panel (12 months)"], index=0,
-                               key="wind_rose_aggregation")
+    aggregation = st.selectbox(display("Time aggregation"), ["Annual", "Monthly", "Monthly panel (12 months)"], index=0,
+                               key="wind_rose_aggregation", format_func=display)
     month = None
     if aggregation == "Monthly":
         observed = available_wind_months(df)
@@ -4678,16 +4682,16 @@ def render_wind(df: pd.DataFrame) -> None:
         if not month_names:
             st.info("No valid month labels are available for the selected wind observations.")
             return
-        month_name = st.selectbox("Month", month_names, key="wind_month")
+        month_name = st.selectbox(display("Month"), month_names, key="wind_month", format_func=display)
         month = MONTHS[month_name]
     else:
         month_name = "All 12 months" if aggregation=="Monthly panel (12 months)" else "Annual"
 
-    enable_daynight = st.checkbox("Day-night filter", value=False, key="wind_rose_daynight",
-                                  help="Use the existing analysis-clock periods: day 07:00–19:59; night 20:00–06:59.")
+    enable_daynight = st.checkbox(display("Day-night filter"), value=False, key="wind_rose_daynight",
+                                  help=display("Use the existing analysis-clock periods: day 07:00–19:59; night 20:00–06:59."))
     period = None
     if enable_daynight:
-        period = st.radio("Period", ["Day", "Night"], horizontal=True, key="wind_daynight_period")
+        period = st.radio(display("Period"), ["Day", "Night"], horizontal=True, key="wind_daynight_period", format_func=display)
         st.caption("Fixed analysis-clock hours: Day 07:00–19:59; Night 20:00–06:59. These are not astronomical sunrise/sunset periods.")
 
     data = select_wind_rose_period(df, month=month, period=period)
@@ -4717,24 +4721,24 @@ def render_wind(df: pd.DataFrame) -> None:
     )
     exposure=[v for v in radial_options(data,selected_dataset=="Mean wind") if v in ("Wind-driven rain exposure","Dynamic pressure potential")]
     styles=["Class distribution","Directional mean"]+(["Directional exposure"] if exposure else [])
-    style=st.selectbox("Chart type",styles,key="wind_rose_representation")
+    style=st.selectbox(display("Chart type"),styles,key="wind_rose_representation",format_func=display)
     if style=="Class distribution":
-        radial=st.selectbox("Radial quantity",["Hours","Percentage"],key="wind_rose_class_radial")
+        radial=st.selectbox(display("Radial quantity"),["Hours","Percentage"],key="wind_rose_class_radial",format_func=display)
     elif style=="Directional exposure":
-        radial=st.selectbox("Radial quantity",exposure,key="wind_rose_exposure_radial")
+        radial=st.selectbox(display("Radial quantity"),exposure,key="wind_rose_exposure_radial",format_func=display)
     else:
-        radial=st.selectbox("Radial quantity",["Hours","Percentage","Mean wind speed"],key="wind_rose_mean_radial")
+        radial=st.selectbox(display("Radial quantity"),["Hours","Percentage","Mean wind speed"],key="wind_rose_mean_radial",format_func=display)
     colours=colour_options(data,speed=speed_column)
     if st.session_state.get("wind_rose_colour_quantity") not in colours:
         st.session_state["wind_rose_colour_quantity"]=colours[0]
-    colour=st.selectbox("Colour mapped quantity",colours,key="wind_rose_colour_quantity")
+    colour=st.selectbox(display("Colour mapped quantity"),colours,key="wind_rose_colour_quantity",format_func=display)
     if style=="Class distribution":
         edges=None
         if colour in CLASS_EDGES:
             default=", ".join(f"{v:g}" for v in CLASS_EDGES[colour])
-            with st.expander("Class boundaries",expanded=False):
-                text=st.text_input("Class limits (comma-separated)",value=default,key="wind_class_limits_"+colour)
-                st.caption("Fixed physical limits allow comparison across months and climates. Edit to customize.")
+            with st.expander(display("Class boundaries"),expanded=False):
+                text=st.text_input(display("Class limits (comma-separated)"),value=default,key="wind_class_limits_"+colour)
+                st.caption(display("Fixed physical limits allow comparison across months and climates. Edit to customize."))
             try:
                 edges=class_boundaries(text)
             except ValueError as exc:
@@ -5237,41 +5241,45 @@ def render_outdoor_comfort(df):
 
 def render_natural_ventilation(df: pd.DataFrame, pressure_pa: float, *, reference_df=None) -> None:
     """Render natural-ventilation and night-flushing charts."""
-    st.header("Natural ventilation and night flushing")
-    st.markdown("Adjust the outdoor-air suitability limits and inspect when window ventilation is climatically possible.")
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.wind import label
+    locale = get_locale(st.session_state)
+    def display(value): return label(value, locale)
+    st.header(display("Natural ventilation and night flushing"))
+    st.markdown(display("Adjust the outdoor-air suitability limits and inspect when window ventilation is climatically possible."))
     col1, col2, col3, col4 = st.columns(4)
-    t_min = col1.number_input("Minimum outdoor temperature [°C]", value=16.0, step=0.5)
-    t_max = col2.number_input("Maximum outdoor temperature [°C]", value=26.0, step=0.5)
-    d_max = col3.number_input("Maximum humidity ratio [g/kg]", value=9.0, step=0.5)
-    occupied_only = col4.checkbox("Occupied hours only", value=False)
+    t_min = col1.number_input(display("Minimum outdoor temperature [°C]"), value=16.0, step=0.5, key="r223_nv_tmin")
+    t_max = col2.number_input(display("Maximum outdoor temperature [°C]"), value=26.0, step=0.5, key="r223_nv_tmax")
+    d_max = col3.number_input(display("Maximum humidity ratio [g/kg]"), value=9.0, step=0.5, key="r223_nv_dmax")
+    occupied_only = col4.checkbox(display("Occupied hours only"), value=False, key="r223_nv_occupied")
     occupied_start = 8
     occupied_end = 18
     weekdays_only = False
     if occupied_only:
         occ1, occ2, occ3 = st.columns(3)
-        occupied_start = int(occ1.number_input("Occupied start hour", min_value=0, max_value=23, value=8, step=1))
-        occupied_end = int(occ2.number_input("Occupied end hour", min_value=0, max_value=23, value=18, step=1))
-        weekdays_only = occ3.checkbox("Weekdays only", value=False)
+        occupied_start = int(occ1.number_input(display("Occupied start hour"), min_value=0, max_value=23, value=8, step=1, key="r223_nv_start"))
+        occupied_end = int(occ2.number_input(display("Occupied end hour"), min_value=0, max_value=23, value=18, step=1, key="r223_nv_end"))
+        weekdays_only = occ3.checkbox(display("Weekdays only"), value=False, key="r223_nv_weekdays")
         st.caption("Occupied-hour filtering uses the active climate timestamps. Intervals crossing midnight are supported, for example 22...6.")
     wind_available = (
         "wind_speed_m_s" in df.columns
         and pd.to_numeric(df["wind_speed_m_s"], errors="coerce").notna().any()
     )
     wind_filter = st.checkbox(
-        "Use wind-speed limits",
-        value=False,
+        display("Use wind-speed limits"),
+        key="r223_nv_wind_filter", value=False,
         disabled=not wind_available,
-        help="Requires measured/available wind speed in the active climate dataset.",
+        help=display("Requires measured/available wind speed in the active climate dataset."),
     )
     if not wind_available:
         st.caption("Wind-speed limits are unavailable because this climate interval contains no usable wind-speed observations.")
     wind_min = wind_max = None
     if wind_filter:
-        wind_min = st.number_input("Minimum wind speed [m/s]", value=0.5, step=0.1)
-        wind_max = st.number_input("Maximum wind speed [m/s]", value=6.0, step=0.1)
+        wind_min = st.number_input(display("Minimum wind speed [m/s]"), value=0.5, step=0.1, key="r223_nv_wmin")
+        wind_max = st.number_input(display("Maximum wind speed [m/s]"), value=6.0, step=0.1, key="r223_nv_wmax")
 
     if t_min>t_max or d_max<0 or (wind_filter and (wind_min<0 or wind_min>wind_max)):
-        st.warning("Check the temperature, humidity and wind limits.")
+        st.warning(display("Check the temperature, humidity and wind limits."))
         return
     from epw_climate_analyzer.p3_comfort import eligibility_mask
     mask = natural_ventilation_condition(
@@ -5290,7 +5298,7 @@ def render_natural_ventilation(df: pd.DataFrame, pressure_pa: float, *, referenc
     df_nv["natural_ventilation_suitable"] = mask.astype(int)
 
     chart_group = st.selectbox(
-        "Analysis type",
+        display("Analysis type"),
         [
             "Climate screening stages",
             "Reference eligibility",
@@ -5305,6 +5313,7 @@ def render_natural_ventilation(df: pd.DataFrame, pressure_pa: float, *, referenc
             "Threshold sensitivity",
         ] + (["Temperature–wind suitability"] if wind_available else [])
           + (["Directional analysis"] if wind_available and "wind_direction_deg" in df and df["wind_direction_deg"].notna().any() else []),
+        key="r223_nv_analysis", format_func=display,
     )
     if chart_group == "Reference eligibility":
         from epw_climate_analyzer.p3_ui import reference_eligibility_panel
