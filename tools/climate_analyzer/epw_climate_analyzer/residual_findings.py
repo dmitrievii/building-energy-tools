@@ -35,7 +35,7 @@ def _bar(x,title,unit,name,color):
     fig=go.Figure(go.Bar(x=x.index,y=x,name=name,marker_color=color))
     return fig.update_layout(template="plotly_white",title=title,xaxis_title="Period",yaxis_title=unit)
 
-def extensive_total_figure(df,column,aggregation):
+def extensive_total_figure(df,column,aggregation,*,locale="en"):
     label,unit,factor=TOTAL_FIELDS[column]
     v=_numeric(df,column);v=v.where(v.ge(0))
     if column in (R,S):
@@ -47,6 +47,9 @@ def extensive_total_figure(df,column,aggregation):
     f=_bar(x,f"{label} · {aggregation.lower()} total",unit,label,metric_color(column))
     from .calendar_heatmap_axes import set_period_axis_scope,apply_monthly_axes
     set_period_axis_scope(f,df,aggregation=aggregation);apply_monthly_axes(f)
+    if column in (G,D,N):
+        from .i18n.solar_final import total_display
+        return total_display(f,df,column,aggregation,locale)
     peak=x.idxmax();low=x.idxmin()
     basis="Each calendar-profile bar is the mean of equivalent per-year period totals." if time_basis(df)==CALENDAR_PROFILE else "Each bar sums valid observed intervals within its period."
     note=(f"{label}: the plotted {aggregation.lower()} total ranges from {x.min():,.2f} {unit} "
@@ -124,6 +127,9 @@ def eligibility_figure(df,name,period,*,view="total",reference_df=None,ledger=No
         data=pd.DataFrame({column:v/dt},index=df.index);data.attrs.update(df.attrs)
         f=temporal_heatmap_chart(data,column,period.lower(),"Hour of day","Mean",col+" · eligibility","0/1")
     else:raise ValueError("Unknown screening view.")
+    if name=="shade":
+        from .i18n.solar_final import protection_display
+        return protection_display(f,df,v,locale,period,view)
     note=f"{col}: {eligible:,.1f} of {valid:,.1f} valid candidate hours ({eligible/valid*100:.1f}%) satisfy the configured criterion. "
     if name=="nv":note+=f"Outdoor air is within {t_min:g}–{t_max:g} °C and humidity ratio is 0–{w_max:g} g/kg. The distribution identifies opportunities for outdoor-air ventilation."
     elif name=="night":note+=night_flushing_interpretation(df,v.gt(0),hot_day_c=hot,night_max_c=cool)

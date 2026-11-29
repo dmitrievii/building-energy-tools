@@ -205,6 +205,8 @@ def facade_temperature_display_table(table,locale,cold,hot):
 def screen_display(fig,locale,scatter=False):
     if locale=="en":return fig
     labels={"Period":msg("period_axis",locale),"hours":msg("hours_axis",locale),"Dry-bulb temperature [°C]":msg("temperature_axis",locale),"GHI [Wh/m²]":msg("ghi_interval_axis",locale),"month_index":option_label("Month",locale)}
+    if scatter:
+        labels.update({"dry_bulb_temperature_c":msg("temperature_axis",locale),"global_horizontal_radiation_wh_m2":msg("ghi_interval_axis",locale)})
     if scatter and fig.layout.coloraxis.colorbar.title.text=="month_index":
         fig.layout.coloraxis.colorbar.title.text=option_label("Month",locale)
     for trace in fig.data:

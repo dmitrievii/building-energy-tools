@@ -6639,5 +6639,365 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "solar.final.component": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.diffuse": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.hemisphere": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.dome": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.compass": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.compass_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.resolution": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.model": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.isotropic": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.perez": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.perez_warning": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.thermal": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.all": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.sky_missing": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.sky_intervals": {
+    "kind": "text",
+    "fields": {
+      "valid": "text",
+      "selected": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.final.sky_csv": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.sky_title": {
+    "kind": "text",
+    "fields": {
+      "component": "text",
+      "model": "text",
+      "patches": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.final.sky_note": {
+    "kind": "text",
+    "fields": {
+      "model": "text",
+      "component": "text",
+      "patches": "text",
+      "total": "text",
+      "valid": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.final.patch": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.patch_unit": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.up": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.boundaries": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.horizon": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.cardinals": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.north_arrow": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.compass_labels": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.quantity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.period_totals": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.cumulative": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.total_title": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "period": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.final.total_note": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "low": "text",
+      "low_period": "text",
+      "high": "text",
+      "high_period": "text",
+      "basis": "text",
+      "plane": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.final.basis_observed": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.basis_calendar": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.plane_horizontal": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.plane_normal": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.cumulative_title": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.final.cumulative_note": {
+    "kind": "text",
+    "fields": {
+      "low": "text",
+      "low_name": "text",
+      "high": "text",
+      "high_name": "text",
+      "plane": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.final.end_month": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.cumulative_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.accumulated": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.monthly_contribution": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.coverage": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.protection": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.protection_note": {
+    "kind": "text",
+    "fields": {
+      "eligible": "text",
+      "valid": "text",
+      "share": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.final.zero_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.scatter_note": {
+    "kind": "text",
+    "fields": {
+      "count": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.final.unavailable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.albedo_heading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.albedo_model": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.albedo_standard": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.albedo_source": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.albedo_custom": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.albedo_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.albedo_stats": {
+    "kind": "text",
+    "fields": {
+      "mean": "text",
+      "min": "text",
+      "max": "text",
+      "dominant": "text",
+      "count": "text",
+      "valid": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.final.albedo_high": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "valid": "text",
+      "share": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.final.albedo_invalid": {
+    "kind": "text",
+    "fields": {
+      "count": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.final.albedo_missing": {
+    "kind": "text",
+    "fields": {
+      "count": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.final.albedo_source_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.albedo_input": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.final.albedo_fixed": {
+    "kind": "text",
+    "fields": {
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.final.albedo_default": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

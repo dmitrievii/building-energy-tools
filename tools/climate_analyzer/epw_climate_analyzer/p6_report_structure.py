@@ -503,19 +503,17 @@ def standard_figure(entry,df,context,reference_df=None):
             from .monthly_radiation import monthly_source_irradiation,monthly_radiation_chart
             from .solar_findings import solar_figure_interpretation
             fig=monthly_radiation_chart(monthly_source_irradiation(df,["GHI"]),style="Bar chart")
-            note=solar_figure_interpretation(df,fig,"monthly_radiation")
+            locale=context.get("ige_locale","en")
+            note=solar_figure_interpretation(df,fig,"monthly_radiation",locale=locale)
+            from .i18n.solar import monthly_display
+            fig=monthly_display(fig,locale)
         else:
             from .residual_findings import extensive_total_figure
             fig,note=extensive_total_figure(df,column,"Monthly")
     elif kind=="facade_temperature":
-        from .solar_findings import facade_temperature_table,facade_temperature_figure,facade_temperature_interpretation
-        from .extended_visualization import hourly_capable
-        if not hourly_capable(df):
-            raise ValueError("Façade solar–temperature exposure requires subdaily observations.")
+        from .solar_analysis_views import facade_temperature_analysis
         lo,hi=temperature_thresholds(context)
-        table=facade_temperature_table(df,cold_c=lo,hot_c=hi)
-        fig=facade_temperature_figure(table,cold_c=lo,hot_c=hi)
-        note=facade_temperature_interpretation(table,cold_c=lo,hot_c=hi)
+        fig,note,_=facade_temperature_analysis(df,cold=lo,hot=hi,locale=context.get("ige_locale","en"))
 
     elif kind=="shading_ledger":
         from .solar_shading import shading_ledger,monthly_shading_figure
@@ -543,7 +541,10 @@ def standard_figure(entry,df,context,reference_df=None):
         a,f=orientation_period_components(df,tilt_deg=90.)
         fig=orientation_components_chart(a,f,tilt_deg=90.,style="Bar chart",selected=())
         from .solar_findings import facade_figure_interpretation
-        note=facade_figure_interpretation(fig,tilt_deg=90.)
+        locale=context.get("ige_locale","en")
+        note=facade_figure_interpretation(fig,tilt_deg=90.,locale=locale)
+        from .i18n.solar import facade_display
+        fig=facade_display(fig,locale)
     elif kind=="sunpath":
         from .sun_path_views import sunpath_figure
         fig,note=sunpath_figure(df,"2D",N,locale=context.get("ige_locale","en"))
@@ -595,7 +596,7 @@ def standard_figure(entry,df,context,reference_df=None):
         fig=climate_summary_figure(table,"Walter–Lieth diagram");note=climate_summary_interpretation(table,"Walter–Lieth diagram")
     elif kind in ("nv","night","shade"):
         from .residual_findings import eligibility_figure
-        fig,note=eligibility_figure(df,kind,"Monthly",reference_df=reference_df)
+        fig,note=eligibility_figure(df,kind,"Monthly",reference_df=reference_df,locale=context.get("ige_locale","en") if kind=="shade" else "en")
     elif kind=="degree":
         from .degree_metrics import degree_metric_table,degree_metric_interpretation,degree_legend_below
         degree=degree_metric_table(df,metric="Degree-days",aggregation="Monthly",

@@ -248,6 +248,32 @@ try{
      await chooseOption(p,'solar_facade_chart_type',t(key));
      await capture(p,lang,id);
    }
+   await chooseOption(p,'r223_solar_analysis',t('solar.analysis.facade_temp'));
+   await capture(p,lang,'facade-temperature');
+   await chooseOption(p,'r223_solar_analysis',t('solar.analysis.tilt'));
+   await chooseOption(p,'solar_tilt_view',t('explorer.heatmap'));
+   await capture(p,lang,'tilt-heatmap');
+   await chooseOption(p,'solar_tilt_view',t('solar.tilt_curves'));
+   await capture(p,lang,'tilt-curves');
+   await chooseOption(p,'r223_solar_analysis',t('solar.analysis.cooling'));
+   await capture(p,lang,'cooling-hours');
+   await chooseOption(p,'r223_solar_analysis',t('solar.analysis.scatter'));
+   await capture(p,lang,'solar-scatter');
+   await chooseOption(p,'r223_solar_analysis',t('solar.analysis.totals'));
+   await chooseOption(p,'extensive_total_quantity',t('quantity.global_horizontal_irradiation'));
+   await (await unique(p,p.locator('.st-key-r221_extensive_representation').getByText(t('solar.final.period_totals'),{exact:true}),'period radio')).click();
+   await settle(p);
+   await capture(p,lang,'period-total');
+   await (await unique(p,p.locator('.st-key-r221_extensive_representation').getByText(t('solar.final.cumulative'),{exact:true}),'cumulative radio')).click();
+   await settle(p);await capture(p,lang,'cumulative-total');
+   await chooseOption(p,'r223_solar_analysis',t('solar.analysis.protection'));
+   await chooseOption(p,'reference_screen_view',t('nv.ext.reference_total'));
+   await capture(p,lang,'protection-total');
+   await chooseOption(p,'reference_screen_view',t('nv.ext.reference_map'));
+   await capture(p,lang,'protection-map');
+   await chooseOption(p,'r223_solar_analysis',t('solar.analysis.sky'));
+   await chooseOption(p,'sky_patch_style',t('solar.final.hemisphere'));
+   await capture(p,lang,'sky-hemisphere');
  }
  await ca.close();
 }catch(e){failed=true;console.error(e.stack||e);for(const [i,p] of browser.contexts().flatMap(c=>c.pages()).entries())await p.screenshot({path:out+'/failure-'+i+'.png',fullPage:true}).catch(()=>{});}

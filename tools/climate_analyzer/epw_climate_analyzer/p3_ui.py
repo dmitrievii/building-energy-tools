@@ -365,17 +365,22 @@ def illuminance_panel(df,render):
 def extensive_total_panel(df,render,*,columns):
     from .residual_findings import TOTAL_FIELDS,PERIODS,extensive_total_figure
     options={TOTAL_FIELDS[c][0]:c for c in columns if p.numeric(df,c).notna().any()}
-    if not options:st.info("No valid observations for the selected accumulation.");return
-    label=next(iter(options)) if len(options)==1 else st.selectbox("Quantity",list(options),key="extensive_total_quantity")
-    representation=st.radio("Representation",["Period totals","Cumulative annual profile"],horizontal=True,key="r221_extensive_representation")
+    from .i18n import get_locale
+    from .i18n.solar_final import label as solar_label,msg as solar_msg,error
+    solar=set(columns)<= {"global_horizontal_radiation_wh_m2","diffuse_horizontal_radiation_wh_m2","direct_normal_radiation_wh_m2"}
+    locale=get_locale(st.session_state) if solar else "en"
+    def shown(value):return solar_label(value,locale) if solar else value
+    if not options:st.info(solar_msg("unavailable",locale) if solar else "No valid observations for the selected accumulation.");return
+    label=next(iter(options)) if len(options)==1 else st.selectbox(shown("Quantity"),list(options),key="extensive_total_quantity",format_func=shown)
+    representation=st.radio(shown("Representation"),["Period totals","Cumulative annual profile"],horizontal=True,key="r221_extensive_representation",format_func=shown)
     try:
         if representation=="Cumulative annual profile":
             from .cumulative_resources import extensive_profile
-            render(*extensive_profile(df,options[label]))
+            render(*extensive_profile(df,options[label],locale=locale))
         else:
-            period=st.selectbox("Aggregation",list(PERIODS),key="extensive_total_period")
-            render(*extensive_total_figure(df,options[label],period))
-    except ValueError as exc:st.info(str(exc))
+            period=st.selectbox(shown("Aggregation"),list(PERIODS),key="extensive_total_period",format_func=shown)
+            render(*extensive_total_figure(df,options[label],period,locale=locale))
+    except ValueError as exc:st.info(error(exc,locale) if solar else str(exc))
 
 
 def reference_eligibility_panel(df,render,*,reference_df=None,names=("nv","night","shade")):
@@ -383,8 +388,9 @@ def reference_eligibility_panel(df,render,*,reference_df=None,names=("nv","night
     from .p6_dashboard import design_ledgers
     from .i18n import get_locale
     from .i18n.nv import ext,extended_label
-    locale=get_locale(st.session_state) if set(names)<= {"nv","night"} else "en"
-    def display(value):return extended_label(value,locale)
+    from .i18n.solar_final import msg as solar_msg
+    locale=get_locale(st.session_state) if set(names)<= {"nv","night","shade"} else "en"
+    def display(value):return solar_msg("protection",locale) if value=="Solar protection screening" else extended_label(value,locale)
     ledger,_=design_ledgers(df,reference_df=reference_df)
     labels={"nv":"Natural ventilation","night":"Night flushing","shade":"Solar protection screening"}
     options={labels[k]:k for k in names if labels[k] in ledger and ledger[labels[k]].notna().any()}

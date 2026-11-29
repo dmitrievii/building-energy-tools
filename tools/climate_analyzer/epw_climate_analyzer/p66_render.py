@@ -117,7 +117,7 @@ def make_figure(d,df,context,reference_df=None,cache=None):
         from .cumulative_resources import extensive_profile,degree_profile,ventilation_profile
         from .figure_interpretation_contract import bind_figure_interpretation
         try:
-            if k=="cumulative_resource":f,note=extensive_profile(df,c)
+            if k=="cumulative_resource":f,note=extensive_profile(df,c,locale=locale)
             elif k=="cumulative_degree":f,note=degree_profile(df)
             else:
                 f,note=ventilation_profile(df)
@@ -178,8 +178,12 @@ def make_figure(d,df,context,reference_df=None,cache=None):
     elif k=="amplitude":f=ex.amplitude_figure(df,c,a[0],cat.LABELS[c]);note+=" Amplitude equals the maximum minus minimum of observations within each aggregation period."
     elif k=="total":
         from .residual_findings import extensive_total_figure
-        try:f,note=extensive_total_figure(df,c,a[0])
+        try:f,note=extensive_total_figure(df,c,a[0],locale=locale)
         except ValueError as exc:raise NotApplicable(str(exc)) from exc
+        if d.chapter==cat.SOL:
+            from .figure_interpretation_contract import bind_figure_interpretation
+            bind_figure_interpretation(f,note)
+            return f,note
     elif k=="climate_summary":
         table=memo("climate_summary",lambda:ex.climate_summary_table(df))
         if table.empty:raise NotApplicable("No paired complete months.")
@@ -248,11 +252,23 @@ def make_figure(d,df,context,reference_df=None,cache=None):
         bind_figure_interpretation(f,note)
         return f,note
     elif k=="sky_patches":
-        from .sky_distribution import cumulative_sky,sky_figure
+        from .sky_distribution import cumulative_sky
+        from .solar_analysis_views import sky_analysis
         quantity,mf,style,*rest=a;model=rest[0] if rest else "Isotropic"
         table=memo(("sky",quantity,mf,model),lambda:cumulative_sky(df,mf=mf,quantity=quantity,model=model))
-        f=sky_figure(table,quantity,style)
-        note+=f" {model}. Horizontal irradiation contribution per sky patch; isotropic sky is the reference model, and Perez is an optional research model."
+        f,note=sky_analysis(table,quantity,style,model,locale=locale)
+        from .figure_interpretation_contract import bind_figure_interpretation
+        bind_figure_interpretation(f,note)
+        return f,note
+    elif k in ("facade_temperature","solar_cooling","solar_scatter"):
+        from .solar_analysis_views import facade_temperature_analysis,cooling_analysis,scatter_analysis
+        if k=="facade_temperature":
+            f,note,_=facade_temperature_analysis(df,cold=a[0],hot=a[1],locale=locale)
+        elif k=="solar_cooling":f,note=cooling_analysis(df,a[0],locale=locale)
+        else:f,note=scatter_analysis(df,locale)
+        from .figure_interpretation_contract import bind_figure_interpretation
+        bind_figure_interpretation(f,note)
+        return f,note
     elif k=="facade":
         from .facade_orientation import orientation_period_components,orientation_components_chart
         data,flat=memo("facade",lambda:orientation_period_components(df,tilt_deg=90.))
@@ -260,10 +276,12 @@ def make_figure(d,df,context,reference_df=None,cache=None):
         note+=" Unobstructed vertical façade POA; isotropic sky and default ground albedo."
     elif k=="tilt":
         from .solar import orientation_tilt_matrix
-        from .surface_radiation_views import orientation_curves
+        from .solar_analysis_views import tilt_analysis
         matrix=memo("tilt",lambda:orientation_tilt_matrix(df))
-        f=orientation_curves(matrix) if a[0]!="Heat map" else ch.matrix_heatmap(matrix,title,"Azimuth [deg]","Tilt [deg]","kWh/m²")
-        note+=" Fixed 10° tilt and 15° azimuth grid, unobstructed isotropic POA."
+        f,note=tilt_analysis(df,matrix,a[0],locale)
+        from .figure_interpretation_contract import bind_figure_interpretation
+        bind_figure_interpretation(f,note)
+        return f,note
     elif k=="monthly_radiation":
         from .monthly_radiation import available_source_quantities,monthly_source_irradiation,monthly_radiation_chart,monthly_rose_years
         table=memo("monthly_radiation",lambda:monthly_source_irradiation(df,available_source_quantities(df)))
@@ -379,6 +397,10 @@ def make_figure(d,df,context,reference_df=None,cache=None):
         from .residual_findings import eligibility_figure
         try:f,note=eligibility_figure(df,a[0],a[1],view="map" if k=="eligibility_map" else "total",ledger=design(),locale=locale)
         except ValueError as exc:raise NotApplicable(str(exc)) from exc
+        if a[0]=="shade":
+            from .figure_interpretation_contract import bind_figure_interpretation
+            bind_figure_interpretation(f,note)
+            return f,note
     elif k=="nv_special":
         from .residual_findings import nv_special_figure
         try:

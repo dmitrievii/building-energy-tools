@@ -166,6 +166,10 @@ def catalogue(df,context,coverage=FULL):
             add(SOL,f"Sky {quantity} · {'145' if mf==1 else '577'} patches · {style} · {model}","sky_patches",args=(quantity,mf,style,model),ok=hourly and quantity in available_quantities(df))
     for style in ("Bar chart","Solar rose"):
         add(SOL,"Façade irradiation · "+style,"facade",args=(style,),ok=solar_ok)
+    add(SOL,"Façade irradiation × outdoor temperature","facade_temperature",args=(18.,26.),ok=solar_ok and has(T))
+    for period in (("Monthly",) if coverage==REP else ("Monthly","Weekly","Daily","Seasonal")):
+        add(SOL,"Cooling-risk solar hours · "+period,"solar_cooling",args=(period,),ok=hourly and has(T,G))
+    add(SOL,"Outdoor temperature vs global horizontal irradiation","solar_scatter",ok=hourly and has(T,G))
     for style in ("Heat map","Orientation sensitivity curves"):
         add(SOL,"Orientation–tilt · "+style,"tilt",args=(style,),ok=solar_ok)
     for style in ("Bar chart","Line chart","Monthly rose"):

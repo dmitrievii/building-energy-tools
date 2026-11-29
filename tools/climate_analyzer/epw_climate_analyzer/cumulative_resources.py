@@ -107,14 +107,18 @@ def profile_figure(df,contributions,*,title,unit,detail="",colors=None,degree_lo
         return cumulative_degree_display(f,df,summaries,degree_locale,degree_parameters)
     return f,note
 
-def extensive_profile(df,column):
+def extensive_profile(df,column,*,locale="en"):
     label,unit,factor=TOTAL_FIELDS[column]
     v=_numeric(df,column).where(lambda x:x>=0)
     dt=_admit(df)
     if dt is not None and column in ("precipitation_duration_min","sunshine_duration_s"):
         v=v.where(v<=dt*(60 if column=="precipitation_duration_min" else 3600)+1e-6)
-    return profile_figure(df,{label:v*factor},title=f"{label} · cumulative annual profile",unit=unit,
+    fig,note=profile_figure(df,{label:v*factor},title=f"{label} · cumulative annual profile",unit=unit,
         colors={label:metric_color(column)},detail="Source interval totals are summed in their physical units.")
+    if column in ("global_horizontal_radiation_wh_m2","diffuse_horizontal_radiation_wh_m2","direct_normal_radiation_wh_m2"):
+        from .i18n.solar_final import cumulative_display
+        return cumulative_display(fig,column,locale)
+    return fig,note
 
 def degree_profile(df,*,heating_indoor_c=20.,heating_limit_c=12.,cooling_indoor_c=26.,cooling_limit_c=26.,locale="en"):
     from .degree_metrics import _validate_parameters,_degree_contributions

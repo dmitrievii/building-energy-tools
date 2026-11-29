@@ -3915,84 +3915,36 @@ def _active_solar_ground_albedo(df: pd.DataFrame) -> float | pd.Series | None:
 
 
 def _solar_ground_albedo_selection(df: pd.DataFrame) -> None:
-    """Render albedo controls and source diagnostics *below* the chart.
-
-    The current chart has already used the keyed scenario read by
-    _active_solar_ground_albedo(). Streamlit reruns on input changes, so the
-    next chart picks up the updated selection without changing chart order.
-    The EPW/provider albedo stays unmodified.
-    """
+    """Render the canonical albedo scenario and source diagnostics below the chart."""
     from epw_climate_analyzer.runtime_module_guard import ensure_current_solar_runtime
-
-    solar_module = ensure_current_solar_runtime()
-    DEFAULT_ALBEDO = solar_module.DEFAULT_ALBEDO
-    albedo_source_diagnostics = solar_module.albedo_source_diagnostics
-
-    report = albedo_source_diagnostics(df)
-    has_source = report is not None and report["valid_count"] > 0
-    st.subheader("Ground reflectance for tilted-surface irradiation")
-    options = ["standard", "custom"]
-    if has_source:
-        options.insert(1, "source")
-    labels = {
-        "standard": "Standard ground — albedo 0.20 (default)",
-        "source": "Source EPW/provider albedo — hourly values",
-        "custom": "Custom constant albedo",
-    }
-    current = st.session_state.get("solar_ground_albedo_mode")
-    if current not in options:
-        st.session_state.pop("solar_ground_albedo_mode", None)
-    mode = st.selectbox(
-        "Ground reflectance model", options, index=0,
-        format_func=lambda key: labels[key], key="solar_ground_albedo_mode",
-        help=(
-            "Applied consistently to façade-orientation charts, tilt matrices, "
-            "monthly POA totals and component breakdown. No change to source EPW data. "
-            "The ground-reflected component assumes isotropic, unobstructed horizontal ground."
-        ),
-    )
-
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.solar_final import msg,albedo_number
+    from epw_climate_analyzer.i18n.scientific import hours
+    locale=get_locale(st.session_state)
+    def text(key,**values):return msg(key,locale,**values)
+    def n(value,decimals=3):return albedo_number(value,locale,decimals)
+    solar_module=ensure_current_solar_runtime()
+    report=solar_module.albedo_source_diagnostics(df)
+    options=["standard","custom"]
+    if report is not None and report["valid_count"]>0:options.insert(1,"source")
+    st.subheader(text("albedo_heading"))
+    if st.session_state.get("solar_ground_albedo_mode") not in options:
+        st.session_state.pop("solar_ground_albedo_mode",None)
+    mode=st.selectbox(text("albedo_model"),options,index=0,format_func=lambda key:text("albedo_"+key),
+                      key="solar_ground_albedo_mode",help=text("albedo_help"))
     if report is not None:
         if report["valid_count"]:
-            st.caption(
-                f"Source albedo preserved: mean {report['mean']:.3f}; "
-                f"range {report['minimum']:.3f}–{report['maximum']:.3f}; "
-                f"most frequent value {report['dominant_value']:.3f} "
-                f"({report['dominant_count']:,}/{report['valid_count']:,} valid records)."
-            )
-            if report["high_fraction"] >= 0.80:
-                st.warning(
-                    f"Source albedo plausibility warning: {report['high_count']:,} of "
-                    f"{report['valid_count']:,} valid records ({100 * report['high_fraction']:.1f}%) "
-                    "have reflectance ≥ 0.50. This may greatly increase ground-reflected "
-                    "irradiation on steep/vertical surfaces. Check surface cover and "
-                    "snow conditions before selecting source albedo."
-                )
-        if report["invalid_count"]:
-            st.warning(
-                f"{report['invalid_count']:,} source-albedo observations fall outside "
-                "the physical 0..1 interval. Source mode will reject these records; "
-                "the original dataset is not modified."
-            )
-        if report["missing_count"]:
-            st.caption(
-                f"Source albedo missing in {report['missing_count']:,} records. "
-                "If source mode is selected, these hours use a documented 0.20 fallback."
-            )
-
-    if mode == "source":
-        st.caption("Calculation uses recorded source albedo per interval (0.20 only for missing values).")
-        return
-    if mode == "custom":
-        value = float(st.number_input(
-            "Custom ground albedo [–]", min_value=0.0, max_value=1.0,
-            value=float(DEFAULT_ALBEDO), step=0.01,
-            key="solar_custom_ground_albedo",
-        ))
-        st.caption(f"Calculation uses a fixed albedo of {value:.2f} at all timestamps.")
-        return
-    st.caption("Calculation uses standard ground albedo 0.20 at every timestamp; source values are not automatically adopted.")
-    return
+            st.caption(text("albedo_stats",mean=n(report["mean"]),min=n(report["minimum"]),max=n(report["maximum"]),
+                            dominant=n(report["dominant_value"]),count=hours(report["dominant_count"],locale),valid=hours(report["valid_count"],locale)))
+            if report["high_fraction"]>=.80:
+                st.warning(text("albedo_high",count=hours(report["high_count"],locale),valid=hours(report["valid_count"],locale),share=n(100*report["high_fraction"],1)))
+        if report["invalid_count"]:st.warning(text("albedo_invalid",count=hours(report["invalid_count"],locale)))
+        if report["missing_count"]:st.caption(text("albedo_missing",count=hours(report["missing_count"],locale)))
+    if mode=="source":st.caption(text("albedo_source_note"));return
+    if mode=="custom":
+        value=float(st.number_input(text("albedo_input"),min_value=0.,max_value=1.,value=float(solar_module.DEFAULT_ALBEDO),step=.01,key="solar_custom_ground_albedo"))
+        st.caption(text("albedo_fixed",value=n(value,2)));return
+    st.caption(text("albedo_default"))
 
 
 def render_sun_path(df: pd.DataFrame, *, shading_geometry=None) -> None:
@@ -4205,13 +4157,17 @@ def _shading_geometry(prefix):
 def _solar_temperature_selection(df,prefix):
     if "dry_bulb_temperature_c" not in df or not pd.to_numeric(df["dry_bulb_temperature_c"],errors="coerce").notna().any():
         return df
-    selection=st.selectbox("Thermal classification",["All conditions","Cold conditions","Intermediate conditions","Hot conditions"],key=prefix+"_thermal")
+    from epw_climate_analyzer.i18n import get_locale,tr
+    from epw_climate_analyzer.i18n.solar_final import label
+    locale=get_locale(st.session_state)
+    def shown(value):return label(value,locale)
+    selection=st.selectbox(shown("Thermal classification"),["All conditions","Cold conditions","Intermediate conditions","Hot conditions"],key=prefix+"_thermal",format_func=shown)
     if selection=="All conditions":return df
     c1,c2=st.columns(2)
-    cold=c1.number_input("Cold threshold [°C]",value=18.,key=prefix+"_cold")
-    warm=c2.number_input("Hot threshold [°C]",value=26.,key=prefix+"_warm")
+    cold=c1.number_input(shown("Cold threshold [°C]"),value=18.,key=prefix+"_cold")
+    warm=c2.number_input(shown("Hot threshold [°C]"),value=26.,key=prefix+"_warm")
     if cold>warm:
-        st.warning("Cold threshold must not exceed hot threshold.")
+        st.warning(tr("solar.invalid_thresholds",locale=locale))
         return df.iloc[:0]
     t=pd.to_numeric(df["dry_bulb_temperature_c"],errors="coerce")
     mask={"Cold conditions":t<cold,"Intermediate conditions":t.between(cold,warm),"Hot conditions":t>warm}[selection]
@@ -4222,34 +4178,35 @@ def _solar_temperature_selection(df,prefix):
 
 
 def render_sky_radiation_distribution(df):
-    from epw_climate_analyzer.sky_distribution import available_quantities,cumulative_sky,sky_figure
+    from epw_climate_analyzer.sky_distribution import available_quantities,cumulative_sky
+    from epw_climate_analyzer.solar_analysis_views import sky_analysis
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.solar_final import label,msg,error
+    from epw_climate_analyzer.i18n.scientific import hours
+    locale=get_locale(st.session_state)
+    def shown(value):return label(value,locale)
     options=available_quantities(df)
     if not options:
-        st.info("Paired solar coordinates and qualified radiation inputs are unavailable.")
+        st.info(msg("sky_missing",locale))
         return
-    quantity=st.selectbox("Radiation component",options,index=options.index("Total") if "Total" in options else 0,key="sky_patch_quantity")
-    style=st.selectbox("Chart type",["2D hemisphere","3D dome"],key="sky_patch_style")
-    show_compass=st.checkbox("Show compass",value=True,key="sky_dome_compass") if style=="3D dome" else True
-    if style=="3D dome":
-        st.caption("Compass bearings are fixed to the hemisphere: +X east, +Y north, +Z up. Rotate the view without changing geographic orientation.")
-    resolution=st.selectbox("Sky resolution",["Tregenza 145","Reinhart 577"],key="sky_patch_resolution")
+    quantity=st.selectbox(shown("Radiation component"),options,index=options.index("Total") if "Total" in options else 0,key="sky_patch_quantity",format_func=shown)
+    style=st.selectbox(shown("Chart type"),["2D hemisphere","3D dome"],key="sky_patch_style",format_func=shown)
+    show_compass=st.checkbox(shown("Show compass"),value=True,key="sky_dome_compass") if style=="3D dome" else True
+    if style=="3D dome":st.caption(msg("compass_help",locale))
+    resolution=st.selectbox(shown("Sky resolution"),["Tregenza 145","Reinhart 577"],key="sky_patch_resolution")
     models=["Isotropic"]
     if quantity!="Direct" and "direct_normal_radiation_wh_m2" in df and df["direct_normal_radiation_wh_m2"].notna().any():
         models.append("Perez 1993 (research)")
-    model=st.selectbox("Diffuse sky model",models,key="sky_patch_model")
+    model=st.selectbox(shown("Diffuse sky model"),models,key="sky_patch_model",format_func=shown)
     data=_solar_temperature_selection(df,"sky_patch")
-    if model!="Isotropic":
-        st.warning("Research candidate: nonnegative, horizontally normalized Perez 1993 distribution; independent Radiance parity remains pending.")
+    if model!="Isotropic":st.warning(msg("perez_warning",locale))
     try:
         table=cumulative_sky(data,mf=1 if resolution.startswith("Tregenza") else 2,quantity=quantity,model=model)
     except ValueError as exc:
-        st.info(str(exc))
-        return
-    st.caption(f"Complete qualifying daylight intervals: {table.attrs['valid_intervals']:,} / {table.attrs['selected_intervals']:,}. Active Data filter; no annualization.")
-    from epw_climate_analyzer.solar_findings import solar_figure_interpretation
-    fig=sky_figure(table,quantity,style,show_compass=show_compass)
-    render_plot(fig,solar_figure_interpretation(data,fig,"sky_patches",title=f"Sky {quantity} · {model}"))
-    st.download_button("Sky patch numerical data · CSV",table.to_csv().encode("utf-8"),"sky_patch_irradiation.csv","text/csv",key="sky_patch_csv")
+        st.info(error(exc,locale));return
+    st.caption(msg("sky_intervals",locale,valid=hours(table.attrs["valid_intervals"],locale),selected=hours(table.attrs["selected_intervals"],locale)))
+    render_plot(*sky_analysis(table,quantity,style,model,show_compass=show_compass,locale=locale))
+    st.download_button(msg("sky_csv",locale),table.to_csv().encode("utf-8"),"sky_patch_irradiation.csv","text/csv",key="sky_patch_csv")
 
 
 def render_shading_analysis(df,ground_albedo,*,geometry):
@@ -4424,7 +4381,6 @@ def render_solar(df: pd.DataFrame) -> None:
     def solar_text(key,**values):return solar_msg(key,solar_locale,**values)
 
     st.header(solar_display("Solar, radiation and façade analysis"))
-    if solar_locale!="en":st.caption(solar_text("analysis_partial"))
     ground_albedo = _active_solar_ground_albedo(df)
     from epw_climate_analyzer.monthly_radiation import surface_available
     from epw_climate_analyzer.sky_distribution import available_quantities
@@ -4475,11 +4431,9 @@ def render_solar(df: pd.DataFrame) -> None:
     elif chart_group == "Radiation by façade orientation":
         render_facade_orientation(df, ground_albedo=ground_albedo)
     elif chart_group == "Façade solar × outdoor temperature":
-        from epw_climate_analyzer.solar_findings import (
-            facade_temperature_table,facade_temperature_figure,
-            facade_temperature_interpretation,
-        )
-        from epw_climate_analyzer.i18n.solar import facade_temperature_display,facade_temperature_display_table
+        from epw_climate_analyzer.solar_analysis_views import facade_temperature_analysis
+        from epw_climate_analyzer.i18n.solar import facade_temperature_display_table
+        from epw_climate_analyzer.i18n.solar_final import error
         st.caption(solar_text("facade_temp_scope"))
         c1,c2=st.columns(2)
         cold=c1.number_input(solar_display("Cold outdoor temperature [°C]"),value=18.0,step=0.5,key="r24_solar_cold")
@@ -4487,14 +4441,12 @@ def render_solar(df: pd.DataFrame) -> None:
         if cold>hot:
             st.warning(solar_display("Cold threshold must not exceed hot threshold."));return
         try:
-            table=facade_temperature_table(df,cold_c=cold,hot_c=hot,albedo=ground_albedo)
+            fig,note,table=facade_temperature_analysis(df,cold=cold,hot=hot,albedo=ground_albedo,locale=solar_locale)
         except ValueError as exc:
-            st.info(str(exc));return
+            st.info(error(exc,solar_locale));return
         if table.empty:
             st.info(solar_text("facade_temp_empty"));return
-        fig=facade_temperature_figure(table,cold_c=cold,hot_c=hot)
-        note=facade_temperature_interpretation(table,cold_c=cold,hot_c=hot,locale=solar_locale)
-        render_plot(facade_temperature_display(fig,solar_locale,cold,hot),note)
+        render_plot(fig,note)
         with st.expander(solar_text("facade_temp_table")):
             st.dataframe(facade_temperature_display_table(table,solar_locale,cold,hot),hide_index=True,use_container_width=True)
         st.caption(solar_text("facade_temp_method"))
@@ -4502,44 +4454,20 @@ def render_solar(df: pd.DataFrame) -> None:
         st.caption(solar_text("tilt_wait"))
         matrix = orientation_tilt_matrix(df, albedo=ground_albedo)
         view=st.selectbox(solar_display("Chart type"),["Heat map","Orientation sensitivity curves"],key="solar_tilt_view",format_func=solar_display)
-        if view=="Orientation sensitivity curves":
-            from epw_climate_analyzer.surface_radiation_views import orientation_curves
-            fig=orientation_curves(matrix)
-        else:
-            fig = matrix_heatmap(matrix, "Selected-period irradiation by orientation and tilt", "Surface azimuth [deg]", "Surface tilt [deg]", "kWh/m²")
-        from epw_climate_analyzer.solar_findings import solar_figure_interpretation
-        from epw_climate_analyzer.i18n.solar import tilt_display
-        note=solar_figure_interpretation(df,fig,"tilt",title="Orientation–tilt sensitivity",locale=solar_locale)
-        render_plot(tilt_display(fig,solar_locale),note)
+        from epw_climate_analyzer.solar_analysis_views import tilt_analysis
+        render_plot(*tilt_analysis(df,matrix,view,solar_locale))
     elif chart_group == "Reference solar protection screening":
         from epw_climate_analyzer.p3_ui import reference_eligibility_panel
         reference_eligibility_panel(df,render_plot,names=("shade",))
     elif chart_group == "Cooling-risk solar hours":
-        from epw_climate_analyzer.solar_findings import solar_temperature_interpretation
+        from epw_climate_analyzer.solar_analysis_views import cooling_analysis
         t_threshold = st.slider(solar_display("Outdoor temperature threshold [°C]"), 15.0, 35.0, 24.0, 0.5)
         ghi_threshold = st.slider(solar_display("Horizontal irradiance threshold [W/m²]"), 50.0, 800.0, 300.0, 25.0)
         aggregation = st.selectbox(solar_display("Aggregation"), ["Monthly", "Weekly", "Daily", "Seasonal"], index=0,key="r223_solar_screen_aggregation",format_func=solar_display)
-        cadence=native_interval_hours(df)
-        condition = (df["dry_bulb_temperature_c"] > t_threshold) & (
-            pd.to_numeric(df["global_horizontal_radiation_wh_m2"],errors="coerce")/cadence > ghi_threshold)
-        counts = threshold_count_by_period(df, condition, aggregation, label="hours")
-        fig = threshold_bar_chart(counts, "Outdoor warm-weather × horizontal irradiance screening hours")
-        from epw_climate_analyzer.i18n.solar import screen_display
-        render_plot(screen_display(fig,solar_locale),solar_temperature_interpretation(
-            df,threshold_w_m2=ghi_threshold,hot_temperature_c=t_threshold,locale=solar_locale))
+        render_plot(*cooling_analysis(df,aggregation,temperature=t_threshold,irradiance=ghi_threshold,locale=solar_locale))
     else:
-        fig = scatter_chart(
-            df,
-            "dry_bulb_temperature_c",
-            "global_horizontal_radiation_wh_m2",
-            "month_index",
-            "Outdoor temperature vs global horizontal radiation",
-            "Dry-bulb temperature [°C]",
-            "GHI [Wh/m²]",
-        )
-        from epw_climate_analyzer.solar_findings import solar_temperature_interpretation
-        from epw_climate_analyzer.i18n.solar import screen_display
-        render_plot(screen_display(fig,solar_locale,scatter=True),solar_temperature_interpretation(df,locale=solar_locale))
+        from epw_climate_analyzer.solar_analysis_views import scatter_analysis
+        render_plot(*scatter_analysis(df,solar_locale))
 
     # Keep the canonical chart/Automatic interpretation layout untouched:
     # ground reflectance controls and their EPW plausibility notes come last.
