@@ -10439,5 +10439,111 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "passive_compare.heading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive_compare.chart": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive_compare.grouped": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive_compare.monthly": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive_compare.ranking": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive_compare.metric": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive_compare.climate": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive_compare.overlap": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive_compare.selected": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive_compare.unavailable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive_compare.hdd": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive_compare.cdd": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive_compare.econ": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive_compare.dehum": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive_compare.humid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive_compare.shade": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive_compare.degree_rule": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive_compare.value": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive_compare.tab": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive_compare.result": {
+    "kind": "text",
+    "fields": {
+      "climate": "text",
+      "value": "text",
+      "valid": "text",
+      "unknown": "text",
+      "selected": "text"
+    },
+    "status": "draft_review"
   }
 }

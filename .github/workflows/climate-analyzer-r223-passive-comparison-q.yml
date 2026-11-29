@@ -1,0 +1,29 @@
+name: Climate Analyzer R2.23 E7-Q1 passive comparison qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: [climate-r223-i18n]
+    paths:
+      - '.github/workflows/climate-analyzer-r223-passive-comparison-q.yml'
+      - 'tools/climate_analyzer/epw_climate_analyzer/passive_comparison.py'
+      - 'tools/climate_analyzer/tests/test_i18n_passive_comparison.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/i18n/**'
+      - 'tools/climate_analyzer/app.py'
+permissions:
+  contents: read
+jobs:
+  comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: pip install -r requirements.txt
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_passive*.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_passive*.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_core.py'

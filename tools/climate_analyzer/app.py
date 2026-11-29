@@ -3166,19 +3166,33 @@ def render_compare_natural_ventilation(climates: list[ClimateDataset], reference
 
 
 def render_compare_passive_hvac(climates: list[ClimateDataset], reference_name: str, display_mode: str) -> None:
-    """Render passive-design and HVAC indicator comparison charts."""
-    st.subheader("Passive and HVAC comparison")
-    chart = st.selectbox("Passive/HVAC chart", ["Passive strategy stacked bars", "Passive strategy calendar", "HVAC indicator ranking"])
-    if chart == "Passive strategy stacked bars":
-        fig = passive_strategy_stacked_comparison(climates)
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
-    elif chart == "Passive strategy calendar":
-        fig = passive_strategy_calendar_small_multiples(climates)
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
+    """Compare independent observed-period screens using the shared E7 authority."""
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.passive_comparison import (
+        msg, grouped_result, ranking_result, METRICS,
+    )
+    from epw_climate_analyzer.residual_findings import passive_matrix_figure
+    locale=get_locale(st.session_state)
+    def m(k):return msg(k,locale)
+    st.subheader(m("heading"))
+    chart=st.selectbox(m("chart"),["grouped","monthly","ranking"],
+                       key="r223_passive_compare_chart",format_func=m)
+    if chart=="grouped":
+        fig,note,table=grouped_result(climates,locale=locale)
+        render_plot(fig,note)
+        st.dataframe(table,hide_index=True,use_container_width=True)
+    elif chart=="monthly":
+        st.caption(m("selected"))
+        for climate in climates:
+            st.markdown("#### "+climate.display_name)
+            try:fig,note=passive_matrix_figure(climate.data,locale=locale)
+            except ValueError:st.info(m("unavailable"));continue
+            render_plot(fig,m("selected")+" "+note)
     else:
-        metric = st.selectbox("HVAC indicator", ["HDD18 [K·h]", "CDD26 [K·h]", "Economizer hours [h]", "Dehumidification hours [h]", "Humidification hours [h]", "Shading indicator hours [h]"])
-        fig = ranked_metric_chart(climate_summary_metrics(climates), metric)
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
+        metric=st.selectbox(m("metric"),list(METRICS),key="r223_passive_compare_metric",format_func=m)
+        fig,note,table=ranking_result(climates,metric,locale=locale)
+        render_plot(fig,note)
+        st.dataframe(table,hide_index=True,use_container_width=True)
 
 
 def render_compare_difference(climates: list[ClimateDataset], reference_name: str) -> None:
