@@ -75,7 +75,9 @@ def main(out,source):
             else:
                 assert note!=english[i],(locale,key,"English fallback")
                 assert fig.layout.meta["ige_i18n_interpretation_locale"]==locale
-                assert fig.layout.title.text==msg({"2D":"polar","Technical":"technical","3D":"dome"}[style],locale)
+                from epw_climate_analyzer.i18n.shading_integration import msg as shading_msg,mask_key
+                expected_title=shading_msg(mask_key(style,kw.get("inverted",False)),locale) if kw.get("shading_geometry") is not None else msg({"2D":"polar","Technical":"technical","3D":"dome"}[style],locale)
+                assert fig.layout.title.text==expected_title,(locale,key,"localized title")
                 assert any(t.showlegend and str(t.legendgroup).startswith("month-") for t in fig.data)
                 assert all(not str(t.name).endswith(" 21") for t in fig.data if t.showlegend and str(t.legendgroup).startswith("month-"))
             item=snapshot(fig,{"source":context["source"],"page":SOL,"capture locale":locale},note)

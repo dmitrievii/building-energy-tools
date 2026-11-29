@@ -346,7 +346,7 @@ def _generate_atlas(diagrams,df,context,*,reference_df=None,title="Comprehensive
                     shown=d
                     if d.chapter=="Shading analysis" and context.get("ige_locale","en")!="en":
                         from dataclasses import replace
-                        shown=replace(d,title=atlas_title(d,context["ige_locale"]))
+                        shown=replace(d,title=str(fig.layout.title.text or atlas_title(d,context["ige_locale"])))
                     elif spec and spec.get("locale","en")!="en":
                         from dataclasses import replace
                         shown=replace(d,title=str(fig.layout.title.text or spec["title"]))

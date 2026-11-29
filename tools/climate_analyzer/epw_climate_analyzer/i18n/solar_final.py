@@ -122,6 +122,8 @@ def protection_display(fig,df,v,locale,period,view):
         y=np.asarray(fig.data[0].y,dtype=float);y=y[np.isfinite(y)]
         if len(y):note+=" "+ext("reference_range",locale,low=number(y.min(),locale),high=number(y.max(),locale))
         if time_basis(df)==CALENDAR_PROFILE:note+=" "+msg("basis_calendar",locale)
+    from .shading_integration import msg as shading_msg
+    note+=" "+shading_msg("screening_boundary",locale)
     screen=msg("protection",locale)
     title_values={"screen":screen,"period":extended_label(period.capitalize(),locale) if view=="total" else ext("reference_map",locale)+" · "+label(period.capitalize(),locale)}
     if locale=="en":fig.update_layout(title=tr("nv.ext.reference_title",locale=locale,**title_values))
