@@ -362,7 +362,7 @@ def surface_irradiance_components(
     Ground reflection assumes an unobstructed isotropic horizontal ground
     surface and therefore does not represent urban canyon view-factor effects.
     """
-    import pvlib
+    from .solar_spa_reproducibility import isotropic_total_irradiance
 
     required = [
         "solar_apparent_zenith_deg",
@@ -382,7 +382,7 @@ def surface_irradiance_components(
     dhi = pd.to_numeric(df["diffuse_horizontal_radiation_wh_m2"], errors="coerce")
     valid_inputs = solar_zenith.notna() & solar_azimuth.notna() & dni.notna() & ghi.notna() & dhi.notna()
 
-    poa = pvlib.irradiance.get_total_irradiance(
+    poa = isotropic_total_irradiance(
         surface_tilt=float(surface_tilt_deg),
         surface_azimuth=float(surface_azimuth_deg),
         solar_zenith=solar_zenith,

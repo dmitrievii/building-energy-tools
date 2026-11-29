@@ -7,7 +7,7 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 import pvlib
-from epw_climate_analyzer.solar_spa_reproducibility import solar_position,_scalar_atan2,_scalar_asin,_scalar_atan,_scalar_tan
+from epw_climate_analyzer.solar_spa_reproducibility import solar_position,_scalar_atan2,_scalar_asin,_scalar_atan,_scalar_tan,_scalar_acos,isotropic_total_irradiance
 from epw_climate_analyzer.solar import add_solar_position_for_site,surface_irradiance_components
 
 def check_position(got,expected):
@@ -48,6 +48,35 @@ class SolarSpaReproducibilityTests(unittest.TestCase):
         np.testing.assert_array_equal(_scalar_tan(values),expected)
         self.assertTrue(np.signbit(_scalar_tan(-0.)))
         self.assertTrue(np.isnan(_scalar_tan(np.inf)))
+
+    def test_scalar_acos_labelled_domain(self):
+        index=pd.date_range("2025-01-01",periods=7,freq="h",tz="UTC")
+        values=pd.Series([-1.01,-1.,-.5,0.,1.,1.01,np.nan],index=index,name="projection")
+        actual=_scalar_acos(values)
+        expected=pd.Series([math.acos(float(v)) if -1.<=v<=1. else math.nan for v in values],index=index,name="projection")
+        pd.testing.assert_series_equal(actual,expected,check_exact=True)
+        self.assertEqual(_scalar_acos(-1.),math.pi)
+
+    def test_independent_upstream_poa_equivalence(self):
+        idx=pd.date_range("2025-01-01",periods=721,freq="h",tz="UTC")
+        position=pvlib.solarposition.get_solarposition(idx,47.,15.,altitude=350.)
+        zen=position.apparent_zenith;az=position.azimuth
+        g=np.maximum(0.,np.cos(np.deg2rad(zen)))
+        dni=pd.Series(np.where(g>0.,500.,0.),index=idx)
+        ghi=600.*g;dhi=100.*g
+        ghi.iloc[8]=np.nan
+        for tilt,orientation in ((0.,0.),(35.,120.),(90.,180.),(90.,270.)):
+            for albedo in (0.,.2,1.,pd.Series(np.linspace(0.,1.,len(idx)),index=idx)):
+                args=dict(surface_tilt=tilt,surface_azimuth=orientation,solar_zenith=zen,solar_azimuth=az,dni=dni,ghi=ghi,dhi=dhi,albedo=albedo)
+                before=pvlib.irradiance.get_total_irradiance(**args)
+                actual=isotropic_total_irradiance(**args)
+                pd.testing.assert_index_equal(before.index,actual.index)
+                self.assertEqual(list(before.columns),list(actual.columns))
+                np.testing.assert_array_equal(before.isna(),actual.isna())
+                np.testing.assert_allclose(before.to_numpy(),actual.to_numpy(),rtol=0,atol=2e-9,equal_nan=True)
+                self.assertEqual(actual.to_numpy().tobytes(),isotropic_total_irradiance(**args).to_numpy().tobytes())
+        with self.assertRaisesRegex(ValueError,"isotropic"):
+            isotropic_total_irradiance(model="perez")
 
     def test_reference_spa_equivalence_and_timing(self):
         cases=[

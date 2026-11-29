@@ -15,6 +15,7 @@ from __future__ import annotations
 import math
 from types import FunctionType, SimpleNamespace
 import numpy as np
+import pandas as pd
 
 PVLIB_VERSION = "0.15.2"
 ATAN2_FUNCTIONS = (
@@ -61,12 +62,23 @@ def _scalar_tan(values):
     return result[()] if result.ndim==0 else result
 
 
+def _scalar_acos(values):
+    """Preserve the labelled irradiance time series and real arccos domain."""
+    a=np.asarray(values,dtype=np.float64)
+    result=np.fromiter((math.acos(float(v)) if -1.<=v<=1. else math.nan for v in a.flat),
+                       dtype=np.float64,count=a.size).reshape(a.shape)
+    if isinstance(values,pd.Series):
+        return pd.Series(result,index=values.index,name=values.name)
+    return result[()] if result.ndim==0 else result
+
+
 class _ScopedNumpy:
     def __init__(self,delegate):
         self._delegate=delegate
 
     arctan2=staticmethod(_scalar_atan2)
     arcsin=staticmethod(_scalar_asin)
+    arccos=staticmethod(_scalar_acos)
     arctan=staticmethod(_scalar_atan)
     tan=staticmethod(_scalar_tan)
 
@@ -134,3 +146,29 @@ def solar_position(time,latitude,longitude,altitude):
     calculate=_private_spa_position()
     return calculate(time=time,latitude=latitude,longitude=longitude,
                      altitude=altitude,method="nrel_numpy")
+
+
+def isotropic_total_irradiance(**kwargs):
+    """Original pvlib isotropic transposition with a private AOI arccos.
+
+    HF2C trace established identical input projection values but divergent
+    vector arccos outputs. Keep the upstream aoi_projection, diffuse models,
+    beam and component assembly unchanged; preserve labelled pandas rows.
+    """
+    import pvlib
+    from pvlib import irradiance
+    if pvlib.__version__!=PVLIB_VERSION:
+        raise RuntimeError("Deterministic POA requires the qualified pvlib 0.15.2 runtime.")
+    if kwargs.get("model","isotropic")!="isotropic":
+        raise ValueError("Only isotropic POA transposition is qualified by this adapter.")
+    for function,required in (
+        (irradiance.aoi,{"aoi_projection","arccos"}),
+        (irradiance.get_total_irradiance,{"aoi","poa_components","get_sky_diffuse","get_ground_diffuse"}),
+    ):
+        if not required.issubset(function.__code__.co_names):
+            raise RuntimeError("pvlib POA call graph changed; requalification required.")
+    local=dict(vars(irradiance))
+    local["np"]=_ScopedNumpy(irradiance.np)
+    local["aoi"]=_clone(irradiance.aoi,local)
+    calculate=_clone(irradiance.get_total_irradiance,local)
+    return calculate(**kwargs)

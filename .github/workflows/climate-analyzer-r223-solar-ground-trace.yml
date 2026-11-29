@@ -34,6 +34,8 @@ jobs:
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_solar_spa_reproducibility.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_ground_deterministic_r223.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_daylight_ground_0_7_3.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_solar_ground_albedo_policy.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_solar_r24*.py'
       - name: Controlled numerical dispatch and actual EPW production traces
         run: |
           set -euo pipefail
