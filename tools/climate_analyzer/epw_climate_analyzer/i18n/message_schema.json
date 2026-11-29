@@ -4881,5 +4881,30 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "nv.audit.empty_month": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.audit.empty_period": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.audit.single_cell": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.audit.year_compare": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.audit.chronological": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

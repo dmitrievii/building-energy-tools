@@ -874,5 +874,10 @@
   "nv.ext.enabled": "Aktiv",
   "nv.ext.disabled": "Inaktiv",
   "nv.ext.observed_valid": "gültige Beobachtungsstunden",
-  "nv.ext.observed_nights": "beobachtete Nächte"
+  "nv.ext.observed_nights": "beobachtete Nächte",
+  "nv.audit.empty_month": "Keine gültigen Monate verbleiben.",
+  "nv.audit.empty_period": "Keine Intervalle verbleiben in diesem Zeitraum.",
+  "nv.audit.single_cell": "Jede belegte Tag-Stunden-Zelle zeigt eine Quellbeobachtung.",
+  "nv.audit.year_compare": "Der Jahresvergleich erhält die tatsächlichen Kalenderjahre des aktuellen Datenfilters.",
+  "nv.audit.chronological": "Chronologische Lüftungs-Heatmaps zeigen reale Zeiträume jahresübergreifend in Reihenfolge. Das Kalenderprofil vergleicht entsprechende Kalenderzeiträume nach Jahren."
 }

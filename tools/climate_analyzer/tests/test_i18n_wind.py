@@ -140,10 +140,9 @@ class NVReferenceTests(unittest.TestCase):
 class WindRouteTests(unittest.TestCase):
     def test_canonical_wind_navigation_locale(self):
         from epw_climate_analyzer.i18n.explorer import explorer_locale
-        from epw_climate_analyzer.i18n import get_locale
-        LANGUAGE_KEY="_ige_i18n_language"
+        from epw_climate_analyzer.i18n.locale import LOCALE_STATE_KEY
         for locale in SUPPORTED_LOCALES:
-            self.assertEqual(explorer_locale({"climate_analyzer_navigation":"Wind and Ventilation",LANGUAGE_KEY:locale}),locale)
+            self.assertEqual(explorer_locale({"climate_analyzer_navigation":"Wind and Ventilation",LOCALE_STATE_KEY:locale}),locale)
 
 if __name__ == "__main__":
     unittest.main()

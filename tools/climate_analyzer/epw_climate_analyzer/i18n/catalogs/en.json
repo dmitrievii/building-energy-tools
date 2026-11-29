@@ -874,5 +874,10 @@
   "nv.ext.enabled": "Enabled",
   "nv.ext.disabled": "Disabled",
   "nv.ext.observed_valid": "valid observation hours",
-  "nv.ext.observed_nights": "observed nights"
+  "nv.ext.observed_nights": "observed nights",
+  "nv.audit.empty_month": "No valid months remain.",
+  "nv.audit.empty_period": "No intervals remain in this period.",
+  "nv.audit.single_cell": "Each occupied day–hour cell displays one source observation.",
+  "nv.audit.year_compare": "Year comparison preserves real calendar years from the current Data filter.",
+  "nv.audit.chronological": "Chronological natural-ventilation heat maps keep real periods in sequence across years. Choose Calendar profile to compare equivalent calendar periods by year."
 }

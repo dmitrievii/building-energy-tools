@@ -85,8 +85,36 @@ def cases(df,locale):
             f,n=sensitivity_figure(df,kind,np.linspace(*spec.x_range,5),np.linspace(*spec.y_range,5),basis="nights",locale=locale)
             yield kind+":nights",f,n
 
+
+def residual_audit(out):
+    """Report concrete untranslated UI candidates; canonical values are not findings."""
+    import ast
+    root=Path(__file__).resolve().parents[1]
+    scopes={"app.py":{"render_wind","render_natural_ventilation"},
+            "epw_climate_analyzer/p3_ui.py":{"persistence_panel","reference_eligibility_panel","nv_sensitivity"},
+            "epw_climate_analyzer/p4_ui.py":{"persistence_panel","_events"},
+            "epw_climate_analyzer/sensitivity_ui.py":{"panel"},
+            "epw_climate_analyzer/p66_ui.py":{"render_atlas"}}
+    widgets={"caption","info","warning","error","header","subheader","markdown","selectbox","radio","checkbox","number_input","slider","expander","download_button","text_input"}
+    findings=[]
+    for path,names in scopes.items():
+        tree=ast.parse((root/path).read_text(encoding="utf-8"))
+        for fn in ast.walk(tree):
+            if not isinstance(fn,(ast.FunctionDef,ast.AsyncFunctionDef)) or fn.name not in names:continue
+            for node in ast.walk(fn):
+                if not isinstance(node,ast.Call) or not isinstance(node.func,ast.Attribute) or node.func.attr not in widgets or not node.args:continue
+                first=node.args[0]
+                if isinstance(first,ast.Constant) and isinstance(first.value,str) and any(c.isalpha() for c in first.value):
+                    findings.append({"path":path,"function":fn.name,"line":node.lineno,"widget":node.func.attr,"text":first.value})
+                elif isinstance(first,ast.JoinedStr):
+                    findings.append({"path":path,"function":fn.name,"line":node.lineno,"widget":node.func.attr,"text":ast.unparse(first),"kind":"formatted text review"})
+    (out/"residual-ui-audit.json").write_text(json.dumps({"scope":scopes.__class__.__name__,"review_candidates":findings,"limitations":"Literal and formatted widget labels only; chart hover text, dynamic errors, table headers, Atlas shell and branch-dependent display require browser review."},ensure_ascii=False,indent=2),encoding="utf-8")
+    print(f"Residual UI review candidates: {len(findings)}",flush=True)
+
+
 def main(out):
     out.mkdir(parents=True,exist_ok=True)
+    residual_audit(out)
     df=fixture(); rows=[]; refs={}; english_notes={}
     for locale in SUPPORTED_LOCALES:
         items=[]

@@ -5232,7 +5232,7 @@ def render_outdoor_comfort(df):
 
 def render_natural_ventilation(df: pd.DataFrame, pressure_pa: float, *, reference_df=None) -> None:
     """Render natural-ventilation and night-flushing charts."""
-    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n import get_locale, tr
     from epw_climate_analyzer.i18n import nv as local_nv
     locale = get_locale(st.session_state)
     def display(value): return local_nv.display(value, locale)
@@ -5359,7 +5359,7 @@ def render_natural_ventilation(df: pd.DataFrame, pressure_pa: float, *, referenc
         if aggregation=="Monthly":
             months=[name for name,number in MONTHS.items() if number in available_wind_months(df)]
             if not months:
-                st.info("No valid months remain.")
+                st.info(tr("nv.audit.empty_month",locale=locale))
                 return
             month=MONTHS[st.selectbox(local_nv.extended_label("Month",locale),months,key="nv_directional_month",format_func=lambda v:local_nv.extended_label(v,locale))]
         if st.checkbox(display("Day-night filter"),key="nv_directional_daynight"):
@@ -5367,7 +5367,7 @@ def render_natural_ventilation(df: pd.DataFrame, pressure_pa: float, *, referenc
             st.caption(display("Fixed analysis-clock hours: Day 07:00–19:59; Night 20:00–06:59."))
         data=select_wind_rose_period(df,month=month,period=period)
         if data.empty:
-            st.info("No intervals remain in this period.")
+            st.info(tr("nv.audit.empty_period",locale=locale))
             return
         from epw_climate_analyzer.i18n.wind import rose_period
         shown_period=rose_period("Annual" if month is None else next(name for name,number in MONTHS.items() if number==month),period,locale)
@@ -5399,21 +5399,18 @@ def render_natural_ventilation(df: pd.DataFrame, pressure_pa: float, *, referenc
         compare_options = ["Hour of day"] if time_basis(df_nv) == CHRONOLOGICAL else ["Hour of day", "Year"]
         compare_across = st.radio(display("Compare across"), compare_options, horizontal=True,key="r223_nv_heat_compare",format_func=display)
         if time_basis(df_nv) == CHRONOLOGICAL and is_multiyear(df_nv):
-            st.caption(
-                "Chronological natural-ventilation heat maps keep real periods in sequence across years. "
-                "Switch Time basis to Calendar profile to compare equivalent calendar periods by year."
-            )
+            st.caption(tr("nv.audit.chronological",locale=locale))
         from epw_climate_analyzer.aggregations import heatmap_scope_statistics,heatmap_has_single_observation_cells
         single=heatmap_has_single_observation_cells(df_nv,row_group,compare_across)
         statistic_options=list(heatmap_scope_statistics(df_nv,"natural_ventilation_suitable",row_group,compare_across))
         if single:
             statistic=statistic_options[0]
-            st.caption("One source observation per occupied day–hour cell; no statistical reduction is needed.")
+            st.caption(tr("nv.audit.single_cell",locale=locale))
         else:
             statistic=st.selectbox(display("Statistic"),statistic_options,index=0,key="nv_heatmap_statistic",format_func=display)
         cell_label="Observed value" if single else statistic
         if compare_across == "Year":
-            st.caption("Year comparison preserves real calendar years from the current Data filter.")
+            st.caption(tr("nv.audit.year_compare",locale=locale))
         fig = temporal_heatmap_chart(
             df_nv,
             "natural_ventilation_suitable",
