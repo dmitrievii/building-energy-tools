@@ -2,7 +2,8 @@
 import {chromium} from 'playwright-core';
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
-const out='artifacts/i18n/wind-browser';
+const out=process.env.IGE_E2_BROWSER_OUTPUT||'artifacts/i18n/wind-browser';
+const psychOnly=process.env.IGE_E2_PSYCH_ONLY==='1';
 await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
 const url='http://127.0.0.1:8513';
@@ -169,6 +170,10 @@ async function capture(p,lang,key){
   const prior=await inspect(p,lang+'-'+key);
   assert.equal(prior.displayed.length,1);
   const row=prior.displayed[0];
+  if(key==='nv-psych'&&process.env.IGE_E2_PSYCH_TRACE_EVIDENCE==='1'){
+    assert.equal(prior.psych_trace_evidence?.length,1,'Missing psychrometric raw trace evidence');
+    await fs.writeFile(out+'/'+lang+'-psych-traces.json',JSON.stringify(prior.psych_trace_evidence[0]));
+  }
   if(lang==='en')refs[key]=row;
   else{
     assert.equal(row.arrays,refs[key].arrays,'Scientific arrays '+lang+' '+key);
@@ -190,6 +195,7 @@ try{
  for(const lang of Object.keys(langs)){
    await switchTo(p,lang);
    const t=k=>catalog[lang][k];
+   if(!psychOnly){
    const windKey='_r220_page_Wind_and_Ventilation';
    if(!(await p.getByTestId('stSidebar').locator('.st-key-'+windKey+' button').filter({visible:true}).count()))await nav(p,'_r219_group_Climate');
    await nav(p,windKey);
@@ -207,11 +213,13 @@ try{
    await capture(p,lang,'rose-mean');
    await chooseOption(p,'wind_analysis_type',t('wind.analysis.orientation'));
    await capture(p,lang,'orientation');
+   }
    const nvKey='_r220_page_Natural_Ventilation';
    if(!(await p.getByTestId('stSidebar').locator('.st-key-'+nvKey+' button').filter({visible:true}).count()))await nav(p,'_r219_group_Design');
    await nav(p,nvKey);
    await unique(p,p.getByRole('heading',{name:t('nv.heading'),exact:true}),'NV heading');
    for(const [id,key] of [['screen','nv.analysis.screen'],['reference','nv.analysis.reference'],['hours','nv.analysis.suitable'],['cumulative','nv.analysis.cumulative'],['duration','nv.analysis.duration'],['rejection','nv.analysis.reasons'],['psych','nv.analysis.psychrometric'],['continuous','nv.analysis.continuous'],['grid','nv.analysis.temp_wind'],['direction','nv.analysis.direction'],['sensitivity','nv.analysis.sensitivity'],['night','nv.analysis.night']]){
+     if(psychOnly&&id!=='psych')continue;
      await chooseOption(p,'r223_nv_analysis',t(key));await capture(p,lang,'nv-'+id);
    }
  }

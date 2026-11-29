@@ -37,7 +37,33 @@ def evidence(state):
     from plotly.io import to_json
     from .chart_lifecycle import DISPLAYED
     from .p6_report import REPORT_KEY
-    return {"capture":state.get(CAPTURE_KEY), "displayed":[dict(_row(to_json(fig,validate=True,remove_uids=True),context,interpretation),key=key)
+    result={"capture":state.get(CAPTURE_KEY), "displayed":[dict(_row(to_json(fig,validate=True,remove_uids=True),context,interpretation),key=key)
                          for fig,context,interpretation,key in state.get(DISPLAYED,[])],
             "saved":[_row(item["figure"],item["context"],item["interpretation"])
                      for item in state.get(REPORT_KEY,[])]}
+
+
+    # Explicit, test-only trace evidence. Do not retain diagnostic arrays in
+    # session state or add data to production figures/captured snapshots.
+    import os
+    if os.environ.get("IGE_E2_PSYCH_TRACE_EVIDENCE")=="1":
+        rows=[]
+        for fig,context,interpretation,key in state.get(DISPLAYED,[]):
+            if context.get("page")!="Natural Ventilation":continue
+            graph=json.loads(to_json(fig,validate=True,remove_uids=True))
+            if not any(str(t.get("legendgroup","")).startswith("psych-zone-") for t in graph.get("data",[])):continue
+            fields=("x","y","z","customdata","r","theta","values","lat","lon")
+            rows.append({"key":key,"pressure":context.get("guide pressure Pa"),
+                         "traces":[{"index":i,"type":t.get("type"),"name":t.get("name"),
+                                    "arrays":{k:t[k] for k in fields if k in t},
+                                    "properties_hash":_digest({k:v for k,v in t.items() if k not in fields})}
+                                   for i,t in enumerate(graph.get("data",[]))]})
+        if rows:
+            df=state.get("_active_filtered_export_df")
+            if df is not None:
+                for c in ("dry_bulb_temperature_c","humidity_ratio_g_kg","relative_humidity_pct","atmospheric_station_pressure_pa"):
+                    if c in df:
+                        rows[0].setdefault("source_fields",{})[c]=_digest(df[c].tolist())
+                rows[0]["source_index"]=_digest(df.index.astype(str).tolist())
+            result["psych_trace_evidence"]=rows
+    return result

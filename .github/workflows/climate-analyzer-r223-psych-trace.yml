@@ -1,0 +1,58 @@
+name: Climate Analyzer R2.23 E2-Q6 psychrometric trace diagnosis
+on:
+  workflow_dispatch:
+  push:
+    branches: [climate-r223-i18n]
+    paths:
+      - '.github/workflows/climate-analyzer-r223-psych-trace.yml'
+permissions:
+  contents: read
+jobs:
+  paired-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: pip install -r requirements.txt
+      - run: npm install --no-save playwright-core@1.55.0
+      - name: Record host numerical environment
+        run: |
+          lscpu
+          python -c "import numpy as np; print(np.__version__); np.show_runtime()"
+      - name: Same-host native and persistent psychrometric browser cases
+        env:
+          IGE_R143_PARITY: '1'
+          IGE_R14_BROWSER_QUALIFICATION: '1'
+          IGE_E2_PSYCH_ONLY: '1'
+          IGE_E2_PSYCH_TRACE_EVIDENCE: '1'
+        run: |
+          set -euo pipefail
+          root="$PWD/artifacts/i18n/psych-trace"
+          mkdir -p "$root"
+          for mode in 0 1; do
+            mkdir -p "$root/$mode"
+            export IGE_R143_PERSISTENT_APP="$mode"
+            export IGE_E2_BROWSER_OUTPUT="$root/$mode"
+            cd ../..
+            STREAMLIT_SERVER_DISCONNECTED_SESSION_TTL=0 python tools/climate_analyzer/scripts/run_managed_climate.py --server.headless=true --server.port=8513 > "$root/$mode/server.log" 2>&1 &
+            pid=$!
+            trap 'kill "$pid" 2>/dev/null || true' EXIT
+            for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+            cd tools/climate_analyzer
+            node scripts/r223_wind_nv_browser.mjs
+            kill "$pid" 2>/dev/null || true
+            wait "$pid" || true
+            trap - EXIT
+          done
+          python scripts/compare_r223_psych_traces.py "$root"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r223-psych-trace-paired
+          path: tools/climate_analyzer/artifacts/i18n/psych-trace/
