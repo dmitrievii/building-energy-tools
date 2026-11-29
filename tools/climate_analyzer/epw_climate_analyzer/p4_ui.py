@@ -199,14 +199,10 @@ def precipitation_panel(df,native,view,render):
             else:render(fig,note)
         elif view=="Empirical IDF":
             if native is None:st.info(msg("idf_source",locale));return
-            if locale!="en":
-                declared=native.attrs.get("canonical_native_interval_minutes")
-                if declared is None or not np.isfinite(float(declared)) or not 0<float(declared)<=60:
-                    st.info(msg("idf_source",locale));return
-                years=p.complete_years(native,p.P)
-                if len(years)<10:
-                    st.info(msg("idf_years",locale,years=str(len(years))));return
-            a=p.empirical_idf(native,historical_native=True)
+            try:a=p.empirical_idf(native,historical_native=True)
+            except ValueError as exc:
+                from .i18n.precipitation_final import idf_error
+                st.info(idf_error(exc,locale));return
             if a.empty:st.info(msg("idf_empty",locale));return
             fig=go.Figure()
             from plotly.colors import sample_colorscale

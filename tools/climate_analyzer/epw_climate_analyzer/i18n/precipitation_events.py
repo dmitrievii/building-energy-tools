@@ -114,7 +114,7 @@ def idf_display(fig,table,locale):
     peak=table.loc[table.intensity_mm_h.idxmax()]
     mark_specific(fig,locale=locale,title_key="precip.idf_title",
         labels={"Empirical return period [years]":msg("idf_return",locale),"Intensity [mm/h]":msg("idf_intensity",locale)},
-        names={str(t.name):str(t.name).replace(".",",") for t in fig.data})
+        names={str(t.name):str(t.name).replace(".",",") for t in fig.data} if locale!="en" else {})
     for t in fig.data:
         t.hovertemplate=(msg("idf_short_return",locale)+": %{x:.2f}<br>"+msg("idf_intensity",locale)+
                          ": %{y:.2f}<br>"+tr("explorer.year",locale=locale)+": %{customdata}<extra></extra>")

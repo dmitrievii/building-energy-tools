@@ -76,3 +76,13 @@ def climate_display(fig,table,style,locale):
         fig.update_xaxes(tickmode="array",tickvals=list(MONTHS),ticktext=[calendar_label(v,locale) for v in MONTHS])
     mark_specific(fig,locale=locale,title_key="precip."+CLIMATE[style],names=names,labels=axes)
     return fig," ".join(parts)
+
+def idf_error(exc,locale):
+    """Classify existing kernel errors without changing scientific admission."""
+    import re
+    value=str(exc)
+    match=re.fullmatch(r"Only (\d+) complete calendar years; at least 10 required\.",value)
+    if match:return msg("idf_years",locale,years=hours(int(match.group(1)),locale))
+    if value.startswith(("IDF requires provider-native measured historical precipitation","IDF requires a declared native cadence")):
+        return msg("idf_source",locale)
+    return value if locale=="en" else msg("event_error",locale)

@@ -2231,6 +2231,8 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
     solar=column in SOLAR_COLUMNS
     from epw_climate_analyzer.i18n.sky import SKY_COLUMNS,msg as sky_msg
     sky=column in SKY_COLUMNS
+    from epw_climate_analyzer.i18n.precipitation_explorer import PRECIP_COLUMNS
+    rain=column in PRECIP_COLUMNS
     from epw_climate_analyzer.i18n.precipitation import msg as rain_msg
     narrative_locale=admitted_locale(df,column,chart_type,locale)
     def display(value):return option_label(value,locale)
@@ -2238,7 +2240,7 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
         compatible_types, diurnal_statistics, diurnal_figure, occurrence_table, occurrence_figure,
     )
     if chart_type not in compatible_types(df,column):
-        st.info(ui_text("unsupported",locale,"The selected representation requires supported subdaily observations.") if solar or sky else "The selected representation requires supported subdaily observations.")
+        st.info(ui_text("unsupported",locale,"The selected representation requires supported subdaily observations.") if solar or sky or rain else "The selected representation requires supported subdaily observations.")
         return
     if chart_type=="Ridgeline plot":
         from epw_climate_analyzer.ridgeline import ridgeline_figure
@@ -2250,7 +2252,7 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
         try:
             fig,note=ridgeline_figure(df,column,unit,LABELS.get(column,column.replace("_"," ")),grouping=grouping,bins=bins,quantiles=quantiles,wet_only=wet_only,locale=narrative_locale)
         except ValueError as exc:
-            st.info(validation_message(exc,locale) if solar or sky else str(exc));return
+            st.info(validation_message(exc,locale) if solar or sky or rain else str(exc));return
         mark_explorer(fig,locale=locale,quantity=LABELS.get(column,column),chart_type=chart_type)
         mark_narrative(fig,narrative_locale)
         render_plot(fig,note)
@@ -2298,7 +2300,7 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
         if column in REFERENCES and column!="dry_bulb_temperature_c":
             edge_key+="_physical_v1"
             if column in DURATION_UNITS_PER_HOUR:edge_key+="_"+basis+"_"+statistic+"_"+str(cadence)
-        boundaries=st.text_input((solar_explorer_msg("occurrence_fraction_boundaries",locale) if column=="diffuse_radiation_fraction_pct" else solar_explorer_msg("boundaries",locale,unit=unit)) if solar else f"Positive radiation boundaries [{unit}] (comma-separated)" if radiation else tr("wind.explorer.boundaries",locale=locale) if wind else sky_msg("illuminance_boundaries",locale) if illuminance else rain_msg("depth_boundaries",locale) if depth else display("Class boundaries (comma-separated)") if sky else "Class boundaries (comma-separated)",value=default,key=edge_key,help=solar_explorer_msg("boundaries_input",locale) if solar or sky else None)
+        boundaries=st.text_input((solar_explorer_msg("occurrence_fraction_boundaries",locale) if column=="diffuse_radiation_fraction_pct" else solar_explorer_msg("boundaries",locale,unit=unit)) if solar else f"Positive radiation boundaries [{unit}] (comma-separated)" if radiation else tr("wind.explorer.boundaries",locale=locale) if wind else sky_msg("illuminance_boundaries",locale) if illuminance else rain_msg("depth_boundaries",locale) if depth else display("Class boundaries (comma-separated)") if sky or rain else "Class boundaries (comma-separated)",value=default,key=edge_key,help=solar_explorer_msg("boundaries_input",locale) if solar or sky or rain else None)
         if wind:st.caption(tr("wind.explorer.classes",locale=locale) if locale!="en" else WIND_OCCURRENCE_NOTE)
         if radiation:st.caption(solar_occurrence_note(column,cadence,basis,statistic,locale) if solar and locale!="en" else radiation_occurrence_note(column,cadence,basis=basis,daily_stat=statistic))
         if depth:st.caption(rain_msg("depth_classes",locale))
@@ -2307,7 +2309,7 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
         try:
             class_edges=[float(i.strip()) for i in boundaries.split(",") if i.strip()]
         except ValueError as exc:
-            st.info(validation_message(exc,locale,entry=True) if solar or sky else str(exc));return
+            st.info(validation_message(exc,locale,entry=True) if solar or sky or rain else str(exc));return
         try:
             if column=="diffuse_radiation_fraction_pct" and basis=="Days":
                 from epw_climate_analyzer.solar_findings import diffuse_fraction_daily_occurrence
@@ -2315,10 +2317,10 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
             else:
                 table=occurrence_table(df,column,class_edges,basis=basis,daily_stat=statistic)
         except ValueError as exc:
-            st.info(validation_message(exc,locale,fraction=column=="diffuse_radiation_fraction_pct") if solar or sky else str(exc))
+            st.info(validation_message(exc,locale,fraction=column=="diffuse_radiation_fraction_pct") if solar or sky or rain else str(exc))
             return
         if table.empty:
-            st.info(ui_text("no_occurrence",locale,"No complete observations support the selected occurrence basis.") if solar or sky else "No complete observations support the selected occurrence basis.")
+            st.info(ui_text("no_occurrence",locale,"No complete observations support the selected occurrence basis.") if solar or sky or rain else "No complete observations support the selected occurrence basis.")
             return
         fig=occurrence_figure(table,unit,basis)
         from epw_climate_analyzer.profile_interpretation import generic_figure_interpretation
@@ -2333,7 +2335,8 @@ def render_profile_controls(df,column,unit,title,scope,default="Monthly"):
     from epw_climate_analyzer.i18n.explorer import explorer_locale, option_label, mark_explorer
     from epw_climate_analyzer.i18n.solar_explorer import SOLAR_COLUMNS,ui_text
     locale=explorer_locale(st.session_state)
-    solar_locale=locale if column in SOLAR_COLUMNS else "en"
+    from epw_climate_analyzer.i18n.precipitation_explorer import PRECIP_COLUMNS
+    solar_locale=locale if column in SOLAR_COLUMNS | PRECIP_COLUMNS else "en"
     def display(value):return option_label(value,locale)
     from epw_climate_analyzer.aggregations import profile_aggregations,profile_representation_options
     from epw_climate_analyzer.charts import time_series_profile_chart

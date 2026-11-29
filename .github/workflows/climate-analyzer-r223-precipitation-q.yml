@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 E4 Precipitation and Snow qualification
+name: Climate Analyzer R2.23 E5-Q Precipitation and Snow qualification
 on:
   workflow_dispatch:
   push:

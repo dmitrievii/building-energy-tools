@@ -360,7 +360,7 @@ def make_figure(d,df,context,reference_df=None,cache=None):
             f,note=accumulation_display(f,df,v,locale)
     elif k=="freeze_days":
         daily=p4.freeze_thaw_days(df)
-        f=_bars(daily.resample("MS").sum(min_count=1),title,u)
+        f=_bars(daily.resample("MS").sum(min_count=1),"Air freeze–thaw exposure days","Complete days")
         note+=" Air-temperature crossing (Tmin<0, Tmax>0) with a wet-day subset at ≥1 mm/day indicates periods of potential freeze–thaw exposure."
         if locale!="en":
             from .i18n.precipitation_final import freeze_display
@@ -371,7 +371,7 @@ def make_figure(d,df,context,reference_df=None,cache=None):
         table=table.set_index("Thaw timestamp",drop=False)
         monthly=pd.DataFrame({"Observed complete sequences":pd.Series(1.,index=table.index),
                               "Antecedent wet sequences":table["Antecedent wet at freeze"]})
-        f=_bars(monthly.resample("MS").sum(min_count=1),title,"Sequences")
+        f=_bars(monthly.resample("MS").sum(min_count=1),"Observed air freeze–thaw sequences","Sequences")
         if locale!="en":
             from .i18n.precipitation_final import freeze_display
             f,note=freeze_display(f,table,locale,cycles=True)
