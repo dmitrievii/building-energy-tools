@@ -136,5 +136,14 @@ class NVReferenceTests(unittest.TestCase):
             np.testing.assert_array_equal(fig.data[0].y,en.data[0].y)
             self.assertIn(tr("nv.ext.reference_note",locale=locale,screen=tr("nv.ext.natural_ventilation",locale=locale),eligible=hours(1,locale),valid=hours(3,locale),share=number(100/3,locale)),note)
 
+
+class WindRouteTests(unittest.TestCase):
+    def test_canonical_wind_navigation_locale(self):
+        from epw_climate_analyzer.i18n.explorer import explorer_locale
+        from epw_climate_analyzer.i18n import get_locale
+        LANGUAGE_KEY="_ige_i18n_language"
+        for locale in SUPPORTED_LOCALES:
+            self.assertEqual(explorer_locale({"climate_analyzer_navigation":"Wind and Ventilation",LANGUAGE_KEY:locale}),locale)
+
 if __name__ == "__main__":
     unittest.main()

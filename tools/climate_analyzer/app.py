@@ -4749,7 +4749,7 @@ def render_wind(df: pd.DataFrame) -> None:
         table=directional_class_table(data,speed=speed_column,direction=direction_column,quantity=colour,
                                       radial=radial,edges=edges)
         if table.attrs["valid_hours"]<=0:
-            st.info("No valid coincident non-calm observations remain.")
+            st.info(display("No coincident non-calm wind observations support the selected quantities."))
             return
         fig=directional_class_figure(table,f"{selected_dataset} · {colour} classes · {period_label}")
         render_plot(*rose_display(fig,locale=locale,dataset=selected_dataset,radial=radial,colour=colour,period=shown_period,classes=True,table=table))
@@ -5390,7 +5390,7 @@ def render_natural_ventilation(df: pd.DataFrame, pressure_pa: float, *, referenc
                 title="Mean wind during natural-ventilation-suitable hours"
             table=directional_class_table(data,radial=radial,quantity=quantity,nv_mask=admitted)
             if table.attrs["valid_hours"]<=0:
-                st.info("No valid coincident non-calm observations match the selected conditions.")
+                st.info(display("No coincident non-calm wind observations support the selected quantities."))
                 return
             render_plot(*local_nv.directional_display(directional_class_figure(table,title),table,locale,radial=radial,quantity=quantity,view=view,period=shown_period,classes=True))
         st.caption(local_nv.ext("direction_method",locale))

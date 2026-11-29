@@ -98,7 +98,7 @@ CAPTURE_LOCALE = "ige_i18n_capture_locale"
 def explorer_locale(state):
     # First admitted consumer is Temperature. Other callers keep EN until
     # their quantity terminology and provider compatibility are qualified.
-    return get_locale(state) if state.get("climate_analyzer_navigation") in ("Temperature","Humidity and Psychrometrics","Wind") else "en"
+    return get_locale(state) if state.get("climate_analyzer_navigation") in ("Temperature","Humidity and Psychrometrics","Wind","Wind and Ventilation") else "en"
 
 
 def label(value, locale):

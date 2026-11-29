@@ -271,10 +271,13 @@ def make_figure(d,df,context,reference_df=None,cache=None):
     elif k=="wind_panel":
         from .directional_climate import monthly_wind_rose_panel,MONTHLY_WIND_ROSE_NOTE
         direction,radial,colour=a
-        try:f,_=monthly_wind_rose_panel(df,speed=c,direction=direction,radial=radial,colour=colour,title=title)
+        try:f,tables=monthly_wind_rose_panel(df,speed=c,direction=direction,radial=radial,colour=colour,title=title)
         except ValueError as exc:raise NotApplicable(str(exc)) from exc
         from .wind_findings import wind_figure_interpretation
         note=wind_figure_interpretation(df,f,"wind_panel",column=c,title=title)+"\n\n"+MONTHLY_WIND_ROSE_NOTE
+        if locale!="en":
+            from .i18n.wind import rose_display,rose_period
+            f,note=rose_display(f,locale=locale,dataset="Maximum gust" if "gust" in c else "Mean wind",radial=radial,colour=colour,period=rose_period("All 12 months",None,locale),classes=True,tables=tables)
     elif k in ("wind_mean","wind_classes"):
         from .directional_climate import directional_table,directional_figure,directional_interpretation,directional_class_table,directional_class_figure,class_interpretation
         direction,month,radial,colour=a
@@ -287,6 +290,10 @@ def make_figure(d,df,context,reference_df=None,cache=None):
             table=directional_table(data,speed=c,direction=direction,radial=radial,colour=colour)
             if not table.valid_hours.gt(0).any():raise NotApplicable("No coincident non-calm observation hours.")
             f=directional_figure(table,radial,colour,title);note=directional_interpretation(table,radial,colour)
+        if locale!="en":
+            import calendar
+            from .i18n.wind import rose_display,rose_period
+            f,note=rose_display(f,locale=locale,dataset="Maximum gust" if "gust" in c else "Mean wind",radial=radial,colour=colour,period=rose_period(calendar.month_name[month] if month else "Annual",None,locale),classes=k=="wind_classes",table=table)
     elif k=="wind_rain":
         from .directional_climate import directional_table,directional_figure,directional_interpretation
         radial="Wind-driven rain exposure"
