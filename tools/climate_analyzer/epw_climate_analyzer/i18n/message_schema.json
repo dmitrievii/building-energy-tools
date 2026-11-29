@@ -4231,5 +4231,319 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "nv.core.summary": {
+    "kind": "text",
+    "fields": {
+      "hours": "text",
+      "share": "text"
+    },
+    "status": "draft_review"
+  },
+  "nv.core.best_month": {
+    "kind": "text",
+    "fields": {
+      "month": "text",
+      "hours": "text"
+    },
+    "status": "draft_review"
+  },
+  "nv.core.limits": {
+    "kind": "text",
+    "fields": {
+      "lo": "text",
+      "hi": "text",
+      "w": "text"
+    },
+    "status": "draft_review"
+  },
+  "nv.core.stages_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.stage_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.stage_temperature": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.stage_moisture": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.stage_wind": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.stage_occupancy": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.stage_note": {
+    "kind": "text",
+    "fields": {
+      "first": "text",
+      "combined": "text",
+      "removed": "text",
+      "final": "text",
+      "share": "text"
+    },
+    "status": "draft_review"
+  },
+  "nv.core.moisture_control": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.moisture_half": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.schedule": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.heat_title": {
+    "kind": "text",
+    "fields": {
+      "period": "text",
+      "comparison": "text",
+      "statistic": "text"
+    },
+    "status": "draft_review"
+  },
+  "nv.core.hours_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.cumulative_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.cumulative_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.cumulative_note": {
+    "kind": "text",
+    "fields": {
+      "low": "text",
+      "high": "text"
+    },
+    "status": "draft_review"
+  },
+  "nv.core.daily_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.ranked_days": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.hours_day": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.daily_note": {
+    "kind": "text",
+    "fields": {
+      "days": "text",
+      "low": "text",
+      "high": "text"
+    },
+    "status": "draft_review"
+  },
+  "nv.core.rejected_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.reason": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.cold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.hot": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.humid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.weak": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.strong": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.rejected_note": {
+    "kind": "text",
+    "fields": {
+      "reason": "text",
+      "hours": "text"
+    },
+    "status": "draft_review"
+  },
+  "nv.core.psych_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.psych_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.night_hot": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.night_cool": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.night_persistence": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.night_note": {
+    "kind": "text",
+    "fields": {
+      "hours": "text",
+      "nights": "text",
+      "hot": "text",
+      "cool": "text"
+    },
+    "status": "draft_review"
+  },
+  "nv.core.night_clock": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.persist_threshold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.persist_day_title": {
+    "kind": "text",
+    "fields": {
+      "limit": "text"
+    },
+    "status": "draft_review"
+  },
+  "nv.core.persist_night_title": {
+    "kind": "text",
+    "fields": {
+      "limit": "text"
+    },
+    "status": "draft_review"
+  },
+  "nv.core.persist_day_note": {
+    "kind": "text",
+    "fields": {
+      "meets": "text",
+      "valid": "text",
+      "share": "text",
+      "limit": "text"
+    },
+    "status": "draft_review"
+  },
+  "nv.core.persist_night_note": {
+    "kind": "text",
+    "fields": {
+      "meets": "text",
+      "valid": "text",
+      "share": "text",
+      "limit": "text"
+    },
+    "status": "draft_review"
+  },
+  "nv.core.persist_method": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.meets": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.below": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.observed_days": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.observed_nights": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.nights": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.persist_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.persist_details": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.persist_csv": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.occupancy_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.core.wind_missing": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

@@ -225,24 +225,28 @@ def nv_sensitivity(df,mask,wind_available,render,*,temperature_limits=None,wind_
 
 
 def persistence_panel(df,mask,render,*,night=False):
+    from .i18n import get_locale
+    from .i18n.nv import msg, persistence_display
+    locale=get_locale(st.session_state)
     table=p.persistence(df,mask,night=night)
     unit="nights" if night else "days"
     label="Night" if night else "Day"
-    threshold=st.number_input("Required uninterrupted suitable period [h]",min_value=.5,
+    threshold=st.number_input(msg("persist_threshold",locale),min_value=.5,
         max_value=9. if night else 24.,value=2.,step=.5,key="p3_persistence_threshold_"+unit)
     counts=p.persistence_monthly(table,threshold)
     valid=int(counts["Observed days"].sum())
     meets=int(counts["Meets minimum"].sum())
     if not valid:
-        st.info("No observed "+unit+" with known suitability.");return
-    st.caption(f"{meets} of {valid} observed {unit} ({100*meets/valid:.1f}%) provide at least {threshold:g} consecutive suitable hours.")
+        st.info(msg("persist_empty",locale));return
+    if locale=="en":st.caption(f"{meets} of {valid} observed {unit} ({100*meets/valid:.1f}%) provide at least {threshold:g} consecutive suitable hours.")
     from .p3_persistence_chart import persistence_figure
     fig=persistence_figure(counts,f"{label} availability · at least {threshold:g} uninterrupted hours",night=night)
-    render(fig,persistence_interpretation(threshold,night=night,counts=counts))
+    if locale=="en":render(fig,persistence_interpretation(threshold,night=night,counts=counts))
+    else:render(*persistence_display(fig,counts,threshold,night,locale))
 
-    with st.expander("Detailed "+label.lower()+"-by-"+label.lower()+" results"):
+    with st.expander(msg("persist_details",locale)):
         st.dataframe(table,use_container_width=True)
-        st.download_button("Download continuous-period results · CSV",table.to_csv().encode("utf-8"),
+        st.download_button(msg("persist_csv",locale),table.to_csv().encode("utf-8"),
                            "continuous_ventilation_"+unit+".csv","text/csv",key="p3_persistence_csv_"+unit)
 
 def ventilation_load_panel(df,render):

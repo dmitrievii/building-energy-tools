@@ -84,5 +84,26 @@ class WindOrientationTests(unittest.TestCase):
             orientation_table(sectors,locale)
             pd.testing.assert_frame_equal(summary,original)
 
+
+class NaturalVentilationLocalizationTests(unittest.TestCase):
+    def test_screen_values_and_night_count(self):
+        import pandas as pd
+        import plotly.graph_objects as go
+        from epw_climate_analyzer.i18n.nv import eligibility_note, stages_display, night_display
+        from epw_climate_analyzer.passive_design_findings import ventilation_screen_stages
+        df=pd.DataFrame({"dry_bulb_temperature_c":[20.,30.,20.,20.],"humidity_ratio_g_kg":[5.,5.,12.,5.]},index=pd.date_range("2020-01-01 22:00",periods=4,freq="h"))
+        stages=ventilation_screen_stages(df)
+        mask=pd.Series([True,False,False,True],index=df.index)
+        for locale in SUPPORTED_LOCALES:
+            note=eligibility_note(df,mask,locale,lo=16.,hi=26.,w=9.)
+            self.assertTrue(note)
+            fig=go.Figure(go.Bar(x=stages.screen,y=stages.hours))
+            x,y=list(fig.data[0].x),list(fig.data[0].y)
+            fig,note=stages_display(fig,stages,locale,lo=16.,hi=26.,w=9.)
+            self.assertEqual((x,y),(list(fig.data[0].x),list(fig.data[0].y)))
+            fig,note=night_display(go.Figure(),df,mask,locale,hot=26.,cool=20.)
+            from epw_climate_analyzer.i18n.scientific import hours,threshold
+            self.assertIn(tr("nv.core.night_note",locale=locale,hours=hours(2,locale),nights=hours(1,locale),hot=threshold(26,locale),cool=threshold(20,locale)),note)
+
 if __name__ == "__main__":
     unittest.main()

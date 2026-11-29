@@ -5233,9 +5233,10 @@ def render_outdoor_comfort(df):
 def render_natural_ventilation(df: pd.DataFrame, pressure_pa: float, *, reference_df=None) -> None:
     """Render natural-ventilation and night-flushing charts."""
     from epw_climate_analyzer.i18n import get_locale
-    from epw_climate_analyzer.i18n.wind import label
+    from epw_climate_analyzer.i18n import nv as local_nv
     locale = get_locale(st.session_state)
-    def display(value): return label(value, locale)
+    def display(value): return local_nv.display(value, locale)
+    def msg(key): return local_nv.msg(key, locale)
     st.header(display("Natural ventilation and night flushing"))
     st.markdown(display("Adjust the outdoor-air suitability limits and inspect when window ventilation is climatically possible."))
     col1, col2, col3, col4 = st.columns(4)
@@ -5251,7 +5252,7 @@ def render_natural_ventilation(df: pd.DataFrame, pressure_pa: float, *, referenc
         occupied_start = int(occ1.number_input(display("Occupied start hour"), min_value=0, max_value=23, value=8, step=1, key="r223_nv_start"))
         occupied_end = int(occ2.number_input(display("Occupied end hour"), min_value=0, max_value=23, value=18, step=1, key="r223_nv_end"))
         weekdays_only = occ3.checkbox(display("Weekdays only"), value=False, key="r223_nv_weekdays")
-        st.caption("Occupied-hour filtering uses the active climate timestamps. Intervals crossing midnight are supported, for example 22...6.")
+        st.caption(msg("occupancy_note"))
     wind_available = (
         "wind_speed_m_s" in df.columns
         and pd.to_numeric(df["wind_speed_m_s"], errors="coerce").notna().any()
@@ -5263,7 +5264,7 @@ def render_natural_ventilation(df: pd.DataFrame, pressure_pa: float, *, referenc
         help=display("Requires measured/available wind speed in the active climate dataset."),
     )
     if not wind_available:
-        st.caption("Wind-speed limits are unavailable because this climate interval contains no usable wind-speed observations.")
+        st.caption(msg("wind_missing"))
     wind_min = wind_max = None
     if wind_filter:
         wind_min = st.number_input(display("Minimum wind speed [m/s]"), value=0.5, step=0.1, key="r223_nv_wmin")
@@ -5326,10 +5327,11 @@ def render_natural_ventilation(df: pd.DataFrame, pressure_pa: float, *, referenc
         )
         fig.update_traces(texttemplate="%{text:,.1f}", textposition="outside", marker_color=metric_color("natural_ventilation_suitable"))
         fig.update_layout(template="plotly_white", yaxis_rangemode="tozero")
-        render_plot(fig, ventilation_screen_interpretation(
-            df, stages, t_min_c=t_min, t_max_c=t_max, d_max_g_kg=d_max,
-        ))
-        st.dataframe(stages, hide_index=True, use_container_width=True)
+        if locale=="en":
+            render_plot(fig,ventilation_screen_interpretation(df,stages,t_min_c=t_min,t_max_c=t_max,d_max_g_kg=d_max))
+        else:
+            render_plot(*local_nv.stages_display(fig,stages,locale,lo=t_min,hi=t_max,w=d_max))
+        st.dataframe(local_nv.stages_table(stages,locale), hide_index=True, use_container_width=True)
     elif chart_group == "Threshold sensitivity":
         from epw_climate_analyzer.sensitivity_ui import panel
         fixed=dict(t_min_c=t_min,t_max_c=t_max,d_max_g_kg=d_max,wind_min_m_s=wind_min,wind_max_m_s=wind_max,
@@ -5396,9 +5398,9 @@ def render_natural_ventilation(df: pd.DataFrame, pressure_pa: float, *, referenc
                    "The wind-during-suitable-hours view instead conditions the wind distribution on admitted observations. "
                    "These sectors describe screened weather opportunities for façade openings; opening area, pressure coefficients and interior flow paths determine the resulting airflow.")
     elif chart_group == "Heat map":
-        row_group = st.radio("Heat-map aggregation", ["Day", "Week", "Month"], horizontal=True)
+        row_group = st.radio(display("Heat-map aggregation"), ["Day", "Week", "Month"], horizontal=True,key="r223_nv_heat_period",format_func=display)
         compare_options = ["Hour of day"] if time_basis(df_nv) == CHRONOLOGICAL else ["Hour of day", "Year"]
-        compare_across = st.radio("Compare across", compare_options, horizontal=True)
+        compare_across = st.radio(display("Compare across"), compare_options, horizontal=True,key="r223_nv_heat_compare",format_func=display)
         if time_basis(df_nv) == CHRONOLOGICAL and is_multiyear(df_nv):
             st.caption(
                 "Chronological natural-ventilation heat maps keep real periods in sequence across years. "
@@ -5411,7 +5413,7 @@ def render_natural_ventilation(df: pd.DataFrame, pressure_pa: float, *, referenc
             statistic=statistic_options[0]
             st.caption("One source observation per occupied day–hour cell; no statistical reduction is needed.")
         else:
-            statistic=st.selectbox("Statistic",statistic_options,index=0,key="nv_heatmap_statistic")
+            statistic=st.selectbox(display("Statistic"),statistic_options,index=0,key="nv_heatmap_statistic",format_func=display)
         cell_label="Observed value" if single else statistic
         if compare_across == "Year":
             st.caption("Year comparison preserves real calendar years from the current Data filter.")
@@ -5424,41 +5426,47 @@ def render_natural_ventilation(df: pd.DataFrame, pressure_pa: float, *, referenc
             f"Natural ventilation eligibility · {row_group.lower()} × {compare_across.lower()} · {cell_label}",
             "0/1",
         )
-        render_plot(fig, natural_ventilation_interpretation(
-            df, mask, t_min_c=t_min, t_max_c=t_max, d_max_g_kg=d_max,
-        ))
+        if locale=="en":
+            render_plot(fig,natural_ventilation_interpretation(df,mask,t_min_c=t_min,t_max_c=t_max,d_max_g_kg=d_max))
+        else:
+            render_plot(*local_nv.eligibility_display(fig,df,mask,locale,lo=t_min,hi=t_max,w=d_max,view="heatmap",period=row_group,comparison=compare_across,statistic=cell_label))
     elif chart_group == "Cumulative suitable hours":
         from epw_climate_analyzer.cumulative_resources import ventilation_profile
         fixed=dict(t_min_c=t_min,t_max_c=t_max,d_max_g_kg=d_max,wind_min_m_s=wind_min,wind_max_m_s=wind_max,
                    occupied_only=occupied_only,occupied_start_hour=occupied_start,occupied_end_hour=occupied_end,weekdays_only=weekdays_only)
-        try:render_plot(*ventilation_profile(df,fixed=fixed))
+        try:
+            fig,note=ventilation_profile(df,fixed=fixed)
+            render_plot(fig,note) if locale=="en" else render_plot(*local_nv.cumulative_display(fig,df,mask,locale,lo=t_min,hi=t_max,w=d_max))
         except ValueError as exc:st.info(str(exc))
     elif chart_group == "Suitable hours by aggregation":
-        aggregation = st.selectbox("Aggregation", ["Monthly", "Weekly", "Daily", "Seasonal"], index=0)
+        aggregation = st.selectbox(display("Aggregation"), ["Monthly", "Weekly", "Daily", "Seasonal"], index=0,key="r223_nv_hours_aggregation",format_func=display)
         counts = threshold_count_by_period(df, mask, aggregation, label="suitable_hours")
         fig = threshold_bar_chart(counts, "Natural-ventilation suitable hours", "hours")
-        render_plot(fig, natural_ventilation_interpretation(
-            df, mask, t_min_c=t_min, t_max_c=t_max, d_max_g_kg=d_max,
-        ))
+        if locale=="en":
+            render_plot(fig,natural_ventilation_interpretation(df,mask,t_min_c=t_min,t_max_c=t_max,d_max_g_kg=d_max))
+        else:
+            render_plot(*local_nv.eligibility_display(fig,df,mask,locale,lo=t_min,hi=t_max,w=d_max,view="hours"))
 
     elif chart_group in ("Daily suitable-hours duration curve","Rejected reasons"):
         from epw_climate_analyzer.residual_findings import nv_special_figure
         style="Daily duration" if chart_group=="Daily suitable-hours duration curve" else "Rejected reasons"
-        try:render_plot(*nv_special_figure(df,style,mask=mask,t_min=t_min,t_max=t_max,
-                        w_max=d_max,wind_min=wind_min,wind_max=wind_max))
+        try:
+            fig,note=nv_special_figure(df,style,mask=mask,t_min=t_min,t_max=t_max,w_max=d_max,wind_min=wind_min,wind_max=wind_max)
+            render_plot(fig,note) if locale=="en" else render_plot(*local_nv.special_display(fig,locale,style))
         except ValueError as exc:st.info(str(exc))
     elif chart_group == "Psychrometric NV overlay":
         fig = psychrometric_chart(df, chart_type="T-d", pressure_pa=pressure_pa, show_rh_curves=True, show_comfort_zone=False)
         fig.add_shape(type="rect", x0=t_min, x1=t_max, y0=0, y1=d_max, line=dict(dash="dash",color=metric_color("natural_ventilation_suitable")), fillcolor="rgba(5,150,105,0.08)")
-        render_plot(fig, natural_ventilation_interpretation(
-            df, mask, t_min_c=t_min, t_max_c=t_max, d_max_g_kg=d_max,
-        ))
+        if locale=="en":
+            render_plot(fig,natural_ventilation_interpretation(df,mask,t_min_c=t_min,t_max_c=t_max,d_max_g_kg=d_max))
+        else:
+            render_plot(*local_nv.eligibility_display(fig,df,mask,locale,lo=t_min,hi=t_max,w=d_max,view="psych"))
     else:
         from epw_climate_analyzer.p3_ui import persistence_panel
         from epw_climate_analyzer.p3_comfort import numeric,T,full_daily_temperature
-        view=st.selectbox("Chart type",["Heat map","Nightly persistence","Threshold sensitivity"],key="p3_night_chart")
-        hot=st.number_input("Preceding hot-day threshold [°C]",value=26.,step=.5,key="p3_night_hot")
-        cool=st.number_input("Night temperature limit [°C]",value=20.,step=.5,key="p3_night_cool")
+        view=st.selectbox(display("Chart type"),["Heat map","Nightly persistence","Threshold sensitivity"],key="p3_night_chart",format_func=display)
+        hot=st.number_input(msg("night_hot"),value=26.,step=.5,key="p3_night_hot")
+        cool=st.number_input(msg("night_cool"),value=20.,step=.5,key="p3_night_cool")
         night_mask = night_flushing_condition(df,day_hot_threshold_c=hot,night_max_c=cool)
         if view=="Threshold sensitivity":
             from epw_climate_analyzer.sensitivity_ui import panel
@@ -5469,15 +5477,16 @@ def render_natural_ventilation(df: pd.DataFrame, pressure_pa: float, *, referenc
             complete=full_daily_temperature(df).reindex(anchor).notna().to_numpy()
             known=numeric(df,T).notna()&complete&((df.index.hour>=22)|(df.index.hour<=6))
             persistence_panel(df,night_mask.astype(float).where(known),render_plot,night=True)
-            st.caption("Night 22:00–06:59; complete reference temperature day is required. Global hour filters can remove that reference history.")
+            st.caption(msg("night_clock"))
         else:
             df_nf = df.copy()
             df_nf["night_flushing_suitable"] = night_mask.astype(int)
             fig = heatmap_chart(df_nf, "night_flushing_suitable", "day", "Night-flushing potential", "0/1")
             from epw_climate_analyzer.passive_design_findings import night_flushing_interpretation
-            render_plot(fig, night_flushing_interpretation(
-                df, night_mask, hot_day_c=hot, night_max_c=cool,
-            ))
+            if locale=="en":
+                render_plot(fig,night_flushing_interpretation(df,night_mask,hot_day_c=hot,night_max_c=cool))
+            else:
+                render_plot(*local_nv.night_display(fig,df,night_mask,locale,hot=hot,cool=cool))
 
 
 def render_hvac_passive(df: pd.DataFrame) -> None:
