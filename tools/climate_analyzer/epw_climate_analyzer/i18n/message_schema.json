@@ -5136,5 +5136,276 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "atlas.scope_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.heatmaps_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.anomalies": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.anomaly_years": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.anomaly_min": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.catalogue_error": {
+    "kind": "text",
+    "fields": {
+      "reason": "text"
+    },
+    "status": "draft_review"
+  },
+  "atlas.typography_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.full_html_note": {
+    "kind": "text",
+    "fields": {
+      "ready": "text"
+    },
+    "status": "draft_review"
+  },
+  "atlas.full_batch_note": {
+    "kind": "text",
+    "fields": {
+      "ready": "text",
+      "batches": "text",
+      "count": "text"
+    },
+    "status": "draft_review"
+  },
+  "atlas.batch_label": {
+    "kind": "text",
+    "fields": {
+      "n": "text",
+      "total": "text",
+      "first": "text",
+      "last": "text"
+    },
+    "status": "draft_review"
+  },
+  "atlas.memory": {
+    "kind": "text",
+    "fields": {
+      "used": "text",
+      "limit": "text"
+    },
+    "status": "draft_review"
+  },
+  "atlas.budget": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.generation_error": {
+    "kind": "text",
+    "fields": {
+      "reason": "text"
+    },
+    "status": "draft_review"
+  },
+  "atlas.failed": {
+    "kind": "text",
+    "fields": {
+      "generated": "text",
+      "failed": "text"
+    },
+    "status": "draft_review"
+  },
+  "atlas.generated": {
+    "kind": "text",
+    "fields": {
+      "generated": "text",
+      "inapplicable": "text",
+      "unsupported": "text"
+    },
+    "status": "draft_review"
+  },
+  "atlas.none_generated": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.diagnostics": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.sampled_memory": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.elapsed": {
+    "kind": "text",
+    "fields": {
+      "seconds": "text"
+    },
+    "status": "draft_review"
+  },
+  "atlas.profiling": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.profile_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.profile_scope": {
+    "kind": "text",
+    "fields": {
+      "wall": "text",
+      "residual": "text"
+    },
+    "status": "draft_review"
+  },
+  "atlas.slowest": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.timings_csv": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.reuse": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.utci_reuse": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.payload_peaks": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.diag_memory": {
+    "kind": "text",
+    "fields": {
+      "label": "text",
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "atlas.diag_seconds": {
+    "kind": "text",
+    "fields": {
+      "label": "text",
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "atlas.baseline_container_mib": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.sampled_container_peak_mib": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.sampled_worker_rss_peak_mib": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.container_after_worker_exit_mib": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.parent_rss_before_mib": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.parent_rss_after_transfer_mib": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.worker_import_seconds": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.worker_request_load_seconds": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.worker_generation_seconds": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.outer_residual_seconds": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.audit.no_coincident": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.no_sensitivity_data": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.explain_nv_temperature_moisture": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.explain_nv_temperature_range": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.explain_nv_wind_range": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.explain_night": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.explain_night_delta": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.max_humidity_dry_air": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

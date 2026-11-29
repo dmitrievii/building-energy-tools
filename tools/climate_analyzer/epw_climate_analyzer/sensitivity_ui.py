@@ -12,9 +12,10 @@ def available(df, kinds):
 
 
 def panel(df,render,kinds,*,key,fixed=None,references=None):
+    from .i18n import get_locale,tr
     kinds=available(df,kinds)
     if not kinds:
-        st.info("The selected climate has no usable source quantities for these parameter maps.")
+        st.info(tr("nv.ext.no_sensitivity_data",locale=get_locale(st.session_state)))
         return
     from .i18n import get_locale
     from .i18n.nv import ext,sensitivity_label
@@ -40,7 +41,7 @@ def panel(df,render,kinds,*,key,fixed=None,references=None):
         "economizer":"Compare maximum outdoor temperature and return-air enthalpy reference to assess outdoor-air cooling opportunities.",
         "surface":"Compare surface temperature and surface RH threshold to assess exposure to elevated surface relative humidity.",
     }
-    st.caption(msg("explain") if kind=="surface" else ext(kind,locale) if locale!="en" and kind.startswith(("nv_","night")) else explanations[kind])
+    st.caption(msg("explain") if kind=="surface" else ext("explain_"+kind,locale) if locale!="en" and kind.startswith(("nv_","night")) else explanations[kind])
     if locale!="en":st.markdown(msg("reference",x=display(spec.x_label),y=display(spec.y_label),a=threshold(ref[0],locale),b=threshold(ref[1],locale)))
     else:st.markdown(f"**Reference:** {spec.x_label} = {ref[0]:g}; {spec.y_label} = {ref[1]:g}.")
     st.caption(msg("cells"))

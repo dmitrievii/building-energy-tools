@@ -26,11 +26,11 @@ CHAPTER_KEYS={"Overview":"nav.group.overview","Temperature":"nav.temperature","H
 def render_atlas(df,context,reference_df=None):
     from .i18n import get_locale,tr
     locale=get_locale(st.session_state)
-    def msg(key):return tr("atlas."+key,locale=locale)
+    def msg(key,**values):return tr("atlas."+key,locale=locale,**values)
     def opt(value):return msg(ATLAS_OPTIONS[value]) if value in ATLAS_OPTIONS else value
     def chapter_name(c):return tr(CHAPTER_KEYS[c],locale=locale) if c in CHAPTER_KEYS else CHAPTERS.get(c,c)
     st.subheader(msg("title"))
-    st.caption("Independent of the curated report basket. Enumerate supported diagrams, their discrete aggregations and statistics. Reference values are fixed for continuous settings; no unlimited parameter sweep.")
+    st.caption(msg("scope_note"))
     if df is None or df.empty:
         st.info(msg("empty"));return
     st.caption(concise_context(context))
@@ -39,22 +39,22 @@ def render_atlas(df,context,reference_df=None):
     context={**context,"ige_locale":get_locale(st.session_state)}
     from .heatmap_presentation import context_from_state
     context={**context,"heatmap presentation":context_from_state(st.session_state)}
-    st.caption("Heat maps: labelled contours for eligible continuous grids; discrete grids retain tiles.")
+    st.caption(msg("heatmaps_note"))
     from .climate_anomalies import available as anomaly_available, MIN_REFERENCE_YEARS
     if reference_df is not None and anomaly_available(reference_df):
         years=sorted(set(reference_df.index.year))
-        if len(years)>=MIN_REFERENCE_YEARS and st.checkbox("Include historical climate anomalies",value=False,key="r221_atlas_anomaly_enabled"):
+        if len(years)>=MIN_REFERENCE_YEARS and st.checkbox(msg("anomalies"),value=False,key="r221_atlas_anomaly_enabled"):
             default=(1991,2020) if years[0]<=1991 and years[-1]>=2020 else (years[0],years[-1])
-            lo,hi=st.slider("Atlas anomaly reference years",int(years[0]),int(years[-1]),default,key=f"r221_atlas_anomaly_reference_{years[0]}_{years[-1]}")
+            lo,hi=st.slider(msg("anomaly_years"),int(years[0]),int(years[-1]),default,key=f"r221_atlas_anomaly_reference_{years[0]}_{years[-1]}")
             if hi-lo+1>=MIN_REFERENCE_YEARS:
                 context={**context,"anomaly reference years":[int(lo),int(hi)],"anomaly quantities":anomaly_available(reference_df)}
-            else:st.info("Select at least three reference years to include anomaly diagrams.")
+            else:st.info(msg("anomaly_min"))
     coverage=st.radio(msg("coverage"),LEVELS,index=2,key="p66_coverage",format_func=opt)
     try:
         prepared=prepare_frame(df)
         entries=catalogue(prepared,context,coverage)
     except Exception as exc:
-        st.error(f"Cannot build atlas catalogue: {exc}");return
+        st.error(msg("catalogue_error",reason=str(exc)));return
     chapters=list(dict.fromkeys(d.chapter for d in entries))
     a,b=st.columns(2)
     key="p66_chapters"
@@ -84,14 +84,14 @@ def render_atlas(df,context,reference_df=None):
     paper=a.radio(msg("paper"),["A4","A3"],index=1,horizontal=True,key="p66_paper")
     orientation=b.radio(msg("orientation"),["Landscape","Portrait"],horizontal=True,key="p66_orientation",format_func=opt)
     per_page=c.radio(msg("per_page"),[1,2,4],index=1,horizontal=True,key="p66_panels")
-    st.caption("Full 11 pt graph and body typography. Complex diagrams and long interpretations automatically receive a full page or continuation page; the requested panel count is a maximum.")
+    st.caption(msg("typography_note"))
     is_html=mode==PDF_MODES[2]
     all_html=is_html and st.radio(msg("html_scope"),["All selected diagrams","Selected batch"],horizontal=True,key="p67_html_scope",format_func=opt)=="All selected diagrams"
     if not ready:return
     if all_html:
         # Include non-admitted entries in the final manifest, not in rendering.
         batch=selected;batch_number=1;batch_count=1;batch_size=ready
-        st.caption(f"Full selection: {ready:,} admitted diagrams. One ZIP contains all generated chapter HTML files and the complete coverage manifest. Extract the ZIP before opening index.html.")
+        st.caption(msg("full_html_note",ready=f"{ready:,}"))
     else:
         batch_size=st.selectbox(msg("batch_size"),[5,10,20,30,50],index=2,key="p66_batch_size")
         batches=catalogue_batches(selected,batch_size)
@@ -99,12 +99,12 @@ def render_atlas(df,context,reference_df=None):
         numbers=list(range(1,batch_count+1))
         if st.session_state.get("p66_batch_number") not in numbers:st.session_state["p66_batch_number"]=1
         batch_number=st.selectbox(msg("batch"),numbers,key="p66_batch_number",
-                  format_func=lambda n:f"Batch {n} / {batch_count} · diagrams {(n-1)*batch_size+1}–{min(n*batch_size,ready)}")
+                  format_func=lambda n:msg("batch_label",n=str(n),total=str(batch_count),first=str((n-1)*batch_size+1),last=str(min(n*batch_size,ready))))
         batch=batches[batch_number-1]
-        st.caption(f"Full selection: {ready:,} admitted diagrams in {batch_count} batches. This request generates {len(batch)} diagrams only. Download each batch before generating the next; all catalogue entries remain selectable. The catalogue CSV describes the entire selection; generation outcomes describe this batch only.")
+        st.caption(msg("full_batch_note",ready=f"{ready:,}",batches=str(batch_count),count=str(len(batch))))
     mem=container_memory()
-    if mem:st.caption(f"Container memory: {mem[0]/1024**2:.0f} / {mem[1]/1024**2:.0f} MiB.")
-    st.caption("32 MiB output budget per download. HTML runs in a disposable, memory-monitored process without Chromium. If worker launch admission fails, clean unused caches; smaller batches do not bypass the fixed launch reserve. Smaller batches can help with memory or size failures during generation.")
+    if mem:st.caption(msg("memory",used=f"{mem[0]/1024**2:.0f}",limit=f"{mem[1]/1024**2:.0f}"))
+    st.caption(msg("budget"))
     signature=hashlib.sha256(json.dumps([context,coverage,chosen,[d.id for d in batch],batch_number,batch_size,title,mode,paper,orientation,per_page,"mem-r3-profile",all_html],sort_keys=True,default=str).encode()).hexdigest()
     if st.session_state.get("_p66_atlas_result") and st.session_state["_p66_atlas_result"][0]!=signature:
         st.session_state.pop("_p66_atlas_result",None)
@@ -135,7 +135,7 @@ def render_atlas(df,context,reference_df=None):
             metadata["export_scope"]="all selected" if all_html else "selected batch"
             metadata["batch_size"]=batch_size
             st.session_state["_p66_atlas_result"]=(signature,data,manifest,metadata)
-        except Exception as exc:st.error("Atlas generation not completed: "+str(exc))
+        except Exception as exc:st.error(msg("generation_error",reason=str(exc)))
         finally:
             progress.empty()
             finish_export(st.session_state)
@@ -143,9 +143,9 @@ def render_atlas(df,context,reference_df=None):
     if not result or result[0]!=signature:return
     _,data,manifest,metadata=result
     n=Counter(d["status"] for d in manifest)
-    if n["failed"]:st.warning(f"{n['generated']:,} diagrams generated; {n['failed']:,} failed. See coverage manifest.")
-    elif n["generated"]:st.success(f"{n['generated']:,} diagrams generated; {n['not applicable']:,} have no qualifying observations; {n['unsupported']:,} unsupported/not registered.")
-    else:st.warning("No diagrams were generated; see coverage manifest.")
+    if n["failed"]:st.warning(msg("failed",generated=f"{n['generated']:,}",failed=f"{n['failed']:,}"))
+    elif n["generated"]:st.success(msg("generated",generated=f"{n['generated']:,}",inapplicable=f"{n['not applicable']:,}",unsupported=f"{n['unsupported']:,}"))
+    else:st.warning(msg("none_generated"))
     ext="pdf" if mode=="Single PDF" else "zip"
     suffix="complete" if all_html else f"batch_{batch_number:03d}"
     if n["generated"]:
@@ -154,8 +154,8 @@ def render_atlas(df,context,reference_df=None):
     st.download_button(msg("download_metadata"),data=json.dumps(metadata,ensure_ascii=False,indent=2,default=str).encode(),file_name="atlas_metadata.json",mime="application/json",key="p66_meta")
     diagnostic=metadata.get("execution_diagnostics")
     if diagnostic:
-        with st.expander("Export execution diagnostics",expanded=False):
-            st.caption("Sampled memory; short-lived peaks between samples may be missed. Container memory is shared.")
+        with st.expander(msg("diagnostics"),expanded=False):
+            st.caption(msg("sampled_memory"))
             for key,label in (("baseline_container_mib","Container before worker"),
                               ("sampled_container_peak_mib","Container sampled peak"),
                               ("sampled_worker_rss_peak_mib","Worker sampled RSS peak"),
@@ -163,17 +163,17 @@ def render_atlas(df,context,reference_df=None):
                               ("parent_rss_before_mib","Parent RSS before worker"),
                               ("parent_rss_after_transfer_mib","Parent RSS after download transfer")):
                 value=diagnostic.get(key)
-                if value is not None:st.caption(f"{label}: {value:,.0f} MiB")
-            st.caption(f"Elapsed time: {diagnostic['wall_seconds']:.1f} s")
+                if value is not None:st.caption(msg("diag_memory",label=msg(key),value=f"{value:,.0f}"))
+            st.caption(msg("elapsed",seconds=f"{diagnostic['wall_seconds']:.1f}"))
             for key,label in (("worker_import_seconds","Worker import/setup"),("worker_request_load_seconds","Request deserialization"),
                               ("worker_generation_seconds","Worker generation"),("outer_residual_seconds","Other worker lifecycle / transfer time")):
                 value=diagnostic.get(key)
-                if value is not None:st.caption(f"{label}: {value:.3f} s")
+                if value is not None:st.caption(msg("diag_seconds",label=msg(key),value=f"{value:.3f}"))
     profile=metadata.get("atlas_profile")
     if profile:
-        with st.expander("Atlas phase profiling",expanded=False):
-            st.caption("Exclusive wall time: nested stages are subtracted from their parents. Figure/analysis residual includes uninstrumented analytical and plotting operations.")
-            st.caption(f"Profiled generation scope: {profile['wall_seconds']:.3f} s; unattributed: {profile['unattributed_seconds']:.3f} s.")
+        with st.expander(msg("profiling"),expanded=False):
+            st.caption(msg("profile_note"))
+            st.caption(msg("profile_scope",wall=f"{profile['wall_seconds']:.3f}",residual=f"{profile['unattributed_seconds']:.3f}"))
             phases=pd.DataFrame([{"Phase":key,"Seconds":value,"Calls":profile["phase_calls"].get(key,0)}
                                  for key,value in profile["exclusive_phase_seconds"].items()]).sort_values("Seconds",ascending=False)
             st.dataframe(phases,hide_index=True,use_container_width=True)
@@ -181,15 +181,15 @@ def render_atlas(df,context,reference_df=None):
                    **{"phase."+key:value for key,value in row["phase_seconds"].items()}} for row in profile["diagrams"]]
             if rows:
                 detail=pd.DataFrame(rows).sort_values("wall_seconds",ascending=False)
-                st.caption("Slowest diagrams (full table available as CSV)")
+                st.caption(msg("slowest"))
                 st.dataframe(detail[["title","kind","status","wall_seconds"]].head(20),hide_index=True,use_container_width=True)
-                st.download_button("Download Atlas phase timings CSV",data=detail.to_csv(index=False).encode("utf-8-sig"),
+                st.download_button(msg("timings_csv"),data=detail.to_csv(index=False).encode("utf-8-sig"),
                                    file_name="atlas_phase_timings.csv",mime="text/csv",key="p66_timing_csv",on_click="ignore")
-            st.caption("Shared calculation reuse (counts)")
+            st.caption(msg("reuse"))
             st.json(profile["cache"],expanded=False)
-            st.caption("UTCI work and exact-state reuse")
+            st.caption(msg("utci_reuse"))
             st.json(profile["utci"],expanded=False)
-            st.caption("Estimated retained payload peaks (bytes)")
+            st.caption(msg("payload_peaks"))
             st.json(profile["estimated_cache_peak_bytes"],expanded=False)
     with st.expander(msg("outcomes"),expanded=bool(n["failed"])):
         st.dataframe(pd.DataFrame([{"Diagram":d["title"],"Status":d["status"],"Reason":d["reason"]} for d in manifest]),hide_index=True,use_container_width=True)

@@ -261,7 +261,7 @@ EXT_LABELS.update({
 def sensitivity_label(value,locale):
     from .humidity import surface_label
     if value in EXT_LABELS:return ext(EXT_LABELS[value],locale)
-    if value=="Maximum humidity ratio [g/kg dry air]":return display("Maximum humidity ratio [g/kg]",locale)
+    if value=="Maximum humidity ratio [g/kg dry air]":return ext("max_humidity_dry_air",locale)
     if value=="Preceding hot-day threshold [°C]":return msg("night_hot",locale)
     if value=="Nights":return msg("nights",locale)
     if value=="First occupied hour":return display("Occupied start hour",locale)

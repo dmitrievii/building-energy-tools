@@ -136,7 +136,7 @@ def persistence_panel(df,render,*,wind=False):
     locale=get_locale(st.session_state)
     def msg(key):return tr(key,locale=locale)
     options={"Wind speed [m/s]":p.V} if wind else {k:v for k,v in _available(df).items() if v in (p.RH,p.W)}
-    if not options:st.info("No supported coincident observations.");return
+    if not options:st.info(msg("nv.audit.no_coincident"));return
     label=st.selectbox(msg("humidity.persistence.quantity"),list(options),key="p4_persist_quantity_"+str(wind),format_func=lambda v:quantity_with_unit(v,locale));column=options[label]
     above=st.radio(msg("temperature.threshold.condition"),["At or above threshold","At or below threshold"],index=1 if wind else 0,horizontal=True,key="p4_persist_condition_"+str(wind),format_func=lambda v:humidity_option(v,locale))=="At or above threshold"
     default=.5 if wind else (80. if column==p.RH else 10.)
