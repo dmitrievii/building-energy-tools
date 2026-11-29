@@ -138,7 +138,7 @@ def add_solar_position_for_site(
     utc_offset_hours: float | None = None,
 ) -> pd.DataFrame:
     """Add apparent zenith/elevation/azimuth for an abstract climate site."""
-    import pvlib
+    from .solar_spa_reproducibility import solar_position
 
     data = _copy_attrs(df, df.copy())
     times = solar_position_times(
@@ -146,7 +146,7 @@ def add_solar_position_for_site(
         timezone_name=timezone_name,
         utc_offset_hours=utc_offset_hours,
     )
-    solpos = pvlib.solarposition.get_solarposition(
+    solpos = solar_position(
         time=times,
         latitude=float(latitude),
         longitude=float(longitude),

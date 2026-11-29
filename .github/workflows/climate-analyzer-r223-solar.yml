@@ -5,6 +5,8 @@ on:
     branches: [climate-r223-i18n]
     paths:
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/solar.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/solar.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/solar_spa_reproducibility.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/solar_explorer.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/catalogs/**'
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/explorer.py'

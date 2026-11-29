@@ -1,0 +1,98 @@
+"""Scoped reproducibility adapter for pvlib 0.15.2 NREL SPA.
+
+E3C-Q HF2 trace identified vector arctan2 as the first divergent primitive
+with identical binary64 operands on Haswell and SkylakeX. Preserve the
+installed upstream equations and all unrelated NumPy operations. Only the
+four SPA functions using arctan2 are given a private scalar evaluation.
+
+No global NumPy/pvlib mutation, CPU-feature environment override, output
+rounding, new solar-position approximation, or duplicated astronomical
+coefficients. The pinned upstream private call graph is explicitly guarded.
+"""
+from __future__ import annotations
+
+import math
+from types import FunctionType, SimpleNamespace
+import numpy as np
+
+PVLIB_VERSION = "0.15.2"
+ATAN2_FUNCTIONS = (
+    "geocentric_sun_right_ascension",
+    "parallax_sun_right_ascension",
+    "topocentric_sun_declination",
+    "topocentric_astronomers_azimuth",
+)
+
+
+def _scalar_atan2(y, x):
+    """Broadcast binary64 operands and retain IEEE quadrants/signed zeros."""
+    a,b=np.broadcast_arrays(np.asarray(y,dtype=np.float64),
+                            np.asarray(x,dtype=np.float64))
+    result=np.fromiter((math.atan2(float(v),float(w)) for v,w in zip(a.flat,b.flat,strict=True)),
+                       dtype=np.float64,count=a.size).reshape(a.shape)
+    return result[()] if result.ndim==0 else result
+
+
+class _ScopedNumpy:
+    def __init__(self,delegate):
+        self._delegate=delegate
+
+    arctan2=staticmethod(_scalar_atan2)
+
+    def __getattr__(self,name):
+        return getattr(self._delegate,name)
+
+
+def _clone(function,namespace):
+    if not isinstance(function,FunctionType):
+        raise RuntimeError("Pinned pvlib NumPy SPA function contract changed; requalification required.")
+    copied=FunctionType(function.__code__,namespace,function.__name__,
+                        function.__defaults__,function.__closure__)
+    copied.__kwdefaults__=function.__kwdefaults__
+    return copied
+
+
+def _private_spa_position():
+    import pvlib
+    from pvlib import spa,solarposition
+    if pvlib.__version__!=PVLIB_VERSION or spa.USE_NUMBA:
+        raise RuntimeError("Deterministic solar geometry requires the qualified pvlib 0.15.2 NumPy SPA runtime.")
+    # Verify the exact set of upstream functions with the identified operation.
+    actual={name for name,value in vars(spa).items()
+            if isinstance(value,FunctionType) and value.__globals__ is vars(spa)
+            and "arctan2" in value.__code__.co_names}
+    if actual!=set(ATAN2_FUNCTIONS):
+        raise RuntimeError("pvlib SPA arctan2 call graph changed; requalification required.")
+    for function,required in (
+        (spa.solar_position_numpy,set(ATAN2_FUNCTIONS)),
+        (spa.solar_position,{"solar_position_numpy"}),
+        (solarposition.spa_python,{"_spa_python_import"}),
+        (solarposition.get_solarposition,{"spa_python"}),
+    ):
+        if not required.issubset(function.__code__.co_names):
+            raise RuntimeError("pvlib SPA dispatch contract changed; requalification required.")
+    # Per-call namespaces: no cached reference to a temporary diagnostic
+    # proxy and no sharing of modified globals across Streamlit sessions.
+    local=dict(vars(spa))
+    local["np"]=_ScopedNumpy(spa.np)
+    for name in ATAN2_FUNCTIONS:
+        local[name]=_clone(getattr(spa,name),local)
+    for name in ("solar_position_numpy","solar_position"):
+        local[name]=_clone(getattr(spa,name),local)
+    private_spa=SimpleNamespace(solar_position=local["solar_position"],
+                                calculate_deltat=spa.calculate_deltat)
+    def import_private(how):
+        if how!="numpy":
+            raise ValueError("Only the qualified NumPy NREL SPA backend is admitted.")
+        return private_spa
+    wrapper=dict(vars(solarposition))
+    wrapper["_spa_python_import"]=import_private
+    wrapper["spa_python"]=_clone(solarposition.spa_python,wrapper)
+    return _clone(solarposition.get_solarposition,wrapper)
+
+
+def solar_position(time,latitude,longitude,altitude):
+    """Same pvlib position interface and standard-atmosphere defaults."""
+    calculate=_private_spa_position()
+    return calculate(time=time,latitude=latitude,longitude=longitude,
+                     altitude=altitude,method="nrel_numpy")
