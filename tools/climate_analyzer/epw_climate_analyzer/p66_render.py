@@ -454,14 +454,14 @@ def make_figure(d,df,context,reference_df=None,cache=None):
             df,airflow=1000.,heat=20.,cool=26.,w_low=4.,w_high=9.,
         ))
         f=conditioning_monthly_figure(df,ledger,grouped=True,title=title)
-        note=conditioning_interpretation(
-            df,ledger,airflow=1000.,heat=20.,cool=26.,w_low=4.,w_high=9.,
-        )
+        from .i18n.hvac import conditioning_display
+        f,note=conditioning_display(f,df,ledger,locale,airflow=1000.,heat=20.,cool=26.,w_low=4.,w_high=9.)
     elif k=="economizer_stages":
         from .hvac_findings import economizer_stages,economizer_stages_figure,economizer_interpretation
         steps=economizer_stages(df,h_return=50.)
         f=economizer_stages_figure(steps)
-        note=economizer_interpretation(df,h_return=50.)
+        from .i18n.hvac import economizer_display
+        f,note=economizer_display(f,df,locale,h_return=50.)
     elif k=="adaptive":
         from .p3_adaptive_chart import selected_daily_bands,adaptive_figure,adaptive_interpretation
         history=df if reference_df is None else reference_df

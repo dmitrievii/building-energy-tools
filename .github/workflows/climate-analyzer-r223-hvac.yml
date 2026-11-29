@@ -1,0 +1,33 @@
+name: Climate Analyzer R2.23 E7A HVAC qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: [climate-r223-i18n]
+    paths:
+      - '.github/workflows/climate-analyzer-r223-hvac.yml'
+      - 'tools/climate_analyzer/app.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/i18n/**'
+      - 'tools/climate_analyzer/epw_climate_analyzer/hvac_findings.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/p3_ui.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/p3_comfort.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/p66_render.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/p6_report_structure.py'
+      - 'tools/climate_analyzer/tests/test_i18n_hvac.py'
+permissions:
+  contents: read
+jobs:
+  hvac:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: pip install -r requirements.txt
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_hvac.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_core.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_p3_comfort.py'

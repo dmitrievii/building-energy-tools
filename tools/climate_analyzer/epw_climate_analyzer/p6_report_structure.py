@@ -604,12 +604,13 @@ def standard_figure(entry,df,context,reference_df=None):
         from .hvac_findings import conditioning_monthly_figure,conditioning_interpretation
         q=ventilation_loads(df,airflow=1000.,heat=20.,cool=26.,w_low=4.,w_high=9.)
         fig=conditioning_monthly_figure(df,q,grouped=True,title=label)
-        note=conditioning_interpretation(df,q,airflow=1000.,heat=20.,
-                                         cool=26.,w_low=4.,w_high=9.)
+        from .i18n.hvac import conditioning_display
+        fig,note=conditioning_display(fig,df,q,context.get("ige_locale","en"),airflow=1000.,heat=20.,cool=26.,w_low=4.,w_high=9.)
     elif kind=="hvac_economizer":
         from .hvac_findings import economizer_stages,economizer_stages_figure,economizer_interpretation
         fig=economizer_stages_figure(economizer_stages(df,h_return=50.))
-        note=economizer_interpretation(df,h_return=50.)
+        from .i18n.hvac import economizer_display
+        fig,note=economizer_display(fig,df,context.get("ige_locale","en"),h_return=50.)
     elif kind in ("hvac_design_hot","hvac_design_cold"):
         from .p4_extremes import design_conditions
         from .hvac_findings import design_quantile_figure,design_quantile_interpretation

@@ -249,50 +249,49 @@ def persistence_panel(df,mask,render,*,night=False):
                            "continuous_ventilation_"+unit+".csv","text/csv",key="p3_persistence_csv_"+unit)
 
 def ventilation_load_panel(df,render):
+    from .i18n import get_locale
+    from .i18n.hvac import msg,shown,conditioning_display,table_display
+    locale=get_locale(st.session_state)
+    def show(v):return shown(v,locale)
     from .hvac_findings import (
         conditioning_interpretation,conditioning_summary,conditioning_monthly_figure,
     )
     if not p.complete(df,p.T,p.W,p.SV):
-        st.info("Temperature, humidity ratio and dry-air specific volume are required.")
+        st.info(msg("required",locale))
         return
     c=st.columns(3)
-    flow=c[0].number_input("Outdoor airflow [m³/h]",0.,1000000.,1000.,100.,key="p3_hvac_flow")
-    heat=c[1].number_input("Heating target [°C]",value=20.,step=.5,key="p3_hvac_heat")
-    cool=c[2].number_input("Cooling target [°C]",value=26.,step=.5,key="p3_hvac_cool")
+    flow=c[0].number_input(show("Outdoor airflow [m³/h]"),0.,1000000.,1000.,100.,key="p3_hvac_flow")
+    heat=c[1].number_input(show("Heating target [°C]"),value=20.,step=.5,key="p3_hvac_heat")
+    cool=c[2].number_input(show("Cooling target [°C]"),value=26.,step=.5,key="p3_hvac_cool")
     c=st.columns(2)
     # Shared documented reference inputs for the archived complete atlas.
-    lo=c[0].number_input("Minimum humidity ratio [g/kg]",min_value=0.,value=4.,step=.5,key="p3_hvac_lo")
-    hi=c[1].number_input("Maximum humidity ratio [g/kg]",min_value=0.,value=9.,step=.5,key="p3_hvac_hi")
+    lo=c[0].number_input(show("Minimum humidity ratio [g/kg]"),min_value=0.,value=4.,step=.5,key="p3_hvac_lo")
+    hi=c[1].number_input(show("Maximum humidity ratio [g/kg]"),min_value=0.,value=9.,step=.5,key="p3_hvac_hi")
     try:
         q=p.ventilation_loads(df,airflow=flow,heat=heat,cool=cool,w_low=lo,w_high=hi)
     except ValueError as exc:
-        st.warning(str(exc))
+        st.warning(msg("invalid",locale))
         return
-    note=conditioning_interpretation(
-        df,q,airflow=flow,heat=heat,cool=cool,w_low=lo,w_high=hi,
-    )
-    st.caption(
-        "The reference evaluates outdoor dry-air mass from specific volume, "
-        "temperature-dependent sensible heat capacity and water-vapour "
-        "phase-change energy at a fixed outdoor airflow."
-    )
+    params=dict(airflow=flow,heat=heat,cool=cool,w_low=lo,w_high=hi)
+    st.caption(msg("method",locale))
+    st.caption(msg("boundary",locale))
     chart=st.selectbox(
-        "Chart type",["Monthly grouped energies","Monthly stacked contributions",
-                      "Load duration curves"],key="p3_hvac_chart",
+        show("Chart type"),["Monthly grouped energies","Monthly stacked contributions",
+                      "Load duration curves"],key="p3_hvac_chart",format_func=show,
     )
     if chart=="Load duration curves":
-        _duration(df,q/native_interval_hours(df),"Outdoor-air load duration",
-                  "kW",render,note)
+        f=duration_ledger_figure(df,q/native_interval_hours(df),"Outdoor-air load duration","kW")
+        render(*conditioning_display(f,df,q,locale,duration=True,**params))
     else:
         grouped=chart=="Monthly grouped energies"
         fig=conditioning_monthly_figure(
             df,q,grouped=grouped,title="Monthly outdoor-air sensible and latent energy",
         )
-        render(fig,note)
-        st.dataframe(p.monthly_totals(df,q),use_container_width=True)
-    with st.expander("Calculated energy summary",expanded=False):
+        render(*conditioning_display(fig,df,q,locale,**params))
+        st.dataframe(table_display(p.monthly_totals(df,q),locale),use_container_width=True)
+    with st.expander(msg("summary",locale),expanded=False):
         st.dataframe(
-            conditioning_summary(df,q).rename("Value").to_frame(),
+            table_display(conditioning_summary(df,q).rename("Value").to_frame(),locale),
             use_container_width=True,
         )
 

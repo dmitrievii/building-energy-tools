@@ -5253,21 +5253,24 @@ def render_natural_ventilation(df: pd.DataFrame, pressure_pa: float, *, referenc
 
 def render_hvac_passive(df: pd.DataFrame) -> None:
     """Render non-duplicated HVAC and passive-design decision-support charts."""
-    st.header("HVAC operation and passive strategies")
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.hvac import msg,shown,economizer_display,table_display
+    locale=get_locale(st.session_state)
+    def show(v):return shown(v,locale)
+    st.header(msg("heading",locale))
     has_ghi = (
         "global_horizontal_radiation_wh_m2" in df.columns
         and pd.to_numeric(df["global_horizontal_radiation_wh_m2"], errors="coerce").notna().any()
     )
     if not has_ghi:
         st.caption(
-            "No usable GHI is available in this climate interval; solar-shading strategies are available when the required horizontal irradiation series is present."
+            msg("no_ghi",locale)
         )
     st.caption(
-        "Humidity-control thresholds and enthalpy distributions are analysed on Humidity; heating/cooling degree metrics are analysed on Temperature. "
-        "This page keeps only HVAC/passive-design views that add a distinct decision layer."
+        msg("scope",locale)
     )
     chart_group = st.selectbox(
-        "Analysis type",
+        msg("analysis",locale),
         [
             "Passive strategy summary",
             "Economizer availability",
@@ -5275,7 +5278,7 @@ def render_hvac_passive(df: pd.DataFrame) -> None:
             "Ventilation load proxy",
             "Adaptive comfort",
             "Threshold sensitivity",
-        ],
+        ],key="r223_hvac_analysis",format_func=show,
     )
 
     if chart_group == "Threshold sensitivity":
@@ -5353,29 +5356,28 @@ def render_hvac_passive(df: pd.DataFrame) -> None:
         from epw_climate_analyzer.hvac_findings import (
             economizer_stages,economizer_stages_figure,economizer_interpretation,
         )
-        h_return = st.slider("Return-air enthalpy reference [kJ/kg]", 30.0, 80.0, 50.0, 1.0)
+        h_return = st.slider(msg("h_return",locale), 30.0, 80.0, 50.0, 1.0)
         mask = economizer_condition(df, return_air_enthalpy_kj_kg=h_return)
         chart = st.selectbox(
-            "Chart type", ["Eligible hours by period","Climatic screening stages","Threshold sensitivity"],
-            key="hvac_economizer_chart",
+            show("Chart type"), ["Eligible hours by period","Climatic screening stages","Threshold sensitivity"],
+            key="hvac_economizer_chart",format_func=show,
         )
-        finding=economizer_interpretation(df,h_return=h_return)
         if chart=="Threshold sensitivity":
             from epw_climate_analyzer.sensitivity_ui import panel
             panel(df,render_plot,["economizer"],key="r221_economizer",references={"economizer":(24.,h_return)})
         elif chart=="Climatic screening stages":
             steps=economizer_stages(df,h_return=h_return)
-            render_plot(economizer_stages_figure(steps),finding)
-            st.dataframe(steps,hide_index=True,use_container_width=True)
+            render_plot(*economizer_display(economizer_stages_figure(steps),df,locale,h_return=h_return))
+            st.dataframe(table_display(steps,locale),hide_index=True,use_container_width=True)
         else:
             aggregation = st.selectbox(
-                "Aggregation",
+                show("Aggregation"),
                 ["Monthly", "Weekly", "Daily", "Seasonal"],
-                index=0,key="economizer_aggregation",
+                index=0,key="economizer_aggregation",format_func=show,
             )
             counts = threshold_count_by_period(df, mask, aggregation, label="hours")
             fig = threshold_bar_chart(counts, "Air-side economizer availability", "hours")
-            render_plot(fig,finding)
+            render_plot(*economizer_display(fig,df,locale,stages=False,h_return=h_return))
     elif chart_group == "Design-day candidates":
         view=st.selectbox(
             "View",["Daily ranking","Statistical design conditions and sequences"],

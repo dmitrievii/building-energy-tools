@@ -9234,5 +9234,300 @@
       "high": "text"
     },
     "status": "draft_review"
+  },
+  "hvac.heading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.no_ghi": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.analysis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.passive": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.economizer": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.design": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.ventilation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.adaptive": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.sensitivity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.required": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.flow": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.heat": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.cool": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.low_w": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.high_w": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.invalid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.method": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.boundary": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.grouped": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.stacked": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.duration": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.load_month": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.load_duration": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.energy_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.sensible_heat": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.sensible_cool": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.latent_humid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.latent_dehumid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.valid_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.selected_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.sensible_total": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.latent_total": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.combined": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.latent_share": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.latent_ratio": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.summary": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.component": {
+    "kind": "text",
+    "fields": {
+      "name": "text",
+      "energy": "text"
+    },
+    "status": "draft_review"
+  },
+  "hvac.peak": {
+    "kind": "text",
+    "fields": {
+      "month": "text"
+    },
+    "status": "draft_review"
+  },
+  "hvac.load_note": {
+    "kind": "text",
+    "fields": {
+      "flow": "text",
+      "heat": "text",
+      "cool": "text",
+      "low": "text",
+      "high": "text",
+      "components": "text",
+      "valid": "text",
+      "coverage": "text",
+      "sensible": "text",
+      "latent": "text",
+      "share": "text"
+    },
+    "status": "draft_review"
+  },
+  "hvac.load_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.latent_dominates": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.sensible_dominates": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.h_return": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.eligible": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.stages": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.economizer_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.availability_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.criterion": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.coincident": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.temp_range": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.combined_criteria": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "hvac.econ_note": {
+    "kind": "text",
+    "fields": {
+      "low": "text",
+      "high": "text",
+      "thermal": "text",
+      "valid": "text",
+      "reference": "text",
+      "eligible": "text",
+      "share": "text"
+    },
+    "status": "draft_review"
+  },
+  "hvac.econ_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }
