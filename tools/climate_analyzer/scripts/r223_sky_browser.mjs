@@ -243,7 +243,12 @@ try{
    await chooseOption(p,'sky_condition_quantity',t('sky.total_cover'));
    await capture(p,lang,'sky-conditions');
    await chooseOption(p,'sky_condition_chart',t('sky.threshold_hours'));
-   await (await unique(p,p.locator('.st-key-sky_condition').getByText(t('sky.clear_threshold'),{exact:true}),'clear threshold')).click();
+   // Streamlit's Markdown radio labels render ASCII comparison operators
+   // as mathematical glyphs. Match the exact rendered semantic label,
+   // keeping the underlying option and threshold unchanged.
+   const clearLabel=t('sky.clear_threshold').replaceAll('<=','≤').replaceAll('>=','≥');
+   const clearRadio=p.locator('.st-key-sky_condition').getByText(clearLabel,{exact:true});
+   await (await unique(p,clearRadio,'clear threshold '+clearLabel)).click();
    await settle(p);await capture(p,lang,'sky-threshold');
    await chooseOption(p,'sky_daylight_analysis',t('sky.joint'));
    await capture(p,lang,'sky-joint');
