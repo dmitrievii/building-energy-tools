@@ -93,10 +93,14 @@ jobs:
           a,b=[json.loads(Path(f"qualification/r223-shading-browser-{i}/summary.json").read_text()) for i in (0,1)]
           assert not a["failed"] and not b["failed"]
           assert len(a["cases"])==len(b["cases"])==120,(len(a["cases"]),len(b["cases"]))
+          assert len(a["previews"])==len(b["previews"])==8,(len(a["previews"]),len(b["previews"]))
+          assert set(a["cases"])==set(b["cases"])
+          assert set(a["previews"])==set(b["previews"])
           diffs={k:[f for f,v in row.items() if b["cases"].get(k,{}).get(f)!=v] for k,row in a["cases"].items() if row!=b["cases"].get(k)}
-          Path("qualification/comparison.json").write_text(json.dumps(diffs,ensure_ascii=False,indent=2))
-          assert not diffs,diffs
-          print("PASS 120/120 exact cross-runtime E8 shading cases")
+          preview_diffs={k:[f for f,v in row.items() if b["previews"].get(k,{}).get(f)!=v] for k,row in a["previews"].items() if row!=b["previews"].get(k)}
+          Path("qualification/comparison.json").write_text(json.dumps({"captures":diffs,"previews":preview_diffs},ensure_ascii=False,indent=2))
+          assert not diffs and not preview_diffs,(diffs,preview_diffs)
+          print("PASS 120/120 exact cross-runtime E8 shading cases; 8/8 geometry preview pairs")
           PY
       - uses: actions/upload-artifact@v4
         if: always()
