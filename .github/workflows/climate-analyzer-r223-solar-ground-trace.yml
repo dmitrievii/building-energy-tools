@@ -9,6 +9,7 @@ on:
       - 'tools/climate_analyzer/scripts/compare_r223_solar_ground.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/solar.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/ground_temperature.py'
+      - 'tools/climate_analyzer/tests/test_ground_deterministic_r223.py'
 permissions:
   contents: read
 jobs:
@@ -28,6 +29,8 @@ jobs:
         with:
           python-version: '3.14'
       - run: pip install -r requirements.txt threadpoolctl==3.6.0
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_ground_deterministic_r223.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_daylight_ground_0_7_3.py'
       - name: Controlled numerical dispatch and actual EPW production traces
         run: |
           set -euo pipefail

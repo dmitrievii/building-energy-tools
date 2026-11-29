@@ -39,6 +39,40 @@ class AnnualHarmonic:
     period_days: float = 365.0
 
 
+def _fixed_qr_lstsq(design: np.ndarray, y: np.ndarray) -> tuple[float,float,float]:
+    """Three-column least squares with fixed-order, reorthogonalized QR.
+
+    The physical regression is unchanged. Explicit binary64 scalar operations
+    and compensated sums avoid processor-selected BLAS/LAPACK kernels. Two
+    modified Gram-Schmidt passes retain orthogonality for incomplete calendars.
+    """
+    n=len(y)
+    if design.shape!=(n,3) or not np.isfinite(design).all() or not np.isfinite(y).all():
+        raise ValueError("Ground-temperature harmonic fit requires finite input values.")
+    def dot(a,b):
+        return math.fsum(float(x)*float(v) for x,v in zip(a,b,strict=True))
+    q=[]
+    r=[[0.0]*3 for _ in range(3)]
+    for j in range(3):
+        v=design[:,j].copy()
+        original_norm=math.sqrt(dot(v,v))
+        for _ in range(2):
+            for i,basis in enumerate(q):
+                projection=dot(basis,v)
+                r[i][j]+=projection
+                v=np.fromiter((float(x)-projection*float(b) for x,b in zip(v,basis,strict=True)),dtype=float,count=n)
+        norm=math.sqrt(dot(v,v))
+        if not math.isfinite(norm) or norm<=np.finfo(float).eps*max(n,3)*original_norm:
+            raise ValueError("Annual harmonic fit is numerically rank deficient.")
+        r[j][j]=norm
+        q.append(np.fromiter((float(x)/norm for x in v),dtype=float,count=n))
+    rhs=[dot(basis,y) for basis in q]
+    coefficients=[0.0]*3
+    for i in range(2,-1,-1):
+        coefficients[i]=(rhs[i]-math.fsum(r[i][j]*coefficients[j] for j in range(i+1,3)))/r[i][i]
+    return tuple(coefficients)
+
+
 def fit_annual_harmonic(temperature: pd.Series, period_days: float = 365.0) -> AnnualHarmonic:
     """Fit mean + first annual sine/cosine harmonic to a timestamped series."""
     if not isinstance(temperature.index, pd.DatetimeIndex):
@@ -65,8 +99,12 @@ def fit_annual_harmonic(temperature: pd.Series, period_days: float = 365.0) -> A
         + idx.second.to_numpy(dtype=float) / 86400.0
     )
     phase = 2.0 * np.pi * day_fraction / year_days
-    design = np.column_stack([np.ones(len(y)), np.sin(phase), np.cos(phase)])
-    mean_c, sin_c, cos_c = np.linalg.lstsq(design, y, rcond=None)[0]
+    # Keep the annual phase convention. Scalar trigonometry is independent
+    # of NumPy's optional SIMD dispatch, and the same three columns are fitted.
+    sin_phase=np.fromiter((math.sin(float(v)) for v in phase),dtype=float,count=len(y))
+    cos_phase=np.fromiter((math.cos(float(v)) for v in phase),dtype=float,count=len(y))
+    design = np.column_stack([np.ones(len(y)),sin_phase,cos_phase])
+    mean_c, sin_c, cos_c = _fixed_qr_lstsq(design,y)
     return AnnualHarmonic(
         mean_c=float(mean_c),
         sin_c=float(sin_c),
@@ -117,20 +155,16 @@ def monthly_ground_profile(
     omega = 2.0 * math.pi / harmonic.period_days
     delta = damping_depth_m(conductivity_w_mk, density_kg_m3, heat_capacity_j_kgk, harmonic.period_days)
     phase_depth = z / delta
-    attenuation = np.exp(-phase_depth)
+    attenuation = np.fromiter((math.exp(-float(v)) for v in phase_depth),dtype=float,count=len(z))
     columns: dict[str, np.ndarray] = {}
     for month_index, (t1, t2) in enumerate(_month_bounds_days(), start=1):
         duration = t2 - t1
-        sine_mean = (
-            np.cos(omega * t1 - phase_depth) - np.cos(omega * t2 - phase_depth)
-        ) / (omega * duration)
-        cosine_mean = (
-            np.sin(omega * t2 - phase_depth) - np.sin(omega * t1 - phase_depth)
-        ) / (omega * duration)
-        columns[MONTH_LABELS[month_index - 1]] = (
-            harmonic.mean_c
-            + attenuation * (harmonic.sin_c * sine_mean + harmonic.cos_c * cosine_mean)
-        )
+        # Identical analytical monthly integrals, evaluated in fixed scalar
+        # order instead of CPU-dependent vector trigonometry.
+        sine_mean=np.fromiter(((math.cos(omega*t1-float(p))-math.cos(omega*t2-float(p)))/(omega*duration) for p in phase_depth),dtype=float,count=len(z))
+        cosine_mean=np.fromiter(((math.sin(omega*t2-float(p))-math.sin(omega*t1-float(p)))/(omega*duration) for p in phase_depth),dtype=float,count=len(z))
+        columns[MONTH_LABELS[month_index - 1]]=np.fromiter(
+            (harmonic.mean_c+float(a)*(harmonic.sin_c*float(s)+harmonic.cos_c*float(c)) for a,s,c in zip(attenuation,sine_mean,cosine_mean,strict=True)),dtype=float,count=len(z))
     frame = pd.DataFrame(columns, index=z)
     frame.index.name = "depth_m"
     frame.attrs.update(
