@@ -40,12 +40,32 @@ def record_psych_inputs(state,df,pressure):
     """Test-only source and legacy-operation evidence at the actual chart boundary.
 
     The legacy arithmetic is reproduced for diagnosis, never used by the
-    production chart. Only small hashes are retained in the test session.
+    production chart. Raw values are retained only in explicitly enabled
+    test sessions, never in the normal production path.
     """
     import numpy as np
     from .psychrometric_distribution import psychrometric_coordinates,psychrometric_axis_ranges
     from .aggregations import native_interval_hours
-    fields={c:_digest(df[c].tolist()) for c in ("dry_bulb_temperature_c","humidity_ratio_g_kg","relative_humidity_pct","atmospheric_station_pressure_pa") if c in df}
+    columns=("dry_bulb_temperature_c","relative_humidity_pct","atmospheric_station_pressure_pa","saturation_vapor_pressure_pa","vapor_pressure_pa","humidity_ratio_kg_kg","humidity_ratio_g_kg","moist_air_enthalpy_kj_kg","specific_volume_m3_kg","moist_air_density_kg_m3","degree_of_saturation")
+    fields={c:_digest(df[c].tolist()) for c in columns if c in df}
+    def raw(values):
+        return [float(v) if np.isfinite(v) else None for v in np.asarray(values,dtype=float)]
+    source_values={c:raw(df[c]) for c in columns if c in df}
+    # Replay former vector saturation on the actual admitted weather rows.
+    from .psychrometric_consistency import _ashrae_saturation_pressure_pa
+    t=np.asarray(df["dry_bulb_temperature_c"],dtype=float)
+    rh=np.asarray(df["relative_humidity_pct"],dtype=float)/100.
+    p=np.asarray(df["atmospheric_station_pressure_pa"],dtype=float)
+    p=np.where(np.isfinite(p)&(p>=30000.)&(p<=120000.),p,float(pressure))
+    valid=np.isfinite(t)&np.isfinite(rh)&(rh>=0.)&(rh<=1.)
+    sat=np.full(len(t),np.nan)
+    positions=np.flatnonzero(valid)
+    for start in range(0,len(positions),8192):
+        ix=positions[start:start+8192]
+        sat[ix]=_ashrae_saturation_pressure_pa(t[ix])
+    pv=rh*sat
+    w=np.maximum(.621945*pv/(p-pv),1e-7)*1000.
+    upstream_legacy={"saturation_vapor_pressure_pa":raw(sat),"vapor_pressure_pa":raw(pv),"humidity_ratio_g_kg":raw(w)}
     coords=psychrometric_coordinates(df,"T-d")
     (lo,hi),(bottom,top)=psychrometric_axis_ranges([df],"T-d")
     xe=np.linspace(lo,hi,141);ye=np.linspace(bottom,top,121)
@@ -78,7 +98,8 @@ def record_psych_inputs(state,df,pressure):
             "convolution_x":_digest(smooth_x.tolist()),"convolution_y":_digest(smooth_y.tolist()),
             "mass_normalization":_digest(clipped.tolist())}
     state[PSYCH_SOURCE_KEY]={"source_fields":fields,"source_index":_digest(df.index.astype(str).tolist()),
-                             "source_pressure":float(pressure),"legacy_stages":stages}
+                             "source_pressure":float(pressure),"legacy_stages":stages,
+                             "source_values":source_values,"upstream_legacy":upstream_legacy}
 
 
 def evidence(state):

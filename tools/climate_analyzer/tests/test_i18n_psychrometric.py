@@ -84,5 +84,30 @@ class DeterministicPsychrometricDensityTests(unittest.TestCase):
                 self.assertGreaterEqual(first.achieved_share,share)
                 self.assertAlmostEqual(float(first.mass_hours.sum()),first.total_hours,places=9)
 
+class DeterministicPsychrometricSourceTests(unittest.TestCase):
+    def test_vector_last_bit_variation_does_not_change_canonical_state(self):
+        import numpy as np
+        import pandas as pd
+        from unittest.mock import patch
+        from epw_climate_analyzer import psychrometric_consistency as c
+        from epw_climate_analyzer.psychrometrics import add_psychrometric_properties
+        n=33045
+        t=np.resize(np.array([-35.,-9.8,-0.01,0.,.01,4.8,24.1,39.5,55.]),n)
+        rh=np.resize(np.array([0.,15.,49.,95.,100.,62.,40.]),n)
+        p=np.resize(np.array([85000.,97179.42271,101325.,np.nan,120000.]),n)
+        t[2]=np.nan
+        rh[4]=np.nan
+        df=pd.DataFrame({"dry_bulb_temperature_c":t,"relative_humidity_pct":rh,"atmospheric_station_pressure_pa":p})
+        baseline=add_psychrometric_properties(df,calculate_inverse=False)
+        old=c._ashrae_saturation_pressure_pa
+        with patch.object(c,"_ashrae_saturation_pressure_pa",side_effect=lambda x:np.nextafter(old(x),np.inf)):
+            changed=add_psychrometric_properties(df,calculate_inverse=False)
+        pd.testing.assert_frame_equal(baseline,changed,check_exact=True)
+        valid=np.isfinite(t)&np.isfinite(rh)
+        reference=old(t[valid])
+        np.testing.assert_allclose(baseline.loc[valid,"saturation_vapor_pressure_pa"],reference,rtol=3e-13,atol=1e-8)
+        np.testing.assert_array_equal(baseline.loc[valid,"saturation_vapor_pressure_pa"],[c._scalar_ashrae_saturation_pressure_pa(float(v)) for v in t[valid]])
+        self.assertNotIn("psychrometric_saturation_integrity",changed.attrs)
+
 if __name__=="__main__":
     unittest.main()

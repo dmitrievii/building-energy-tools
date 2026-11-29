@@ -89,8 +89,8 @@ def _ashrae_saturation_pressure_pa(t_c: np.ndarray) -> np.ndarray:
 def _scalar_ashrae_saturation_pressure_pa(temp_c: float) -> float:
     """Scalar, NumPy-independent ASHRAE 2017 water/ice saturation [Pa].
 
-    Used only for exceptional rows when a vector result violates an
-    independent saturation reference. It must not share vector intermediates.
+    Canonical deterministic source evaluation and independent physical-closure
+    reference. It must not share vector intermediates.
     """
     kelvin = float(temp_c) + 273.15
     if not (-100.0 <= temp_c <= 200.0):
@@ -111,20 +111,24 @@ def _scalar_ashrae_saturation_pressure_pa(temp_c: float) -> float:
 
 
 def stable_saturation_pressure_pa(t_c: np.ndarray) -> tuple[np.ndarray, int]:
-    """Calculate and validate ASHRAE saturation with bounded vector batches.
+    """Validate bounded vector batches and materialize scalar ASHRAE saturation.
 
     The historical long-series incident crosses 2**15 elements. Batches below
     that threshold ensure the numerical reference and saturated-pressure
     arrays are never evaluated as a single 33k-element operation. This is
-    the sole saturation-reference comparison in the historical calculation.
-    Values failing a 2% independent Magnus check are re-evaluated with scalar
-    Python-math ASHRAE and verified again; irrecoverable states fail closed.
+    the bounded corruption-detection path. Every finite output is evaluated
+    with the existing scalar Python-math ASHRAE equation, so NumPy dispatch
+    cannot select different logarithm/exponential implementations for the
+    canonical saturation. Vector checks and recovery counts remain independent
+    diagnostics; scalar states are checked against Magnus before admission.
     """
     t = np.asarray(t_c, dtype=float)
     if t.ndim != 1:
         raise ValueError("Psychrometric saturation calculation expects a one-dimensional temperature series.")
     sat = np.full(len(t), np.nan, dtype=float)
     recovery_count = 0
+    # Reuse repeated temperatures only within this bounded invocation.
+    canonical_by_temperature: dict[float,float] = {}
     # A bounded batch avoids both a long NumPy temporary and different
     # >2**15 reference-array sizes caused by missing RH observations.
     batch_size = 8192
@@ -143,19 +147,27 @@ def stable_saturation_pressure_pa(t_c: np.ndarray) -> tuple[np.ndarray, int]:
                           | (np.abs(observed - magnus) > 0.02 * magnus))
             bad[typical] |= mismatched
 
-        if bad.any():
-            for local_pos in np.flatnonzero(bad):
-                temp = float(chunk[local_pos])
-                corrected = _scalar_ashrae_saturation_pressure_pa(temp)
+        # Always materialize the existing scalar equation. The bounded
+        # vector result remains an independent corruption detector.
+        canonical = np.full(len(chunk), np.nan, dtype=float)
+        unique, inverse = np.unique(chunk[finite], return_inverse=True)
+        for temp in unique:
+            value = float(temp)
+            if value not in canonical_by_temperature:
+                corrected = _scalar_ashrae_saturation_pressure_pa(value)
                 if not math.isfinite(corrected) or corrected <= 0.0:
-                    raise ValueError("Psychrometric scalar saturation recovery returned a nonphysical value.")
-                if -50.0 <= temp <= 60.0:
-                    ref = float(_reference_saturation_pa(np.array([temp]))[0])
-                    if not math.isfinite(ref) or ref <= 0.0 or abs(corrected - ref) > 0.02 * ref:
-                        raise ValueError("Psychrometric independent scalar saturation checks disagree.")
-                computed[local_pos] = corrected
-            recovery_count += int(bad.sum())
-        sat[offset:offset + len(chunk)] = computed
+                    raise ValueError("Psychrometric scalar saturation returned a nonphysical value.")
+                canonical_by_temperature[value] = corrected
+        if unique.size:
+            canonical[finite] = np.asarray([canonical_by_temperature[float(v)] for v in unique], dtype=float)[inverse]
+        if typical.any():
+            observed = canonical[typical]
+            if np.any(~np.isfinite(observed) | (observed <= 0.0) |
+                      (~np.isfinite(magnus)) | (magnus <= 0.0) |
+                      (np.abs(observed - magnus) > 0.02 * magnus)):
+                raise ValueError("Psychrometric independent scalar saturation checks disagree.")
+        recovery_count += int(bad.sum())
+        sat[offset:offset + len(chunk)] = canonical
     return sat, recovery_count
 
 

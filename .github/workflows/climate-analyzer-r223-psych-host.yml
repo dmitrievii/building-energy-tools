@@ -5,6 +5,7 @@ on:
     branches: [climate-r223-i18n]
     paths:
       - '.github/workflows/climate-analyzer-r223-psych-host.yml'
+      - 'tools/climate_analyzer/epw_climate_analyzer/psychrometric_consistency.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/psychrometric_distribution.py'
 permissions:
   contents: read
