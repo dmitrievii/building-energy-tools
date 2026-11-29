@@ -23,7 +23,8 @@ class ExplorerTests(unittest.TestCase):
         self.assertEqual(label("Time series / Profile","en"),"Time series / Profile")
         self.assertEqual(label("Native","en"),"Native observations")
         self.assertEqual(label("Monthly","ru"),"Месячный")
-        self.assertEqual(explorer_locale({"climate_analyzer_navigation":"Wind and Ventilation","_ige_i18n_locale":"ru"}),"en")
+        self.assertEqual(explorer_locale({"climate_analyzer_navigation":"Wind and Ventilation","_ige_i18n_locale":"ru"}),"ru")
+        self.assertEqual(explorer_locale({"climate_analyzer_navigation":"Sky and Daylight","_ige_i18n_locale":"ru"}),"en")
 
     def test_chart_coordinates_and_snapshot(self):
         fig=go.Figure(go.Scatter(x=["Jan","Feb","Mar"],y=[-1.,2.,3.],name="Mean"))
