@@ -52,9 +52,11 @@ class PdfWriter:
         self.image_renderer=image_renderer
         self.page=0;self.n=0;self.chapter=""
         self.margin=30
-        self.body_style=ParagraphStyle("body",fontName="Helvetica",fontSize=11,leading=13.2,splitLongWords=True)
-        self.small_style=ParagraphStyle("caption",fontName="Helvetica",fontSize=8.5,leading=10.2,splitLongWords=True)
-        self.header_style=ParagraphStyle("header",fontName="Helvetica-Bold",fontSize=15,leading=17.5,splitLongWords=True)
+        from .i18n.report_fonts import report_fonts
+        self.regular_font,self.bold_font=report_fonts([{"context":{**context,"capture locale":context.get("ige_locale","en")}}],title)
+        self.body_style=ParagraphStyle("body",fontName=self.regular_font,fontSize=11,leading=13.2,splitLongWords=True)
+        self.small_style=ParagraphStyle("caption",fontName=self.regular_font,fontSize=8.5,leading=10.2,splitLongWords=True)
+        self.header_style=ParagraphStyle("header",fontName=self.bold_font,fontSize=15,leading=17.5,splitLongWords=True)
         self.cover()
     @property
     def width(self):return self.size[0]-2*self.margin
@@ -71,7 +73,7 @@ class PdfWriter:
         _,h=para.wrap(w,self.height);para.drawOn(self.canvas,x,top-h)
         return top-h
     def footer(self):
-        self.canvas.setFont("Helvetica",8.5)
+        self.canvas.setFont(self.regular_font,8.5)
         self.canvas.setFillColorRGB(.28,.33,.38)
         self.canvas.drawString(self.margin,15,"IGE Climate Analyzer · Diagram Atlas")
         self.canvas.drawRightString(self.size[0]-self.margin,15,str(self.page+1))
@@ -211,7 +213,7 @@ class PdfWriter:
 def _html_header(title,context,chapter,df):
     stats=capture_statistics(df,chapter)["chapter"]
     table="<table>"+ "".join("<tr>"+"".join("<td>"+escape(str(v))+"</td>" for v in row)+"</tr>" for row in stats)+"</table>"
-    return ("<!doctype html><html><head><meta charset='utf-8'><title>"+escape(title)+"</title><style>body{font:11pt Arial,sans-serif;margin:28px;color:#202830} h1,h2,h3{margin:10px 0} table{border-collapse:collapse;width:100%}td{padding:5px;border-bottom:1px solid #ddd}.panel{break-inside:avoid;margin:24px 0}.plot{width:100%;min-height:400px} @media print{button{display:none}} </style><script src='plotly.min.js'></script></head><body><h1>"+escape(title)+"</h1><h2>"+escape(CHAPTERS.get(chapter,chapter))+"</h2><p>"+escape(concise_context(context))+"</p>"+table)
+    return ("<!doctype html><html lang='"+escape(context.get("ige_locale","en"),quote=True)+"'><head><meta charset='utf-8'><title>"+escape(title)+"</title><style>body{font:11pt Arial,sans-serif;margin:28px;color:#202830} h1,h2,h3{margin:10px 0} table{border-collapse:collapse;width:100%}td{padding:5px;border-bottom:1px solid #ddd}.panel{break-inside:avoid;margin:24px 0}.plot{width:100%;min-height:400px} @media print{button{display:none}} </style><script src='plotly.min.js'></script></head><body><h1>"+escape(title)+"</h1><h2>"+escape(CHAPTERS.get(chapter,chapter))+"</h2><p>"+escape(concise_context(context))+"</p>"+table)
 def _html_panel(d,fig,note,seq):
     zones=zone_legend_entries(fig)
     from .extended_visualization import diurnal_panel_rows
@@ -392,7 +394,7 @@ def _generate_atlas(diagrams,df,context,*,reference_df=None,title="Comprehensive
             if mode==PDF_MODES[2]:
                 counts=metadata["counts"]
                 links="".join(f'<li><a href="{escape(name,quote=True)}">{escape(label)} · Part {part} ({count} diagrams)</a></li>' for name,label,part,count in html_files)
-                index=("<!doctype html><html lang='en'><meta charset='utf-8'><title>"+escape(title)+"</title>"
+                index=("<!doctype html><html lang='"+escape(context.get("ige_locale","en"),quote=True)+"'><meta charset='utf-8'><title>"+escape(title)+"</title>"
                     "<style>body{font:11pt Arial,sans-serif;margin:32px;max-width:850px}li{margin:7px 0}</style><h1>"+escape(title)+"</h1>"
                     f"<p>{counts.get('generated',0)} diagrams generated from {len(available)} admitted diagrams. Full outcomes: <a href='coverage.csv'>coverage CSV</a> and <a href='atlas_metadata.json'>metadata</a>.</p><ul>"+links+"</ul></html>")
                 with phase("archive_write"):archive.writestr("index.html",index)

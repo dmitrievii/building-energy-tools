@@ -4906,5 +4906,25 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "nv.audit.longest_run": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.audit.suitable_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.audit.valid_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.audit.wind_unavailable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

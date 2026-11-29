@@ -83,6 +83,17 @@ async function chooseDegree(p,lang){
  const entry=p.locator('[role="listbox"],[role="menu"],[data-baseweb="menu"],[data-testid="stSelectboxVirtualDropdown"]').getByText(degreeNames[lang],{exact:true}).filter({visible:true});
  await p.waitForTimeout(500);
  if(!(await option.count())&&!(await entry.count())&&await combo.getAttribute('aria-expanded')!=='true')await combo.press('ArrowDown');
+ // Streamlit virtualizes long select menus. Search via the real editable combobox.
+ if(!(await option.count())&&!(await entry.count())){
+   const tag=await combo.evaluate(e=>e.tagName);
+   if(tag==='INPUT'&&await combo.isEditable()){
+     await combo.fill(value);
+     await p.waitForTimeout(300);
+   }else{
+     const input=p.locator('[role="listbox"] input:visible,[data-baseweb="popover"] input:visible');
+     if(await input.count()===1&&await input.isEditable())await input.fill(value);
+   }
+ }
  const deadline=Date.now()+30000;
  while(Date.now()<deadline){
    if(await option.count()===1){await option.click();await settle(p);return;}
@@ -117,9 +128,11 @@ async function chooseOption(p,key,value){
  while(Date.now()<deadline){
    if(await option.count()===1){await option.click();await settle(p);return;}
    if(await option.count()===0&&await entry.count()===1){await entry.click();await settle(p);return;}
+   await p.evaluate(()=>{for(const root of document.querySelectorAll('[data-testid="stSelectboxVirtualDropdown"],[role="listbox"],[data-baseweb="menu"]')){for(const e of [root,...root.querySelectorAll('div,ul')])if(e.scrollHeight>e.clientHeight+10&&e.clientHeight>0)e.scrollTop=Math.min(e.scrollTop+Math.max(40,e.clientHeight*.65),e.scrollHeight-e.clientHeight);}});
    await p.waitForTimeout(150);
  }
- throw Error('Option not uniquely available '+key+' '+value);
+ const visible=await p.getByRole('option').filter({visible:true}).allTextContents();
+ throw Error('Option not uniquely available '+key+' '+value+'; visible options='+JSON.stringify(visible));
 }
 const catalog={};
 for(const lang of Object.keys(langs))catalog[lang]=JSON.parse(await fs.readFile('epw_climate_analyzer/i18n/catalogs/'+lang+'.json','utf8'));

@@ -218,11 +218,11 @@ def nv_sensitivity_figure(df,mask,*,temperature_limits=None,wind_limits=None):
     return fig,note
 
 def nv_sensitivity(df,mask,wind_available,render,*,temperature_limits=None,wind_limits=None):
-    if not wind_available:
-        st.info("Wind speed is unavailable.");return
-    from .i18n import get_locale
+    from .i18n import get_locale,tr
     from .i18n.nv import temperature_wind_display
     locale=get_locale(st.session_state)
+    if not wind_available:
+        st.info(tr("nv.audit.wind_unavailable",locale=locale));return
     try:
         fig,note=nv_sensitivity_figure(df,mask,temperature_limits=temperature_limits,wind_limits=wind_limits)
         render(fig,note) if locale=="en" else render(*temperature_wind_display(fig,locale))
@@ -231,7 +231,7 @@ def nv_sensitivity(df,mask,wind_available,render,*,temperature_limits=None,wind_
 
 def persistence_panel(df,mask,render,*,night=False):
     from .i18n import get_locale
-    from .i18n.nv import msg, persistence_display
+    from .i18n.nv import msg, persistence_display, persistence_table
     locale=get_locale(st.session_state)
     table=p.persistence(df,mask,night=night)
     unit="nights" if night else "days"
@@ -250,7 +250,7 @@ def persistence_panel(df,mask,render,*,night=False):
     else:render(*persistence_display(fig,counts,threshold,night,locale))
 
     with st.expander(msg("persist_details",locale)):
-        st.dataframe(table,use_container_width=True)
+        st.dataframe(persistence_table(table,locale),use_container_width=True)
         st.download_button(msg("persist_csv",locale),table.to_csv().encode("utf-8"),
                            "continuous_ventilation_"+unit+".csv","text/csv",key="p3_persistence_csv_"+unit)
 

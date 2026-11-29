@@ -879,5 +879,9 @@
   "nv.audit.empty_period": "No quedan intervalos en este periodo.",
   "nv.audit.single_cell": "Cada celda día–hora ocupada muestra una observación de origen.",
   "nv.audit.year_compare": "La comparación anual conserva los años naturales reales del filtro de datos actual.",
-  "nv.audit.chronological": "Los mapas cronológicos de ventilación mantienen la secuencia de periodos reales entre años. El perfil de calendario permite comparar periodos equivalentes por año."
+  "nv.audit.chronological": "Los mapas cronológicos de ventilación mantienen la secuencia de periodos reales entre años. El perfil de calendario permite comparar periodos equivalentes por año.",
+  "nv.audit.longest_run": "Periodo continuo más largo [h]",
+  "nv.audit.suitable_hours": "Horas aptas [h]",
+  "nv.audit.valid_hours": "Horas válidas [h]",
+  "nv.audit.wind_unavailable": "No hay datos de velocidad del viento."
 }

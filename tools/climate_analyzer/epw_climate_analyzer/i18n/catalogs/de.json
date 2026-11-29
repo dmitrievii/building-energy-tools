@@ -879,5 +879,9 @@
   "nv.audit.empty_period": "Keine Intervalle verbleiben in diesem Zeitraum.",
   "nv.audit.single_cell": "Jede belegte Tag-Stunden-Zelle zeigt eine Quellbeobachtung.",
   "nv.audit.year_compare": "Der Jahresvergleich erhält die tatsächlichen Kalenderjahre des aktuellen Datenfilters.",
-  "nv.audit.chronological": "Chronologische Lüftungs-Heatmaps zeigen reale Zeiträume jahresübergreifend in Reihenfolge. Das Kalenderprofil vergleicht entsprechende Kalenderzeiträume nach Jahren."
+  "nv.audit.chronological": "Chronologische Lüftungs-Heatmaps zeigen reale Zeiträume jahresübergreifend in Reihenfolge. Das Kalenderprofil vergleicht entsprechende Kalenderzeiträume nach Jahren.",
+  "nv.audit.longest_run": "Längster Zeitraum [h]",
+  "nv.audit.suitable_hours": "Geeignete Stunden [h]",
+  "nv.audit.valid_hours": "Gültige Stunden [h]",
+  "nv.audit.wind_unavailable": "Windgeschwindigkeit ist nicht verfügbar."
 }

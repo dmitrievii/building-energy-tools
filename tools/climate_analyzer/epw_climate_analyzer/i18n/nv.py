@@ -291,3 +291,10 @@ def sensitivity_display(fig,kind,grid,denom,ref,ref_hours,relative,percentage,ba
     for t in fig.data[1:]:
         if t.name=="Active reference":t.hovertemplate=sensitivity_label("Active reference",locale)+"<extra></extra>"
     return finish(fig,locale,"nv.ext."+kind,note,labels={spec.x_label:x,spec.y_label:y},names={"Active reference":sensitivity_label("Active reference",locale)})
+
+
+def persistence_table(table,locale):
+    """Localized display copy; CSV and canonical calculation columns stay stable."""
+    if locale=="en":return table
+    keys={"Longest run [h]":"longest_run","Suitable hours [h]":"suitable_hours","Valid hours [h]":"valid_hours"}
+    return table.rename(columns={k:tr("nv.audit."+v,locale=locale) for k,v in keys.items()})

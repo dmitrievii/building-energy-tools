@@ -879,5 +879,9 @@
   "nv.audit.empty_period": "No intervals remain in this period.",
   "nv.audit.single_cell": "Each occupied day–hour cell displays one source observation.",
   "nv.audit.year_compare": "Year comparison preserves real calendar years from the current Data filter.",
-  "nv.audit.chronological": "Chronological natural-ventilation heat maps keep real periods in sequence across years. Choose Calendar profile to compare equivalent calendar periods by year."
+  "nv.audit.chronological": "Chronological natural-ventilation heat maps keep real periods in sequence across years. Choose Calendar profile to compare equivalent calendar periods by year.",
+  "nv.audit.longest_run": "Longest run [h]",
+  "nv.audit.suitable_hours": "Suitable hours [h]",
+  "nv.audit.valid_hours": "Valid hours [h]",
+  "nv.audit.wind_unavailable": "Wind speed is unavailable."
 }
