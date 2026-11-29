@@ -1,0 +1,30 @@
+name: Climate Analyzer R2.23 E2-Q6 psychrometric source guard regression
+on:
+  workflow_dispatch:
+  push:
+    branches: [climate-r223-i18n]
+    paths:
+      - '.github/workflows/climate-analyzer-r223-psych-source-guard.yml'
+      - 'tools/climate_analyzer/epw_climate_analyzer/psychrometric_consistency.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/psychrometrics.py'
+permissions:
+  contents: read
+jobs:
+  source-guards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: pip install -r requirements.txt
+      - run: |
+          set -euo pipefail
+          python -m unittest discover -s tests -p 'test_geosphere_hourly_psychrometric_guard.py' -v
+          python -m unittest discover -s tests -p 'test_historical_psychrometric_physical_closure.py' -v
+          python -m unittest discover -s tests -p 'test_psychrometric_*.py' -v
+          python -m unittest discover -s tests -p 'test_i18n_psychrometric.py' -v
