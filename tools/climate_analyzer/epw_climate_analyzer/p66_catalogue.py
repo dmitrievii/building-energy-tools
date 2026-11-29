@@ -254,6 +254,10 @@ def catalogue(df,context,coverage=FULL):
     for style in ("Persistence","Daily duration","Temperature–wind suitability","Rejected reasons","Directional suitability","Wind during suitable hours"):
         add(NV,"Natural ventilation · "+style,"nv_special",args=(style,),ok=hourly and has(T,W) and (has(V) if style=="Temperature–wind suitability" else has(V,WD) if style.startswith("Directional") or style.startswith("Wind during") else True))
     add(HVAC,"Monthly passive strategy hours","passive",ok=hourly and has(T))
+    add(HVAC,"Passive and HVAC strategy hours — selected period","passive_annual",ok=hourly and has(T))
+    from .temporal_filtering import time_basis,CHRONOLOGICAL
+    if time_basis(df)==CHRONOLOGICAL and len(set(df.index.year))>1:
+        add(HVAC,"Passive and HVAC strategy hours by year","passive_annual",args=("by_year",),ok=hourly and has(T))
     add(HVAC,"Ventilation conditioning loads","vent_load",ok=hourly and has(T,W,SV))
     add(HVAC,"Air-side economizer · temperature and enthalpy screening",
         "economizer_stages",ok=hourly and has(T,H))

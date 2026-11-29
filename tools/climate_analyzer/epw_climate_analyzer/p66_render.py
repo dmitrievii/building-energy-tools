@@ -446,7 +446,11 @@ def make_figure(d,df,context,reference_df=None,cache=None):
         except ValueError as exc:raise NotApplicable(str(exc)) from exc
     elif k=="passive":
         from .residual_findings import passive_matrix_figure
-        try:f,note=passive_matrix_figure(df)
+        try:f,note=passive_matrix_figure(df,locale=locale)
+        except ValueError as exc:raise NotApplicable(str(exc)) from exc
+    elif k=="passive_annual":
+        from .residual_findings import passive_annual_result
+        try:f,note,_=passive_annual_result(df,by_year=bool(a and a[0]=="by_year"),locale=locale)
         except ValueError as exc:raise NotApplicable(str(exc)) from exc
     elif k=="vent_load":
         from .hvac_findings import conditioning_monthly_figure,conditioning_interpretation

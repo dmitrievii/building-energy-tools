@@ -184,60 +184,134 @@ def _has_numeric(df: pd.DataFrame, column: str) -> bool:
     return bool(pd.to_numeric(df[column], errors="coerce").notna().any())
 
 
-def _passive_strategy_masks(df: pd.DataFrame) -> dict[str, pd.Series]:
-    """Return only strategy masks supported by the actual analysis columns.
+PASSIVE_LABELS = {
+    "Comfort without conditioning": "Comfort",
+    "Natural ventilation": "Natural ventilation",
+    "Night flushing": "Night flushing",
+    "Air-side economizer": "Economizer",
+    "Dehumidification likely useful": "Dehumidification",
+    "Humidification likely useful": "Humidification",
+    "Heating likely required": "Heating",
+    "Cooling likely required": "Cooling",
+    "Solar shading likely useful": "Shading",
+}
 
-    The core thermal/psychrometric strategies require T/RH-derived properties.
-    Solar shading is added only when measured/available GHI exists. This lets the
-    same decision-support code serve EPW and measured historical data without
-    fabricating a solar variable that the source does not provide.
+
+def _passive_strategy_masks(df: pd.DataFrame) -> dict[str, pd.Series]:
+    """Nullable independent screens: True eligible, False known rejected, NA unknown.
+
+    Required source fields are admitted per strategy, not globally. A missing
+    field disables its strategy; a present but missing/invalid observation
+    remains unknown. Preserve the established hourly thresholds. Irradiation
+    is interval energy: 250 Wh/m² in one hour means 250 W/m² mean intensity.
     """
-    masks: dict[str, pd.Series] = {
-        "Comfort without conditioning": comfort_condition(df),
-        "Natural ventilation": natural_ventilation_condition(df),
-        "Night flushing": night_flushing_condition(df),
-        "Air-side economizer": economizer_condition(df),
-        "Dehumidification likely useful": dehumidification_condition(df),
-        "Humidification likely useful": humidification_condition(df),
-        "Heating likely required": df["dry_bulb_temperature_c"] < 18.0,
-        "Cooling likely required": df["dry_bulb_temperature_c"] > 26.0,
-    }
-    if _has_numeric(df, "global_horizontal_radiation_wh_m2"):
-        masks["Solar shading likely useful"] = shading_condition(df)
+    import numpy as np
+    T="dry_bulb_temperature_c";W="humidity_ratio_g_kg"
+    H="moist_air_enthalpy_kj_kg";G="global_horizontal_radiation_wh_m2"
+    def numeric(c):
+        return pd.to_numeric(df[c],errors="coerce").replace([np.inf,-np.inf],np.nan) if c in df else pd.Series(np.nan,index=df.index,dtype=float)
+    t=numeric(T);w=numeric(W).where(lambda v:v>=0);h=numeric(H);g=numeric(G).where(lambda v:v>=0)
+    masks={}
+    def add(name,fields,eligible,valid):
+        if all(c in df for c in fields):
+            masks[name]=eligible.astype("boolean").where(valid,pd.NA)
+    tw=t.notna()&w.notna()
+    add("Comfort without conditioning",(T,W),t.between(20.,26.)&w.le(12.),tw)
+    add("Natural ventilation",(T,W),t.between(16.,26.)&w.le(9.),tw)
+    if T in df and len(df):
+        # Reuse the canonical complete-day and night-clock authority; evaluate
+        # on the selected chronology before any annual partition.
+        clock=pd.DataFrame({T:t},index=df.index)
+        clock.attrs.update(df.attrs)
+        if "hour_of_day" in df:clock["hour_of_day"]=df["hour_of_day"]
+        night,reference=night_flushing_reference(clock)
+        # Daytime is known ineligible by clock alone; nighttime requires both
+        # current temperature and a complete governing hot-day observation.
+        add("Night flushing",(T,),night&t.le(20.)&reference.ge(26.),(~night)|(t.notna()&reference.notna()))
+    add("Air-side economizer",(T,H),t.between(5.,24.)&h.lt(50.),t.notna()&h.notna())
+    add("Dehumidification likely useful",(W,),w.gt(10.),w.notna())
+    add("Humidification likely useful",(W,),w.lt(3.),w.notna())
+    add("Heating likely required",(T,),t.lt(18.),t.notna())
+    add("Cooling likely required",(T,),t.gt(26.),t.notna())
+    if G in df and len(df):
+        add("Solar shading likely useful",(T,G),t.ge(24.)&g.ge(250.*native_interval_hours(df)),t.notna()&g.notna())
     return masks
 
 
-def passive_strategy_table(df: pd.DataFrame) -> pd.DataFrame:
-    """Classify climate hours into source-supported passive/HVAC strategy buckets."""
-    rows = []
-    for strategy, mask in _passive_strategy_masks(df).items():
-        hours = int(mask.fillna(False).sum())
-        rows.append({"strategy": strategy, "hours": hours, "share_pct": hours / max(len(df), 1) * 100.0})
-    return pd.DataFrame(rows).sort_values("hours", ascending=False)
+def passive_strategy_table(df: pd.DataFrame, *, masks=None) -> pd.DataFrame:
+    """Physical hours and strategy-specific coverage of selected source records.
+
+    An all-unknown strategy has NaN opportunity and share, not a zero result.
+    The denominator excludes unknown states; the selected-record coverage is
+    reported independently. No duration is invented for absent timestamps.
+    """
+    import numpy as np
+    masks=_passive_strategy_masks(df) if masks is None else masks
+    dt=native_interval_hours(df); selected=len(df)*dt
+    rows=[]
+    for strategy,mask in masks.items():
+        valid=float(mask.notna().sum())*dt
+        eligible=float(mask.sum(skipna=True))*dt if valid else np.nan
+        rows.append(dict(strategy=strategy,hours=eligible,valid_hours=valid,
+            unsuitable_hours=valid-eligible if valid else 0.,unknown_hours=selected-valid,
+            selected_hours=selected,share_pct=100.*eligible/valid if valid else np.nan,
+            coverage_pct=100.*valid/selected if selected else np.nan))
+    return pd.DataFrame(rows,columns=("strategy","hours","valid_hours","unsuitable_hours","unknown_hours","selected_hours","share_pct","coverage_pct")).sort_values("hours",ascending=False,kind="stable",na_position="last")
+
+
+def passive_strategy_annual(df: pd.DataFrame, *, by_year=False, masks=None) -> pd.DataFrame:
+    """Partition after classification, retaining cross-year night references."""
+    masks=_passive_strategy_masks(df) if masks is None else masks
+    if not by_year:return passive_strategy_table(df,masks=masks)
+    from .temporal_filtering import available_years
+    rows=[]
+    for year in available_years(df):
+        selected=df.index.year==int(year)
+        part=df.loc[selected]
+        part.attrs.update(df.attrs)
+        row=passive_strategy_table(part,masks={c:v.loc[selected] for c,v in masks.items()})
+        row.insert(0,"year",str(int(year)));rows.append(row)
+    return pd.concat(rows,ignore_index=True) if rows else pd.DataFrame()
+
+
+def passive_strategy_monthly_ledger(df: pd.DataFrame, *, masks=None) -> dict[str,pd.DataFrame]:
+    """Same denominator for all ledger components within each calendar slot.
+
+    Calendar-profile means are observed duration contributions per selected
+    source year-month, including zero evidence from unknown-only months.
+    Coverage remains explicit; an entirely unknown slot is displayed as NaN.
+    """
+    from .aggregations import period_total_series
+    import numpy as np
+    masks=_passive_strategy_masks(df) if masks is None else masks
+    dt=native_interval_hours(df)
+    total=period_total_series(pd.Series(dt,index=df.index,dtype=float),df,"Monthly")
+    fields={name:{} for name in ("hours","valid_hours","unsuitable_hours","unknown_hours","selected_hours","share_pct","coverage_pct")}
+    for strategy,mask in masks.items():
+        label=PASSIVE_LABELS[strategy]
+        # Unknown is a separate count. Zero in the additive numerator is zero
+        # *evidence*, not a claim that the strategy is unsuitable.
+        valid=period_total_series(mask.notna().astype(float)*dt,df,"Monthly").reindex(total.index)
+        eligible=period_total_series(mask.fillna(False).astype(float)*dt,df,"Monthly").reindex(total.index)
+        fields["hours"][label]=eligible.where(valid>0)
+        fields["valid_hours"][label]=valid
+        fields["unsuitable_hours"][label]=(valid-eligible).clip(lower=0)
+        fields["unknown_hours"][label]=(total-valid).clip(lower=0)
+        fields["selected_hours"][label]=total
+        fields["share_pct"][label]=100.*eligible/valid.where(valid>0)
+        fields["coverage_pct"][label]=100.*valid/total.where(total>0)
+    out={}
+    for name,columns in fields.items():
+        frame=pd.DataFrame(columns,index=total.index)
+        frame.attrs.update(df.attrs)
+        frame.attrs["aggregation"]="Monthly"
+        out[name]=frame
+    return out
 
 
 def passive_strategy_monthly(df: pd.DataFrame) -> pd.DataFrame:
-    """Return monthly source-supported strategy hours using the active temporal basis."""
-    label_map = {
-        "Comfort without conditioning": "Comfort",
-        "Natural ventilation": "Natural ventilation",
-        "Night flushing": "Night flushing",
-        "Solar shading likely useful": "Shading",
-        "Air-side economizer": "Economizer",
-        "Dehumidification likely useful": "Dehumidification",
-        "Humidification likely useful": "Humidification",
-        "Heating likely required": "Heating",
-        "Cooling likely required": "Cooling",
-    }
-    frames = [
-        threshold_count_by_period(df, mask, "Monthly", label=label_map[strategy])
-        for strategy, mask in _passive_strategy_masks(df).items()
-    ]
-    if not frames:
-        return pd.DataFrame()
-    out = pd.concat(frames, axis=1).fillna(0.0)
-    out.attrs.update(dict(frames[0].attrs))
-    return out
+    """Compatibility view: the eligible-hours matrix with unknown slots blank."""
+    return passive_strategy_monthly_ledger(df)["hours"]
 
 
 def rejection_reasons_for_nv(

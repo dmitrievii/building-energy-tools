@@ -9529,5 +9529,236 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "passive.view": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.annual": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.monthly": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.annual_summary": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.by_year": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.pooled": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.year_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.strategy": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.criterion": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.comfort_long": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.comfort": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.nv": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.night": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.econ_long": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.econ": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.dehum_long": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.dehum": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.humid_long": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.humid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.heat_long": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.heat": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.cool_long": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.cool": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.shade_long": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.shade": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.valid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.unsuitable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.unknown": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.selected": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.share": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.coverage": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.annual_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.year_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.matrix_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.matrix_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.profile_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.base_note": {
+    "kind": "text",
+    "fields": {
+      "selected": "text"
+    },
+    "status": "draft_review"
+  },
+  "passive.item": {
+    "kind": "text",
+    "fields": {
+      "strategy": "text",
+      "eligible": "text",
+      "valid": "text",
+      "share": "text",
+      "unknown": "text"
+    },
+    "status": "draft_review"
+  },
+  "passive.item_unknown": {
+    "kind": "text",
+    "fields": {
+      "strategy": "text",
+      "unknown": "text"
+    },
+    "status": "draft_review"
+  },
+  "passive.no_data": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.coverage_details": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.scope_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "passive.rules": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

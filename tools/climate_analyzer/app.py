@@ -5285,73 +5285,37 @@ def render_hvac_passive(df: pd.DataFrame) -> None:
         from epw_climate_analyzer.sensitivity_ui import panel
         panel(df,render_plot,["neutral","economizer"],key="r221_passive")
     elif chart_group == "Passive strategy summary":
-        view = st.radio(
-            "View",
-            ["Annual totals", "Monthly strategy matrix"],
-            horizontal=True,
-            key="passive_strategy_view",
-        )
-        if view == "Annual totals":
-            chronological_multiyear = time_basis(df) == CHRONOLOGICAL and len(available_years(df)) > 1
-            annual_summary = "Selected-period summary"
+        from epw_climate_analyzer.i18n.passive import msg as passive_msg,shown as passive_shown,table_display as passive_table_display
+        from epw_climate_analyzer.residual_findings import passive_matrix_figure,passive_annual_result
+        from epw_climate_analyzer.decisions import passive_strategy_monthly_ledger
+        def pm(k):return passive_msg(k,locale)
+        def ps(v):return passive_shown(v,locale)
+        view=st.radio(pm("view"),["Annual totals","Monthly strategy matrix"],
+                      horizontal=True,key="passive_strategy_view",format_func=ps)
+        st.caption(pm("scope_note"))
+        with st.expander(pm("criterion"),expanded=False):st.caption(pm("rules"))
+        if view=="Annual totals":
+            chronological_multiyear=time_basis(df)==CHRONOLOGICAL and len(available_years(df))>1
+            by_year=False
             if chronological_multiyear:
-                annual_summary = st.radio(
-                    "Annual summary",
-                    ["By year", "Selected-period summary"],
-                    index=0,
-                    horizontal=True,
-                    key="passive_strategy_annual_summary",
-                    help=(
-                        "By year keeps every real source year separate in Chronological mode. "
-                        "Selected-period summary deliberately pools the currently filtered interval."
-                    ),
-                )
-
-            if annual_summary == "By year":
-                annual_frames = []
-                for year in available_years(df):
-                    year_frame = filter_year(df, int(year))
-                    year_table = passive_strategy_table(year_frame).copy()
-                    year_table.insert(0, "year", str(int(year)))
-                    annual_frames.append(year_table)
-                table = pd.concat(annual_frames, ignore_index=True)
-                fig = px.bar(
-                    table,
-                    x="hours",
-                    y="strategy",
-                    color="year",
-                    barmode="group",
-                    orientation="h",
-                    title="Passive and HVAC strategy hours by year",
-                    labels={"year": "Year"},
-                    color_discrete_map=climate_color_map(sorted(table["year"].astype(str).unique())),
-                )
-                st.caption(
-                    "Chronological multi-year mode: annual strategy hours are separated by real source year. "
-                    "No climatological folding or cross-year pooling is applied in this default view."
-                )
-            else:
-                table = passive_strategy_table(df)
-                fig = px.bar(
-                    table,
-                    x="hours",
-                    y="strategy",
-                    orientation="h",
-                    title="Passive and HVAC strategy hours — selected period",
-                )
-                fig.update_traces(marker_color=[PASSIVE_STRATEGY_COLORS[name] for name in table["strategy"]])
-                if chronological_multiyear:
-                    st.caption(
-                        "Selected-period summary intentionally pools all currently filtered chronological years. "
-                        "Use By year for interannual comparison."
-                    )
-
-            fig.update_layout(template="plotly_white", xaxis_title="Hours", yaxis_title="Strategy")
-            render_plot(fig,hvac_interpretation(df))
-            st.dataframe(table, hide_index=True, use_container_width=True)
+                by_year=st.radio(pm("annual_summary"),["By year","Selected-period summary"],
+                                 index=0,horizontal=True,key="passive_strategy_annual_summary",
+                                 format_func=ps,help=pm("year_note"))=="By year"
+                st.caption(pm("year_note"))
+            try:fig,finding,table=passive_annual_result(df,by_year=by_year,locale=locale)
+            except ValueError:st.info(pm("no_data"));return
+            render_plot(fig,finding)
+            st.dataframe(passive_table_display(table,locale),hide_index=True,use_container_width=True)
         else:
-            from epw_climate_analyzer.residual_findings import passive_matrix_figure
-            render_plot(*passive_matrix_figure(df))
+            try:render_plot(*passive_matrix_figure(df,locale=locale))
+            except ValueError:st.info(pm("no_data"));return
+            ledger=passive_strategy_monthly_ledger(df)
+            with st.expander(pm("coverage_details"),expanded=False):
+                for key in ("hours","valid_hours","unknown_hours","share_pct","coverage_pct"):
+                    st.caption(ps(key))
+                    table=ledger[key].copy()
+                    table.index=display_period_labels(table.index,"Monthly",time_basis(df))
+                    st.dataframe(passive_table_display(table,locale),use_container_width=True)
     elif chart_group == "Economizer availability":
         from epw_climate_analyzer.hvac_findings import (
             economizer_stages,economizer_stages_figure,economizer_interpretation,

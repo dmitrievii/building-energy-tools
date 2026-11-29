@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 E7A HVAC qualification
+name: Climate Analyzer R2.23 E7B HVAC and passive strategy qualification
 on:
   workflow_dispatch:
   push:
@@ -13,6 +13,11 @@ on:
       - 'tools/climate_analyzer/epw_climate_analyzer/p66_render.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/p6_report_structure.py'
       - 'tools/climate_analyzer/tests/test_i18n_hvac.py'
+      - 'tools/climate_analyzer/tests/test_i18n_passive.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/decisions.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/passive_design_findings.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/residual_findings.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/p66_catalogue.py'
 permissions:
   contents: read
 jobs:
@@ -31,3 +36,6 @@ jobs:
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_hvac.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_core.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_p3_comfort.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_passive.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_passive*.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_hvac_r210.py'

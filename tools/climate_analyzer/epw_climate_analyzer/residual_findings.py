@@ -166,14 +166,27 @@ def eligibility_figure(df,name,period,*,view="total",reference_df=None,ledger=No
         return reference_display(f,df,v,locale,name=name,period=period,view=view,t_min=t_min,t_max=t_max,w_max=w_max,hot=hot,cool=cool)
     return f,note
 
-def passive_matrix_figure(df):
-    from .decisions import passive_strategy_monthly
+def passive_matrix_figure(df, *, locale="en"):
+    from .decisions import _passive_strategy_masks,passive_strategy_monthly_ledger,passive_strategy_table
     from .passive_design_findings import monthly_strategy_matrix
-    from .interpretations import hvac_interpretation
-    table=passive_strategy_monthly(df)
+    from .temporal_filtering import display_period_labels,time_basis
+    from .i18n.passive import presentation,note
+    masks=_passive_strategy_masks(df)
+    ledger=passive_strategy_monthly_ledger(df,masks=masks)
+    table=ledger["hours"].copy()
     if table.empty:raise ValueError("No supported passive strategies.")
-    return (monthly_strategy_matrix(table,"Monthly passive and HVAC strategy screens"),
-        hvac_interpretation(df)+" Each matrix cell is the independently screened duration for one strategy. Coincident strategies remain visible in separate rows.")
+    table.index=display_period_labels(table.index,"Monthly",time_basis(df))
+    fig=monthly_strategy_matrix(table,"Monthly passive and HVAC strategy screens",ledger=ledger)
+    return presentation(fig,locale,monthly=True),note(df,passive_strategy_table(df,masks=masks),locale,monthly=True)
+
+
+def passive_annual_result(df, *, by_year=False, locale="en"):
+    from .decisions import passive_strategy_annual
+    from .passive_design_findings import passive_annual_figure
+    from .i18n.passive import presentation,note
+    table=passive_strategy_annual(df,by_year=by_year)
+    fig=passive_annual_figure(table,by_year=by_year)
+    return presentation(fig,locale,by_year=by_year),note(df,table,locale,by_year=by_year),table
 
 
 def nv_special_figure(df,style,*,mask=None,t_min=16.,t_max=26.,w_max=9.,wind_min=None,wind_max=None,locale="en"):

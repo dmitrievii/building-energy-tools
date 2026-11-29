@@ -160,7 +160,7 @@ def night_flushing_interpretation(
     )
 
 
-def monthly_strategy_matrix(table: pd.DataFrame, title: str):
+def monthly_strategy_matrix(table: pd.DataFrame, title: str, *, ledger=None):
     """Plot independent strategy-hour totals by period without stacking them."""
     import plotly.graph_objects as go
 
@@ -182,10 +182,41 @@ def monthly_strategy_matrix(table: pd.DataFrame, title: str):
         colorbar={"title": "Hours"},
         hovertemplate="%{y}<br>Period: %{x}<br>Screen hours: %{z:,.1f} h<extra></extra>",
     ))
+    if ledger is not None:
+        fig.data[0].customdata=np.stack([ledger[k].to_numpy(dtype=float).T for k in ("valid_hours","selected_hours","coverage_pct")],axis=-1)
+        fig.data[0].hoverongaps=False
+        missing=~np.isfinite(values)
+        if missing.any():
+            fig.add_heatmap(x=labels,y=[str(name) for name in table.columns],z=np.where(missing,1.,np.nan),
+                            zmin=0.,zmax=1.,colorscale=[[0.,"#B9BEC6"],[1.,"#B9BEC6"]],showscale=False,
+                            customdata=ledger["unknown_hours"].to_numpy(dtype=float).T,hoverongaps=False,
+                            meta={"presentation_only_trace":True})
     fig.update_layout(
         title=title, template="plotly_white", xaxis_title="Month",
         yaxis_title="Strategy screening criterion",
         height=max(390, 38 * len(table.columns) + 150),
         margin={"l": 125, "r": 24, "t": 55, "b": 60},
     )
+    return fig
+
+def passive_annual_figure(table, *, by_year=False):
+    """Independent bars, not a stacked allocation of annual time."""
+    import numpy as np
+    import plotly.graph_objects as go
+    from .chart_theme import PASSIVE_STRATEGY_COLORS,climate_color_map
+    if table.empty:raise ValueError("No supported passive strategies.")
+    fig=go.Figure()
+    if by_year:
+        colors=climate_color_map(sorted(table.year.unique()))
+        groups=table.groupby("year",sort=True)
+    else:groups=[("",table)]
+    for year,part in groups:
+        color=colors[year] if by_year else [PASSIVE_STRATEGY_COLORS[c] for c in part.strategy]
+        fig.add_bar(x=part.hours,y=part.strategy,orientation="h",name=str(year),marker_color=color,
+                    customdata=part[["valid_hours","unknown_hours","share_pct","coverage_pct"]].to_numpy(dtype=float),
+                    showlegend=by_year)
+    fig.update_layout(template="plotly_white",barmode="group",
+        title="Passive and HVAC strategy hours by year" if by_year else "Passive and HVAC strategy hours — selected period",
+        xaxis_title="Hours",yaxis_title="Strategy",legend_title="Year" if by_year else None,
+        yaxis={"categoryorder":"array","categoryarray":list(dict.fromkeys(table.strategy)),"autorange":"reversed"})
     return fig
