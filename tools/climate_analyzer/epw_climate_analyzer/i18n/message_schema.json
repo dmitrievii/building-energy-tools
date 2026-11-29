@@ -7847,5 +7847,228 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "precip.wet_threshold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.wet_spells": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.dry_spells": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.accum_type": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.rolling": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.blocks": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.duration_h": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.rain_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.daily_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.timestamp": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.cumulative_title": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.cumulative_axis": {
+    "kind": "text",
+    "fields": {
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.cumulative_note": {
+    "kind": "text",
+    "fields": {
+      "low": "text",
+      "high": "text",
+      "unit": "text",
+      "low_name": "text",
+      "high_name": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.rolling_note": {
+    "kind": "text",
+    "fields": {
+      "window": "text",
+      "peak": "text",
+      "date": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.rolling_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.block_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.spell_rule": {
+    "kind": "text",
+    "fields": {
+      "threshold": "text",
+      "minimum": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.spell_note": {
+    "kind": "text",
+    "fields": {
+      "kind": "text",
+      "count": "text",
+      "total": "text",
+      "longest": "text",
+      "start": "text",
+      "end": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.spell_empty": {
+    "kind": "text",
+    "fields": {
+      "kind": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.wet_design": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.dry_design": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.bubble_note": {
+    "kind": "text",
+    "fields": {
+      "severity": "text",
+      "start": "text",
+      "duration": "text",
+      "peak": "text",
+      "peak_start": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.departure": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.start": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.last": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.duration_label": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.idf_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.idf_return": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.idf_intensity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.idf_note": {
+    "kind": "text",
+    "fields": {
+      "years": "text",
+      "peak": "text",
+      "duration": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.idf_source": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.idf_years": {
+    "kind": "text",
+    "fields": {
+      "years": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.idf_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.rank": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.complete_years": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.idf_short_return": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.event_error": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

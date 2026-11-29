@@ -13,9 +13,9 @@ from .chart_theme import metric_color, metric_colorscale, series_color, event_co
 def _available(df):
     return {k:v for k,v in VARS.items() if numeric(df,v).notna().any()}
 
-def _show_table(table,key,*,locale="en"):
+def _show_table(table,key,*,locale="en",column_config=None):
     from .i18n import tr
-    st.dataframe(table,use_container_width=True)
+    st.dataframe(table,use_container_width=True,column_config=column_config)
     st.download_button(tr("temperature.event.csv",locale=locale),table.to_csv(index=True).encode("utf-8"),key+".csv","text/csv",key="p4_csv_"+key)
 
 def _bars(table,title,unit,render,note):
@@ -64,7 +64,7 @@ def event_interpretation(table,*,unit,extra_note=""):
     return (summary+method+" "+extra_note).strip()
 
 
-def _events(table,render,*,key,unit,threshold,series=None,above=True,quantity="Temperature [°C]",step=None,extra_note="",locale="en"):
+def _events(table,render,*,key,unit,threshold,series=None,above=True,quantity="Temperature [°C]",step=None,extra_note="",locale="en",minimum=1):
     from .i18n import tr
     from .i18n.temperature_specific import EVENT_STYLES,option,event_summary,event_display
     if table.empty:
@@ -90,7 +90,7 @@ def _events(table,render,*,key,unit,threshold,series=None,above=True,quantity="T
     elif style=="Duration and intensity":
         from .event_severity import bubble_figure,bubble_note
         fig=bubble_figure(table,unit=unit,threshold=threshold,above=above,quantity=quantity)
-        if not (locale!="en" and key in ("humidity","wind")):
+        if not (locale!="en" and key in ("humidity","wind","rain")):
             extra_note=(extra_note+" "+bubble_note(table,unit=unit,above=above,quantity=quantity)).strip()
     else:
         d=table.duration.value_counts().sort_index()
@@ -100,6 +100,9 @@ def _events(table,render,*,key,unit,threshold,series=None,above=True,quantity="T
     if locale!="en" and key in ("humidity","wind"):
         from .i18n.humidity import persistence_display
         render(*persistence_display(fig,table,style,quantity,threshold,above,locale,extra_note))
+    elif locale!="en" and key=="rain":
+        from .i18n.precipitation_events import spell_display
+        render(*spell_display(fig,table,style,above,threshold,minimum,locale))
     elif locale!="en":render(*event_display(fig,table,style,quantity,threshold,above,locale))
     else:render(fig,event_interpretation(table,unit=unit,extra_note=extra_note))
     _show_table(table,key,locale=locale)
@@ -161,21 +164,25 @@ def persistence_panel(df,render,*,wind=False):
     except ValueError as exc:st.warning(str(exc))
 
 def precipitation_panel(df,native,view,render):
+    from .i18n import get_locale
+    from .i18n.precipitation_events import shown,msg,accumulation_display,idf_display,idf_columns
+    locale=get_locale(st.session_state)
+    def display(value):return shown(value,locale)
     try:
         if view=="Wet and dry spells":
-            threshold=st.number_input("Wet-day threshold [mm/day]",min_value=.1,value=1.,step=.1,key="p4_wet_threshold")
-            minimum=st.number_input("Minimum consecutive days",min_value=1,value=2,step=1,key="p4_wet_duration")
-            wet=st.radio("Event type",["Wet spells","Dry spells"],horizontal=True,key="p4_wet_type")=="Wet spells"
+            threshold=st.number_input(display("Wet-day threshold [mm/day]"),min_value=.1,value=1.,step=.1,key="p4_wet_threshold")
+            minimum=st.number_input(display("Minimum consecutive days"),min_value=1,value=2,step=1,key="p4_wet_duration")
+            wet=st.radio(display("Event type"),["Wet spells","Dry spells"],horizontal=True,key="p4_wet_type",format_func=display)=="Wet spells"
             d,w,a=p.wet_dry_events(df,threshold,minimum)
             from .precipitation_findings import wet_dry_interpretation
             interpretation=wet_dry_interpretation(df,wet=wet,threshold=threshold,minimum=minimum)
             _events(w if wet else a,render,key="rain",unit="days",threshold=threshold,
                     series=d["sum"],above=wet,quantity="Daily precipitation [mm]",
-                    extra_note=interpretation)
+                    extra_note=interpretation,locale=locale,minimum=minimum)
         elif view=="Precipitation accumulation":
-            choice=st.selectbox("Accumulation type",["Rolling precipitation totals","Cumulative observed blocks"],key="p4_rain_accum")
+            choice=st.selectbox(display("Accumulation type"),["Rolling precipitation totals","Cumulative observed blocks"],key="p4_rain_accum",format_func=display)
             if choice=="Rolling precipitation totals":
-                h=st.selectbox("Duration [h]",[1,3,6,12,24,48,72,168],index=4,key="p4_rain_roll")
+                h=st.selectbox(display("Duration [h]"),[1,3,6,12,24,48,72,168],index=4,key="p4_rain_roll")
                 s=p.rolling_windows(native if native is not None else df,p.P,h,total=True,nonnegative=True)
                 from .precipitation_findings import rolling_interpretation
                 note=rolling_interpretation(native if native is not None else df,h)
@@ -184,11 +191,21 @@ def precipitation_panel(df,native,view,render):
                 from .precipitation_findings import precipitation_figure_interpretation
                 note=precipitation_figure_interpretation(native if native is not None else df,None,"cumulative",column=p.P)
             fig=go.Figure(go.Scatter(x=s.index,y=s,mode="lines",connectgaps=False,line_color=metric_color(p.P)))
-            fig.update_layout(template="plotly_white",title=choice,yaxis_title="Precipitation [mm]",xaxis_title="Timestamp");render(fig,note)
+            fig.update_layout(template="plotly_white",title=choice,yaxis_title="Precipitation [mm]",xaxis_title="Timestamp")
+            if locale!="en":
+                render(*accumulation_display(fig,native if native is not None else df,s,locale,window=h if choice=="Rolling precipitation totals" else None))
+            else:render(fig,note)
         elif view=="Empirical IDF":
-            if native is None:st.info("Requires native historical precipitation, not EPW/generated data.");return
+            if native is None:st.info(msg("idf_source",locale));return
+            if locale!="en":
+                declared=native.attrs.get("canonical_native_interval_minutes")
+                if declared is None or not np.isfinite(float(declared)) or not 0<float(declared)<=60:
+                    st.info(msg("idf_source",locale));return
+                years=p.complete_years(native,p.P)
+                if len(years)<10:
+                    st.info(msg("idf_years",locale,years=str(len(years))));return
             a=p.empirical_idf(native,historical_native=True)
-            if a.empty:st.info("No durations match the native cadence.");return
+            if a.empty:st.info(msg("idf_empty",locale));return
             fig=go.Figure()
             from plotly.colors import sample_colorscale
             durations=sorted(a.duration_h.unique())
@@ -198,12 +215,13 @@ def precipitation_panel(df,native,view,render):
                 fig.add_scatter(x=g.return_period_y,y=g.intensity_mm_h,mode="lines+markers",name=f"{dur:g} h",line_color=palette[dur],customdata=g.year,hovertemplate="T %{x:.2f} y<br>I %{y:.2f} mm/h<br>Year %{customdata}<extra></extra>")
             fig.update_layout(template="plotly_white",title="Empirical rainfall intensity–duration–frequency",xaxis_type="log",xaxis_title="Empirical return period [years]",yaxis_title="Intensity [mm/h]")
             peak=a.loc[a.intensity_mm_h.idxmax()]
-            render(fig,f"Empirical intensities are calculated from {a.year.nunique()} complete measured years "
+            if locale!="en":render(*idf_display(fig,a,locale))
+            else:render(fig,f"Empirical intensities are calculated from {a.year.nunique()} complete measured years "
                    f"using observed rolling accumulation windows at native cadence. "
                    f"The highest calculated intensity is {peak.intensity_mm_h:.1f} mm/h "
                    f"for a {peak.duration_h:g}-h window. Ranked annual maxima use "
                    "Weibull plotting positions (n+1)/rank, supporting comparison across observed storm durations.")
-            _show_table(a,"empirical_idf")
+            _show_table(a,"empirical_idf",locale=locale,column_config=idf_columns(locale) if locale!="en" else None)
         elif view=="Snow-cover calendar":
             data=native if native is not None else df
             s=p.daily_stats(data,p.SNOW,nonnegative=True)["max"]
@@ -231,7 +249,8 @@ def precipitation_panel(df,native,view,render):
                 _bars(tab,"Observed air freeze–thaw sequences","Sequences",render,
                       freeze_interpretation(df,"freeze_cycles",wet_threshold=threshold))
                 _show_table(a,"freeze_thaw_sequences")
-    except ValueError as exc:st.warning(str(exc))
+    except ValueError as exc:
+        st.warning(msg("event_error",locale) if locale!="en" and view in ("Wet and dry spells","Precipitation accumulation","Empirical IDF") else str(exc))
 
 def _calendar(s,render,title,note):
     if s.dropna().empty:st.info("No complete daily observations.");return

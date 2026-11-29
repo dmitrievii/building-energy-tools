@@ -121,6 +121,9 @@ def extensive_profile(df,column,*,locale="en"):
     if column=="sunshine_duration_s" and locale!="en":
         from .i18n.sky import cumulative_sunshine_display
         return cumulative_sunshine_display(fig,locale)
+    if column in ("liquid_precipitation_depth_mm","precipitation_duration_min") and locale!="en":
+        from .i18n.precipitation_events import annual_display
+        return annual_display(fig,column,locale)
     return fig,note
 
 def degree_profile(df,*,heating_indoor_c=20.,heating_limit_c=12.,cooling_indoor_c=26.,cooling_limit_c=26.,locale="en"):

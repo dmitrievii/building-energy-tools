@@ -335,12 +335,22 @@ def make_figure(d,df,context,reference_df=None,cache=None):
             from .event_severity import bubble_note
             extra=(extra+" "+bubble_note(ev,unit="days",above=wet,quantity="Daily precipitation [mm]")).strip()
         note=event_interpretation(ev,unit="days",extra_note=extra)
+        if locale!="en":
+            from .i18n.precipitation_events import spell_display
+            f,note=spell_display(f,ev,style,wet,1.,1,locale)
     elif k=="rolling":
         v=p4.rolling_windows(df,c,a[0],total=True,nonnegative=True)
         if not v.notna().any():raise NotApplicable("No complete rolling windows.")
         f=_line(v,title,u,c);note+=f" Trailing complete {a[0]} h windows; gaps break the window."
+        if locale!="en":
+            from .i18n.precipitation_events import accumulation_display
+            f,note=accumulation_display(f,df,v,locale,window=a[0])
     elif k=="cumulative":
-        f=_line(p4.cumulative_precipitation(df),title,u,cat.P)
+        v=p4.cumulative_precipitation(df)
+        f=_line(v,title,u,cat.P)
+        if locale!="en":
+            from .i18n.precipitation_events import accumulation_display
+            f,note=accumulation_display(f,df,v,locale)
     elif k=="freeze_days":
         f=_bars(p4.freeze_thaw_days(df).resample("MS").sum(min_count=1),title,u)
         note+=" Air-temperature crossing (Tmin<0, Tmax>0) with a wet-day subset at ≥1 mm/day indicates periods of potential freeze–thaw exposure."
@@ -615,7 +625,7 @@ def make_figure(d,df,context,reference_df=None,cache=None):
                 latitude=context.get("latitude"))
         if stat and k in ("daylight","sunshine","sky_conditions","illumination"):note=stat
         elif stat and stat not in note:note=stat+"\n\n"+note
-    if d.chapter == cat.RAIN and k!="total":
+    if d.chapter == cat.RAIN and k!="total" and not (locale!="en" and k in ("wetdry","rolling","cumulative")):
         from .precipitation_findings import precipitation_figure_interpretation
         with phase("interpretation"):
             stat=precipitation_figure_interpretation(

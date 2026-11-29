@@ -1,0 +1,3 @@
+# E5B precipitation event localization
+
+Parent: 2b3b1c78e3dec1646cde406ab8c1cc51d267e550. Annual cumulative liquid precipitation and measured duration, wet/dry timelines, intensity bubbles and duration distributions, native rolling and block accumulation, empirical IDF labels/narratives and table display are localized through the shared catalog. Atlas uses shared event and accumulation adapters. Numerical engines p4_extremes.py and precipitation.py are unchanged. English legacy paths retained. IDF retains the measured native source gate, complete-year admission and Weibull positions. CSV fields stay canonical. Browser/export qualification and remaining E5C/D routes remain open.

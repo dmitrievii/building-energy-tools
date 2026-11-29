@@ -388,7 +388,7 @@ def extensive_total_panel(df,render,*,columns):
         else:
             period=st.selectbox(shown("Aggregation"),list(PERIODS),key="extensive_total_period",format_func=shown)
             render(*extensive_total_figure(df,options[label],period,locale=locale))
-    except ValueError as exc:st.info(error(exc,locale) if solar else sky_msg("empty",locale) if sunshine and locale!="en" else rain_msg("empty",locale) if rain and representation=="Period totals" and locale!="en" else str(exc))
+    except ValueError as exc:st.info(error(exc,locale) if solar else sky_msg("empty",locale) if sunshine and locale!="en" else rain_msg("empty",locale) if rain and locale!="en" else str(exc))
 
 
 def reference_eligibility_panel(df,render,*,reference_df=None,names=("nv","night","shade")):
