@@ -141,7 +141,7 @@ def presentation(fig,locale,view,*,exposure=None,axis=None):
     else:key={"utci_pair":"monthly_pair","utci_pair_delta":"monthly_delta","utci_pair_stress":"pair_stress","utci_pair_duration":"pair_duration","utci_pair_mrt":"mrt"}[view];kw={}
     for t in fig.data:
         if t.type=="heatmap" and t.colorbar.tickvals is not None:
-            t.colorbar.ticktext=[shown(c,locale)+" · "+r for c,r in zip(CLASSES,RANGES)]
+            t.colorbar.ticktext=[shown(c,locale)+" · "+(msg("range_to",locale,low=r.split(" to ")[0],high=r.split(" to ")[1]) if " to " in r else r) for c,r in zip(CLASSES,RANGES)]
             t.colorbar.title.text=msg("stress_axis",locale)
         if getattr(t,"text",None) is not None:
             a=np.asarray(t.text,dtype=object)
@@ -152,6 +152,7 @@ def presentation(fig,locale,view,*,exposure=None,axis=None):
         fig.update_xaxes(tickmode="array",tickvals=list(THRESHOLD_NAMES),ticktext=[msg("threshold_"+str(v),locale) for v in (26,32,38)])
     return mark_specific(fig,locale=locale,title_key="utci."+key,title_values=kw,names=names,labels=labels)
 def display(fig,df,values,view,locale,*,exposure=None):
+    if view=="duration" and exposure is None and len(values.columns)==1:exposure=values.columns[0]
     return presentation(fig,locale,view,exposure=exposure),note(df,values,view,locale,exposure)
 def sensitivity_display(fig,axis,locale,**kwargs):
     return presentation(fig,locale,"sensitivity",axis=axis),sensitivity_note(axis,locale,**kwargs)

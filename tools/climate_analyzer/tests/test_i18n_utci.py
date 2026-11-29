@@ -19,7 +19,7 @@ class TestUTCI(unittest.TestCase):
         self.assertEqual(list(stress_codes(EDGES)),list(range(9)))
         raw=self.v["Open sun"].to_numpy().reshape(2,6)
         for loc in ("en","de","es","ru"):
-            f=stress_heatmap(range(6),range(2),raw,title="UTCI")
+            f=stress_heatmap(list(range(6)),list(range(2)),raw,title="UTCI")
             before=physical(f)
             f,n=display(f,self.df,self.v,"heatmap",loc,exposure="Open sun");apply_explorer_display(f)
             self.assertEqual(before,physical(f))

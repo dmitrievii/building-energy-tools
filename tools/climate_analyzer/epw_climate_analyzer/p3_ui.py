@@ -31,18 +31,21 @@ def _duration(df,series,title,unit,render,note):
     render(duration_ledger_figure(df,series,title,unit),note)
 
 def _utci_performance_diagnostics(timing,visualization_s,csv_s=0.,setup_s=0.):
-    with st.expander("Performance diagnostics",expanded=False):
-        st.caption("Session-local cache hit." if timing["cache_hit"] else "Physical calculation executed.")
+    from .i18n import get_locale
+    from .i18n.utci import msg
+    locale=get_locale(st.session_state)
+    with st.expander(msg("diagnostics",locale),expanded=False):
+        st.caption(msg("cache_hit",locale) if timing["cache_hit"] else msg("calculated",locale))
         st.write({
-            "Selection and controls [s]":round(setup_s,4),
-            "Input fingerprint [s]":round(timing["fingerprint_s"],4),
-            "Library import / initialization [s]":round(timing["import_s"],4),
-            "Physical calculation [s]":round(timing["calculation_s"],4),
-            "Chart construction and server rendering [s]":round(visualization_s,4),
-            "CSV preparation [s]":round(csv_s,4),
-            "Retained result [MiB]":round(timing["retained_bytes"]/1024**2,3),
+            msg("setup",locale):round(setup_s,4),
+            msg("fingerprint",locale):round(timing["fingerprint_s"],4),
+            msg("import",locale):round(timing["import_s"],4),
+            msg("calculation",locale):round(timing["calculation_s"],4),
+            msg("rendering",locale):round(visualization_s,4),
+            msg("csv_time",locale):round(csv_s,4),
+            msg("retained",locale):round(timing["retained_bytes"]/1024**2,3),
         })
-        st.caption("First-use lazy numerical initialization, if applicable, is included in calculation time. Browser drawing and network latency are not measured.")
+        st.caption(msg("diag_note",locale))
 
 def outdoor_comfort(df,render):
     from . import utci_perf as perf

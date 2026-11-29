@@ -1639,5 +1639,17 @@
   "utci.sens_note": "Das kontrollierte Raster variiert zwei Umweltgrößen bei konstanter relativer Feuchte von {rh}% und {fixed}. Jede Zelle entspricht einem berechneten Zustand.",
   "utci.fixed_wind": "Wind in 10 m Höhe {value} m/s",
   "utci.fixed_t": "Lufttemperatur {value} °C",
-  "utci.fixed_offset": "Strahlungstemperaturdifferenz {value} K"
+  "utci.fixed_offset": "Strahlungstemperaturdifferenz {value} K",
+  "utci.diagnostics": "Leistungsdiagnostik",
+  "utci.cache_hit": "Treffer im Sitzungscache.",
+  "utci.calculated": "Physikalische Berechnung ausgeführt.",
+  "utci.setup": "Auswahl und Bedienelemente [s]",
+  "utci.fingerprint": "Eingabe-Fingerabdruck [s]",
+  "utci.import": "Bibliotheksimport / Initialisierung [s]",
+  "utci.calculation": "Physikalische Berechnung [s]",
+  "utci.rendering": "Diagrammerstellung und Serverdarstellung [s]",
+  "utci.csv_time": "CSV-Vorbereitung [s]",
+  "utci.retained": "Gespeichertes Ergebnis [MiB]",
+  "utci.diag_note": "Die numerische Initialisierung bei Erstnutzung ist gegebenenfalls in der Rechenzeit enthalten. Browserdarstellung und Netzwerklatenz sind ausgeschlossen.",
+  "utci.range_to": "{low} bis {high}"
 }

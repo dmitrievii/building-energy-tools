@@ -1639,5 +1639,17 @@
   "utci.sens_note": "The controlled grid varies two environmental variables while relative humidity {rh}% and {fixed} remain constant. Each cell represents one evaluated state.",
   "utci.fixed_wind": "10 m wind {value} m/s",
   "utci.fixed_t": "air temperature {value} °C",
-  "utci.fixed_offset": "radiant offset {value} K"
+  "utci.fixed_offset": "radiant offset {value} K",
+  "utci.diagnostics": "Performance diagnostics",
+  "utci.cache_hit": "Session-local cache hit.",
+  "utci.calculated": "Physical calculation executed.",
+  "utci.setup": "Selection and controls [s]",
+  "utci.fingerprint": "Input fingerprint [s]",
+  "utci.import": "Library import / initialization [s]",
+  "utci.calculation": "Physical calculation [s]",
+  "utci.rendering": "Chart construction and server rendering [s]",
+  "utci.csv_time": "CSV preparation [s]",
+  "utci.retained": "Retained result [MiB]",
+  "utci.diag_note": "First-use numerical initialization is included in calculation time when applicable. Browser drawing and network latency are excluded.",
+  "utci.range_to": "{low} to {high}"
 }

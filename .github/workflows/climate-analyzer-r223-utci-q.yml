@@ -1,0 +1,101 @@
+name: Climate Analyzer R2.23 E6-Q UTCI qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: [climate-r223-i18n]
+    paths:
+      - '.github/workflows/climate-analyzer-r223-utci-q.yml'
+      - 'tools/climate_analyzer/app.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/i18n/**'
+      - 'tools/climate_analyzer/epw_climate_analyzer/utci*.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/p4_ui.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/p4_extremes.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/p66_render.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/p66_catalogue.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/p6_report_structure.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/residual_findings.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/cumulative_resources.py'
+      - 'tools/climate_analyzer/scripts/qualify_r223_utci.py'
+      - 'tools/climate_analyzer/scripts/r223_utci_browser.mjs'
+      - 'tools/climate_analyzer/tests/test_i18n_explorer.py'
+permissions:
+  contents: read
+jobs:
+  utci-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: sudo apt-get update && sudo apt-get install -y fonts-dejavu-core poppler-utils
+      - run: pip install -r requirements.txt
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_utci*.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_explorer.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_core.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_utci*.py'
+      - run: PYTHONPATH=. python scripts/qualify_r223_utci.py --out artifacts/i18n/utci-report --source ../../research/ige_cmip6/at_graz2021_point_original_output_20261102.epw
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r223-utci-report
+          path: tools/climate_analyzer/artifacts/i18n/utci-report/
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        persistent: ['0','1']
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: pip install -r requirements.txt
+      - run: npm install --no-save playwright-core@1.55.0
+      - name: Run UTCI browser qualification
+        env:
+          IGE_R143_PERSISTENT_APP: ${{ matrix.persistent }}
+          IGE_R143_PARITY: '1'
+          IGE_R14_BROWSER_QUALIFICATION: '1'
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/i18n/utci-browser
+          cd ../..
+          STREAMLIT_SERVER_DISCONNECTED_SESSION_TTL=0 python tools/climate_analyzer/scripts/run_managed_climate.py --server.headless=true --server.port=8516 > tools/climate_analyzer/artifacts/i18n/utci-browser/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8516/_stcore/health && break; sleep 1; done
+          cd tools/climate_analyzer
+          node scripts/r223_utci_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r223-utci-browser-${{ matrix.persistent }}
+          path: tools/climate_analyzer/artifacts/i18n/utci-browser/
+  compare:
+    needs: browser
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r223-utci-browser-*
+          path: qualification
+      - run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          a,b=[json.loads(Path(f"qualification/r223-utci-browser-{i}/summary.json").read_text()) for i in (0,1)]
+          assert not a["failed"] and not b["failed"]
+          assert len(a["cases"])==len(b["cases"])==72
+          assert a["cases"]==b["cases"], [k for k in a["cases"] if a["cases"][k]!=b["cases"].get(k)]
+          print("PASS 72/72 exact cross-runtime UTCI cases")
+          PY

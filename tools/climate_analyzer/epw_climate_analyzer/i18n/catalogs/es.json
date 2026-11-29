@@ -1639,5 +1639,17 @@
   "utci.sens_note": "La malla controlada varía dos variables ambientales, manteniendo constantes la humedad relativa {rh}% y {fixed}. Cada celda representa un estado calculado.",
   "utci.fixed_wind": "viento a 10 m {value} m/s",
   "utci.fixed_t": "temperatura del aire {value} °C",
-  "utci.fixed_offset": "diferencia radiante {value} K"
+  "utci.fixed_offset": "diferencia radiante {value} K",
+  "utci.diagnostics": "Diagnóstico de rendimiento",
+  "utci.cache_hit": "Resultado recuperado de la caché de sesión.",
+  "utci.calculated": "Cálculo físico ejecutado.",
+  "utci.setup": "Selección y controles [s]",
+  "utci.fingerprint": "Huella de entradas [s]",
+  "utci.import": "Importación / inicialización de biblioteca [s]",
+  "utci.calculation": "Cálculo físico [s]",
+  "utci.rendering": "Construcción de gráfico y renderizado del servidor [s]",
+  "utci.csv_time": "Preparación CSV [s]",
+  "utci.retained": "Resultado retenido [MiB]",
+  "utci.diag_note": "La inicialización numérica del primer uso se incluye en el tiempo de cálculo cuando corresponde. Se excluyen el dibujo del navegador y la latencia de red.",
+  "utci.range_to": "{low} a {high}"
 }

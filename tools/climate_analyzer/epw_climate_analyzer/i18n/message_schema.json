@@ -9171,5 +9171,68 @@
       "value": "text"
     },
     "status": "draft_review"
+  },
+  "utci.diagnostics": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "utci.cache_hit": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "utci.calculated": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "utci.setup": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "utci.fingerprint": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "utci.import": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "utci.calculation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "utci.rendering": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "utci.csv_time": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "utci.retained": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "utci.diag_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "utci.range_to": {
+    "kind": "text",
+    "fields": {
+      "low": "text",
+      "high": "text"
+    },
+    "status": "draft_review"
   }
 }
