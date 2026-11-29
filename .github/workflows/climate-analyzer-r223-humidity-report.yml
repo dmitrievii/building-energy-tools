@@ -1,0 +1,32 @@
+name: Climate Analyzer R2.23 E1 humidity document qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: [climate-r223-i18n]
+    paths:
+      - 'tools/climate_analyzer/**'
+      - '.github/workflows/climate-analyzer-r223-humidity-report.yml'
+permissions:
+  contents: read
+jobs:
+  humidity-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: sudo apt-get update && sudo apt-get install -y fonts-dejavu-core poppler-utils
+      - run: pip install -r requirements.txt
+      - run: PYTHONPATH=. python scripts/qualify_r223_humidity_report.py --output artifacts/i18n/humidity-report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r223-humidity-report-qualification
+          path: tools/climate_analyzer/artifacts/i18n/humidity-report/
+          if-no-files-found: warn
+          retention-days: 90
