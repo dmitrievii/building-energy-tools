@@ -4548,11 +4548,11 @@ def render_solar(df: pd.DataFrame) -> None:
 def render_wind(df: pd.DataFrame) -> None:
     """Render one capability-gated wind UI for every canonical climate source."""
     from epw_climate_analyzer.i18n import get_locale
-    from epw_climate_analyzer.i18n.wind import label
+    from epw_climate_analyzer.i18n.wind import label, rose_period, rose_display
     locale = get_locale(st.session_state)
     def display(value): return label(value, locale)
     st.header(display("Wind and ventilation climate"))
-    st.caption(WIND_DIRECTION_FROM_NOTE)
+    st.caption(display("Wind directions are meteorological FROM directions: E / 90° indicates wind coming from the east."))
 
     def numeric(column: str) -> bool:
         return column in df.columns and pd.to_numeric(df[column], errors="coerce").notna().any()
@@ -4680,7 +4680,7 @@ def render_wind(df: pd.DataFrame) -> None:
         observed = available_wind_months(df)
         month_names = [name for name, number in MONTHS.items() if number in observed]
         if not month_names:
-            st.info("No valid month labels are available for the selected wind observations.")
+            st.info(display("No valid month labels are available for the selected wind observations."))
             return
         month_name = st.selectbox(display("Month"), month_names, key="wind_month", format_func=display)
         month = MONTHS[month_name]
@@ -4692,16 +4692,16 @@ def render_wind(df: pd.DataFrame) -> None:
     period = None
     if enable_daynight:
         period = st.radio(display("Period"), ["Day", "Night"], horizontal=True, key="wind_daynight_period", format_func=display)
-        st.caption("Fixed analysis-clock hours: Day 07:00–19:59; Night 20:00–06:59. These are not astronomical sunrise/sunset periods.")
+        st.caption(display("Fixed analysis-clock hours: Day 07:00–19:59; Night 20:00–06:59."))
 
     data = select_wind_rose_period(df, month=month, period=period)
     if data.empty:
-        st.info("No records match the selected wind-rose month and day/night period.")
+        st.info(display("No records match the selected wind-rose month and day/night period."))
         return
 
     selected_pair = data[[speed_column, direction_column]].apply(pd.to_numeric, errors="coerce")
     if not selected_pair.notna().all(axis=1).any():
-        st.info("No paired speed and direction observations match the selected wind-rose period.")
+        st.info(display("No paired speed and direction observations match the selected wind-rose period."))
         return
 
     if selected_dataset == "Maximum gust":
@@ -4713,6 +4713,7 @@ def render_wind(df: pd.DataFrame) -> None:
         interpretation = wind_interpretation(data)
 
     period_label = f"{month_name} · {period or 'All hours'}"
+    shown_period = rose_period(month_name, period, locale)
     from epw_climate_analyzer.directional_climate import (
         colour_options, radial_options, directional_table, directional_figure,
         directional_interpretation,
@@ -4751,8 +4752,8 @@ def render_wind(df: pd.DataFrame) -> None:
                     radial=radial,edges=edges,style=style,title=f"{selected_dataset} · {colour} classes · {period_label}")
             except ValueError as exc:st.info(str(exc));return
             from epw_climate_analyzer.wind_findings import wind_figure_interpretation
-            render_plot(fig,wind_figure_interpretation(data,fig,"wind_panel",column=speed_column)+"\n\n"+MONTHLY_WIND_ROSE_NOTE)
-            with st.expander("Monthly directional class data"):
+            render_plot(*rose_display(fig,locale=locale,dataset=selected_dataset,radial=radial,colour=colour,period=shown_period,classes=True,tables=tables))
+            with st.expander(display("Monthly directional class data")):
                 st.dataframe(pd.concat(tables,names=["Month","azimuth_deg"]),use_container_width=True)
             return
         table=directional_class_table(data,speed=speed_column,direction=direction_column,quantity=colour,
@@ -4761,8 +4762,8 @@ def render_wind(df: pd.DataFrame) -> None:
             st.info("No valid coincident non-calm observations remain.")
             return
         fig=directional_class_figure(table,f"{selected_dataset} · {colour} classes · {period_label}")
-        render_plot(fig,class_interpretation(table))
-        with st.expander("Directional class data"):
+        render_plot(*rose_display(fig,locale=locale,dataset=selected_dataset,radial=radial,colour=colour,period=shown_period,classes=True,table=table))
+        with st.expander(display("Directional class data")):
             st.dataframe(table,use_container_width=True)
     else:
         if aggregation=="Monthly panel (12 months)":
@@ -4772,11 +4773,11 @@ def render_wind(df: pd.DataFrame) -> None:
                     radial=radial,style=style,title=f"{selected_dataset} · {radial} · {colour} · {period_label}")
             except ValueError as exc:st.info(str(exc));return
             from epw_climate_analyzer.wind_findings import wind_figure_interpretation
-            render_plot(fig,wind_figure_interpretation(data,fig,"wind_panel",column=speed_column)+"\n\n"+MONTHLY_WIND_ROSE_NOTE)
+            render_plot(*rose_display(fig,locale=locale,dataset=selected_dataset,radial=radial,colour=colour,period=shown_period,tables=tables))
             return
         table=directional_table(data,speed=speed_column,direction=direction_column,radial=radial,colour=colour)
         fig=directional_figure(table,radial,colour,f"{selected_dataset} · {radial} · {period_label}")
-        render_plot(fig,directional_interpretation(table,radial,colour))
+        render_plot(*rose_display(fig,locale=locale,dataset=selected_dataset,radial=radial,colour=colour,period=shown_period,table=table))
 
 
 

@@ -3591,5 +3591,252 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "wind.rose.classes": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.rose.radius": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.rose.valid_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.rose.all_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.rose.all_months": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.rose.no_data": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.rose.no_coincident": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.rose.class_title": {
+    "kind": "text",
+    "fields": {
+      "dataset": "text",
+      "quantity": "text",
+      "period": "text"
+    },
+    "status": "draft_review"
+  },
+  "wind.rose.direction_title": {
+    "kind": "text",
+    "fields": {
+      "dataset": "text",
+      "radial": "text",
+      "period": "text"
+    },
+    "status": "draft_review"
+  },
+  "wind.rose.panel_title": {
+    "kind": "text",
+    "fields": {
+      "dataset": "text",
+      "radial": "text",
+      "quantity": "text",
+      "period": "text"
+    },
+    "status": "draft_review"
+  },
+  "wind.rose.class_finding": {
+    "kind": "text",
+    "fields": {
+      "sector": "text",
+      "direction_share": "text",
+      "quantity": "text",
+      "class_name": "text",
+      "class_share": "text",
+      "hours": "text"
+    },
+    "status": "draft_review"
+  },
+  "wind.rose.class_method": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.rose.direction_finding": {
+    "kind": "text",
+    "fields": {
+      "radial": "text",
+      "sector": "text",
+      "value": "text",
+      "quantity": "text",
+      "hours": "text"
+    },
+    "status": "draft_review"
+  },
+  "wind.rose.rain_finding": {
+    "kind": "text",
+    "fields": {
+      "sector": "text",
+      "value": "text",
+      "hours": "text"
+    },
+    "status": "draft_review"
+  },
+  "wind.rose.pressure_method": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.rose.panel_finding": {
+    "kind": "text",
+    "fields": {
+      "months": "text",
+      "hours": "text",
+      "first_month": "text",
+      "first_sector": "text",
+      "last_month": "text",
+      "last_sector": "text"
+    },
+    "status": "draft_review"
+  },
+  "wind.rose.panel_method": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.rose.design": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.rose.gust_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.rose.from_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.rose.daynight_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.rose.class_data": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.rose.monthly_class_data": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.rose.empty_month": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.rose.empty_period": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.rose.empty_pair": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.compass.s0": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.compass.s1": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.compass.s2": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.compass.s3": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.compass.s4": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.compass.s5": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.compass.s6": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.compass.s7": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.compass.s8": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.compass.s9": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.compass.s10": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.compass.s11": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.compass.s12": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.compass.s13": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.compass.s14": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.compass.s15": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

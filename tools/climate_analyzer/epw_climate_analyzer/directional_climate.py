@@ -418,7 +418,14 @@ def reflow_monthly_wind_roses(fig,*,columns=3,font_size=12):
         polar.domain=dict(x=[x0,x1],y=[y0,y1])
         polar.angularaxis.tickfont.size=max(8,min(11,font_size*.78))
         polar.radialaxis.tickfont.size=max(7,min(9,font_size*.62))
-        text=calendar.month_abbr[int(month)]+(" · no data" if hours is None else f" · {hours:g} h")
+        locale=meta.get("ige_wind_rose_locale", "en")
+        if locale == "en":
+            text=calendar.month_abbr[int(month)]+(" · no data" if hours is None else f" · {hours:g} h")
+        else:
+            from .i18n import tr
+            from .i18n.wind import rose_number
+            text=tr(f"calendar.month_{int(month)}_short",locale=locale)+" · "+(
+                tr("wind.rose.no_data",locale=locale) if hours is None else rose_number(hours,locale,1)+" h")
         annotations.append(dict(x=(x0+x1)/2,y=1-(row+.055)/rows,xref="paper",yref="paper",
             text=text,showarrow=False,xanchor="center",yanchor="top",font=dict(size=max(9,font_size*.9))))
     fig.update_layout(annotations=annotations)

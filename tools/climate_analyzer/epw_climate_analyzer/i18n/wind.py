@@ -75,8 +75,151 @@ LABELS = {
     "Enthalpy": "quantity.enthalpy",
     "Heat map": "explorer.heatmap"
 }
+LABELS.update({
+    "Classes": "wind.rose.classes",
+    "Radius": "wind.rose.radius",
+    "Valid hours": "wind.rose.valid_hours",
+    "All hours": "wind.rose.all_hours",
+    "All 12 months": "wind.rose.all_months",
+    "No data": "wind.rose.no_data",
+    "No coincident non-calm wind observations support the selected quantities.": "wind.rose.no_coincident",
+    "Percentages use all classified non-calm hours as their denominator. Colours distinguish mutually exclusive classes.": "wind.rose.class_method",
+    "The mean ½ρv² index ranks incoming sectors by wind-pressure potential.": "wind.rose.pressure_method",
+    "Each month uses its valid coincident non-calm records. Percentage is normalized separately by month; hours preserve physical source duration. Calendar months pool selected years. All panels share the radial range and colour mapping.": "wind.rose.panel_method",
+    "Meteorological FROM sectors identify candidate windward façades and opposing exhaust orientations for subsequent building-specific cross-ventilation assessment.": "wind.rose.design",
+    "Maximum gust speed is paired with the direction of the governing gust. This describes short-duration exposure and façade protection priorities.": "wind.rose.gust_note",
+    "Wind directions are meteorological FROM directions: E / 90° indicates wind coming from the east.": "wind.rose.from_note",
+    "Fixed analysis-clock hours: Day 07:00–19:59; Night 20:00–06:59.": "wind.rose.daynight_note",
+    "Directional class data": "wind.rose.class_data",
+    "Monthly directional class data": "wind.rose.monthly_class_data",
+    "No valid month labels are available for the selected wind observations.": "wind.rose.empty_month",
+    "No records match the selected wind-rose month and day/night period.": "wind.rose.empty_period",
+    "No paired speed and direction observations match the selected wind-rose period.": "wind.rose.empty_pair"
+})
 
 
 def label(value, locale):
     key = LABELS.get(value)
     return tr(key, locale=locale) if key else calendar_label(value, locale)
+
+
+# Structured wind-rose messages are based on the canonical directional ledgers.
+# The displayed compass labels are not used in numerical grouping or indexing.
+def compass_label(value, locale):
+    from ..directional_climate import COMPASS
+    return tr(f"wind.compass.s{COMPASS.index(value)}", locale=locale) if value in COMPASS else value
+
+
+def sector_label(angle, locale):
+    from ..directional_climate import COMPASS
+    return compass_label(COMPASS[int(round(float(angle)/22.5)) % 16], locale)
+
+
+def rose_number(value, locale, decimals=1):
+    from .formatting import format_number
+    return format_number(float(value), locale=locale, decimals=decimals, grouping=True)
+
+
+def rose_period(month, period, locale):
+    return label(month, locale) + " · " + label(period or "All hours", locale)
+
+
+def rose_display(fig, *, locale, dataset, radial, colour, period, classes=False, table=None, tables=None):
+    """Translate presentation and interpretation, retaining numeric arrays, bins and colours."""
+    from ..directional_climate import RADIAL_UNITS, COMPASS
+    from .explorer import CAPTURE_LOCALE, class_label
+    from .temperature_specific import mark_specific
+
+    def msg(key, **values):
+        return tr("wind.rose." + key, locale=locale, **values)
+
+    def number(value, decimals=1):
+        return rose_number(value, locale, decimals)
+
+    values = {"dataset": label(dataset, locale), "period": period}
+    if classes:
+        title_key = "wind.rose.class_title"
+        values["quantity"] = label(colour, locale)
+    else:
+        title_key = "wind.rose.panel_title" if tables is not None else "wind.rose.direction_title"
+        values["radial"] = label(radial, locale)
+        if tables is not None:
+            values["quantity"] = label(colour, locale)
+    # The canonical title remains available for chart identification and user overrides.
+    mark_specific(fig, locale=locale, title_key=title_key, title_values=values)
+    meta = dict(fig.layout.meta or {})
+    meta[CAPTURE_LOCALE] = locale
+    meta["ige_i18n_interpretation_locale"] = locale
+    meta["ige_wind_rose_locale"] = locale
+    fig.update_layout(meta=meta)
+    for name in tuple(fig.layout._props):
+        if name.startswith("polar") and (name == "polar" or name[5:].isdigit()):
+            axis = getattr(fig.layout, name).angularaxis
+            if axis.ticktext is not None:
+                axis.ticktext = [compass_label(v, locale) for v in axis.ticktext]
+
+    if classes:
+        if tables is not None:
+            fig.layout.legend.title.text = label(colour, locale) + " · " + msg("classes") + " · " + msg("radius") + " [" + RADIAL_UNITS[radial] + "]"
+        else:
+            fig.layout.legend.title.text = label(colour, locale)
+    for trace in fig.data:
+        if trace.hoverinfo == "skip":
+            continue
+        if classes:
+            old = str(trace.name or "")
+            shown = class_label(old, locale)
+            trace.name = shown
+            trace.hovertext = [compass_label(v, locale) for v in COMPASS]
+            trace.hovertemplate = "%{hovertext}<br>" + shown + "<br>%{r:.2f} " + RADIAL_UNITS[radial] + "<extra></extra>"
+        else:
+            unit = trace.marker.colorbar.title.text.rsplit(" [", 1)[-1].rstrip("]")
+            trace.marker.colorbar.title.text = label(colour, locale) + " [" + unit + "]"
+            trace.hovertext = [compass_label(v, locale) for v in COMPASS]
+            trace.hovertemplate = ("%{hovertext}<br>" + msg("radius") + ": %{r:.3g} " + RADIAL_UNITS[radial] +
+                "<br>" + label(colour, locale) + ": %{customdata[1]:.2f} " + unit +
+                "<br>" + msg("valid_hours") + ": %{customdata[2]:.1f}<extra></extra>")
+    if tables is not None:
+        from ..directional_climate import reflow_monthly_wind_roses
+        # The same locale is retained when the report reflows the twelve panels.
+        reflow_monthly_wind_roses(fig)
+        months = sorted(tables)
+        total = sum(float(t.attrs["valid_hours"] if classes else t.valid_hours.sum()) for t in tables.values())
+        def leader(month):
+            t = tables[month]
+            return sector_label((t.sum(axis=1) if classes else t.radius.where(t.valid_hours > 0)).idxmax(), locale)
+        note = msg("panel_finding", months=number(len(months), 0), hours=number(total),
+                   first_month=tr(f"calendar.month_{months[0]}_long", locale=locale), first_sector=leader(months[0]),
+                   last_month=tr(f"calendar.month_{months[-1]}_long", locale=locale), last_sector=leader(months[-1]))
+        note += " " + msg("panel_method")
+    elif classes:
+        totals = table.sum(axis=0)
+        sectors = table.sum(axis=1)
+        if float(totals.sum()) <= 0:
+            note = msg("no_coincident")
+        else:
+            cls = totals.idxmax()
+            note = msg("class_finding", sector=sector_label(sectors.idxmax(), locale),
+                       direction_share=number(100*sectors.max()/sectors.sum()), quantity=label(colour, locale),
+                       class_name=class_label(f"{cls} {table.attrs['unit']}".strip(), locale),
+                       class_share=number(100*totals.max()/totals.sum()), hours=number(table.attrs["valid_hours"]))
+            note += " " + msg("class_method")
+    else:
+        valid = table.loc[table.valid_hours > 0].dropna(subset=["radius"])
+        if valid.empty:
+            note = msg("no_coincident")
+        else:
+            row = valid.loc[valid.radius.idxmax()]
+            common = dict(sector=compass_label(row.direction, locale), value=number(row.radius, 2)+" "+RADIAL_UNITS[radial],
+                          hours=number(valid.valid_hours.sum()))
+            if colour == "Wind-driven rain exposure":
+                note = msg("rain_finding", **common)
+            else:
+                note = msg("direction_finding", radial=label(radial, locale), quantity=label(colour, locale), **common)
+            if radial == "Dynamic pressure potential":
+                note += " " + msg("pressure_method")
+    if dataset == "Maximum gust":
+        note += " " + msg("gust_note")
+    else:
+        note += " " + msg("design")
+    return fig, note

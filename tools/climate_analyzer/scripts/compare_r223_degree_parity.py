@@ -23,7 +23,13 @@ def main():
     required={f"{lang}:{kind}" for lang in ("en","de","es","ru") for kind in ("threshold","ground","ranking","cumulative")}
     assert set(a["specificEvidence"])==set(b["specificEvidence"])==required
     for key in sorted(required):
-        assert a["specificEvidence"][key]==b["specificEvidence"][key],f"Temperature-specific runtime divergence: {key}"
+        x,y=a["specificEvidence"][key],b["specificEvidence"][key]
+        assert set(x)==set(y), f"Temperature evidence schema divergence: {key}"
+        differences=[field for field in sorted(x) if x[field]!=y[field]]
+        if differences:
+            for field in differences:
+                print(f"DIVERGENCE {key} {field}: native={str(x[field])[:300]} persistent={str(y[field])[:300]}",flush=True)
+        assert not differences,f"Temperature-specific runtime divergence: {key} fields={differences}"
         print(f"PASS temperature {key}")
     print("PASS: 16/16 matched temperature-specific observations")
     required={f"{lang}:{q}:{kind}" for lang in ("en","de","es","ru") for q in ("ratio","rh") for kind in ("profile","heatmap","histogram")}

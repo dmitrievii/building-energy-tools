@@ -19,5 +19,29 @@ class WindNavigationTests(unittest.TestCase):
                 self.assertTrue(all(a != b for a,b in zip(options, displayed)))
         self.assertEqual(label("user dataset XYZ", "ru"), "user dataset XYZ")
 
+
+class WindRoseTests(unittest.TestCase):
+    def test_numeric_coordinates_and_reflow(self):
+        import pandas as pd
+        from epw_climate_analyzer.directional_climate import directional_class_table, directional_class_figure, monthly_wind_rose_panel, reflow_monthly_wind_roses
+        from epw_climate_analyzer.i18n.wind import rose_display, rose_period
+        df=pd.DataFrame({"wind_speed_m_s":[2.,4.,5.,1.], "wind_direction_deg":[0.,90.,90.,180.]},index=pd.date_range("2020-01-01",periods=4,freq="h"))
+        table=directional_class_table(df,radial="Percentage")
+        for locale in SUPPORTED_LOCALES:
+            fig=directional_class_figure(table,"Wind rose")
+            before=[(list(t.theta),list(t.r),t.marker.color) for t in fig.data]
+            fig,note=rose_display(fig,locale=locale,dataset="Mean wind",radial="Percentage",colour="Wind speed",period=rose_period("Annual",None,locale),classes=True,table=table)
+            self.assertEqual(before,[(list(t.theta),list(t.r),t.marker.color) for t in fig.data])
+            self.assertTrue(note)
+            self.assertEqual(fig.layout.meta["ige_i18n_interpretation_locale"],locale)
+            panel,tables=monthly_wind_rose_panel(df,radial="Percentage")
+            before=[(list(t.theta),list(t.r)) for t in panel.data]
+            panel,note=rose_display(panel,locale=locale,dataset="Mean wind",radial="Percentage",colour="Wind speed",period=rose_period("All 12 months",None,locale),classes=True,tables=tables)
+            reflow_monthly_wind_roses(panel,columns=4)
+            self.assertEqual(before,[(list(t.theta),list(t.r)) for t in panel.data])
+            self.assertEqual(len(panel.layout.annotations),12)
+            if locale!="en":
+                self.assertIn(tr("wind.rose.no_data",locale=locale),panel.layout.annotations[1].text)
+
 if __name__ == "__main__":
     unittest.main()
