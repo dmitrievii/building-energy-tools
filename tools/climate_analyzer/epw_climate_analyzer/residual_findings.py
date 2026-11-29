@@ -78,7 +78,7 @@ def snow_hours_figure(df,aggregation="Monthly",*,locale="en"):
     from .precipitation_findings import snow_summary
     v=_numeric(df,SNOW);v=v.where(v.ge(0))
     x=_period(df,v.gt(0).astype(float).where(v.notna())*native_interval_hours(df),aggregation)
-    if x.empty or (locale!="en" and not x.notna().any()):raise ValueError("No valid snow-depth observations.")
+    if x.empty or not x.notna().any():raise ValueError("No valid snow-depth observations.")
     f=_bar(x,"Snow-cover duration","Observed snow-cover hours","Snow cover",metric_color(SNOW))
     from .calendar_heatmap_axes import set_period_axis_scope,apply_monthly_axes
     set_period_axis_scope(f,df,aggregation=aggregation);apply_monthly_axes(f)

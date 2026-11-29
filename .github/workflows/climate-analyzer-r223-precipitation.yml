@@ -21,3 +21,4 @@ jobs:
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_precipitation.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_precipitation_r26.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_core.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_precipitation_snow_ui_contract_0_7.py'

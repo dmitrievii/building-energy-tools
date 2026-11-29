@@ -29,3 +29,10 @@ class PrecipitationI18n(unittest.TestCase):
             for fn in (rainfall_note,duration_note,snow_note):
                 self.assertTrue(fn(self.df,locale))
                 self.assertTrue(fn(self.df.iloc[:0],locale))
+
+    def test_snow_missing_admission_is_locale_independent(self):
+        missing=self.df.copy()
+        missing["snow_depth_cm"]=np.nan
+        for locale in ("en","de","es","ru"):
+            with self.assertRaises(ValueError):
+                snow_hours_figure(missing,"Daily",locale=locale)
