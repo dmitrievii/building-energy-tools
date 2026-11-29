@@ -7,6 +7,8 @@ on:
       - '.github/workflows/climate-analyzer-r223-psych-source-guard.yml'
       - 'tools/climate_analyzer/epw_climate_analyzer/psychrometric_consistency.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/psychrometrics.py'
+      - 'tools/climate_analyzer/tests/test_psychrometric_*.py'
+      - 'tools/climate_analyzer/tests/test_i18n_psychrometric.py'
 permissions:
   contents: read
 jobs:

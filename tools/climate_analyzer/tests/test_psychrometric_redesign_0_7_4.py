@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import unittest
+import json
 
 import numpy as np
 import pandas as pd
@@ -144,7 +145,18 @@ class PsychrometricRedesign0741Tests(unittest.TestCase):
         self.assertIn('"Density gradient"', source)
         self.assertIn('"Additional contour levels [%]"', source)
         self.assertNotIn('"Show 50% core contour"', source)
-        self.assertIn('"Year display"', source)
+        # The localized widget keeps a canonical state key and year options.
+        self.assertIn('msg("psych.year_display")', source)
+        self.assertIn('key="psych_year_mode",format_func=display', source)
+        catalogues = ROOT / "epw_climate_analyzer" / "i18n" / "catalogs"
+        for locale in ("en", "de", "es", "ru"):
+            catalogue = json.loads((catalogues / f"{locale}.json").read_text(encoding="utf-8"))
+            label = catalogue["psych.year_display"]
+            self.assertTrue(label.strip())
+            if locale == "en":
+                self.assertEqual(label, "Year display")
+            else:
+                self.assertNotEqual(label, "Year display")
         self.assertIn('"Compare selected years"', source)
         self.assertIn('"Reference psychrometric pressure"', source)
         self.assertNotIn("highest-density 1 °C × 5 %RH occupancy cells", source)
