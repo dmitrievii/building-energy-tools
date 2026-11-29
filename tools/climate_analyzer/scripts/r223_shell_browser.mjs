@@ -261,15 +261,7 @@ const humidityNames={"en":["Humidity and psychrometrics","Humidity variable expl
 const humidityEvidence={};
 async function humidityCampaign(p,other){
  await switchTo(p,'en');
- const target=p.getByTestId('stSidebar').locator('.st-key-_r220_page_Humidity button');
- // Route keys contain the canonical page name; use the full key with a
- // CSS attribute selector instead of translated text or a partial match.
- const full=p.getByTestId('stSidebar').locator('[class~="st-key-_r220_page_Humidity_and_Psychrometrics"] button');
- // Streamlit sanitizes spaces in widget keys to hyphens; confirm exact
- // canonical key using the sidebar's visible button label for this route.
- const page=p.getByTestId('stSidebar').getByRole('button',{name:"Humidity & psychrometrics",exact:true});
- await (await unique(p,page,'Humidity navigation')).click();
- await settle(p);
+ await nav(p,'_r220_page_Humidity_and_Psychrometrics');
  const refs={};
  for(const lang of ['en','de','es','ru']){
    if(lang!=='en')await switchTo(p,lang);

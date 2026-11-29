@@ -294,7 +294,10 @@ def hvac_panel(df,render):
         "counts describe the accompanying variables across all qualifying hours."
     )
 
-def multivariate_panel(df,render,*,density_only=False):
+def multivariate_panel(df,render,*,density_only=False,locale="en"):
+    from .i18n import tr
+    from .i18n.humidity import quantity_with_unit
+    def msg(key):return tr(key,locale=locale)
     options=_available(df)
     if len(options)<2:st.info("Two observable quantities are required.");return
     view="Joint probability density" if density_only else st.selectbox("Multivariate analysis",["Correlation matrix","Joint probability density","Paired scatter"],key="p4_multi_view")
@@ -303,12 +306,12 @@ def multivariate_panel(df,render,*,density_only=False):
         if len(selected)<2:st.info("Select at least two quantities.");return
         render(*correlation_chart(df,[options[x] for x in selected]))
     else:
-        x=st.selectbox("X quantity",list(options),key="p4_density_x_"+str(density_only))
+        x=st.selectbox(msg("humidity.relation.x_quantity"),list(options),key="p4_density_x_"+str(density_only),format_func=lambda v:quantity_with_unit(v,locale))
         others=[k for k in options if k!=x]
-        y=st.selectbox("Y quantity",others,key="p4_density_y_"+str(density_only))
+        y=st.selectbox(msg("humidity.relation.y_quantity"),others,key="p4_density_y_"+str(density_only),format_func=lambda v:quantity_with_unit(v,locale))
         style="scatter" if view=="Paired scatter" else "density"
-        bins=st.slider("Bins per axis",10,60,25,5,key="p4_density_bins_"+str(density_only)) if style=="density" else 25
-        try:render(*joint_chart(df,options[x],options[y],style=style,bins=bins))
+        bins=st.slider(msg("humidity.relation.bins"),10,60,25,5,key="p4_density_bins_"+str(density_only)) if style=="density" else 25
+        try:render(*joint_chart(df,options[x],options[y],style=style,bins=bins,locale=locale))
         except ValueError as exc:st.info(str(exc))
 
 

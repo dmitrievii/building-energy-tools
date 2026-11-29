@@ -37,7 +37,7 @@ def correlation_chart(df,columns):
     return fig,note
 
 
-def joint_chart(df,x,y,*,style="density",bins=25):
+def joint_chart(df,x,y,*,style="density",bins=25,locale="en"):
     labels=(LABELS[x],LABELS[y])
     values=pd.DataFrame({"x":p.valid_values(df,x),"y":p.valid_values(df,y)}).dropna()
     if values.empty:raise ValueError("No coincident valid observations.")
@@ -62,4 +62,7 @@ def joint_chart(df,x,y,*,style="density",bins=25):
         f.update_layout(template="plotly_white",title="Observed joint probability distribution",xaxis_title=labels[0],yaxis_title=labels[1])
         note+=f" Fixed-width {bins} × {bins} bins show the percentage of paired observations in each joint range; cell probability masses sum to 100%."
     else:raise ValueError("Unknown relationship chart.")
+    if locale!="en":
+        from .i18n.humidity import joint_display
+        return joint_display(f,values,labels,monthly,native_interval_hours(df) if not monthly else None,style,bins,locale)
     return f,note

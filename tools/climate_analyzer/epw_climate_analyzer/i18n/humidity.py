@@ -159,3 +159,19 @@ def persistence_display(fig,table,style,quantity,threshold_value,above,locale,ex
             peak_unit=match.group(1) if match else "",peak_start=when(extreme.start.strftime("%d.%m.%Y at %H:%M"),locale))
     keys={"Event timeline":"timeline","Duration and intensity":"intensity","Duration distribution":"distribution"}
     return mark_specific(fig,locale=locale,title_key="temperature.event.title_"+keys[style],names=names,labels=labels),note.strip()
+
+
+def joint_display(fig,values,labels,monthly,dt,style,bins,locale):
+    import numpy as np
+    from .temperature_specific import mark_specific
+    from .scientific import hours
+    from .formatting import format_number
+    x,y=[quantity_with_unit(v,locale) for v in labels]
+    data=dict(count=hours(len(values),locale),x=x,y=y)
+    if not monthly:data["hours"]=hours(len(values)*dt,locale)
+    note=tr("finding.humidity.joint_monthly" if monthly else "finding.humidity.joint",locale=locale,**data)
+    if len(values)>=3:
+        corr=values.x.corr(values.y)
+        note+=" "+(tr("finding.humidity.pearson",locale=locale,r=format_number(float(corr),locale=locale,decimals=3)) if np.isfinite(corr) else tr("finding.humidity.pearson_undefined",locale=locale))
+    note+=" "+(tr("finding.humidity.joint_density",locale=locale,bins=str(bins)) if style=="density" else tr("finding.humidity.joint_points",locale=locale))
+    return mark_specific(fig,locale=locale,title_key="humidity.relation.joint_title" if style=="density" else "humidity.relation.paired_title",labels={labels[0]:x,labels[1]:y}),note

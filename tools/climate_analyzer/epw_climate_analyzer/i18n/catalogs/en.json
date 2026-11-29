@@ -529,5 +529,16 @@
   "humidity.persistence.duration": "Duration [hours]",
   "humidity.persistence.summary": "{count} qualifying continuous events; longest duration {duration} h.",
   "finding.humidity.persistence": "{hours} observed hours meet the selected {comparator} {threshold} {unit} condition. Continuous runs show how long the humidity condition persists during the selected observation period.",
-  "finding.humidity.bubble": "Bubble area represents cumulative threshold excess [{unit}]; open symbols represent events exactly at the threshold. The greatest cumulative severity is {severity} {unit}, beginning {start}, over {duration} h. The most extreme observed value is {peak} {peak_unit} in the event beginning {peak_start}."
+  "finding.humidity.bubble": "Bubble area represents cumulative threshold excess [{unit}]; open symbols represent events exactly at the threshold. The greatest cumulative severity is {severity} {unit}, beginning {start}, over {duration} h. The most extreme observed value is {peak} {peak_unit} in the event beginning {peak_start}.",
+  "humidity.relation.x_quantity": "X quantity",
+  "humidity.relation.y_quantity": "Y quantity",
+  "humidity.relation.bins": "Bins per axis",
+  "humidity.relation.joint_title": "Observed joint probability distribution",
+  "humidity.relation.paired_title": "Paired observed states",
+  "finding.humidity.joint": "{count} coincident records ({hours} h) describe the joint distribution of {x} and {y}.",
+  "finding.humidity.joint_monthly": "{count} native monthly paired records describe the joint distribution of {x} and {y}.",
+  "finding.humidity.pearson": "Sample Pearson r = {r}.",
+  "finding.humidity.pearson_undefined": "Pearson correlation is undefined for the available paired observations.",
+  "finding.humidity.joint_density": "Fixed-width {bins} × {bins} bins show the percentage of paired observations in each joint range; cell probability masses sum to 100%.",
+  "finding.humidity.joint_points": "Each point represents a paired observation at the same timestamp; clusters and spread reveal combinations of weather conditions."
 }

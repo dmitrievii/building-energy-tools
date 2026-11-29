@@ -1,0 +1,3 @@
+# R2.23 E1C2 — Joint distribution and browser navigation recovery
+
+E1B browser workflow 46205016076 failed both arms at a translated-text navigation selector before humidity cases. The canonical sidebar key from sidebar_layout.py is _r220_page_Humidity_and_Psychrometrics; use existing key-based nav helper. Adds 11 keys (536 total), localized joint density and paired states using actual paired sample and existing probability arrays. Handles undefined scatter correlation without formatting nonfinite values. Tests compare trace arrays and snapshot integrity. Remaining: surface moisture sensitivity, actual humidity browser evidence, psychrometric annotations/overlays, specific unit/hover/table labels and actual multilingual document exports. No production merge.

@@ -255,6 +255,7 @@ def humidity_figure_interpretation(
         if locale!="en":
             from .i18n import tr,format_number
             from .i18n.scientific import quantity_label,moisture_context
+            if not np.isfinite(corr):return tr("finding.humidity.pearson_undefined",locale=locale)+" "+moisture_context(df,ycol,locale)
             return (tr("finding.humidity.scatter",locale=locale,count=format_number(len(pair),locale=locale,decimals=0,grouping=True),x=quantity_label(xcol,locale),y=quantity_label(ycol,locale),r=format_number(float(corr),locale=locale,decimals=2))+" "+moisture_context(df,ycol,locale)).strip()
         return (f"{len(pair):,} paired outdoor observations: "
                 f"{LABELS.get(xcol,xcol)} versus {LABELS.get(ycol,ycol)}, "

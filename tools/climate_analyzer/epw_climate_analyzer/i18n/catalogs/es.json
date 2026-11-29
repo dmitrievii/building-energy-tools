@@ -529,5 +529,16 @@
   "humidity.persistence.duration": "Duración [h]",
   "humidity.persistence.summary": "{count} eventos continuos que cumplen el criterio; duración máxima {duration} h.",
   "finding.humidity.persistence": "{hours} horas observadas cumplen la condición {comparator} {threshold} {unit}. Las secuencias continuas muestran cuánto persiste la condición de humedad durante el período seleccionado.",
-  "finding.humidity.bubble": "El área de la burbuja representa el exceso acumulado [{unit}]; los símbolos abiertos indican eventos exactamente en el umbral. La máxima intensidad acumulada es {severity} {unit} desde {start} durante {duration} h. El valor observado más extremo es {peak} {peak_unit} en el evento que comienza el {peak_start}."
+  "finding.humidity.bubble": "El área de la burbuja representa el exceso acumulado [{unit}]; los símbolos abiertos indican eventos exactamente en el umbral. La máxima intensidad acumulada es {severity} {unit} desde {start} durante {duration} h. El valor observado más extremo es {peak} {peak_unit} en el evento que comienza el {peak_start}.",
+  "humidity.relation.x_quantity": "Magnitud X",
+  "humidity.relation.y_quantity": "Magnitud Y",
+  "humidity.relation.bins": "Intervalos por eje",
+  "humidity.relation.joint_title": "Distribución conjunta de probabilidad observada",
+  "humidity.relation.paired_title": "Estados observados emparejados",
+  "finding.humidity.joint": "{count} registros coincidentes ({hours} h) describen la distribución conjunta de {x} y {y}.",
+  "finding.humidity.joint_monthly": "{count} registros mensuales originales emparejados describen la distribución conjunta de {x} y {y}.",
+  "finding.humidity.pearson": "r de Pearson = {r}.",
+  "finding.humidity.pearson_undefined": "La correlación de Pearson no está definida para las observaciones emparejadas disponibles.",
+  "finding.humidity.joint_density": "Los intervalos de ancho fijo de una malla {bins} × {bins} muestran el porcentaje de observaciones emparejadas en cada rango conjunto; las probabilidades suman 100 %.",
+  "finding.humidity.joint_points": "Cada punto representa una observación emparejada en el mismo instante; los grupos y la dispersión muestran combinaciones de condiciones meteorológicas."
 }

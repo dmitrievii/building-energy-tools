@@ -2923,5 +2923,73 @@
       "unit": "text"
     },
     "status": "draft_review"
+  },
+  "humidity.relation.x_quantity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.relation.y_quantity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.relation.bins": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.relation.joint_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.relation.paired_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.humidity.joint": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "hours": "text",
+      "x": "text",
+      "y": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.humidity.joint_monthly": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "x": "text",
+      "y": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.humidity.pearson": {
+    "kind": "text",
+    "fields": {
+      "r": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.humidity.pearson_undefined": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.humidity.joint_density": {
+    "kind": "text",
+    "fields": {
+      "bins": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.humidity.joint_points": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

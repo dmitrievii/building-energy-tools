@@ -529,5 +529,16 @@
   "humidity.persistence.duration": "Dauer [h]",
   "humidity.persistence.summary": "{count} qualifizierende zusammenhängende Ereignisse; längste Dauer {duration} h.",
   "finding.humidity.persistence": "{hours} Beobachtungsstunden erfüllen die Bedingung {comparator} {threshold} {unit}. Zusammenhängende Folgen zeigen die Dauer des Feuchtezustands im gewählten Beobachtungszeitraum.",
-  "finding.humidity.bubble": "Die Blasenfläche zeigt die kumulierte Schwellenabweichung [{unit}]; offene Symbole stehen für Ereignisse genau an der Schwelle. Die größte kumulierte Intensität beträgt {severity} {unit} ab {start} über {duration} h. Der extremste beobachtete Wert beträgt {peak} {peak_unit} im Ereignis ab {peak_start}."
+  "finding.humidity.bubble": "Die Blasenfläche zeigt die kumulierte Schwellenabweichung [{unit}]; offene Symbole stehen für Ereignisse genau an der Schwelle. Die größte kumulierte Intensität beträgt {severity} {unit} ab {start} über {duration} h. Der extremste beobachtete Wert beträgt {peak} {peak_unit} im Ereignis ab {peak_start}.",
+  "humidity.relation.x_quantity": "X-Größe",
+  "humidity.relation.y_quantity": "Y-Größe",
+  "humidity.relation.bins": "Klassen je Achse",
+  "humidity.relation.joint_title": "Beobachtete gemeinsame Wahrscheinlichkeitsverteilung",
+  "humidity.relation.paired_title": "Zeitgleiche beobachtete Zustände",
+  "finding.humidity.joint": "{count} zeitgleiche Beobachtungen ({hours} h) beschreiben die gemeinsame Verteilung von {x} und {y}.",
+  "finding.humidity.joint_monthly": "{count} zeitgleiche native Monatswerte beschreiben die gemeinsame Verteilung von {x} und {y}.",
+  "finding.humidity.pearson": "Pearson-Korrelation r = {r}.",
+  "finding.humidity.pearson_undefined": "Die Pearson-Korrelation ist für die verfügbaren zeitgleichen Beobachtungen nicht definiert.",
+  "finding.humidity.joint_density": "Gleich breite Klassen in einem {bins} × {bins}-Raster zeigen den Anteil zeitgleicher Beobachtungen im jeweiligen Wertebereich; die Zellanteile summieren sich zu 100 %.",
+  "finding.humidity.joint_points": "Jeder Punkt entspricht einer zeitgleichen Beobachtung; Gruppen und Streuung zeigen Kombinationen von Wetterzuständen."
 }

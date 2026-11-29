@@ -3857,7 +3857,7 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
         view=st.selectbox(tr("common.representation",locale=locale),["Scatter","Joint probability density"],key="p4_humidity_relation",format_func=lambda v:humidity_option(v,locale))
         if view=="Joint probability density":
             from epw_climate_analyzer.p4_ui import multivariate_panel
-            multivariate_panel(df,render_plot,density_only=True)
+            multivariate_panel(df,render_plot,density_only=True,locale=locale)
             return
         x_label = st.selectbox(tr("humidity.relation.x",locale=locale), ["Dry-bulb temperature", "Dew-point temperature", "Humidity ratio", "Moist-air enthalpy"],key="r223_humidity_x",format_func=lambda v:label(v,locale))
         y_label = st.selectbox(tr("humidity.relation.y",locale=locale), ["Humidity ratio", "Relative humidity", "Moist-air enthalpy", "Wet-bulb temperature"],key="r223_humidity_y",format_func=lambda v:label(v,locale))
