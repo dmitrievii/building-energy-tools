@@ -146,7 +146,7 @@ def make_figure(d,df,context,reference_df=None,cache=None):
                 spec=SPECS[a[0]]
                 f,note=figure(df,a[0],np.linspace(*spec.x_range,21),np.linspace(*spec.y_range,21),locale=locale)
             else:
-                f,note=shading_geometry_figure(df,np.linspace(0,2,11),np.linspace(0,2,11),geometry=cat.GEOMETRY,quantity="remaining")
+                f,note=shading_geometry_figure(df,np.linspace(0,2,11),np.linspace(0,2,11),geometry=cat.GEOMETRY,quantity="remaining",locale=locale)
         except ValueError as exc:raise NotApplicable(str(exc)) from exc
         bind_figure_interpretation(f,note)
         return f,note
@@ -394,8 +394,12 @@ def make_figure(d,df,context,reference_df=None,cache=None):
     elif k=="shading_mask":
         from .shading_sketch import window_shading_sketch
         from .shading_findings import shading_mask_interpretation
-        f=window_shading_sketch(**cat.GEOMETRY)
-        note=shading_mask_interpretation(cat.GEOMETRY)
+        f=window_shading_sketch(locale=locale,**cat.GEOMETRY)
+        note=shading_mask_interpretation(cat.GEOMETRY,locale=locale)
+        from .i18n.shading_geometry import mark
+        from .figure_interpretation_contract import bind_figure_interpretation
+        mark(f,locale);bind_figure_interpretation(f,note)
+        return f,note
     elif k in ("shading_calendar","shading_profiles"):
         from .shading_calendar import shading_frame,shading_calendar,monthly_shading_profiles,shading_note
         from .solar_shading import TOTAL_DEVICE

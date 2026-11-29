@@ -4115,24 +4115,28 @@ def render_monthly_radiation(df: pd.DataFrame, *, ground_albedo=None, allow_surf
 
 
 def _shading_geometry(prefix):
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.shading_geometry import msg,shown
+    locale=get_locale(st.session_state)
+    def m(k):return msg(k,locale)
     cols=st.columns(3)
-    facade=cols[0].number_input("Façade azimuth [°]",0.,359.,180.,5.,key=prefix+"_az")
-    width=cols[1].number_input("Window width [m]",.1,20.,2.,.1,key=prefix+"_w")
-    height=cols[2].number_input("Window height [m]",.1,20.,1.5,.1,key=prefix+"_h")
+    facade=cols[0].number_input(m("az"),0.,359.,180.,5.,key=prefix+"_az")
+    width=cols[1].number_input(m("width"),.1,20.,2.,.1,key=prefix+"_w")
+    height=cols[2].number_input(m("height"),.1,20.,1.5,.1,key=prefix+"_h")
     c=st.columns(3)
-    overhang=c[0].number_input("Overhang depth [m]",0.,10.,.6,.1,key=prefix+"_oh")
-    left=c[1].number_input("Left fin depth [m]",0.,10.,0.,.1,key=prefix+"_lf")
-    right=c[2].number_input("Right fin depth [m]",0.,10.,0.,.1,key=prefix+"_rf")
+    overhang=c[0].number_input(m("overhang_depth"),0.,10.,.6,.1,key=prefix+"_oh")
+    left=c[1].number_input(m("left_depth"),0.,10.,0.,.1,key=prefix+"_lf")
+    right=c[2].number_input(m("right_depth"),0.,10.,0.,.1,key=prefix+"_rf")
     geometry=dict(facade=facade,width=width,height=height,overhang=overhang,left_fin=left,right_fin=right)
     from epw_climate_analyzer.shading_sketch import window_shading_sketch
-    st.caption("Left/right are defined looking out from indoors. All depths project outward from the façade plane; zero depth means no device.")
+    st.caption(m("convention"))
     from epw_climate_analyzer.shading_findings import shading_mask_interpretation
     from epw_climate_analyzer.architectural_shading import window_geometry_3d
-    view=st.radio("Geometry view",["Interactive 3D","Plan and elevation"],horizontal=True,key=prefix+"_geometry_view")
-    preview=window_geometry_3d(**geometry) if view=="Interactive 3D" else window_shading_sketch(**geometry)
+    view=st.radio(m("view"),["Interactive 3D","Plan and elevation"],horizontal=True,key=prefix+"_geometry_view",format_func=lambda v:shown(v,locale))
+    preview=window_geometry_3d(locale=locale,**geometry) if view=="Interactive 3D" else window_shading_sketch(locale=locale,**geometry)
     st.plotly_chart(preview,use_container_width=True,
                     key=prefix+"_geometry_sketch_"+view,config={"displaylogo":False,"scrollZoom":True})
-    st.caption(shading_mask_interpretation(geometry))
+    st.caption(shading_mask_interpretation(geometry,locale=locale))
     return geometry
 
 
@@ -4287,7 +4291,10 @@ def render_shading_design(df: pd.DataFrame) -> None:
     """One window geometry for the analytical irradiation and sun-path mask views."""
     from epw_climate_analyzer.monthly_radiation import surface_available
     from epw_climate_analyzer.sun_path_views import solar_reference
-    st.header("Shading analysis")
+    from epw_climate_analyzer.i18n import get_locale,tr
+    from epw_climate_analyzer.i18n.shading_geometry import msg,shown
+    locale=get_locale(st.session_state)
+    st.header(msg("heading",locale))
     options=[]
     has_energy=surface_available(df)
     if has_energy:
@@ -4300,11 +4307,11 @@ def render_shading_design(df: pd.DataFrame) -> None:
     from epw_climate_analyzer.sensitivity_ui import available
     if available(df,["solar"]):options.append("Climatic threshold sensitivity")
     if not options:
-        st.info("Shading analysis requires site solar geometry or complete paired plane-of-array radiation inputs.")
+        st.info(msg("no_source",locale))
         return
     if st.session_state.get("shading_design_analysis") not in options:
         st.session_state["shading_design_analysis"]=options[0]
-    view=st.selectbox("Analysis type",options,key="shading_design_analysis")
+    view=st.selectbox(tr("common.analysis_type",locale=locale),options,key="shading_design_analysis",format_func=lambda v:shown(v,locale))
     if view=="Climatic threshold sensitivity":
         from epw_climate_analyzer.sensitivity_ui import panel
         panel(df,render_plot,["solar"],key="r221_solar")

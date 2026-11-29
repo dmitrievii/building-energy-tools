@@ -10545,5 +10545,434 @@
       "selected": "text"
     },
     "status": "draft_review"
+  },
+  "shading.geometry.heading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.irradiation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.orientation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.sensitivity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.temporal": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.mask": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.climatic": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.no_source": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.az": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.width": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.height": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.overhang_depth": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.left_depth": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.right_depth": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.convention": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.view": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.interactive": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.plan": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.title3d": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.title2d": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.elevation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.plan_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.facade": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.window": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.overhang": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.left": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.right": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.indoors": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.outdoors": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.az_label": {
+    "kind": "text",
+    "fields": {
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.geometry.guide": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.plane": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.opening": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.overhang_edge": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.left_edge": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.right_edge": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.projection": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.open": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.mask_note": {
+    "kind": "text",
+    "fields": {
+      "az": "text",
+      "devices": "text",
+      "low": "text",
+      "mid": "text",
+      "high": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.geometry.sweep_intro": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.period": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.selected": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.hot": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.cold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.temp_threshold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.no_period": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.ranges": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.max_overhang": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.max_fin": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.resolution": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.cand_overhang": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.cand_fin": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.quantity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.remaining": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.intercepted": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.total_percent": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.direct_percent": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.each_fin": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.sweep_title": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.geometry.active": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.candidate": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.current": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.no_shading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.candidate_geometry": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.candidate_view": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.comparison": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.no_sun": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.date": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.time": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.sun_direction": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.comparison_title": {
+    "kind": "text",
+    "fields": {
+      "az": "text",
+      "el": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.geometry.case_label": {
+    "kind": "text",
+    "fields": {
+      "o": "text",
+      "l": "text",
+      "r": "text",
+      "shade": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.geometry.case_energy": {
+    "kind": "text",
+    "fields": {
+      "blocked": "text",
+      "remaining": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.geometry.unavailable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.comparison_note": {
+    "kind": "text",
+    "fields": {
+      "stamp": "text",
+      "scope": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.geometry.sweep_note": {
+    "kind": "text",
+    "fields": {
+      "total": "text",
+      "direct": "text",
+      "hours": "text",
+      "imin": "text",
+      "imax": "text",
+      "rmin": "text",
+      "rmax": "text",
+      "actual": "text",
+      "rest": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.geometry.asymmetric": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.diamond": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.geometry.invalid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

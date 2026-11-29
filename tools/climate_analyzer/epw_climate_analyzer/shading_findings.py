@@ -82,7 +82,7 @@ def shading_ledger_interpretation(ledger,df,*,geometry=None,cold_c=18.,hot_c=26.
     return note
 
 
-def shading_mask_interpretation(geometry):
+def shading_mask_interpretation(geometry,*,locale="en"):
     """Accessible reference fractions at three known sun elevations."""
     az=float(geometry.get("facade",180.))
     fractions=np.asarray(shaded_fraction(
@@ -91,6 +91,11 @@ def shading_mask_interpretation(geometry):
     if geometry.get("overhang",0.)>0:devices.append("overhang")
     if geometry.get("left_fin",0.)>0:devices.append("left fin")
     if geometry.get("right_fin",0.)>0:devices.append("right fin")
+    if locale!="en":
+        from .i18n.shading_geometry import msg,n
+        keys={"overhang":"overhang","left fin":"left","right fin":"right"}
+        features=", ".join(msg(keys[k],locale) for k in devices) if devices else msg("open",locale)
+        return msg("mask_note",locale,az=n(az,locale),devices=features,low=n(100*fractions[0],locale),mid=n(100*fractions[1],locale),high=n(100*fractions[2],locale))
     features=", ".join(devices) if devices else "open aperture"
     return (f"Analytical geometric shading for the {az:g}° façade with {features}: "
             f"when the sun is directly opposite the façade, shaded aperture area "

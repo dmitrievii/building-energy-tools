@@ -230,7 +230,7 @@ def figure(df,kind,x,y,*,fixed=None,reference=None,percentage=False,basis="hours
     return f,note
 
 
-def shading_geometry_figure(df,x,y,*,geometry,albedo=None,percentage=False,quantity=None,candidate=None):
+def shading_geometry_figure(df,x,y,*,geometry,albedo=None,percentage=False,quantity=None,candidate=None,locale="en"):
     """Sweep overhang and symmetric fin depths, holding aperture/orientation fixed.
 
     Reuse one direct-beam plane-of-array field. The analytical aperture-area
@@ -302,4 +302,20 @@ def shading_geometry_figure(df,x,y,*,geometry,albedo=None,percentage=False,quant
           "Total reduction uses incident total irradiation; direct reduction uses incident direct irradiation. "
           "Diffuse and ground-reflected components remain unchanged in the direct-beam shading model.")
     if not symmetric:note+=" The active geometry has unequal fin depths and is outside this symmetric-fin parameter family."
+    from .i18n.shading_geometry import msg,n,mark
+    if locale!="en":
+        display=msg(quantity,locale)
+        f.layout.title.text=msg("sweep_title",locale,quantity=display)
+        f.layout.xaxis.title.text=msg("overhang_depth",locale)
+        f.layout.yaxis.title.text=msg("each_fin",locale)
+        f.data[0].colorbar.title.text=f"{display} [{unit}]"
+        f.data[0].hovertemplate=msg("overhang",locale)+" %{x:.2f} m · "+msg("each_fin",locale)+" %{y:.2f} m<br>"+display+": %{z:,.2f} "+unit+"<br>"+msg("intercepted",locale)+": %{customdata[0]:,.2f} kWh/m²<br>"+msg("remaining",locale)+": %{customdata[1]:,.2f} kWh/m²<extra></extra>"
+        for trace in f.data[1:]:
+            trace.name=msg("active" if trace.name=="Active reference" else "candidate",locale)
+        vals=dict(total=incident_total,direct=total,hours=observed_hours,imin=matrix.min(),imax=matrix.max(),rmin=remaining.min(),rmax=remaining.max(),actual=actual,rest=incident_total-actual)
+        note=msg("sweep_note",locale,**{k:n(v,locale,1 if k=="hours" else 2,True) for k,v in vals.items()})
+        if not symmetric:note+=" "+msg("asymmetric",locale)
+    if candidate is not None and x[0]<=candidate[0]<=x[-1] and y[0]<=candidate[1]<=y[-1]:
+        note+=" "+msg("diamond",locale)
+    mark(f,locale)
     return f,note

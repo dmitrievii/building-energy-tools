@@ -11,11 +11,12 @@ import numpy as np
 
 
 def window_shading_sketch(*,facade=180.,width=2.,height=1.5,overhang=0.,
-                          left_fin=0.,right_fin=0.,**_ignored):
+                          left_fin=0.,right_fin=0.,locale="en",**_ignored):
+    from .i18n.shading_geometry import msg,shown,n
     w,h,o,l,r=map(float,(width,height,overhang,left_fin,right_fin))
     if not np.isfinite([facade,w,h,o,l,r]).all() or min(w,h)<=0 or min(o,l,r)<0:
         raise ValueError("Invalid window or shading dimensions.")
-    fig=make_subplots(rows=1,cols=2,subplot_titles=("Elevation · looking out","Plan · viewed from above"),
+    fig=make_subplots(rows=1,cols=2,subplot_titles=(msg("elevation",locale),msg("plan_title",locale)),
                       horizontal_spacing=.10)
     ink="#334155"; wall="#CBD5E1"; glass="#BAE6FD"; device="#64748B"; overhead="#D97706"
     span=max(w,h,o,l,r,.1)
@@ -24,11 +25,11 @@ def window_shading_sketch(*,facade=180.,width=2.,height=1.5,overhang=0.,
         style=dict(color=color,width=width)
         if dash:style["dash"]=dash
         opts=dict(x=x,y=y,mode="lines",line=style,showlegend=False,hoverinfo="skip",
-                  name=name,meta={"presentation_only_trace":True})
+                  name=shown(name,locale),meta={"presentation_only_trace":True})
         if fill:opts.update(fill="toself",fillcolor=fill)
         fig.add_trace(go.Scatter(**opts),row=1,col=col)
     def label(col,x,y,text,*,color=ink,xanchor="center",yanchor="middle"):
-        fig.add_annotation(x=x,y=y,text=text,showarrow=False,font=dict(color=color,size=13),
+        fig.add_annotation(x=x,y=y,text=shown(text,locale),showarrow=False,font=dict(color=color,size=13),
                            xanchor=xanchor,yanchor=yanchor,row=1,col=col)
     def dimension(col,x1,y1,x2,y2,text,offset_x=0.,offset_y=0.):
         line(col,[x1,x2],[y1,y2],width=1)
@@ -62,7 +63,7 @@ def window_shading_sketch(*,facade=180.,width=2.,height=1.5,overhang=0.,
     dimension(2,w/2+5.0*q,0,w/2+5.0*q,o,f"D = {o:.2f} m",offset_x=2.0*q)
     label(2,0,-q,"INDOORS",yanchor="top")
     label(2,0,max(o,l,r)+1.1*q,"OUTDOORS")
-    label(2,0,max(o,l,r)+2.1*q,f"Façade azimuth {facade:g}°")
+    label(2,0,max(o,l,r)+2.1*q,f"Façade azimuth {facade:g}°" if locale=="en" else msg("az_label",locale,value=n(facade,locale,1)))
     # Each orthographic view independently preserves equal metric scales.
     # Extra margins reserve room for labels even with zero-depth devices.
     fig.update_xaxes(visible=False,range=[-w/2-2*q,w/2+5.4*q],row=1,col=1)
@@ -71,7 +72,7 @@ def window_shading_sketch(*,facade=180.,width=2.,height=1.5,overhang=0.,
     fig.update_xaxes(visible=False,range=[-w/2-4.8*q,w/2+8.9*q],row=1,col=2)
     fig.update_yaxes(visible=False,range=[-2.2*q,max(o,l,r)+3.0*q],scaleanchor="x2",
                      scaleratio=1,constrain="domain",row=1,col=2)
-    fig.update_layout(template="plotly_white",title="Window and shading geometry",
+    fig.update_layout(template="plotly_white",title=msg("title2d",locale),
         height=440,margin=dict(l=15,r=15,t=75,b=35),showlegend=False,
         meta={"fixed_physical_axis_relationship":True,"shading_geometry":{
               "facade":float(facade),"width":w,"height":h,"overhang":o,"left_fin":l,"right_fin":r}})

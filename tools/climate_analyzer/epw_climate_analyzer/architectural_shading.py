@@ -19,8 +19,9 @@ def _dimensions(geometry):
         raise ValueError("Invalid aperture or device dimensions.")
     return w,h,o,l,r
 
-def window_geometry_3d(**geometry):
+def window_geometry_3d(*,locale="en",**geometry):
     """Metric local coordinates: +x right looking out, +y outward, +z up."""
+    from .i18n.shading_geometry import msg,shown,n
     w,h,o,l,r=_dimensions(geometry)
     q=.18*max(w,h)
     f=go.Figure()
@@ -33,14 +34,14 @@ def window_geometry_3d(**geometry):
         f.add_trace(go.Scatter3d(x=p[:,0],y=p[:,1],z=p[:,2],mode="lines",
             line=dict(color=EDGE,width=3),showlegend=False,hoverinfo="skip"))
     def wall(x0,x1,z0,z1):
-        face([(x0,0,z0),(x1,0,z0),(x1,0,z1),(x0,0,z1)],WALL,"Façade")
+        face([(x0,0,z0),(x1,0,z0),(x1,0,z1),(x0,0,z1)],WALL,msg("facade",locale))
     # Four wall strips leave an actual opening, avoiding overlapping faces.
     wall(-q,0,-q,h+q);wall(w,w+q,-q,h+q)
     wall(0,w,-q,0);wall(0,w,h,h+q)
-    face([(0,0,0),(w,0,0),(w,0,h),(0,0,h)],GLASS,f"Window {w:g} × {h:g} m")
-    if o>0:face([(0,0,h),(w,0,h),(w,o,h),(0,o,h)],DEVICE,f"Overhang {o:g} m")
-    if l>0:face([(0,0,0),(0,l,0),(0,l,h),(0,0,h)],DEVICE,f"Left fin {l:g} m")
-    if r>0:face([(w,0,0),(w,r,0),(w,r,h),(w,0,h)],DEVICE,f"Right fin {r:g} m")
+    face([(0,0,0),(w,0,0),(w,0,h),(0,0,h)],GLASS,(f"Window {w:g} × {h:g} m" if locale=="en" else msg("window",locale)+f" {n(w,locale,2)} × {n(h,locale,2)} m"))
+    if o>0:face([(0,0,h),(w,0,h),(w,o,h),(0,o,h)],DEVICE,(f"Overhang {o:g} m" if locale=="en" else msg("overhang",locale)+" "+n(o,locale,2)+" m"))
+    if l>0:face([(0,0,0),(0,l,0),(0,l,h),(0,0,h)],DEVICE,(f"Left fin {l:g} m" if locale=="en" else msg("left",locale)+" "+n(l,locale,2)+" m"))
+    if r>0:face([(w,0,0),(w,r,0),(w,r,h),(w,0,h)],DEVICE,(f"Right fin {r:g} m" if locale=="en" else msg("right",locale)+" "+n(r,locale,2)+" m"))
     def guide(a,b,label):
         p=np.asarray([a,b])
         f.add_trace(go.Scatter3d(x=p[:,0],y=p[:,1],z=p[:,2],mode="lines+text",
@@ -50,7 +51,7 @@ def window_geometry_3d(**geometry):
     if l>0:guide((0,0,-q*.5),(0,l,-q*.5),f"{l:g} m")
     if r>0:guide((w,0,-q*.5),(w,r,-q*.5),f"{r:g} m")
     axis=dict(visible=False,showbackground=False)
-    f.update_layout(title="Window and shading geometry · interactive 3D",template="plotly_white",
+    f.update_layout(title=msg("title3d",locale),template="plotly_white",
         height=475,margin=dict(l=0,r=0,t=55,b=0),showlegend=False,uirevision="shading-geometry",
         scene=dict(xaxis=axis,yaxis=axis,zaxis=axis,aspectmode="data",
             camera=dict(eye=dict(x=-1.45,y=2.1,z=1.35)),dragmode="orbit"),
@@ -91,9 +92,10 @@ def shadow_polygons(azimuth,elevation,**geometry):
         if len(clipped)>=3:result.append(clipped)
     return result
 
-def comparison_figure(cases,azimuth,elevation,*,energy=None):
+def comparison_figure(cases,azimuth,elevation,*,energy=None,locale="en"):
     """Common-scale axonometric view of exact shadow projections."""
-    fig=make_subplots(rows=1,cols=len(cases),subplot_titles=[name for name,_ in cases],horizontal_spacing=.05)
+    from .i18n.shading_geometry import msg,shown,n,mark
+    fig=make_subplots(rows=1,cols=len(cases),subplot_titles=[shown(name,locale) for name,_ in cases],horizontal_spacing=.05)
     max_depth=max(max(_dimensions(g)[2:]) for _,g in cases)
     for col,(name,g) in enumerate(cases,1):
         w,h,o,l,r=_dimensions(g);q=.2*max(w,h)
@@ -121,22 +123,25 @@ def comparison_figure(cases,azimuth,elevation,*,energy=None):
             tail=tip+direction/norm*q*.85
             fig.add_trace(go.Scatter(x=[tail[0],tip[0]],y=[tail[1],tip[1]],mode="lines+markers",
                 line=dict(color=SUN,width=2,dash="dash"),marker=dict(size=[10,0],color=SUN),
-                showlegend=False,hovertemplate="Projected direction of direct sun<extra></extra>"),row=1,col=col)
+                showlegend=False,hovertemplate=msg("sun_direction",locale)+"<extra></extra>"),row=1,col=col)
         shade=float(shaded_fraction(azimuth,elevation,**g))*100
         label=f"Overhang {o:.2f} m · fins {l:.2f}/{r:.2f} m<br>{shade:.1f}% of window shaded"
         if energy is not None:
             blocked,remaining=energy[col-1]
             label+=f"<br>{blocked:,.1f} kWh/m² intercepted<br>{remaining:,.1f} kWh/m² remaining"
+        if locale!="en":
+            label=msg("case_label",locale,o=n(o,locale,2),l=n(l,locale,2),r=n(r,locale,2),shade=n(shade,locale))
+            if energy is not None:label+="<br>"+msg("case_energy",locale,blocked=n(blocked,locale,1,True),remaining=n(remaining,locale,1,True))
         lower=min(-q,-.30*max_depth)
         fig.add_annotation(x=(w+.45*max_depth)/2,y=lower-q*.40,text=label,showarrow=False,
             yanchor="top",font=dict(size=12),row=1,col=col)
         anchor="x" if col==1 else f"x{col}"
         fig.update_xaxes(visible=False,range=[-q*1.3,w+.45*max_depth+q*1.3],row=1,col=col)
         fig.update_yaxes(visible=False,range=[lower-q*3.4,h+q*3.4],scaleanchor=anchor,scaleratio=1,constrain="domain",row=1,col=col)
-    fig.update_layout(title=f"Window shadow comparison · solar azimuth {azimuth:.1f}° · elevation {elevation:.1f}°",
+    fig.update_layout(title=msg("comparison_title",locale,az=n(azimuth,locale),el=n(elevation,locale)),
         template="plotly_white",height=480,margin=dict(l=10,r=10,t=90,b=15),showlegend=False,
         meta={"fixed_physical_axis_relationship":True})
-    return fig
+    return mark(fig,locale)
 
 def comparison_energy(df,cases,*,albedo):
     """Same coincident valid radiation intervals for all alternatives."""
