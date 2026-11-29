@@ -21,7 +21,7 @@ SOURCE=("dry_bulb_temperature_c","global_horizontal_radiation_wh_m2","direct_nor
 ANGLES=("solar_apparent_zenith_deg","solar_elevation_deg","solar_azimuth_deg")
 TARGETS={
     "epw_climate_analyzer.solar":{"add_solar_position_for_site","surface_irradiance_components","_resolved_albedo"},
-    "epw_climate_analyzer.solar_spa_reproducibility":{"_scalar_atan2"},
+    "epw_climate_analyzer.solar_spa_reproducibility":{"_scalar_atan2","_scalar_asin","_scalar_atan"},
     "pvlib.solarposition":{"get_solarposition","spa_python"},
     "pvlib.spa":{"solar_position_numpy","sum_mult_cos_add_mult","longitude_obliquity_nutation","heliocentric_longitude","heliocentric_latitude","heliocentric_radius_vector","geocentric_sun_right_ascension","geocentric_sun_declination","topocentric_elevation_angle_without_atmosphere","atmospheric_refraction_correction","topocentric_azimuth_angle"},
     "pvlib.irradiance":{"get_total_irradiance","aoi_projection","aoi","beam_component","poa_components","isotropic","get_ground_diffuse","get_sky_diffuse"},
@@ -149,7 +149,8 @@ def main(out,source):
     e.add("output",profile)
     assert e.stages and any("fit_annual_harmonic" in s["stage"] for s in e.stages)
     assert any("aoi_projection" in s["stage"] for s in e.stages)
-    assert sum(s["stage"].endswith("/return") and "_scalar_atan2#" in s["stage"] for s in e.stages)==4,"All four scoped SPA arctan2 evaluations must be traced"
+    for primitive,count in (("_scalar_atan2",4),("_scalar_asin",2),("_scalar_atan",1)):
+        assert sum(s["stage"].endswith("/return") and primitive+"#" in s["stage"] for s in e.stages)==count,(primitive,"Missing scoped SPA inverse-trigonometric evaluations")
     from numpy._core import _multiarray_umath as m
     metadata={"source_sha256":hashlib.sha256(source.read_bytes()).hexdigest(),"records":len(df),
         "python":platform.python_version(),"numpy":np.__version__,"pandas":pd.__version__,"pvlib":pvlib.__version__,
