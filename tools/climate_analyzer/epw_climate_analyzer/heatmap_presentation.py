@@ -85,7 +85,11 @@ def _eligible(fig,trace,*,check_grid=True):
     if layout_meta.get("utci_stress_palette") or layout_meta.get("heatmap_semantics") in ("categorical","binary","circular","mask"):
         return None
     scale,unit=_scale(fig,trace)
-    names=" ".join([str(fig.layout.title.text or ""),str(trace.name or ""),str(meta.get("heatmap_quantity","")),unit]).lower()
+    # Localized presentation strings must never determine physical contour admission.
+    # Sensitivity builders retain the English baseline semantic colourbar and unit.
+    unit=str(meta.get("canonical_heatmap_colorbar",unit))
+    canonical_title=str(layout_meta.get("ige_i18n_explorer_presentation",{}).get("canonical_title") or fig.layout.title.text or "")
+    names=" ".join([canonical_title,str(trace.name or ""),str(meta.get("heatmap_quantity","")),unit]).lower()
     if any(v in names for v in ("wind direction","wind_direction","wind_gust_direction","direction [","stress class","utci stress","correlation","class","snow cover","snow-cover","availability","suitab","eligibility","0/1","binary","missing or undefined","occurrence","joint probability","frequency","probability","count","number of","hours per")):
         return None
     # Reject colorbar-coded or count-derived heatmaps even if their source

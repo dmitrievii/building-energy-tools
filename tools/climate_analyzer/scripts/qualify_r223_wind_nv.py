@@ -119,6 +119,9 @@ def main(out):
     for locale in SUPPORTED_LOCALES:
         items=[]
         for route,fig,note in cases(df,locale):
+            if (fig.layout.meta or {}).get("layout_kind")=="threshold_sensitivity":
+                from epw_climate_analyzer.heatmap_presentation import apply_heatmap_presentation,CONTOURS
+                apply_heatmap_presentation(fig,mode=CONTOURS)
             apply_explorer_display(fig)
             assert note.strip(),f"empty note {locale}:{route}"
             fields=physical(fig)

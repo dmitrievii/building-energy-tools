@@ -180,12 +180,14 @@ def figure(df,kind,x,y,*,fixed=None,reference=None,percentage=False,basis="hours
     amount_unit="nights" if basis=="nights" else "h"
     unit="%" if percentage and not relative else amount_unit
     scale=max(float(np.nanmax(np.abs(values))) if np.isfinite(values).any() else 0.,1.) if relative else None
+    canonical_colorbar=f"Change from reference [{unit}]" if relative else f"{spec.result} [{unit}]"
     f=go.Figure(go.Heatmap(x=x,y=y,z=values,customdata=hours,hoverongaps=False,
         colorscale="RdBu" if relative else "Oranges" if kind=="surface" else NV_SUITABILITY_COLORSCALE,
         zmin=-scale if relative else 0,zmax=scale if relative else 100 if percentage else denom,
-        colorbar=dict(title=f"Change from reference [{unit}]" if relative else f"{spec.result} [{unit}]"),
+        colorbar=dict(title=canonical_colorbar),
         hovertemplate=spec.x_label+": %{x:.2f}<br>"+spec.y_label+": %{y:.2f}<br>"+("Change from reference" if relative else spec.result)+": %{z:,.2f} "+unit+"<br>Total qualifying: %{customdata:,.1f} "+amount_unit+"<extra></extra>",
-        meta={"heatmap_semantics":"continuous","heatmap_quantity":"threshold sensitivity"}))
+        meta={"heatmap_semantics":"continuous","heatmap_quantity":"threshold sensitivity",
+              "canonical_heatmap_colorbar":canonical_colorbar}))
     if np.isfinite(ref_hours) and x[0]<=ref[0]<=x[-1] and y[0]<=ref[1]<=y[-1]:
         f.add_scatter(x=[ref[0]],y=[ref[1]],mode="markers",name="Active reference",
             marker=dict(symbol="circle-open",size=13,color="#202020",line=dict(width=2)),

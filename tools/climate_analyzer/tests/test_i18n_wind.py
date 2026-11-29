@@ -144,5 +144,39 @@ class WindRouteTests(unittest.TestCase):
         for locale in SUPPORTED_LOCALES:
             self.assertEqual(explorer_locale({"climate_analyzer_navigation":"Wind and Ventilation",LOCALE_STATE_KEY:locale}),locale)
 
+
+class WindSensitivityPresentationTests(unittest.TestCase):
+    def test_sensitivity_contour_admission_and_coordinates_invariant(self):
+        import json
+        import numpy as np
+        import pandas as pd
+        from plotly.io import to_json
+        from epw_climate_analyzer.threshold_sensitivity import figure,SPECS
+        from epw_climate_analyzer.heatmap_presentation import apply_heatmap_presentation,TILES,CONTOURS,HYBRID
+        from epw_climate_analyzer.i18n.explorer import apply_explorer_display
+        idx=pd.date_range("2024-07-01",periods=240,freq="h")
+        phase=np.arange(len(idx))
+        df=pd.DataFrame({"dry_bulb_temperature_c":23.+9*np.sin(phase*2*np.pi/24),
+            "humidity_ratio_g_kg":5.+phase%15,
+            "wind_speed_m_s":.5+(phase%17)/2},index=idx)
+        df.attrs.update(native_interval_minutes=60.,canonical_native_interval_minutes=60.)
+        for kind in ("nv_temperature_moisture","nv_temperature_range","nv_wind_range","night","night_delta"):
+            spec=SPECS[kind]
+            for basis in (("hours","nights") if kind.startswith("night") else ("hours",)):
+                for percent,relative in ((False,False),(True,False),(False,True)):
+                    for mode in (TILES,CONTOURS,HYBRID):
+                        reference=None
+                        for locale in SUPPORTED_LOCALES:
+                            fig,_=figure(df,kind,np.linspace(*spec.x_range,11),np.linspace(*spec.y_range,11),
+                                         basis=basis,percentage=percent,relative=relative,locale=locale)
+                            apply_heatmap_presentation(fig,mode=mode)
+                            apply_explorer_display(fig)
+                            raw=json.loads(to_json(fig))
+                            # Keep every presentation trace, including contours. No tolerance.
+                            actual=[{k:t[k] for k in ("type","x","y","z","customdata","contours") if k in t}
+                                    for t in raw["data"]]
+                            if locale=="en":reference=actual
+                            else:self.assertEqual(actual,reference,(kind,basis,percent,relative,mode,locale))
+
 if __name__ == "__main__":
     unittest.main()
