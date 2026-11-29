@@ -57,6 +57,14 @@ def psych_display(fig,locale,axes,representation):
     names={str(t.name):calendar_label(str(t.name),locale) for t in fig.data if t.name}
     for name in names:
         if name in labels:names[name]=labels[name]
+    # Zone identifiers and legend groups are canonical; only display names and hover change.
+    for t in fig.data:
+        group=str(t.legendgroup or "")
+        if group.startswith("givoni_zone_"):
+            zone_id=int(group.removeprefix("givoni_zone_"))
+            shown=zone_name(zone_id,locale)
+            names[str(t.name)]=shown if t.showlegend else shown+" · "+tr("explorer.value",locale=locale)
+            t.hovertemplate=shown+("<br>"+tr(f"psych.strategy.{zone_id}",locale=locale) if t.showlegend else "")+"<extra></extra>"
     return mark_specific(fig,locale=locale,title_key="psych.title",
         title_values={"axes":axes,"representation":psych_option(representation,locale)},
         names=names,labels=labels)
@@ -203,3 +211,16 @@ def surface_display(fig,hours,denom,ref,ref_hours,relative,locale):
     if relative:note+=" "+tr("finding.humidity.surface_relative",locale=locale)
     note+=" "+tr("finding.humidity.surface_scope",locale=locale)
     return mark_specific(fig,locale=locale,title_key="humidity.surface.title",names=labels,labels=labels),note
+
+
+def zone_name(zone_id,locale):
+    return f"{zone_id}. "+tr(f"psych.zone.{zone_id}",locale=locale)
+
+def zone_report_table(table,locale):
+    """Display copy; original report data and numeric values are retained."""
+    if locale=="en":return table
+    result=table.copy()
+    ids=result["zone"].str.split(".",n=1).str[0].astype(int)
+    result["zone"]=[zone_name(i,locale) for i in ids]
+    result["design_response"]=[tr(f"psych.strategy.{i}",locale=locale) for i in ids]
+    return result

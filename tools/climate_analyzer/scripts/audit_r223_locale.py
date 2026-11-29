@@ -4,7 +4,7 @@ from collections import Counter
 import json
 from pathlib import Path
 from epw_climate_analyzer.i18n import SUPPORTED_LOCALES, get_translator
-from epw_climate_analyzer.i18n.scientific import admitted_locale, TEMPERATURE_COLUMNS, MOISTURE_TEMPERATURES
+from epw_climate_analyzer.i18n.scientific import admitted_locale, TEMPERATURE_COLUMNS, MOISTURE_TEMPERATURES, HUMIDITY_COLUMNS
 from epw_climate_analyzer.i18n.explorer import LABELS
 import pandas as pd
 
@@ -25,7 +25,7 @@ def audit():
     monthly=pd.DataFrame()
     monthly.attrs["canonical_native_resolution"]="monthly"
     admission=[]
-    for col in sorted(TEMPERATURE_COLUMNS | MOISTURE_TEMPERATURES):
+    for col in sorted(TEMPERATURE_COLUMNS | MOISTURE_TEMPERATURES | HUMIDITY_COLUMNS):
         for route in ROUTES:
             admission.append({"column":col,"route":route,
                 "subdaily_narrative":admitted_locale(df,col,route,"ru"),
@@ -34,9 +34,10 @@ def audit():
     root=Path(__file__).resolve().parents[1]
     sources={
         "app.py":("render_extended_variable_chart","render_profile_controls","render_generic_variable_page",
-                  "_render_temperature_degree_days","render_temperature","render_ground_temperature_page"),
-        "epw_climate_analyzer/p3_ui.py":("temperature_threshold_panel",),
-        "epw_climate_analyzer/p4_ui.py":("temperature_panel","_events","_show_table"),
+                  "_render_temperature_degree_days","render_temperature","render_ground_temperature_page","render_humidity","render_bioclimatic_report"),
+        "epw_climate_analyzer/p3_ui.py":("temperature_threshold_panel","condensation_panel","moisture_panel"),
+        "epw_climate_analyzer/p4_ui.py":("temperature_panel","_events","_show_table","persistence_panel","multivariate_panel"),
+        "epw_climate_analyzer/sensitivity_ui.py":("panel",),
     }
     candidates=[]
     for path,functions in sources.items():
@@ -55,7 +56,7 @@ def audit():
             "review_status":dict(status),"narrative_admission":admission,
             "direct_ui_literal_candidates":sorted(candidates,key=lambda x:x["line"]),
             "qualified_baseline":{"commit":"b85a22f63f7b26040abb319cb1a0387708793012","unit":35,"browser":128,"cross_runtime":64,"export":12},
-            "unqualified":["native monthly provider browser paths","ground animation/GIF visual and browser qualification","ground multiyear and provider browser paths","event-specific browser paths","table headers and diagnostics",
+            "unqualified":["humidity-specific browser and rendered export closure","psychrometric metric annotation and colourbar detail","humidity semantic class legend names","native monthly provider browser paths","ground animation/GIF visual and browser qualification","ground multiyear and provider browser paths","event-specific browser paths","table headers and diagnostics",
                 "nondefault occurrence basis and heatmap render variants","full chart editor and help copy",
                 "all moisture-temperature browser paths","complete report chrome and automatic report generation",
                 "linguistic approval and Cloud font provisioning"]}

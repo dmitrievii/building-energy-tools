@@ -2016,16 +2016,25 @@ def render_plot(fig, text: str) -> None:
 
 def render_bioclimatic_report(df: pd.DataFrame) -> None:
     """Render a concise report for the Givoni-Milne bioclimatic overlay."""
+    from epw_climate_analyzer.i18n import get_locale,tr
+    from epw_climate_analyzer.i18n.humidity import zone_report_table,zone_name
+    from epw_climate_analyzer.i18n.scientific import hours,number
+    locale=get_locale(st.session_state)
     table = givoni_milne_zone_table(df)
-    st.markdown("#### Bioclimatic-zone report")
+    st.markdown("#### "+tr("psych.report.heading",locale=locale))
     if table.empty:
-        st.info("No valid dry-bulb temperature and humidity-ratio data are available for the bioclimatic-zone report.")
+        st.info(tr("psych.report.empty",locale=locale))
         return
     top = table.head(3)
     total_tagged = float(table["hours"].sum())
     valid_records = len(df.dropna(subset=["dry_bulb_temperature_c", "humidity_ratio_g_kg"]))
     total_hours = float(valid_records) * native_interval_hours(df)
     leader = top.iloc[0]
+    if locale!="en":
+        zone_id=int(str(leader["zone"]).split(".",1)[0])
+        st.info(tr("psych.report.summary",locale=locale,zone=zone_name(zone_id,locale),hours=hours(leader["hours"],locale),share=number(leader["share_pct"],locale),tagged=hours(total_tagged,locale),total=hours(total_hours,locale)))
+        st.dataframe(zone_report_table(table,locale),hide_index=True,use_container_width=True,column_config={"zone":tr("psych.report.zone",locale=locale),"hours":tr("explorer.hours",locale=locale),"share_pct":tr("psych.report.share",locale=locale),"design_response":tr("psych.report.response",locale=locale)})
+        return
 
     def format_hours(value: float) -> str:
         numeric = float(value)

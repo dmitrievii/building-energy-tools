@@ -211,6 +211,9 @@ def apply_explorer_display(fig, *, print_copy=False):
             trace.hovertemplate=hover
     if not prefs.get("legend_title") and fig.layout.legend.title.text:
         fig.layout.legend.title.text=spec.get("explicit_labels",{}).get(fig.layout.legend.title.text,fig.layout.legend.title.text)
+    if "legend2" in fig.layout._props and fig.layout.legend2.title.text:
+        old=fig.layout.legend2.title.text
+        fig.layout.legend2.title.text=spec.get("explicit_labels",{}).get(old,old)
     localize_calendar_ticks(fig, locale)
     # Capture narrative language independently of presentation language.
     meta[CAPTURE_LOCALE] = locale

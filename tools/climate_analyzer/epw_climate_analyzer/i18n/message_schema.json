@@ -3140,5 +3140,181 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "psych.zone.1": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.zone.2": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.zone.3": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.zone.4": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.zone.5": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.zone.6": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.zone.7": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.zone.8": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.zone.9": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.zone.10": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.zone.11": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.zone.12": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.zone.13": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.zone.14": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.strategy.1": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.strategy.2": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.strategy.3": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.strategy.4": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.strategy.5": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.strategy.6": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.strategy.7": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.strategy.8": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.strategy.9": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.strategy.10": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.strategy.11": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.strategy.12": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.strategy.13": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.strategy.14": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.report.heading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.report.empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.report.summary": {
+    "kind": "text",
+    "fields": {
+      "hours": "text",
+      "share": "text",
+      "tagged": "text",
+      "total": "text",
+      "zone": "text"
+    },
+    "status": "draft_review"
+  },
+  "psych.report.zone": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.report.share": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.report.response": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

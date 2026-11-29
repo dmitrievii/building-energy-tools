@@ -1,0 +1,3 @@
+# R2.23 E1C4 — Givoni–Milne display and residual audit
+
+Adds 34 keys (596 total), 14 named strategies and physical design descriptions for the existing bioclimatic overlay, translated hover labels and bioclimatic report summary/table. Zone IDs, polygons, colours, hours and percentages unchanged. Explicit secondary legend label translation. Tests compare all non-display trace fields and numeric table columns. The pre-existing pressure convention of the zone table is not modified. Residual audit now covers humidity analysis sources and quantity admissions. Remaining detailed psychrometric construction annotations, colourbar and hover copy, full semantic occurrence legends, provider routes and actual humidity document/browser qualification; all terminology remains draft.
