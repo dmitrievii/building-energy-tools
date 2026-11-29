@@ -1,0 +1,251 @@
+{
+  "baseline": "R2.23 E8-Q3",
+  "record_date": "2026-11-30",
+  "status": "SCIENTIFIC_BASELINE_LOCKED",
+  "qualified_commit": "add6dfaac4990b86af5aa0ee5631880295a843d2",
+  "qualified_tree": "2c53a46bf6964cd4e01a74394fd6ee97079203be",
+  "branch": "climate-r223-i18n",
+  "scope": "E8 architectural shading, geometric masks, temporal analysis, irradiation reduction, orientation comparison, climatic thresholds and report routes actually exercised; not unconditional production admission",
+  "locales": [
+    "en",
+    "de",
+    "es",
+    "ru"
+  ],
+  "qualification": {
+    "run_id": 46315096280,
+    "conclusion": "success",
+    "jobs": [
+      {
+        "id": 141510079853,
+        "name": "shading-report",
+        "conclusion": "success"
+      },
+      {
+        "id": 141510080103,
+        "name": "browser-preflight",
+        "conclusion": "success"
+      },
+      {
+        "id": 141510128316,
+        "name": "browser (0)",
+        "conclusion": "success"
+      },
+      {
+        "id": 141510128342,
+        "name": "browser (1)",
+        "conclusion": "success"
+      },
+      {
+        "id": 141515167285,
+        "name": "compare",
+        "conclusion": "success"
+      }
+    ],
+    "regression_tests": {
+      "pass": 57,
+      "total": 57
+    },
+    "shared_configurations": {
+      "pass": 108,
+      "total": 108
+    },
+    "standard_report": {
+      "pass": 16,
+      "total": 16
+    },
+    "additional_geometry_captures": {
+      "pass": 8,
+      "total": 8
+    },
+    "physical_conservation": {
+      "pass": 32,
+      "total": 32
+    },
+    "pdf_html": {
+      "pass": 132,
+      "total": 132
+    },
+    "browser_conventional": {
+      "pass": 120,
+      "total": 120
+    },
+    "browser_persistent": {
+      "pass": 120,
+      "total": 120
+    },
+    "cross_runtime": {
+      "pass": 120,
+      "total": 120
+    },
+    "geometry_preview_pairs": {
+      "pass": 8,
+      "total": 8
+    },
+    "browser_preflight": "PASS",
+    "captures_per_locale_per_runtime": 30,
+    "preview_pairs_per_locale": 2,
+    "comparison_policy": "Exact reported arrays, figure, layout and interpretation hashes for analytical captures; exact recorded preview metadata, coordinate arrays, figure and layout hashes. Saved report equality checked per capture. Physical conservation uses existing explicit numerical bounds. No tolerance relaxation."
+  },
+  "history": [
+    {
+      "run_id": 46305887332,
+      "scope": "E8A–E8D targeted",
+      "result": "57 tests passed"
+    },
+    {
+      "run_id": 46306658734,
+      "scope": "E8-Q",
+      "result": "Scientific/report PASS; both browsers failed initial preview title markup assertion; compare skipped"
+    },
+    {
+      "run_id": 46311410489,
+      "scope": "HF1",
+      "result": "Scientific/report PASS; both browsers failed syntax before execution; compare skipped"
+    },
+    {
+      "run_id": 46315096280,
+      "scope": "HF2",
+      "result": "All five jobs PASS"
+    }
+  ],
+  "supplemental": [
+    {
+      "run_id": 46306658550,
+      "scope": "E3D sun-path regression",
+      "result": "64 configurations, 40 Atlas parity, four Standard Report, 20 actual PDF/HTML cases passed"
+    },
+    {
+      "run_id": 46306658653,
+      "scope": "E7-Q regression",
+      "result": "132/132 exact cross-runtime and 8/8 adaptive upstream trace pairs passed; historical untraced adaptive risk remains"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 15332440442,
+      "name": "r223-shading-comparison",
+      "sha256": "fba47f4c4dcb0154507df31f9826dcde2d59c0bcf765facdc7c00506114d03ff",
+      "size_bytes": 177,
+      "expires_at": "2027-02-27T21:58:24Z",
+      "digest_authority": "GitHub artifact metadata; archive bytes not independently rehashed"
+    },
+    {
+      "id": 15331728042,
+      "name": "r223-shading-report",
+      "sha256": "187d38e1f8c016809b8e820d9325c0bf40cf518e61c37e8a905cf578f3800cab",
+      "size_bytes": 23112293,
+      "expires_at": "2027-02-27T21:58:24Z",
+      "digest_authority": "GitHub artifact metadata; archive bytes not independently rehashed"
+    },
+    {
+      "id": 15331554854,
+      "name": "r223-shading-browser-1",
+      "sha256": "7e775b068276e4a7fb74ec92f2e9739f6aa7343b86e7818b8526f85c31398d4d",
+      "size_bytes": 7332719,
+      "expires_at": "2027-02-27T21:58:24Z",
+      "digest_authority": "GitHub artifact metadata; archive bytes not independently rehashed"
+    },
+    {
+      "id": 15331264251,
+      "name": "r223-shading-browser-0",
+      "sha256": "29fd40bf2ed00805c7f4e715d2f86e1aa10e68d4d6d92d110ec04d43b2040d34",
+      "size_bytes": 7311044,
+      "expires_at": "2027-02-27T21:58:24Z",
+      "digest_authority": "GitHub artifact metadata; archive bytes not independently rehashed"
+    }
+  ],
+  "catalogs": {
+    "schema_keys": 2068,
+    "entries_per_locale": 2068,
+    "total_entries": 8272,
+    "identical_keysets": true,
+    "shading_keys": 183,
+    "shading_entries": 732,
+    "shading_by_namespace": {
+      "geometry": 79,
+      "performance": 48,
+      "temporal": 38,
+      "integration": 18
+    },
+    "shading_translation_status": "draft_review"
+  },
+  "residual_risks": [
+    {
+      "id": "E8-R01",
+      "status": "OPEN",
+      "description": "Independent linguistic review remains pending; all 183 E8 message keys retain draft_review."
+    },
+    {
+      "id": "E8-R02",
+      "status": "OPEN",
+      "description": "Wider Report shell and non-shading Design/Compare Climates interfaces not fully localized. This lock does not certify those routes."
+    },
+    {
+      "id": "E8-R03",
+      "status": "OPEN",
+      "description": "Browser title normalization accommodates redundant outer bold formatting; the global presentation formatting issue was not changed."
+    },
+    {
+      "id": "E8-R04",
+      "status": "SCOPE_LIMIT",
+      "description": "Qualification covers tested reference settings and 120 analytical cases per runtime. Arbitrary user parameter combinations and all source variants are not exhaustively certified; matched geometry, albedo, period and thresholds required for report parity."
+    },
+    {
+      "id": "E8-R05",
+      "status": "OPEN",
+      "description": "E7-R01 historical intermittent adaptive comfort reproducibility risk remains unresolved; E7 regression passed with tracing enabled. E7 passive comparison route browser/export coverage remains separate."
+    }
+  ],
+  "production": {
+    "merged": false,
+    "deployed": false,
+    "unconditional_admission": false
+  },
+  "selected_blob_shas": {
+    ".github/workflows/climate-analyzer-r223-shading-geometry.yml": "4122407d82602dace0d439f9ca59b686e7ca02c1",
+    ".github/workflows/climate-analyzer-r223-shading-q.yml": "ae77f0e7fb1ca80865c9120c1440b684a7441353",
+    "tools/climate_analyzer/app.py": "e50b4a77e26f933570a65c5e4f680a0f1e50065a",
+    "tools/climate_analyzer/epw_climate_analyzer/architectural_shading.py": "77a514d992b5029fb2b1fb2ab31a28f768ee1418",
+    "tools/climate_analyzer/epw_climate_analyzer/chart_presentation.py": "e3e0d8ddfe658901685bdc99d14e13f447cb656e",
+    "tools/climate_analyzer/epw_climate_analyzer/i18n/catalogs/de.json": "183bc9bef8c0dd699ccf35a0eed14933ca91b357",
+    "tools/climate_analyzer/epw_climate_analyzer/i18n/catalogs/en.json": "38226fa1dd7c745f4a7f36447ea4b7e603fbc245",
+    "tools/climate_analyzer/epw_climate_analyzer/i18n/catalogs/es.json": "22b0611c9f6a7dd12ea8d3fbae61213880849ac1",
+    "tools/climate_analyzer/epw_climate_analyzer/i18n/catalogs/ru.json": "e099a014008080c26f178c6aae6be08a8b39fcfa",
+    "tools/climate_analyzer/epw_climate_analyzer/i18n/message_schema.json": "4253ebe7f83e9559e0868dedc7e2fdcc9f3e12f8",
+    "tools/climate_analyzer/epw_climate_analyzer/i18n/shading_geometry.py": "b33854ec48c92b7903b908275299c7e7df602548",
+    "tools/climate_analyzer/epw_climate_analyzer/i18n/shading_integration.py": "5278e6d5bfaf81162da7ad7a18bbc5bac82db961",
+    "tools/climate_analyzer/epw_climate_analyzer/i18n/shading_performance.py": "978f5cd126185e9ae611feab85ca8c5f36675a6c",
+    "tools/climate_analyzer/epw_climate_analyzer/i18n/shading_temporal.py": "99ca68a92d1d33a7bdc1f50908dc8c5d543bfcf2",
+    "tools/climate_analyzer/epw_climate_analyzer/i18n/solar_final.py": "7803abec2e1b2a36f117a89eb21d637bf7894a07",
+    "tools/climate_analyzer/epw_climate_analyzer/i18n/sunpath.py": "4f931f92a470727ebd9f857f6f781a43d242610d",
+    "tools/climate_analyzer/epw_climate_analyzer/p66_catalogue.py": "e839966e07615f5cf4149bbc35547d1df80291dd",
+    "tools/climate_analyzer/epw_climate_analyzer/p66_export.py": "9210113a7210b64fda70d2bef1c5e5e953bb76e9",
+    "tools/climate_analyzer/epw_climate_analyzer/p66_render.py": "d64e555f96bc9cb2a617e39d5250a73056e27288",
+    "tools/climate_analyzer/epw_climate_analyzer/p66_ui.py": "f74d633d5fffa1bf6f6756825cc90445ddb55b95",
+    "tools/climate_analyzer/epw_climate_analyzer/p6_report.py": "9b6bcca733d4492b66bb69a97ee97d485f0745d9",
+    "tools/climate_analyzer/epw_climate_analyzer/p6_report_structure.py": "e90d6c873a52f53a2f8b546f81e57e97fdb8c0b4",
+    "tools/climate_analyzer/epw_climate_analyzer/r143_scientific_parity.py": "8e9aee200c75ab99390e5a807b8b6d51f8be96dc",
+    "tools/climate_analyzer/epw_climate_analyzer/sensitivity_ui.py": "eb2f2974b3fca697a2e6624f6a569f92618064b8",
+    "tools/climate_analyzer/epw_climate_analyzer/shading_calendar.py": "9f6670b45b7a8e8af263e6232f5b20d9e4176a00",
+    "tools/climate_analyzer/epw_climate_analyzer/shading_findings.py": "9b86a893b2135df9cf2a49d31441b94a3429b3a2",
+    "tools/climate_analyzer/epw_climate_analyzer/shading_sketch.py": "596478ba6ec62fa5c569db8822480eefdb76af51",
+    "tools/climate_analyzer/epw_climate_analyzer/shading_temporal.py": "603808e116c247a093ca5d4c0d5b13b6a09f5c08",
+    "tools/climate_analyzer/epw_climate_analyzer/solar_findings.py": "a7150e3dc832cb75598ffb747264ed1f36094120",
+    "tools/climate_analyzer/epw_climate_analyzer/solar_shading.py": "dff48b598b0a194803b6544cbc3268f11dcf1b16",
+    "tools/climate_analyzer/epw_climate_analyzer/sun_path_views.py": "0fdbd5a26a15c78fc776a877ea27ea5bd4b391d3",
+    "tools/climate_analyzer/epw_climate_analyzer/threshold_sensitivity.py": "5e70d7df24affd6e64dece66074c19ab9ccb4d72",
+    "tools/climate_analyzer/requirements.txt": "74ec1442930ec6558da19eb7e8b43fd7bf8fbfa4",
+    "tools/climate_analyzer/scripts/qualify_r223_shading.py": "84f5f8dd14a6df029a53d36a010a7ee823350ffe",
+    "tools/climate_analyzer/scripts/r223_shading_browser.mjs": "347e1647cb1ae996ec16ff7ea5ed712ff3a279bd",
+    "tools/climate_analyzer/tests/test_i18n_core.py": "fa7334885617df9882bb7097551eaa15288af2d5",
+    "tools/climate_analyzer/tests/test_i18n_shading_geometry.py": "b0caaecc78114976358dbe8803e66a7c58f75042",
+    "tools/climate_analyzer/tests/test_i18n_shading_integration.py": "65197dc6b282b76f25421541f1c94e188ac34e4e",
+    "tools/climate_analyzer/tests/test_i18n_shading_performance.py": "80bf899ccdbc07b8f76251f2c784ac01a6ee4f68",
+    "tools/climate_analyzer/tests/test_i18n_shading_temporal.py": "7a8a518d3428de65cde6e0701f51944378d88d06",
+    "tools/climate_analyzer/tests/test_r222_architectural_shading.py": "521c9b60179e22be42e13c8216590be1e067a0e5",
+    "tools/climate_analyzer/tests/test_shading_r27.py": "41544f2fb8e134f65681ba58721f516a8d598916",
+    "tools/climate_analyzer/tests/test_sun_path_views.py": "0fdbc0fd0030a095fdfb2708957802c2a9500f54",
+    "tools/climate_analyzer/tests/test_threshold_sensitivity_r221.py": "37893ee471ae16814551d9bcb344308c766647bc"
+  }
+}
