@@ -158,25 +158,57 @@ class DegreeMetricUiContractTests(unittest.TestCase):
         text = ast.get_source_segment(source, function) or ""
         route = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name=="render_temperature")
         self.assertIn("_render_temperature_degree_days(df)",ast.get_source_segment(source,route))
-        for label in (
-            "Heating indoor air temperature [°C]",
-            "Heating limit [°C]",
-            "Cooling indoor air temperature [°C]",
-            "Cooling limit [°C]",
-        ):
-            self.assertIn(label, text)
-        self.assertIn("20.0", text)
-        self.assertIn("12.0", text)
-        self.assertNotIn("18.3", text)
-        self.assertGreaterEqual(text.count("20.0"), 2)
-        self.assertIn("HGT", text)
-        self.assertIn("KGT", text)
-        self.assertIn("Degree-hours", text)
-        self.assertIn("Degree-days", text)
-        self.assertIn("Annual", text)
+        from epw_climate_analyzer.i18n import tr
+
+        # Stable widget identities and numerical defaults must survive locale changes.
+        expected = {
+            "degree_heating_indoor_c": ("temperature.degree.heating_indoor", "Heating indoor air temperature [°C]", 20.0),
+            "degree_heating_limit_c": ("temperature.degree.heating_limit", "Heating limit [°C]", 12.0),
+            "degree_cooling_indoor_c": ("temperature.degree.cooling_indoor", "Cooling indoor air temperature [°C]", 20.0),
+            "degree_cooling_limit_c": ("temperature.degree.cooling_limit", "Cooling limit [°C]", 20.0),
+        }
+        sliders = {}
+        for call in ast.walk(function):
+            if not isinstance(call, ast.Call) or not isinstance(call.func, ast.Attribute) or call.func.attr != "slider":
+                continue
+            key = next((kw.value.value for kw in call.keywords if kw.arg == "key" and isinstance(kw.value, ast.Constant)), None)
+            if key in expected:
+                self.assertNotIn(key, sliders)
+                sliders[key] = call
+        self.assertEqual(set(sliders), set(expected))
+        for key, (message_key, english_label, default) in expected.items():
+            with self.subTest(widget=key):
+                call = sliders[key]
+                label = call.args[0]
+                self.assertIsInstance(label, ast.Call)
+                self.assertIsInstance(label.func, ast.Name)
+                self.assertEqual(label.func.id, "msg")
+                self.assertEqual(ast.literal_eval(label.args[0]), message_key)
+                self.assertEqual(ast.literal_eval(call.args[3]), default)
+                self.assertEqual(tr(message_key, locale="en"), english_label)
+                for locale in ("de", "es", "ru"):
+                    translated = tr(message_key, locale=locale)
+                    self.assertTrue(translated.strip())
+                    self.assertNotEqual(translated, english_label)
+
+        for key, acronym in (("temperature.degree.heating", "HGT"), ("temperature.degree.cooling", "KGT")):
+            self.assertIn(f'msg("{key}")', text)
+            self.assertIn(acronym, tr(key, locale="en"))
+        controls = {}
+        for call in ast.walk(function):
+            if not isinstance(call, ast.Call) or not isinstance(call.func, ast.Attribute):
+                continue
+            key = next((kw.value.value for kw in call.keywords if kw.arg == "key" and isinstance(kw.value, ast.Constant)), None)
+            if key in ("r223_degree_metric", "degree_metric_aggregation"):
+                controls[key] = call
+        self.assertEqual(ast.literal_eval(controls["r223_degree_metric"].args[1]), ["Degree-hours", "Degree-days"])
+        self.assertEqual(ast.literal_eval(controls["degree_metric_aggregation"].args[1]), ["Daily", "Weekly", "Monthly", "Seasonal", "Annual"])
+        for call in controls.values():
+            self.assertTrue(any(kw.arg == "format_func" for kw in call.keywords))
         self.assertIn("degree_metric_table", text)
         self.assertNotIn("Heating base/reference temperature [°C]", text)
         self.assertNotIn("Cooling base/reference temperature [°C]", text)
+
 
 
 if __name__ == "__main__":

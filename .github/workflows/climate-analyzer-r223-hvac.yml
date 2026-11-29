@@ -17,6 +17,7 @@ on:
       - 'tools/climate_analyzer/tests/test_i18n_adaptive.py'
       - 'tools/climate_analyzer/tests/test_i18n_design.py'
       - 'tools/climate_analyzer/tests/test_i18n_screening.py'
+      - 'tools/climate_analyzer/tests/test_degree_metrics_controls.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/threshold_sensitivity.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/sensitivity_ui.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/degree_metrics.py'
