@@ -3997,93 +3997,53 @@ def _solar_ground_albedo_selection(df: pd.DataFrame) -> None:
 
 def render_sun_path(df: pd.DataFrame, *, shading_geometry=None) -> None:
     """One chart selector for the polar, technical and 3D solar views."""
-    from epw_climate_analyzer.sun_path_views import (
-        available_radiation_fields, classic_sun_path,
-        solar_reference, sun_path_3d, technical_sun_path,
-    )
+    from epw_climate_analyzer.sun_path_views import available_radiation_fields,solar_reference,sunpath_figure
+    from epw_climate_analyzer.i18n import get_locale,tr
+    from epw_climate_analyzer.i18n.sunpath import label,msg,reference_caption
+    locale=get_locale(st.session_state)
+    def shown(value):return label(value,locale)
+    def text(key):return msg(key,locale)
 
     chart_types = ["2D sun-path diagram", "Technical sun-path diagram", "3D sun-path diagram"]
     if shading_geometry is not None:
         chart_types = chart_types[:2]
     if st.session_state.get("solar_sun_path_chart_type") == "Sun path with radiation":
         st.session_state["solar_sun_path_chart_type"] = "2D sun-path diagram"
-    chart_type = st.selectbox("Chart type", chart_types,
+    chart_type = st.selectbox(shown("Chart type"), chart_types,format_func=shown,
                               key="shading_sun_path_chart_type" if shading_geometry is not None else "solar_sun_path_chart_type")
     reference = solar_reference(df)
     if reference is not None:
-        st.caption(reference.description + ". Reference paths show the full astronomical year; radiation observations follow the active Data filter.")
-    if chart_type == "2D sun-path diagram":
-        fields = {label: column for column, label in available_radiation_fields(df)}
-        thermal_options=["Outdoor temperature","Solar benefit / risk"] if all(c in df and df[c].notna().any() for c in ("dry_bulb_temperature_c","solar_azimuth_deg","solar_elevation_deg")) else []
-        quantity = st.selectbox("Radiation quantity", ["None", *fields], index=0,
-                                key="solar_sun_path_radiation_quantity")
-        field = fields.get(quantity)
-        colour="None"
-        if field is None and thermal_options:
-            colour=st.selectbox("Colour mapped quantity",["None",*thermal_options],key="solar_sun_path_thermal_colour")
-        cold,warm=18.,26.
-        if colour=="Solar benefit / risk":
-            cold=st.number_input("Cold threshold [°C]",value=18.,key="sun_cold_threshold")
-            warm=st.number_input("Hot threshold [°C]",value=26.,key="sun_warm_threshold")
-            if cold>warm:
-                st.warning("Cold threshold must not exceed hot threshold.")
-                return
-        invert_zenith_axis = st.checkbox("Invert radial axis", value=False,
-                                        key="solar_path_invert",
-                                        help="Reverse the radial scale: horizon at the centre.")
-        hide_zero_radiation = False
-        if field is not None:
-            hide_zero_radiation = st.checkbox("Hide zero radiation values", value=False,
-                                               key="solar_path_hide_zero")
-        fig = classic_sun_path(df, radiation_field=field,
-                               invert_zenith_axis=invert_zenith_axis,
-                               hide_zero_radiation=hide_zero_radiation)
-        from epw_climate_analyzer.solar_shading import thermal_overlay,overlay_shading_mask
-        if colour!="None":
-            thermal_overlay(fig,df,colour,cold=cold,warm=warm)
-
-        if shading_geometry is not None:
-            from epw_climate_analyzer.solar_shading import MASK_EXPLANATION
-
-            st.caption(MASK_EXPLANATION)
-            overlay_shading_mask(fig,inverted=invert_zenith_axis,**shading_geometry)
-
-        from epw_climate_analyzer.solar_findings import solar_figure_interpretation
-        render_plot(fig,solar_figure_interpretation(df,fig,"sunpath_view",
-                    args=("2D",field or colour,invert_zenith_axis,cold,warm,shading_geometry)))
-    elif chart_type == "Technical sun-path diagram":
-        colour="None"
-        cold,warm=18.,26.
-        from epw_climate_analyzer.solar_shading import thermal_overlay,overlay_shading_mask
-        fig=technical_sun_path(df)
-
-        if all(c in df and df[c].notna().any() for c in ("dry_bulb_temperature_c","solar_azimuth_deg","solar_elevation_deg")):
-            colour=st.selectbox("Colour mapped quantity",["None","Outdoor temperature","Solar benefit / risk"],key="technical_sun_thermal")
-            cold,warm=18.,26.
-            if colour=="Solar benefit / risk":
-                cold=st.number_input("Cold threshold [°C]",value=18.,key="technical_sun_cold")
-                warm=st.number_input("Hot threshold [°C]",value=26.,key="technical_sun_warm")
-                if cold>warm:
-                    st.warning("Cold threshold must not exceed hot threshold.")
-                    return
-            if colour!="None":
-                thermal_overlay(fig,df,colour,cold=cold,warm=warm,technical=True)
-
-        if shading_geometry is not None:
-            from epw_climate_analyzer.solar_shading import MASK_EXPLANATION
-
-            st.caption(MASK_EXPLANATION)
-            overlay_shading_mask(fig,technical=True,**shading_geometry)
-
-        from epw_climate_analyzer.solar_findings import solar_figure_interpretation
-        render_plot(fig,solar_figure_interpretation(df,fig,"sunpath_view",
-                    args=("Technical",colour,False,cold,warm,shading_geometry)))
-    else:
-        show_cube = st.checkbox("Show cube", value=True, key="solar_sun_path_show_cube")
-        fig = sun_path_3d(df, show_cube=show_cube)
-        st.caption("Drag for turntable rotation (vertical axis stays upright); scroll to zoom. The cube provides a geometric reference for solar direction and façade orientation.")
-        from epw_climate_analyzer.solar_findings import solar_figure_interpretation
-        render_plot(fig,solar_figure_interpretation(df,fig,"sunpath_view",args=("3D","None")))
+        st.caption(reference_caption(reference,locale))
+    style={"2D sun-path diagram":"2D","Technical sun-path diagram":"Technical","3D sun-path diagram":"3D"}[chart_type]
+    thermal_available=all(c in df and df[c].notna().any() for c in ("dry_bulb_temperature_c","solar_azimuth_deg","solar_elevation_deg"))
+    colour="None";cold,warm=18.,26.;inverted=False;hide_zero=False;show_cube=True
+    if style=="2D":
+        fields={name:column for column,name in available_radiation_fields(df)}
+        quantity=st.selectbox(shown("Radiation quantity"),["None",*fields],index=0,
+                              key="solar_sun_path_radiation_quantity",format_func=shown)
+        if quantity in fields:
+            colour=fields[quantity]
+            hide_zero=st.checkbox(shown("Hide zero radiation values"),value=False,key="solar_path_hide_zero")
+        elif thermal_available:
+            colour=st.selectbox(shown("Colour mapped quantity"),["None","Outdoor temperature","Solar benefit / risk"],
+                                key="solar_sun_path_thermal_colour",format_func=shown)
+        inverted=st.checkbox(shown("Invert radial axis"),value=False,key="solar_path_invert",help=text("invert_help"))
+    elif style=="Technical" and thermal_available:
+        colour=st.selectbox(shown("Colour mapped quantity"),["None","Outdoor temperature","Solar benefit / risk"],
+                            key="technical_sun_thermal",format_func=shown)
+    elif style=="3D":
+        show_cube=st.checkbox(shown("Show cube"),value=True,key="solar_sun_path_show_cube")
+        st.caption(text("turntable"))
+    if colour=="Solar benefit / risk":
+        cold=st.number_input(shown("Cold threshold [°C]"),value=18.,key="sun_cold_threshold" if style=="2D" else "technical_sun_cold")
+        warm=st.number_input(shown("Hot threshold [°C]"),value=26.,key="sun_warm_threshold" if style=="2D" else "technical_sun_warm")
+        if cold>warm:
+            st.warning(tr("solar.invalid_thresholds",locale=locale))
+            return
+    if shading_geometry is not None:st.caption(text("mask_help"))
+    fig,note=sunpath_figure(df,style,colour,inverted=inverted,cold=cold,warm=warm,hide_zero=hide_zero,
+                           show_cube=show_cube,shading_geometry=shading_geometry,locale=locale)
+    render_plot(fig,note)
 
 
 def render_facade_orientation(df: pd.DataFrame, *, ground_albedo=None) -> None:

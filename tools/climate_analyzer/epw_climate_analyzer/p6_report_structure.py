@@ -545,10 +545,8 @@ def standard_figure(entry,df,context,reference_df=None):
         from .solar_findings import facade_figure_interpretation
         note=facade_figure_interpretation(fig,tilt_deg=90.)
     elif kind=="sunpath":
-        from .sun_path_views import classic_sun_path
-        from .solar_findings import solar_figure_interpretation
-        fig=classic_sun_path(df,radiation_field=N)
-        note=solar_figure_interpretation(df,fig,"sunpath_view",args=("2D",N))
+        from .sun_path_views import sunpath_figure
+        fig,note=sunpath_figure(df,"2D",N,locale=context.get("ige_locale","en"))
     elif kind=="wind_orientation":
         from .wind_findings import wind_opportunity,wind_opportunity_figure,wind_design_interpretation
         summary,sectors=wind_opportunity(df,min_speed_m_s=.5)

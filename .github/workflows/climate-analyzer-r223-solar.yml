@@ -6,6 +6,10 @@ on:
     paths:
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/solar.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/solar.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/sun_path_views.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/i18n/sunpath.py'
+      - 'tools/climate_analyzer/tests/test_sun_path_views.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/p66_render.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/solar_spa_reproducibility.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/solar_explorer.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/catalogs/**'
@@ -40,6 +44,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y fonts-dejavu-core poppler-utils
       - run: pip install -r requirements.txt
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_solar*.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_sun_path_views.py'
       - run: PYTHONPATH=. python scripts/qualify_r223_atlas_solar.py --output artifacts/i18n/atlas-solar
       - uses: actions/upload-artifact@v4
         if: always()
@@ -97,7 +102,7 @@ jobs:
           from pathlib import Path
           a,b=[json.loads(Path(f"qualification/r223-solar-browser-{i}/summary.json").read_text()) for i in (0,1)]
           assert not a["failed"] and not b["failed"]
-          assert len(a["cases"])==len(b["cases"])==48
+          assert len(a["cases"])==len(b["cases"])==64
           assert a["cases"]==b["cases"], [k for k in a["cases"] if a["cases"][k]!=b["cases"].get(k)]
-          print("PASS 48/48 exact cross-runtime solar cases")
+          print("PASS 64/64 exact cross-runtime solar cases")
           PY

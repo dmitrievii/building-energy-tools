@@ -231,6 +231,18 @@ try{
    await chooseOption(p,'monthly_radiation_style',t('solar.bar'));
    await chooseOption(p,'monthly_radiation_basis',t('solar.poa'));
    await capture(p,lang,'poa-bar');
+   await chooseOption(p,'r223_solar_analysis',t('solar.analysis.sunpath'));
+   await chooseOption(p,'solar_sun_path_chart_type',t('solar.sunpath.polar'));
+   await chooseOption(p,'solar_sun_path_radiation_quantity','DNI');
+   await capture(p,lang,'sunpath-dni');
+   await chooseOption(p,'solar_sun_path_radiation_quantity',t('explorer.none'));
+   await chooseOption(p,'solar_sun_path_thermal_colour',t('solar.sunpath.risk'));
+   await capture(p,lang,'sunpath-risk');
+   await chooseOption(p,'solar_sun_path_chart_type',t('solar.sunpath.technical'));
+   await chooseOption(p,'technical_sun_thermal',t('solar.sunpath.outdoor'));
+   await capture(p,lang,'sunpath-technical');
+   await chooseOption(p,'solar_sun_path_chart_type',t('solar.sunpath.dome'));
+   await capture(p,lang,'sunpath-dome');
    await chooseOption(p,'r223_solar_analysis',t('solar.analysis.facade'));
    for(const [id,key] of [['facade-bar','solar.bar'],['facade-rose','solar.rose']]){
      await chooseOption(p,'solar_facade_chart_type',t(key));

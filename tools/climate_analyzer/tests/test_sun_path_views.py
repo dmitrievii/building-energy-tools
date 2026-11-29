@@ -251,13 +251,12 @@ df = add_solar_position_for_site(pd.DataFrame({"direct_normal_radiation_wh_m2": 
     def test_merged_ui_contract(self):
         source = (Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
         section = source[source.index("def render_sun_path("):source.index("def render_solar(")]
-        self.assertIn('st.selectbox("Chart type", chart_types', section)
+        self.assertIn('st.selectbox(shown("Chart type"), chart_types', section)
         self.assertIn('["2D sun-path diagram", "Technical sun-path diagram", "3D sun-path diagram"]', section)
-        self.assertIn('st.checkbox("Show cube", value=True', section)
-        self.assertIn("fig = sun_path_3d(df, show_cube=show_cube)",section)
-        self.assertIn('render_plot(fig,solar_figure_interpretation(df,fig,"sunpath_view",args=("3D","None")))',section)
-        self.assertIn('args=("2D",field or colour,invert_zenith_axis,cold,warm,shading_geometry)',section)
-        self.assertIn('args=("Technical",colour,False,cold,warm,shading_geometry)',section)
+        self.assertIn('st.checkbox(shown("Show cube"),value=True', section)
+        self.assertIn("fig,note=sunpath_figure(df,style,colour",section)
+        self.assertIn("show_cube=show_cube,shading_geometry=shading_geometry,locale=locale",section)
+        self.assertIn("render_plot(fig,note)",section)
         from epw_climate_analyzer.solar_findings import solar_figure_interpretation
         text=solar_figure_interpretation(None,None,"sunpath_view",args=("3D","None"))
         self.assertIn("East, North and Up",text)

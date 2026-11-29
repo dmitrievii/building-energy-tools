@@ -241,13 +241,12 @@ def make_figure(d,df,context,reference_df=None,cache=None):
         f=_bars(p3.monthly_totals(df,p3.moisture_loads(df,airflow=1000.,target=9.)),title,u)
         note+=" Reference 1,000 m³/h outdoor airflow conditioned to a 9 g/kg humidity-ratio threshold; monthly bars quantify the associated moisture transfer."
     elif k=="sunpath_view":
-        from .sun_path_views import classic_sun_path,technical_sun_path,sun_path_3d
-        from .solar_shading import thermal_overlay
+        from .sun_path_views import sunpath_figure
         style,colour=a
-        thermal=colour in ("Outdoor temperature","Solar benefit / risk")
-        f=classic_sun_path(df,radiation_field=None if thermal or colour=="None" else colour) if style=="2D" else technical_sun_path(df) if style=="Technical" else sun_path_3d(df)
-        if thermal:thermal_overlay(f,df,colour,cold=18.,warm=26.,technical=style=="Technical")
-        note+=" Solar reference paths are astronomical guides; thermal classifications show observed outdoor temperature coincident with solar angles."
+        f,note=sunpath_figure(df,style,colour,locale=locale)
+        from .figure_interpretation_contract import bind_figure_interpretation
+        bind_figure_interpretation(f,note)
+        return f,note
     elif k=="sky_patches":
         from .sky_distribution import cumulative_sky,sky_figure
         quantity,mf,style,*rest=a;model=rest[0] if rest else "Isotropic"

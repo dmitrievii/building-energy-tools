@@ -6357,5 +6357,287 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "solar.sunpath.polar": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.technical": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.dome": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.colour": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.outdoor": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.risk": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.cold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.warm": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.invert": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.invert_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.hide_zero": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.cube": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.reference": {
+    "kind": "text",
+    "fields": {
+      "year": "text",
+      "clock": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.sunpath.turntable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.azimuth": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.elevation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.zenith": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.az_short": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.el_short": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.month_day": {
+    "kind": "text",
+    "fields": {
+      "month": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.sunpath.cold_class": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.mid_class": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.hot_class": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.temperature_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.grid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.cube_name": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.cube_edges": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.compass": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.missing": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.missing_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.unavailable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.irradiation": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.sunpath.note_base": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.note_polar": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.note_inverted": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.note_technical": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.note_dome": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.note_risk": {
+    "kind": "text",
+    "fields": {
+      "cold": "text",
+      "warm": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.sunpath.note_outdoor": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.note_radiation": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.sunpath.note_design": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.mask_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.mask0": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.mask1": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.mask2": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.mask3": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.mask4": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.shaded_area": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.mask_note": {
+    "kind": "text",
+    "fields": {
+      "az": "text",
+      "low": "text",
+      "mid": "text",
+      "high": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.sunpath.month_index": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sunpath.hour_of_day": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

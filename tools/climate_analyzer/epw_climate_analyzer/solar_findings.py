@@ -179,6 +179,9 @@ def solar_figure_interpretation(
                 "over common valid daylight source intervals. Polar bar radius is sky-patch "
                 "geometry; colours indicate patch irradiation. Direct uses DNI projected by solar zenith, while diffuse follows the selected sky model. Total is the sum of direct and diffuse patch contributions.")
     if kind=="sunpath_view":
+        if locale!="en":
+            from .i18n.sunpath import note
+            return note(tuple(args),locale)
         style,colour=(args+("2D","None"))[:2] if len(args)>=2 else ("2D","None")
         inverted=bool(args[2]) if len(args)>2 else False
         cold,warm=(args[3:5] if len(args)>4 else (18.,26.))

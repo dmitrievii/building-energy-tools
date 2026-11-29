@@ -472,3 +472,26 @@ def sun_path_3d(df: pd.DataFrame, *, show_cube: bool = True, title: str = "3D su
             camera=dict(eye=dict(x=1.45,y=-1.65,z=1.08),up=dict(x=0,y=0,z=1),
                         projection=dict(type="orthographic"))))
     return fig
+
+
+def sunpath_figure(df,style,colour="None",*,inverted=False,cold=18.,warm=26.,
+                   hide_zero=False,show_cube=True,shading_geometry=None,locale="en"):
+    """Single figure/interpretation contract for website, standard report and Atlas."""
+    from .solar_shading import thermal_overlay,overlay_shading_mask
+    from .solar_findings import solar_figure_interpretation
+    from .i18n.sunpath import display
+    thermal=colour in ("Outdoor temperature","Solar benefit / risk")
+    if style=="2D":
+        fig=classic_sun_path(df,radiation_field=None if thermal or colour in ("None",None) else colour,
+                             invert_zenith_axis=inverted,hide_zero_radiation=hide_zero)
+    elif style=="Technical":
+        fig=technical_sun_path(df)
+    elif style=="3D":
+        fig=sun_path_3d(df,show_cube=show_cube)
+    else:raise ValueError("Unsupported sun-path style.")
+    if thermal and style!="3D":thermal_overlay(fig,df,colour,cold=cold,warm=warm,technical=style=="Technical")
+    if shading_geometry is not None and style!="3D":
+        overlay_shading_mask(fig,inverted=inverted,technical=style=="Technical",**shading_geometry)
+    args=(style,colour,inverted,cold,warm,shading_geometry)
+    note=solar_figure_interpretation(df,fig,"sunpath_view",args=args,locale=locale)
+    return display(fig,locale,style),note
