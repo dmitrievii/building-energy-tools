@@ -43,5 +43,18 @@ class WindRoseTests(unittest.TestCase):
             if locale!="en":
                 self.assertIn(tr("wind.rose.no_data",locale=locale),panel.layout.annotations[1].text)
 
+
+class WindExplorerTests(unittest.TestCase):
+    def test_circular_direction(self):
+        import pandas as pd
+        from epw_climate_analyzer.i18n.wind import wind_explorer_finding
+        from epw_climate_analyzer.i18n.scientific import admitted_locale, number
+        df=pd.DataFrame({"wind_speed_m_s":[2.,2.],"wind_direction_deg":[359.,1.]},index=pd.date_range("2020-01-01",periods=2,freq="h"))
+        for locale in ("de","es","ru"):
+            self.assertEqual(admitted_locale(df,"wind_direction_deg","Time series / Profile",locale),locale)
+            note=wind_explorer_finding(df,None,"profile","wind_direction_deg",locale)
+            self.assertIn(tr("wind.explorer.circular_mean",locale=locale,angle=number(0,locale)),note)
+            self.assertIn(tr("wind.explorer.direction",locale=locale,quantity=tr("quantity.wind_direction",locale=locale),count="2"),note)
+
 if __name__ == "__main__":
     unittest.main()

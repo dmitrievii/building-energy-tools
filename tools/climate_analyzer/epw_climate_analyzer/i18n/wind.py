@@ -223,3 +223,73 @@ def rose_display(fig, *, locale, dataset, radial, colour, period, classes=False,
     else:
         note += " " + msg("design")
     return fig, note
+
+
+WIND_COLUMNS = frozenset(("wind_speed_m_s","wind_direction_deg","wind_gust_speed_m_s","wind_gust_direction_deg"))
+
+
+def wind_explorer_finding(df, fig, route, column, locale, args=()):
+    """Render structured source and plotted evidence without changing the chart."""
+    import numpy as np
+    import pandas as pd
+    from ..wind_findings import _numeric, _sector_number, _sector_text
+    from ..aggregations import native_interval_hours, _circular_mean_degrees
+    from .scientific import hours, number, threshold, quantity_label
+    from .explorer import class_label, label
+    def msg(key, **values):
+        return tr("wind.explorer."+key, locale=locale, **values)
+    quantity=quantity_label(column,locale)
+    gust=column in ("wind_gust_speed_m_s","wind_gust_direction_deg")
+    bearing="direction" in column
+    v=_numeric(df,column)
+    v=v[v.between(0,360) if bearing else v.ge(0)].dropna()
+    if v.empty:return msg("empty",quantity=quantity)
+    monthly=str(df.attrs.get("canonical_native_resolution","")).lower()=="monthly"
+    if bearing:
+        note=msg("direction",quantity=quantity,count=hours(len(v),locale))
+        if not gust:
+            mean=_circular_mean_degrees(v)
+            note+=" "+(msg("circular_mean",angle=number(round(mean,1)%360,locale)) if np.isfinite(mean) else msg("undefined"))
+    elif monthly:
+        note=msg("native",quantity=quantity,count=hours(len(v),locale),low=number(v.min(),locale),high=number(v.max(),locale))
+    else:
+        dt=native_interval_hours(df)
+        note=msg("speed",quantity=quantity,hours=hours(len(v)*dt,locale),mean=number(v.mean(),locale),zero=hours(v.eq(0).sum()*dt,locale),weak=hours(v.le(.5).sum()*dt,locale))
+        if route in ("duration","histogram","box","violin"):
+            note+=" "+msg("quantiles",p05=number(v.quantile(.05),locale),median=number(v.median(),locale),p95=number(v.quantile(.95),locale),hours=hours(v.gt(2).sum()*dt,locale))
+        if route=="duration":note+=" "+msg("duration")
+        if route=="persistence":
+            limit=float(args[0]) if args else .5
+            above=bool(args[1]) if len(args)>1 else False
+            matches=v.ge(limit) if above else v.le(limit)
+            note+=" "+msg("above" if above else "below",hours=hours(matches.sum()*dt,locale),limit=threshold(limit,locale))
+        if route in ("profile","percentile","time_series","native","time series / profile","heatmap","diurnal") and fig is not None:
+            plotted=[]
+            for trace in fig.data:
+                vals=getattr(trace,"z",None) if route=="heatmap" else getattr(trace,"y",None)
+                if vals is None:continue
+                numeric=pd.to_numeric(pd.Series(np.asarray(vals,dtype=object).ravel()),errors="coerce").dropna()
+                plotted.extend(numeric[np.isfinite(numeric)].tolist())
+            if plotted:note+=" "+msg("range",low=number(min(plotted),locale),high=number(max(plotted),locale))
+        if route=="occurrence" and fig is not None:
+            basis=args[0] if args else "Hours"
+            totals=[]
+            for trace in fig.data:
+                vals=getattr(trace,"y",None)
+                if vals is None:continue
+                a=pd.to_numeric(pd.Series(list(vals)),errors="coerce").dropna()
+                if len(a):totals.append((float(a.mean() if basis=="Percentage" else a.sum()),str(trace.name or "")))
+            if totals:note+=" "+msg("occurrence",class_name=class_label(max(totals,key=lambda t:t[0])[1],locale))
+            note+=" "+msg("classes")
+            if basis=="Days":
+                note+=" "+tr("finding.extended.occurrence_days",locale=locale,stat=label(args[1] if len(args)>1 else "Mean",locale))
+            else:note+=" "+tr("finding.extended.occurrence_pct" if basis=="Percentage" else "finding.extended.occurrence_hours",locale=locale)
+    if not monthly:
+        speed=_numeric(df,"wind_gust_speed_m_s" if gust else "wind_speed_m_s")
+        direction=_numeric(df,"wind_gust_direction_deg" if gust else "wind_direction_deg")
+        mask=speed.gt(0)&direction.between(0,360)
+        if mask.any():
+            counts=_sector_number(direction.loc[mask]).value_counts()
+            dt=native_interval_hours(df)
+            note+=" "+msg("sector",sector=compass_label(_sector_text(counts.idxmax()),locale),hours=hours(counts.max()*dt,locale),total=hours(mask.sum()*dt,locale))
+    return note+" "+tr("wind.rose.gust_note" if gust else "wind.rose.design",locale=locale)

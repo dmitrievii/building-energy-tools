@@ -100,7 +100,9 @@ def quantity_with_unit(value,locale):
     from .scientific import quantity_label
     if locale=="en":return value
     column=VARS.get(value)
-    if not column:return value
+    if not column:
+        from .explorer import label
+        return label(value,locale)
     q=quantity_label(column,locale)
     if q==column:return value
     return q+(" ["+value.split("[",1)[1] if "[" in value else "")

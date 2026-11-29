@@ -2221,6 +2221,7 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
     from epw_climate_analyzer.i18n.explorer import explorer_locale, option_label, mark_explorer
     from epw_climate_analyzer.p66_catalogue import LABELS
     from epw_climate_analyzer.i18n.scientific import admitted_locale,mark_narrative
+    from epw_climate_analyzer.i18n import tr
     locale=explorer_locale(st.session_state)
     narrative_locale=admitted_locale(df,column,chart_type,locale)
     def display(value):return option_label(value,locale)
@@ -2288,8 +2289,8 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
         if column in REFERENCES and column!="dry_bulb_temperature_c":
             edge_key+="_physical_v1"
             if column in DURATION_UNITS_PER_HOUR:edge_key+="_"+basis+"_"+statistic+"_"+str(cadence)
-        boundaries=st.text_input(f"Positive radiation boundaries [{unit}] (comma-separated)" if radiation else "Positive wind speed boundaries [m/s] (comma-separated)" if wind else "Positive illuminance boundaries [lx] (comma-separated)" if illuminance else "Positive depth boundaries (comma-separated)" if depth else "Class boundaries (comma-separated)",value=default,key=edge_key)
-        if wind:st.caption(WIND_OCCURRENCE_NOTE)
+        boundaries=st.text_input(f"Positive radiation boundaries [{unit}] (comma-separated)" if radiation else tr("wind.explorer.boundaries",locale=locale) if wind else "Positive illuminance boundaries [lx] (comma-separated)" if illuminance else "Positive depth boundaries (comma-separated)" if depth else "Class boundaries (comma-separated)",value=default,key=edge_key)
+        if wind:st.caption(tr("wind.explorer.classes",locale=locale) if locale!="en" else WIND_OCCURRENCE_NOTE)
         if radiation:st.caption(radiation_occurrence_note(column,cadence,basis=basis,daily_stat=statistic))
         if depth:st.caption("Zero has its own class. Negative or missing depths are excluded; positive classes describe the selected depth statistic, not precipitation rate.")
         if illuminance:st.caption(ILLUMINANCE_OCCURRENCE_NOTE)
@@ -2379,7 +2380,7 @@ def render_generic_variable_page(
             return
         variable_label = fixed_variable_label
     else:
-        variable_label = st.selectbox(display("Variable"), available_labels, index=available_labels.index(selected_default), key=variable_key or ("r223_temperature_variable" if locale!="en" or title_prefix=="Temperature" else None),format_func=display)
+        variable_label = st.selectbox(display("Variable"), available_labels, index=available_labels.index(selected_default), key=variable_key or ("r223_wind_variable" if title_prefix=="Wind" else "r223_temperature_variable" if locale!="en" or title_prefix=="Temperature" else None),format_func=display)
     column, unit = VARIABLES[variable_label]
     chart_types = [
         "Time series / Profile",

@@ -697,5 +697,20 @@
   "wind.compass.s12": "W",
   "wind.compass.s13": "WNW",
   "wind.compass.s14": "NW",
-  "wind.compass.s15": "NNW"
+  "wind.compass.s15": "NNW",
+  "wind.explorer.empty": "Keine gültigen Beobachtungen für {quantity}.",
+  "wind.explorer.speed": "{quantity}: {hours} gültige Stunden, Mittelwert {mean} m/s; exakt null {zero} h, Geschwindigkeit ≤0,5 m/s {weak} h.",
+  "wind.explorer.direction": "{quantity}: {count} gültige Richtungsbeobachtungen. Die Richtung ist zirkulär: 359° und 1° bezeichnen beide nördliche Anströmung.",
+  "wind.explorer.circular_mean": "Zirkuläre mittlere Richtung: {angle}°.",
+  "wind.explorer.undefined": "Der zirkuläre Mittelwert ist bei sich aufhebenden Richtungsbeiträgen unbestimmt.",
+  "wind.explorer.native": "{quantity}: {count} native Monatswerte; Bereich {low}–{high} m/s.",
+  "wind.explorer.sector": "Der führende Herkunftssektor außerhalb der Windstille ist {sector}: {hours} h von {total} klassifizierten Stunden.",
+  "wind.explorer.quantiles": "P05 {p05} m/s, Median {median} m/s, P95 {p95} m/s; {hours} h über 2 m/s.",
+  "wind.explorer.range": "Die dargestellten Geschwindigkeiten reichen von {low} bis {high} m/s.",
+  "wind.explorer.above": "{hours} h am oder über dem Schwellenwert {limit} m/s. Zusammenhängende Ereignisse beschreiben die Beständigkeit windreicher Perioden.",
+  "wind.explorer.below": "{hours} h am oder unter dem Schwellenwert {limit} m/s. Zusammenhängende Ereignisse beschreiben die Beständigkeit von Schwachwindperioden.",
+  "wind.explorer.occurrence": "Die größte dargestellte Klasse ist {class_name}.",
+  "wind.explorer.classes": "Die Referenzklassen verwenden dieselben Grenzen wie die Windrose einschließlich der oberen Grenze. Exakt null bildet eine eigene Klasse; negative und fehlende Werte werden ausgeschlossen. Tagesklassen verwenden die gewählte Tagesstatistik.",
+  "wind.explorer.boundaries": "Positive Windgeschwindigkeitsgrenzen [m/s] (kommagetrennt)",
+  "wind.explorer.duration": "Die Dauerlinie zeigt die kumulierte Häufigkeit beobachteter Windgeschwindigkeiten."
 }

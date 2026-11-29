@@ -697,5 +697,20 @@
   "wind.compass.s12": "O",
   "wind.compass.s13": "ONO",
   "wind.compass.s14": "NO",
-  "wind.compass.s15": "NNO"
+  "wind.compass.s15": "NNO",
+  "wind.explorer.empty": "No hay observaciones válidas de {quantity}.",
+  "wind.explorer.speed": "{quantity}: {hours} horas válidas, media {mean} m/s; cero exacto {zero} h, velocidad ≤0,5 m/s {weak} h.",
+  "wind.explorer.direction": "{quantity}: {count} observaciones válidas de dirección. La dirección es circular: 359° y 1° indican flujo del norte.",
+  "wind.explorer.circular_mean": "Dirección media circular: {angle}°.",
+  "wind.explorer.undefined": "La media circular es indeterminada si se cancelan las contribuciones direccionales.",
+  "wind.explorer.native": "{quantity}: {count} observaciones mensuales originales; intervalo {low}–{high} m/s.",
+  "wind.explorer.sector": "El sector principal de procedencia fuera de calma es {sector}: {hours} h de {total} horas clasificadas.",
+  "wind.explorer.quantiles": "P05 {p05} m/s, mediana {median} m/s, P95 {p95} m/s; {hours} h por encima de 2 m/s.",
+  "wind.explorer.range": "Las velocidades representadas abarcan de {low} a {high} m/s.",
+  "wind.explorer.above": "{hours} h en el umbral {limit} m/s o por encima. Los eventos continuos describen la persistencia de periodos ventosos.",
+  "wind.explorer.below": "{hours} h en el umbral {limit} m/s o por debajo. Los eventos continuos describen la persistencia del viento débil.",
+  "wind.explorer.occurrence": "La clase representada de mayor frecuencia es {class_name}.",
+  "wind.explorer.classes": "Las bandas de referencia comparten los límites de la rosa de los vientos e incluyen el límite superior. El cero tiene su propia clase; se excluyen valores negativos y ausentes. Las clases diarias utilizan el estadístico diario elegido.",
+  "wind.explorer.boundaries": "Límites positivos de velocidad [m/s] (separados por comas)",
+  "wind.explorer.duration": "La curva ordenada muestra la frecuencia acumulada de las velocidades observadas."
 }

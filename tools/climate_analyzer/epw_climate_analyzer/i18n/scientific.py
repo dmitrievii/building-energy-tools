@@ -13,7 +13,8 @@ NARRATIVE_LOCALE = "ige_i18n_interpretation_locale"
 
 
 def admitted_locale(df, column, route, locale, fig=None):
-    if locale == "en" or column not in TEMPERATURE_COLUMNS | MOISTURE_TEMPERATURES | HUMIDITY_COLUMNS:
+    from .wind import WIND_COLUMNS
+    if locale == "en" or column not in TEMPERATURE_COLUMNS | MOISTURE_TEMPERATURES | HUMIDITY_COLUMNS | WIND_COLUMNS:
         return "en"
     if str(df.attrs.get("canonical_native_resolution","")).lower()=="monthly":
         return locale if route=="Time series / Profile" else "en"
@@ -30,7 +31,9 @@ def quantity_label(column, locale):
          "wet_bulb_temperature_c":"quantity.wet_bulb",
          "relative_humidity_pct":"quantity.relative_humidity","humidity_ratio_g_kg":"quantity.humidity_ratio",
          "moist_air_enthalpy_kj_kg":"quantity.enthalpy","specific_volume_m3_kg":"quantity.specific_volume",
-         "moist_air_density_kg_m3":"quantity.moist_air_density","atmospheric_station_pressure_pa":"quantity.station_pressure"}.get(column)
+         "moist_air_density_kg_m3":"quantity.moist_air_density","atmospheric_station_pressure_pa":"quantity.station_pressure",
+         "wind_speed_m_s":"quantity.wind_speed","wind_direction_deg":"quantity.wind_direction",
+         "wind_gust_speed_m_s":"wind.gust_speed","wind_gust_direction_deg":"wind.gust_direction"}.get(column)
     return tr(key,locale=locale) if key else column
 
 

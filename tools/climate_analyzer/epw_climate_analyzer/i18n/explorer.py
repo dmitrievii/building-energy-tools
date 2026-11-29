@@ -51,6 +51,8 @@ LABELS = {
     "Relative humidity":"quantity.relative_humidity","Humidity ratio":"quantity.humidity_ratio",
     "Moist-air enthalpy":"quantity.enthalpy","Specific volume":"quantity.specific_volume",
     "Moist-air density":"quantity.moist_air_density","Station pressure":"quantity.station_pressure",
+    "Wind speed":"quantity.wind_speed","Wind direction":"quantity.wind_direction",
+    "Wind gust speed":"wind.gust_speed","Wind gust direction":"wind.gust_direction",
     "Distribution grouping": "explorer.distribution_group",
     "Common distribution bins": "explorer.distribution_bins",
     "Show median and P05–P95": "explorer.quantiles",
@@ -96,12 +98,17 @@ CAPTURE_LOCALE = "ige_i18n_capture_locale"
 def explorer_locale(state):
     # First admitted consumer is Temperature. Other callers keep EN until
     # their quantity terminology and provider compatibility are qualified.
-    return get_locale(state) if state.get("climate_analyzer_navigation") in ("Temperature","Humidity and Psychrometrics") else "en"
+    return get_locale(state) if state.get("climate_analyzer_navigation") in ("Temperature","Humidity and Psychrometrics","Wind") else "en"
 
 
 def label(value, locale):
     key = LABELS.get(value)
-    return tr(key, locale=locale) if key else value
+    if key:return tr(key, locale=locale)
+    if isinstance(value,str):
+        for quantity in ("Wind speed","Wind direction","Wind gust speed","Wind gust direction"):
+            if value.startswith(quantity+" ["):
+                return tr(LABELS[quantity],locale=locale)+value[len(quantity):]
+    return value
 
 
 def calendar_label(value, locale):

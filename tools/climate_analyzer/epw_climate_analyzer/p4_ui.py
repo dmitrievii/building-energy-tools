@@ -74,7 +74,7 @@ def _events(table,render,*,key,unit,threshold,series=None,above=True,quantity="T
             st.info(tr("temperature.event.no_valid",locale=locale))
         if series is None or series.empty:return
     else:
-        if locale!="en" and key=="humidity":
+        if locale!="en" and key in ("humidity","wind"):
             from .i18n.humidity import persistence_summary
             st.caption(persistence_summary(table,locale))
         else:st.caption(event_summary(table,locale) if locale!="en" else f"{len(table)} events · longest {table.duration.max():g} {unit}.")
@@ -90,14 +90,14 @@ def _events(table,render,*,key,unit,threshold,series=None,above=True,quantity="T
     elif style=="Duration and intensity":
         from .event_severity import bubble_figure,bubble_note
         fig=bubble_figure(table,unit=unit,threshold=threshold,above=above,quantity=quantity)
-        if not (locale!="en" and key=="humidity"):
+        if not (locale!="en" and key in ("humidity","wind")):
             extra_note=(extra_note+" "+bubble_note(table,unit=unit,above=above,quantity=quantity)).strip()
     else:
         d=table.duration.value_counts().sort_index()
         fig.add_bar(x=d.index,y=d,name="Number of events",marker_color=event_color(quantity,above))
         fig.update_layout(title="Event duration distribution",xaxis_title="Duration ["+unit+"]",yaxis_title="Number of events")
     fig.update_layout(template="plotly_white")
-    if locale!="en" and key=="humidity":
+    if locale!="en" and key in ("humidity","wind"):
         from .i18n.humidity import persistence_display
         render(*persistence_display(fig,table,style,quantity,threshold,above,locale,extra_note))
     elif locale!="en":render(*event_display(fig,table,style,quantity,threshold,above,locale))
@@ -133,7 +133,7 @@ def temperature_panel(df,render):
 def persistence_panel(df,render,*,wind=False):
     from .i18n import get_locale,tr
     from .i18n.humidity import humidity_option,quantity_with_unit
-    locale="en" if wind else get_locale(st.session_state)
+    locale=get_locale(st.session_state)
     def msg(key):return tr(key,locale=locale)
     options={"Wind speed [m/s]":p.V} if wind else {k:v for k,v in _available(df).items() if v in (p.RH,p.W)}
     if not options:st.info("No supported coincident observations.");return
@@ -148,7 +148,11 @@ def persistence_panel(df,render,*,wind=False):
         extra=""
         if wind:
             from .wind_findings import wind_figure_interpretation
-            extra=wind_figure_interpretation(df,None,"persistence",column=column,args=(threshold,above))
+            if locale=="en":
+                extra=wind_figure_interpretation(df,None,"persistence",column=column,args=(threshold,above))
+            else:
+                from .i18n.wind import wind_explorer_finding
+                extra=wind_explorer_finding(df,None,"persistence",column,locale,args=(threshold,above))
         else:
             from .humidity_findings import humidity_figure_interpretation
             extra=humidity_figure_interpretation(

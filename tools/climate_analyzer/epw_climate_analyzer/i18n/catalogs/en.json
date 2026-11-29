@@ -697,5 +697,20 @@
   "wind.compass.s12": "W",
   "wind.compass.s13": "WNW",
   "wind.compass.s14": "NW",
-  "wind.compass.s15": "NNW"
+  "wind.compass.s15": "NNW",
+  "wind.explorer.empty": "No valid observations of {quantity}.",
+  "wind.explorer.speed": "{quantity}: {hours} valid hours, mean {mean} m/s; exact zero {zero} h, speed ≤0.5 m/s {weak} h.",
+  "wind.explorer.direction": "{quantity}: {count} valid bearing observations. Direction is circular: 359° and 1° both indicate northerly flow.",
+  "wind.explorer.circular_mean": "Circular mean bearing: {angle}°.",
+  "wind.explorer.undefined": "The circular mean is indeterminate when directional contributions cancel.",
+  "wind.explorer.native": "{quantity}: {count} native monthly observations; range {low}–{high} m/s.",
+  "wind.explorer.sector": "The leading non-calm FROM sector is {sector}: {hours} h of {total} directionally classified hours.",
+  "wind.explorer.quantiles": "P05 {p05} m/s, median {median} m/s, P95 {p95} m/s; {hours} h above 2 m/s.",
+  "wind.explorer.range": "Plotted speed values range from {low} to {high} m/s.",
+  "wind.explorer.above": "{hours} h at or above {limit} m/s. Continuous events describe the persistence of windy periods.",
+  "wind.explorer.below": "{hours} h at or below {limit} m/s. Continuous events describe the persistence of low-wind periods.",
+  "wind.explorer.occurrence": "The largest plotted class is {class_name}.",
+  "wind.explorer.classes": "Reference speed bands share wind rose boundaries, including the upper limit. Exact zero has its own class; negative and missing values are excluded. Daily classes use the selected daily statistic.",
+  "wind.explorer.boundaries": "Positive wind speed boundaries [m/s] (comma-separated)",
+  "wind.explorer.duration": "The ranked curve shows the cumulative frequency of observed wind speeds."
 }

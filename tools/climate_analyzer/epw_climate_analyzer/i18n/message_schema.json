@@ -3838,5 +3838,118 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "wind.explorer.empty": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text"
+    },
+    "status": "draft_review"
+  },
+  "wind.explorer.speed": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "hours": "text",
+      "mean": "text",
+      "zero": "text",
+      "weak": "text"
+    },
+    "status": "draft_review"
+  },
+  "wind.explorer.direction": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "count": "text"
+    },
+    "status": "draft_review"
+  },
+  "wind.explorer.circular_mean": {
+    "kind": "text",
+    "fields": {
+      "angle": "text"
+    },
+    "status": "draft_review"
+  },
+  "wind.explorer.undefined": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.explorer.native": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "count": "text",
+      "low": "text",
+      "high": "text"
+    },
+    "status": "draft_review"
+  },
+  "wind.explorer.sector": {
+    "kind": "text",
+    "fields": {
+      "sector": "text",
+      "hours": "text",
+      "total": "text"
+    },
+    "status": "draft_review"
+  },
+  "wind.explorer.quantiles": {
+    "kind": "text",
+    "fields": {
+      "p05": "text",
+      "median": "text",
+      "p95": "text",
+      "hours": "text"
+    },
+    "status": "draft_review"
+  },
+  "wind.explorer.range": {
+    "kind": "text",
+    "fields": {
+      "low": "text",
+      "high": "text"
+    },
+    "status": "draft_review"
+  },
+  "wind.explorer.above": {
+    "kind": "text",
+    "fields": {
+      "hours": "text",
+      "limit": "text"
+    },
+    "status": "draft_review"
+  },
+  "wind.explorer.below": {
+    "kind": "text",
+    "fields": {
+      "hours": "text",
+      "limit": "text"
+    },
+    "status": "draft_review"
+  },
+  "wind.explorer.occurrence": {
+    "kind": "text",
+    "fields": {
+      "class_name": "text"
+    },
+    "status": "draft_review"
+  },
+  "wind.explorer.classes": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.explorer.boundaries": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.explorer.duration": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }
