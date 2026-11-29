@@ -132,7 +132,12 @@ def adaptive_source_table(source,reference=None):
         table=table.groupby(table.index.normalize()).first()
     else:
         table=adaptive_bands(source)
-    return selected_daily_bands(table,source)
+    selected=selected_daily_bands(table,source)
+    import os
+    if os.environ.get("IGE_E7_ADAPTIVE_TRACE_EVIDENCE")=="1":
+        from .adaptive_trace_evidence import record_selection
+        record_selection(source,table,selected)
+    return selected
 
 def adaptive_result(table, *, extrapolate=False, locale="en"):
     """Single website/Atlas scientific result and display adapter."""

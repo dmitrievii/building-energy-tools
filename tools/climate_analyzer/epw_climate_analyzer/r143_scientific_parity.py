@@ -133,4 +133,12 @@ def evidence(state):
                 raise AssertionError("Psychrometric input evidence missing at chart boundary")
             rows[0].update(inputs)
             result["psych_trace_evidence"]=rows
+    if os.environ.get("IGE_E7_ADAPTIVE_TRACE_EVIDENCE")=="1":
+        from .adaptive_trace_evidence import evidence as adaptive_evidence
+        rows=[]
+        for fig,context,interpretation,key in state.get(DISPLAYED,[]):
+            if not isinstance(fig.layout.meta,dict) or not fig.layout.meta.get("adaptive_model"):continue
+            rows.append({"key":key,"figure":json.loads(to_json(fig,validate=True,remove_uids=True)),
+                         "interpretation":interpretation,"source":adaptive_evidence(state)})
+        if rows:result["adaptive_trace_evidence"]=rows
     return result

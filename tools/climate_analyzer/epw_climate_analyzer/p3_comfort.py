@@ -144,8 +144,15 @@ def adaptive_bands(df):
     daily=full_daily_temperature(df)
     weights=.8**np.arange(7);weights/=weights.sum()
     previous=pd.concat([daily.shift(i+1) for i in range(7)],axis=1)
-    rm=previous.mul(weights,axis=1).sum(axis=1,min_count=7)
-    return adaptive_bands_from_running_mean(rm)
+    products=previous.mul(weights,axis=1)
+    rm=products.sum(axis=1,min_count=7)
+    result=adaptive_bands_from_running_mean(rm)
+    # Test-only capture of actual intermediate arrays; no arithmetic changes.
+    import os
+    if os.environ.get("IGE_E7_ADAPTIVE_TRACE_EVIDENCE")=="1":
+        from .adaptive_trace_evidence import record_calculation
+        record_calculation(df,daily,weights,previous,products,rm,result)
+    return result
 
 def adaptive_bands_from_running_mean(rm, *, extrapolate=False):
     """Shared EN adaptive equation; optional research extension of finite means.
