@@ -127,9 +127,9 @@ CAPTURE_LOCALE = "ige_i18n_capture_locale"
 
 
 def explorer_locale(state):
-    # First admitted consumer is Temperature. Other callers keep EN until
-    # their quantity terminology and provider compatibility are qualified.
-    return get_locale(state) if state.get("climate_analyzer_navigation") in ("Temperature","Humidity and Psychrometrics","Wind","Wind and Ventilation","Solar and Radiation","Sky and Daylight") else "en"
+    # Admit only the explicitly implemented quantity families. Browser and
+    # scientific qualification remain independent gates for baseline closure.
+    return get_locale(state) if state.get("climate_analyzer_navigation") in ("Temperature","Humidity and Psychrometrics","Wind","Wind and Ventilation","Solar and Radiation","Sky and Daylight","Precipitation and Snow") else "en"
 
 
 def label(value, locale):

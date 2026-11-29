@@ -26,7 +26,8 @@ class ExplorerTests(unittest.TestCase):
         self.assertEqual(explorer_locale({"climate_analyzer_navigation":"Wind and Ventilation","_ige_i18n_locale":"ru"}),"ru")
         for locale in ("en","de","es","ru"):
             self.assertEqual(explorer_locale({"climate_analyzer_navigation":"Sky and Daylight","_ige_i18n_locale":locale}),locale)
-            self.assertEqual(explorer_locale({"climate_analyzer_navigation":"Precipitation and Snow","_ige_i18n_locale":locale}),"en")
+            self.assertEqual(explorer_locale({"climate_analyzer_navigation":"Precipitation and Snow","_ige_i18n_locale":locale}),locale)
+            self.assertEqual(explorer_locale({"climate_analyzer_navigation":"Unimplemented page","_ige_i18n_locale":locale}),"en")
         self.assertNotEqual(label("Total sky cover","ru"),label("Total sky cover","en"))
 
     def test_chart_coordinates_and_snapshot(self):

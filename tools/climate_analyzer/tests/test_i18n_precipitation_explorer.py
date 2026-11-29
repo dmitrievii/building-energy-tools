@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 from epw_climate_analyzer.i18n.precipitation_explorer import COLUMNS,finding
-from epw_climate_analyzer.i18n.explorer import class_label,mark_explorer,apply_explorer_display
+from epw_climate_analyzer.i18n.explorer import class_label,mark_explorer,apply_explorer_display,explorer_locale,option_label
 from epw_climate_analyzer.i18n.scientific import admitted_locale,quantity_label
 from epw_climate_analyzer.profile_interpretation import generic_figure_interpretation,profile_interpretation
 class E5CExplorer(unittest.TestCase):
@@ -28,3 +28,10 @@ class E5CExplorer(unittest.TestCase):
             apply_explorer_display(f)
             self.assertEqual(list(f.data[0].y),[24.])
             self.assertEqual(f.data[0].name,class_label("Dry (= 0)",loc))
+    def test_precipitation_navigation_admission(self):
+        for loc in ("en","de","es","ru"):
+            state={"climate_analyzer_navigation":"Precipitation and Snow","_ige_i18n_locale":loc}
+            self.assertEqual(explorer_locale(state),loc)
+            for name in ("Histogram","Heat map","Time series / Profile"):
+                self.assertEqual(option_label(name,explorer_locale(state)),option_label(name,loc))
+            if loc!="en":self.assertNotEqual(option_label("Heat map",explorer_locale(state)),"Heat map")
