@@ -1,0 +1,88 @@
+name: Climate Analyzer R2.23 E2-Q6 controlled NumPy dispatch parity
+on:
+  workflow_dispatch:
+  push:
+    branches: [climate-r223-i18n]
+    paths:
+      - '.github/workflows/climate-analyzer-r223-psych-simd.yml'
+permissions:
+  contents: read
+jobs:
+  controlled-dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: pip install -r requirements.txt
+      - run: npm install --no-save playwright-core@1.55.0
+      - name: Record host numerical environment
+        run: |
+          lscpu
+          python -c "import numpy as np; print(np.__version__); np.show_runtime()"
+      - name: Native runtime under default and reduced NumPy dispatch
+        env:
+          IGE_R143_PARITY: '1'
+          IGE_R14_BROWSER_QUALIFICATION: '1'
+          IGE_E2_PSYCH_ONLY: '1'
+          IGE_E2_PSYCH_TRACE_EVIDENCE: '1'
+        run: |
+          set -euo pipefail
+          root="$PWD/artifacts/i18n/psych-simd"
+          mkdir -p "$root"
+          unset NPY_DISABLE_CPU_FEATURES
+          disabled=$(python - <<'PY'
+          from numpy._core import _multiarray_umath as m
+          baseline=set(m.__cpu_baseline__)
+          available=[f for f in m.__cpu_dispatch__ if m.__cpu_features__.get(f,False) and f not in baseline]
+          if not available:
+              raise SystemExit("No optional active NumPy dispatch features on this runner")
+          print(",".join(available))
+          PY
+          )
+          export IGE_R143_PERSISTENT_APP=0
+          for mode in 0 1; do
+            mkdir -p "$root/$mode"
+            if [ "$mode" = 0 ]; then
+              unset NPY_DISABLE_CPU_FEATURES
+            else
+              export NPY_DISABLE_CPU_FEATURES="$disabled"
+            fi
+            python - <<'PY' > "$root/$mode/dispatch.json"
+          import json,os
+          from numpy._core import _multiarray_umath as m
+          print(json.dumps({"disabled":os.getenv("NPY_DISABLE_CPU_FEATURES",""),"baseline":m.__cpu_baseline__,"dispatch":m.__cpu_dispatch__,"features":m.__cpu_features__},sort_keys=True))
+          PY
+            cat "$root/$mode/dispatch.json"
+            export IGE_E2_BROWSER_OUTPUT="$root/$mode"
+            cd ../..
+            STREAMLIT_SERVER_DISCONNECTED_SESSION_TTL=0 python tools/climate_analyzer/scripts/run_managed_climate.py --server.headless=true --server.port=8513 > "$root/$mode/server.log" 2>&1 &
+            pid=$!
+            trap 'kill "$pid" 2>/dev/null || true' EXIT
+            for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+            cd tools/climate_analyzer
+            node scripts/r223_wind_nv_browser.mjs
+            kill "$pid" 2>/dev/null || true
+            wait "$pid" || true
+            trap - EXIT
+          done
+          python - "$root" <<'PY'
+          import json,sys
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          a,b=[json.loads((root/str(i)/"dispatch.json").read_text()) for i in (0,1)]
+          removed=[f for f,v in a["features"].items() if v and not b["features"].get(f,False)]
+          assert removed,"No effective SIMD-dispatch difference; this trial cannot qualify"
+          print("Confirmed disabled dispatch features:",removed)
+          PY
+          python scripts/compare_r223_psych_traces.py "$root"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r223-psych-simd
+          path: tools/climate_analyzer/artifacts/i18n/psych-simd/
