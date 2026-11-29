@@ -196,7 +196,16 @@ async function capture(p,lang,key,page,index){
  // The global wrapper registers every Plotly chart, including geometry previews.
  // Those previews may have a different capture-button locale; count all supported
  // capture labels, then verify the exact registered ordinal and selected label.
- const capturePattern=new RegExp('^(?:'+Object.values(captureNames).join('|')+')
+ const main=p.getByTestId('stMain');
+ const captureLabels=Object.values(captureNames);
+ const buttons=captureLabels.map(name=>main.getByRole('button',{name,exact:true}))
+   .reduce((combined,locator)=>combined.or(locator)).filter({visible:true});
+ const registered=prior.displayed.filter(r=>r.key.startsWith('p6_capture_'+page+'_'));
+ assert.equal(await buttons.count(),registered.length,'Capture controls must match registered chart count');
+ assert.equal(registered[index-1]?.key,primaryKey,'Chart order');
+ const target=buttons.nth(index-1);
+ assert.equal((await target.innerText()).trim(),captureNames[lang],'Selected capture label');
+ await target.click();await settle(p);
  const after=await inspect(p,lang+'-'+key+'-saved');
  assert.equal(after.capture.key,primaryKey);
  assert.deepEqual(after.capture.before,after.capture.saved);
@@ -289,78 +298,4 @@ try{
  await ca.close();
 }catch(e){failed=true;console.error(e.stack||e);for(const [i,p] of browser.contexts().flatMap(c=>c.pages()).entries())await p.screenshot({path:out+'/failure-'+i+'.png',fullPage:true}).catch(()=>{});}
 finally{await fs.writeFile(out+'/summary.json',JSON.stringify({failed,cases,previews},null,2));await browser.close();}
-if(failed)process.exit(1);
-);
- const buttons=p.getByTestId('stMain').getByRole('button',{name:capturePattern}).filter({visible:true});
- const registered=prior.displayed.filter(r=>r.key.startsWith('p6_capture_'+page+'_'));
- assert.equal(await buttons.count(),registered.length,'Capture controls must match registered chart count');
- assert.equal(registered[index-1]?.key,primaryKey,'Chart order');
- const target=buttons.nth(index-1);
- assert.equal((await target.innerText()).trim(),captureNames[lang],'Selected capture label');
- await target.click();await settle(p);
- const after=await inspect(p,lang+'-'+key+'-saved');
- assert.equal(after.capture.key,primaryKey);
- assert.deepEqual(after.capture.before,after.capture.saved);
- for(const field of ['figure','layout','arrays','interpretation'])assert.equal(after.capture.before[field],row[field]);
- cases[lang+':'+key]={arrays:row.arrays,figure:row.figure,layout:row.layout,interpretation:row.interpretation};
- console.log('PASS '+lang+' '+key);
-}
-async function preview(p,lang,key,expected){
- const chart=await unique(p,p.getByTestId('stPlotlyChart').filter({has:p.locator('.js-plotly-plot')} ).first(),'geometry preview '+key);
- const graph=chart.locator('.js-plotly-plot');
- await graph.waitFor({state:'visible'});
- const info=await graph.evaluate(e=>({title:e.layout?.title?.text||e._fullLayout?.title?.text,types:e.data?.map(t=>t.type)}));
- assert.equal(info.title,expected,'Preview title '+lang+' '+key);
- assert.ok(info.types?.length);
- await chart.screenshot({path:out+'/'+lang+'-'+key+'.png'});
-}
-
-try{
- const ca=await browser.newContext({acceptDownloads:true});
- const p=await ca.newPage();
- await p.goto(url);await heading(p,'en');await upload(p);
- for(const lang of Object.keys(langs)){
-   await switchTo(p,lang);
-   const v=k=>{assert.ok(labels[lang][k],k);return labels[lang][k];};
-   const sel=(key,value)=>chooseOption(p,key,v(value));
-   const rad=(key,value)=>radio(p,key,v(value));
-   const page='Shading analysis',pageKey='_r220_page_Shading_analysis';
-   if(!(await p.getByTestId('stSidebar').locator('.st-key-'+pageKey+' button').filter({visible:true}).count()))await nav(p,'_r219_group_Design');
-   await nav(p,pageKey);
-   await unique(p,p.getByRole('heading',{name:catalog[lang]['shading.geometry.heading'],exact:true}),'Shading heading');
-   const group=async value=>sel('shading_design_analysis',value);
-   const cap=(key,index=1)=>capture(p,lang,key,page,index);
-   await group('Irradiation reduction');
-   await rad('shading_analysis_geometry_view','Interactive 3D');
-   await preview(p,lang,'preview-3d',catalog[lang]['shading.geometry.title3d']);
-   await rad('shading_analysis_geometry_view','Plan and elevation');
-   await preview(p,lang,'preview-plan',catalog[lang]['shading.geometry.title2d']);
-   await cap('irradiation');
-   await group('Façade orientation comparison');await cap('orientation');
-   await group('Geometry sensitivity');
-   for(const q of ['remaining','intercepted','total_percent','direct_percent']){await sel('r221_geometry_quantity',q);await cap('geometry-'+q);}
-   await cap('comparison',2);
-   await group('Seasonal and hourly shading');
-   for(const metric of ['Mean shaded aperture','Shading occurrence','Intercepted direct irradiation','Direct-beam reduction']){
-     await sel('shading_temporal_metric',metric);
-     await sel('shading_temporal_chart','Heat map');
-     await sel('shading_temporal_device','All devices');
-     for(const period of ['Day','Week','Month']){await rad('shading_calendar_period',period);await cap(metric+'-'+period);}
-     if(['Mean shaded aperture','Shading occurrence'].includes(metric)){await sel('shading_temporal_chart','Monthly hourly profiles');await cap(metric+'-profiles');}
-     if(metric!=='Shading occurrence'){await sel('shading_temporal_chart','Monthly rose');await cap(metric+'-rose');}
-   }
-   await group('Geometric shading mask');
-   await sel('shading_sun_path_chart_type','2D sun-path diagram');
-   const invert=await unique(p,p.locator('.st-key-solar_path_invert input[type=checkbox]'),'invert');
-   if(await invert.isChecked()){await invert.uncheck();await settle(p);}
-   await cap('mask-polar');
-   await invert.check();await settle(p);await cap('mask-inverted');
-   await sel('shading_sun_path_chart_type','Technical sun-path diagram');await cap('mask-technical');
-   await group('Climatic threshold sensitivity');
-   for(const view of ['Hours [h]','Share of valid hours [%]','Change from reference [h]']){await rad('r221_solar_unit_hours',view);await cap('screen-'+view);}
-
- }
- await ca.close();
-}catch(e){failed=true;console.error(e.stack||e);for(const [i,p] of browser.contexts().flatMap(c=>c.pages()).entries())await p.screenshot({path:out+'/failure-'+i+'.png',fullPage:true}).catch(()=>{});}
-finally{await fs.writeFile(out+'/summary.json',JSON.stringify({failed,cases},null,2));await browser.close();}
 if(failed)process.exit(1);

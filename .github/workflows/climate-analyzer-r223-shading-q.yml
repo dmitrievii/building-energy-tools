@@ -15,6 +15,30 @@ on:
 permissions:
   contents: read
 jobs:
+  browser-preflight:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate browser script syntax
+        run: node --check scripts/r223_shading_browser.mjs
+      - name: Verify single browser entrypoint and capture contract
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          s=Path("scripts/r223_shading_browser.mjs").read_text()
+          for token in ("if(failed)process.exit(1);","async function capture(","async function preview(","async function setInverted("):
+              assert s.count(token)==1,(token,s.count(token))
+          assert s.rstrip().endswith("if(failed)process.exit(1);")
+          assert "capturePattern" not in s
+          assert "await target.click();await settle(p);" in s[s.index("async function capture("):s.index("async function preview(")]
+          print("PASS single browser entrypoint and capture contract")
+          PY
   shading-report:
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -41,6 +65,7 @@ jobs:
           name: r223-shading-report
           path: tools/climate_analyzer/artifacts/i18n/shading-report/
   browser:
+    needs: browser-preflight
     runs-on: ubuntu-latest
     timeout-minutes: 100
     strategy:
