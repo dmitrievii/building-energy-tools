@@ -37,6 +37,9 @@ def eligibility_note(df,mask,locale,*,lo,hi,w):
 def finish(fig,locale,key,note,*,values=None,labels=None,names=None):
     if locale!="en":
         mark_specific(fig,locale=locale,title_key=key,title_values=values,labels=labels,names=names)
+        meta=dict(fig.layout.meta or {})
+        meta["ige_i18n_capture_locale"]=locale
+        fig.update_layout(meta=meta)
     return fig,note
 
 

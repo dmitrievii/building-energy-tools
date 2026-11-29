@@ -120,5 +120,21 @@ class NVExtendedTests(unittest.TestCase):
             self.assertEqual(fig.layout.meta["ige_i18n_interpretation_locale"],locale)
             self.assertTrue(note)
 
+
+class NVReferenceTests(unittest.TestCase):
+    def test_reference_denominator(self):
+        import pandas as pd
+        import numpy as np
+        from epw_climate_analyzer.residual_findings import eligibility_figure
+        from epw_climate_analyzer.i18n.scientific import hours,number
+        idx=pd.date_range("2020-01-01",periods=4,freq="h")
+        df=pd.DataFrame({"dry_bulb_temperature_c":[20.,20.,30.,20.],"humidity_ratio_g_kg":[5.,np.nan,9.,12.]},index=idx)
+        ledger=pd.DataFrame({"Natural ventilation":[1.,np.nan,0.,0.]},index=idx)
+        en,_=eligibility_figure(df,"nv","Monthly",ledger=ledger)
+        for locale in ("de","es","ru"):
+            fig,note=eligibility_figure(df,"nv","Monthly",ledger=ledger,locale=locale)
+            np.testing.assert_array_equal(fig.data[0].y,en.data[0].y)
+            self.assertIn(tr("nv.ext.reference_note",locale=locale,screen=tr("nv.ext.natural_ventilation",locale=locale),eligible=hours(1,locale),valid=hours(3,locale),share=number(100/3,locale)),note)
+
 if __name__ == "__main__":
     unittest.main()

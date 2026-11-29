@@ -373,7 +373,7 @@ def make_figure(d,df,context,reference_df=None,cache=None):
     elif k=="nv_special":
         from .residual_findings import nv_special_figure
         try:
-            f,note=nv_special_figure(df,a[0])
+            f,note=nv_special_figure(df,a[0],locale=locale)
             if locale!="en":
                 from .i18n.nv import special_display,temperature_wind_display
                 if a[0] in ("Daily duration","Rejected reasons"):f,note=special_display(f,locale,a[0])

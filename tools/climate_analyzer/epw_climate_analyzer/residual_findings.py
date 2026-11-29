@@ -161,7 +161,7 @@ def passive_matrix_figure(df):
         hvac_interpretation(df)+" Each matrix cell is the independently screened duration for one strategy. Coincident strategies remain visible in separate rows.")
 
 
-def nv_special_figure(df,style,*,mask=None,t_min=16.,t_max=26.,w_max=9.,wind_min=None,wind_max=None):
+def nv_special_figure(df,style,*,mask=None,t_min=16.,t_max=26.,w_max=9.,wind_min=None,wind_max=None,locale="en"):
     """Reference NV views with the same admitted mask and physical-hour accounting."""
     from .decisions import natural_ventilation_condition,rejection_reasons_for_nv
     from .p3_comfort import eligibility_mask,persistence,persistence_monthly
@@ -177,7 +177,11 @@ def nv_special_figure(df,style,*,mask=None,t_min=16.,t_max=26.,w_max=9.,wind_min
     if style=="Persistence":
         table=persistence(df,mask);counts=persistence_monthly(table,2.)
         if counts.empty or not counts["Observed days"].notna().any():raise ValueError("No observed days with known suitability.")
-        return persistence_figure(counts,"Day availability · at least 2 uninterrupted hours"),persistence_interpretation(2.,counts=counts)
+        fig=persistence_figure(counts,"Day availability · at least 2 uninterrupted hours")
+        if locale!="en":
+            from .i18n.nv import persistence_display
+            return persistence_display(fig,counts,2.,False,locale)
+        return fig,persistence_interpretation(2.,counts=counts)
     if style=="Daily duration":
         table=persistence(df,mask);v=table["Suitable hours [h]"].dropna().sort_values(ascending=False)
         if v.empty:raise ValueError("No observed days with known suitability.")
@@ -198,12 +202,21 @@ def nv_special_figure(df,style,*,mask=None,t_min=16.,t_max=26.,w_max=9.,wind_min
                   "The bars report physical observed hours outside each configured temperature, moisture or wind limit. Reasons can coincide within one interval.")
     if style=="Directional suitability":
         table=directional_table(df,radial="Eligible hours",colour="Natural ventilation suitability",nv_mask=mask)
-        return directional_figure(table,"Eligible hours","Natural ventilation suitability",
-            "Directionally classified strict-screen eligible hours"),directional_interpretation(table,"Eligible hours","Natural ventilation suitability")
+        fig=directional_figure(table,"Eligible hours","Natural ventilation suitability","Directionally classified strict-screen eligible hours")
+        if locale!="en":
+            from .i18n.nv import directional_display
+            from .i18n.wind import rose_period
+            return directional_display(fig,table,locale,radial="Eligible hours",quantity="Natural ventilation suitability",view="Strict-screen eligible hours",period=rose_period("Annual",None,locale),classes=False)
+        return fig,directional_interpretation(table,"Eligible hours","Natural ventilation suitability")
     if style=="Wind during suitable hours":
         view=df.loc[mask.eq(1)].copy();view.attrs.update(df.attrs)
         if view.empty:raise ValueError("No suitable ventilation hours.")
         table=directional_class_table(view,quantity="Wind speed",radial="Hours",nv_mask=mask)
         if table.attrs["valid_hours"]<=0:raise ValueError("No valid coincident non-calm observations.")
-        return directional_class_figure(table,"Mean wind during natural-ventilation-suitable hours"),class_interpretation(table)
+        fig=directional_class_figure(table,"Mean wind during natural-ventilation-suitable hours")
+        if locale!="en":
+            from .i18n.nv import directional_display
+            from .i18n.wind import rose_period
+            return directional_display(fig,table,locale,radial="Hours",quantity="Wind speed",view="Wind during suitable hours",period=rose_period("Annual",None,locale),classes=True)
+        return fig,class_interpretation(table)
     raise ValueError("Unknown ventilation chart.")

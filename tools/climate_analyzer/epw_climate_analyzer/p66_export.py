@@ -329,17 +329,27 @@ def _generate_atlas(diagrams,df,context,*,reference_df=None,title="Comprehensive
                     )
                     from .heatmap_presentation import apply_heatmap_presentation,settings_from_context
                     apply_heatmap_presentation(fig,**settings_from_context(context))
+                    from .i18n.explorer import apply_explorer_display
+                    apply_explorer_display(fig)
+                    # Use the localized chart title as the visible PDF/HTML heading;
+                    # keep catalogue identity, coverage IDs and canonical descriptor intact.
+                    meta=fig.layout.meta if isinstance(fig.layout.meta,dict) else {}
+                    spec=meta.get("ige_i18n_explorer_presentation",{})
+                    shown=d
+                    if spec and spec.get("locale","en")!="en":
+                        from dataclasses import replace
+                        shown=replace(d,title=str(fig.layout.title.text or spec["title"]))
                     if not isinstance(note,str) or not note.strip():
                         raise ValueError("Atlas diagram requires a nonempty scientific interpretation.")
                     bind_figure_interpretation(fig,note)
                     validate_figure_interpretation(fig,note,require_binding=True)
                     with phase("memory_guard"):guard(f"Atlas prepared chart {processed}: {d.title}")
                     if writer:
-                        with phase("pdf_render_and_embed"):writer.add(d,fig,note)
+                        with phase("pdf_render_and_embed"):writer.add(shown,fig,note)
                     else:
                         seq+=1
                         with phase("html_panel"):
-                            panel=_html_panel(d,fig,note,seq).encode("utf-8")
+                            panel=_html_panel(shown,fig,note,seq).encode("utf-8")
                         # Fail the whole archive on I/O errors rather than
                         # return a partial HTML member as a generated diagram.
                         try:
