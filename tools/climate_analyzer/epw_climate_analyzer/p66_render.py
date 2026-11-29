@@ -401,28 +401,28 @@ def make_figure(d,df,context,reference_df=None,cache=None):
         mark(f,locale);bind_figure_interpretation(f,note)
         return f,note
     elif k in ("shading_calendar","shading_profiles"):
-        from .shading_calendar import shading_frame,shading_calendar,monthly_shading_profiles,shading_note
+        from .shading_calendar import shading_frame,calendar_result,profiles_result
         from .solar_shading import TOTAL_DEVICE
         metric=a[0];device=a[4] if k=="shading_calendar" else TOTAL_DEVICE
         frame=memo(("shading_frame",metric,device),lambda:shading_frame(df,geometry=cat.GEOMETRY,metric=metric,device=device))
         if k=="shading_calendar":
-            f=shading_calendar(frame,metric,a[1],a[2],a[3],title=title)
+            f,note,_=calendar_result(frame,metric,a[1],a[2],a[3],device=device,locale=locale)
         else:
-            f,_=monthly_shading_profiles(frame,metric,sorted(set(df.index.month)))
-        from .shading_findings import shading_temporal_interpretation
-        note=shading_temporal_interpretation(frame,metric,device=device)
+            f,note,_=profiles_result(frame,metric,sorted(set(df.index.month)),device=device,locale=locale)
+        return f,note
     elif k=="shading_temporal":
-        from .shading_temporal import temporal_shading_tables,shading_monthly_rose,shading_month_hour_heatmap
+        from .shading_temporal import temporal_shading_tables,rose_result,shading_month_hour_heatmap
+        from .shading_findings import shading_cells_interpretation
+        from .figure_interpretation_contract import bind_figure_interpretation
         metric,style,year,device=a
         result=memo(("shading",metric,year),lambda:temporal_shading_tables(df.loc[df.index.year==year].copy(),geometry=cat.GEOMETRY,metric=metric))
         monthly,cells=result[:2]
-        f=shading_monthly_rose(monthly,metric) if style=="Monthly rose" else shading_month_hour_heatmap(cells,metric,device=device)
-        from .shading_findings import (
-            shading_monthly_interpretation,shading_cells_interpretation)
-        stat=(shading_monthly_interpretation(monthly,metric,year=year)
-              if style=="Monthly rose" else
-              shading_cells_interpretation(cells,metric,device=device,year=year))
-        note=stat
+        if style=="Monthly rose":f,note,_=rose_result(monthly,metric,year=year,locale=locale)
+        else:
+            f=shading_month_hour_heatmap(cells,metric,device=device,locale=locale)
+            note=shading_cells_interpretation(cells,metric,device=device,year=year,locale=locale)
+            bind_figure_interpretation(f,note)
+        return f,note
     elif k in ("shading_irradiation","shading_orientation"):
         from .shading_findings import monthly_shading_result,orientation_shading_result
         lo,hi=base.temperature_thresholds(context)

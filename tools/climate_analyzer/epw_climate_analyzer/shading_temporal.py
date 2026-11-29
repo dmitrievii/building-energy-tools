@@ -67,7 +67,7 @@ def temporal_shading_tables(df,*,geometry,metric,albedo=None):
     return reduce(df.index.month,months),reduce([df.index.month,df.index.hour],cells)
 
 
-def shading_monthly_rose(monthly,metric):
+def shading_monthly_rose(monthly,metric,*,locale="en"):
     """Stack disjoint contributions; month sectors are calendar, not compass."""
     fig=go.Figure()
     theta=np.arange(12)*30.
@@ -90,10 +90,11 @@ def shading_monthly_rose(monthly,metric):
                       angularaxis=dict(rotation=90,direction="clockwise",
                       tickmode="array",tickvals=theta,ticktext=MONTHS)),
                       margin=dict(t=80,b=60,l=50,r=50),legend=dict(orientation="h"))
-    return fig
+    from .i18n.shading_temporal import display
+    return display(fig,metric,locale,style="rose")
 
 
-def shading_month_hour_heatmap(cells,metric,device=TOTAL_DEVICE):
+def shading_month_hour_heatmap(cells,metric,device=TOTAL_DEVICE,*,locale="en"):
     """Month × hour grid: gray means missing or undefined, white means zero."""
     if device not in (*DEVICES,TOTAL_DEVICE):
         raise ValueError("Unknown shading device.")
@@ -115,4 +116,14 @@ def shading_month_hour_heatmap(cells,metric,device=TOTAL_DEVICE):
     fig.update_layout(template="plotly_white",title=metric+" · "+device,
                       xaxis_title="Month",yaxis_title="Hour of day",height=500)
     from .calendar_heatmap_axes import apply_calendar_heatmap_axes
-    return apply_calendar_heatmap_axes(fig,period="month")
+    from .i18n.shading_temporal import display
+    return display(apply_calendar_heatmap_axes(fig,period="month"),metric,locale,style="cells",device=device)
+
+def rose_result(monthly,metric,*,year=None,locale="en"):
+    from .shading_findings import shading_monthly_interpretation
+    from .figure_interpretation_contract import bind_figure_interpretation
+    if not monthly[TOTAL_DEVICE].notna().any():raise ValueError("No valid monthly shading observations.")
+    fig=shading_monthly_rose(monthly,metric,locale=locale)
+    note=shading_monthly_interpretation(monthly,metric,year=year,locale=locale)
+    bind_figure_interpretation(fig,note)
+    return fig,note,monthly

@@ -69,7 +69,7 @@ def shading_matrix(frame,metric,period,dimension,statistic):
         values=matrix(FIELD[metric],statistic).reindex_like(front)
     return values,front
 
-def shading_calendar(frame,metric,period,dimension,statistic,*,title="",threshold=DEFAULT_THRESHOLD):
+def shading_calendar(frame,metric,period,dimension,statistic,*,title="",threshold=DEFAULT_THRESHOLD,device=TOTAL_DEVICE,locale="en"):
     from . import runtime_module_guard
     # The guard itself may still be the version cached before this deploy.
     if not hasattr(runtime_module_guard,"ensure_current_heatmap_runtime"):
@@ -103,9 +103,10 @@ def shading_calendar(frame,metric,period,dimension,statistic,*,title="",threshol
             hoverongaps=False,hovertemplate="Missing or undefined<extra></extra>")
     # No paper-coordinate footnote: it collided with calendar axis labels.
     set_period_axis_scope(fig,frame)
-    return apply_calendar_heatmap_axes(fig,period=period)
+    from .i18n.shading_temporal import display
+    return display(apply_calendar_heatmap_axes(fig,period=period),metric,locale,style="calendar",device=device,period=period)
 
-def monthly_shading_profiles(frame,metric,months):
+def monthly_shading_profiles(frame,metric,months,*,locale="en"):
     if metric not in (AREA,OCCURRENCE):raise ValueError("Profiles require area or occurrence.")
     hours=pd.to_numeric(frame["hour_of_day"],errors="coerce") if "hour_of_day" in frame else frame.index.hour
     table=frame[FIELD[metric]].groupby([frame.index.month,hours]).mean().unstack(0).reindex(index=range(24),columns=list(months))
@@ -121,7 +122,8 @@ def monthly_shading_profiles(frame,metric,months):
         legend=dict(orientation="h",x=0,y=-.22),margin=dict(b=85))
     fig.update_xaxes(range=[0,24],tickmode="array",tickvals=[0,6,12,18,24])
     fig.update_yaxes(range=[0,100],dtick=25)
-    return fig,table
+    from .i18n.shading_temporal import display
+    return display(fig,metric,locale,style="profiles"),table
 
 def shading_note(metric,threshold=DEFAULT_THRESHOLD):
     detail={
@@ -131,3 +133,23 @@ def shading_note(metric,threshold=DEFAULT_THRESHOLD):
         REDUCTION:"Energy-weighted reduction: 100 × sum(intercepted direct irradiation) / sum(available unshaded direct irradiation). Zero denominator is undefined.",
     }[metric]
     return detail+" Actual source solar positions only; no hypothetical directions. Zero shading is distinct from no front-facing sun and missing data. Uses the active analysis clock and source sampling cadence. Diffuse and reflected shading are not modelled."
+
+def calendar_result(frame,metric,period,dimension,statistic,*,device=TOTAL_DEVICE,threshold=DEFAULT_THRESHOLD,locale="en"):
+    from .shading_findings import shading_temporal_interpretation
+    from .figure_interpretation_contract import bind_figure_interpretation
+    title=metric+" · "+device+" · "+{"day":"Daily","week":"Weekly","month":"Monthly"}[period]
+    fig=shading_calendar(frame,metric,period,dimension,statistic,title=title,threshold=threshold,device=device,locale=locale)
+    table,_=shading_matrix(frame,metric,period,dimension,statistic)
+    note=shading_temporal_interpretation(frame,metric,device=device,threshold=threshold,locale=locale)
+    bind_figure_interpretation(fig,note)
+    return fig,note,table
+
+def profiles_result(frame,metric,months,*,device=TOTAL_DEVICE,threshold=DEFAULT_THRESHOLD,locale="en"):
+    from .shading_findings import shading_temporal_interpretation
+    from .i18n.shading_temporal import msg
+    from .figure_interpretation_contract import bind_figure_interpretation
+    fig,table=monthly_shading_profiles(frame,metric,months,locale=locale)
+    selected=frame.loc[frame.index.month.isin(months)]
+    note=shading_temporal_interpretation(selected,metric,device=device,threshold=threshold,locale=locale)+" "+msg("pooled",locale)
+    bind_figure_interpretation(fig,note)
+    return fig,note,table

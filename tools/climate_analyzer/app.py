@@ -4213,36 +4213,39 @@ def render_shading_analysis(df,ground_albedo,*,geometry):
 
 
 def render_temporal_shading(df,*,geometry,has_energy):
-    from epw_climate_analyzer.shading_temporal import AREA,ENERGY,REDUCTION,DEVICES,TOTAL_DEVICE,temporal_shading_tables,shading_monthly_rose
+    from epw_climate_analyzer.shading_temporal import AREA,ENERGY,REDUCTION,DEVICES,TOTAL_DEVICE,temporal_shading_tables,rose_result
     from epw_climate_analyzer.shading_calendar import (OCCURRENCE,DEFAULT_THRESHOLD,shading_frame,
-        shading_statistics,shading_calendar,monthly_shading_profiles,shading_note,shading_matrix,FIELD)
+        shading_statistics,calendar_result,profiles_result,FIELD)
     from epw_climate_analyzer.aggregations import heatmap_has_single_observation_cells
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.shading_temporal import msg,shown,month
+    from epw_climate_analyzer.i18n.shading_performance import msg as performance_msg
+    locale=get_locale(st.session_state)
+    def label(v):return shown(v,locale)
     data=_solar_temperature_selection(df,"shading_temporal_condition")
-    if data.empty:st.info("No climate intervals match the selected thermal classification.");return
+    if data.empty:st.info(performance_msg("no_thermal",locale));return
     metrics=[AREA,OCCURRENCE]+([ENERGY,REDUCTION] if has_energy else [])
     if st.session_state.get("shading_temporal_metric") not in metrics:st.session_state["shading_temporal_metric"]=AREA
-    metric=st.selectbox("Quantity",metrics,key="shading_temporal_metric")
+    metric=st.selectbox(label("Quantity"),metrics,key="shading_temporal_metric",format_func=label)
     charts=["Heat map"]+(["Monthly hourly profiles"] if metric in (AREA,OCCURRENCE) else [])+(["Monthly rose"] if metric!=OCCURRENCE else [])
     if st.session_state.get("shading_temporal_chart") not in charts:st.session_state["shading_temporal_chart"]=charts[0]
-    chart=st.selectbox("Chart type",charts,key="shading_temporal_chart")
-    threshold=st.number_input("Minimum shaded window area [%]",1.,100.,DEFAULT_THRESHOLD,1.,key="shading_occurrence_threshold") if metric==OCCURRENCE else DEFAULT_THRESHOLD
-    device=st.selectbox("Shading device",[TOTAL_DEVICE,*DEVICES],key="shading_temporal_device") if chart!="Monthly rose" else TOTAL_DEVICE
-    note=shading_note(metric,threshold)
+    chart=st.selectbox(label("Chart type"),charts,key="shading_temporal_chart",format_func=label)
+    threshold=st.number_input(msg("threshold",locale),1.,100.,DEFAULT_THRESHOLD,1.,key="shading_occurrence_threshold") if metric==OCCURRENCE else DEFAULT_THRESHOLD
+    device=st.selectbox(label("Shading device"),[TOTAL_DEVICE,*DEVICES],key="shading_temporal_device",format_func=label) if chart!="Monthly rose" else TOTAL_DEVICE
     try:
         if chart=="Monthly rose":
             years=available_years(data)
-            if len(years)>1:data=filter_year(data,st.selectbox("Analysis year",years,index=len(years)-1,key="shading_temporal_year"))
+            if len(years)>1:data=filter_year(data,st.selectbox(label("Analysis year"),years,index=len(years)-1,key="shading_temporal_year"))
             monthly,cells=temporal_shading_tables(data,geometry=geometry,metric=metric)
-            if not monthly[TOTAL_DEVICE].notna().any():st.info("No qualifying intervals.");return
-            fig=shading_monthly_rose(monthly,metric);table=monthly
+            if not monthly[TOTAL_DEVICE].notna().any():st.info(msg("no_intervals",locale));return
+            fig,interpretation,table=rose_result(monthly,metric,year=data.index.year[0],locale=locale)
         else:
             frame=shading_frame(data,geometry=geometry,metric=metric,device=device,threshold=threshold)
             if chart=="Monthly hourly profiles":
                 months=sorted(set(data.index.month))
-                selected=st.multiselect("Months",months,default=[m for m in (1,4,7) if m in months] or months[:3],format_func=lambda m:("Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec")[m-1],key="shading_profile_months")
-                if not selected:st.info("Select months.");return
-                fig,table=monthly_shading_profiles(frame,metric,selected)
-                note+=" Equivalent month and clock-hour intervals pooled across selected years."
+                selected=st.multiselect(msg("months",locale),months,default=[m for m in (1,4,7) if m in months] or months[:3],format_func=lambda m:month(m,locale,True),key="shading_profile_months")
+                if not selected:st.info(msg("select_months",locale));return
+                fig,interpretation,table=profiles_result(frame,metric,selected,device=device,threshold=threshold,locale=locale)
             else:
                 # Keep the period preference independently of the widget's
                 # lifecycle (e.g. switching metric, chart or source).
@@ -4252,36 +4255,24 @@ def render_temporal_shading(df,*,geometry,has_energy):
                 if st.session_state.get(period_key) not in periods:
                     previous=st.session_state.get(period_saved,"Day")
                     st.session_state[period_key]=previous if previous in periods else "Day"
-                period_label=st.radio("Heat-map aggregation",periods,horizontal=True,key=period_key)
+                period_label=st.radio(label("Heat-map aggregation"),periods,horizontal=True,key=period_key,format_func=label)
                 st.session_state[period_saved]=period_label
                 period=period_label.lower()
                 dim_key="shading_calendar_dimension"
                 dimensions=["Hour of day"] if time_basis(data)==CHRONOLOGICAL else ["Hour of day","Year"]
                 if st.session_state.get(dim_key) not in dimensions:st.session_state[dim_key]=dimensions[0]
-                dim=st.radio("Compare across",dimensions,horizontal=True,key=dim_key)
+                dim=st.radio(label("Compare across"),dimensions,horizontal=True,key=dim_key,format_func=label)
                 stats=shading_statistics(frame,metric,period,dim)
                 stat_key="shading_calendar_stat"
                 if len(stats)==1:stat=stats[0]
                 else:
                     if st.session_state.get(stat_key) not in stats:st.session_state[stat_key]=stats[0]
-                    stat=st.selectbox("Statistic",stats,key=stat_key)
-                if heatmap_has_single_observation_cells(frame,period,dim):st.caption("One source observation per occupied cell.")
-                period_title={"day":"Daily","week":"Weekly","month":"Monthly"}[period]
-                fig=shading_calendar(frame,metric,period,dim,stat,
-                                     title=metric+" · "+device+" · "+period_title,threshold=threshold)
-                table,_=shading_matrix(frame,metric,period,dim,stat)
-        from epw_climate_analyzer.shading_findings import (
-            shading_temporal_interpretation,shading_monthly_interpretation)
-        if chart=="Monthly rose":
-            interpretation=shading_monthly_interpretation(monthly,metric,
-                                                           year=data.index.year[0])
-        else:
-            selected_frame=frame.loc[frame.index.month.isin(selected)] if chart=="Monthly hourly profiles" else frame
-            interpretation=shading_temporal_interpretation(
-                selected_frame,metric,device=device,threshold=threshold)
+                    stat=st.selectbox(label("Statistic"),stats,key=stat_key,format_func=label)
+                if heatmap_has_single_observation_cells(frame,period,dim):st.caption(msg("single",locale))
+                fig,interpretation,table=calendar_result(frame,metric,period,dim,stat,device=device,threshold=threshold,locale=locale)
         render_plot(fig,interpretation)
-        st.download_button("Shading data · CSV",table.to_csv().encode("utf-8"),"shading_data.csv","text/csv",key="shading_temporal_csv")
-    except ValueError as exc:st.info(str(exc))
+        st.download_button(msg("csv",locale),table.to_csv().encode("utf-8"),"shading_data.csv","text/csv",key="shading_temporal_csv")
+    except ValueError as exc:st.info(str(exc) if locale=="en" else msg("invalid",locale))
 
 
 def render_shading_design(df: pd.DataFrame) -> None:

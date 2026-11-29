@@ -11257,5 +11257,247 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "shading.temporal.area": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.temporal.occurrence": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.temporal.energy": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.temporal.reduction": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.temporal.device": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.temporal.all": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.temporal.profiles": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.temporal.threshold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.temporal.months": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.temporal.select_months": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.temporal.no_intervals": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.temporal.no_front": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.temporal.no_energy": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.temporal.no_direct": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.temporal.no_monthly": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.temporal.missing": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.temporal.valid_duration": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.temporal.weighted": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.temporal.single": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.temporal.csv": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.temporal.invalid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.temporal.calendar_title": {
+    "kind": "text",
+    "fields": {
+      "device": "text",
+      "metric": "text",
+      "period": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.temporal.profiles_title": {
+    "kind": "text",
+    "fields": {
+      "metric": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.temporal.rose_title": {
+    "kind": "text",
+    "fields": {
+      "metric": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.temporal.cells_title": {
+    "kind": "text",
+    "fields": {
+      "device": "text",
+      "metric": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.temporal.area_note": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "device": "text",
+      "hours": "text",
+      "max": "text",
+      "mean": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.temporal.occurrence_note": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "device": "text",
+      "eligible": "text",
+      "hits": "text",
+      "share": "text",
+      "threshold": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.temporal.energy_note": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "device": "text",
+      "energy": "text",
+      "hours": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.temporal.reduction_note": {
+    "kind": "text",
+    "fields": {
+      "blocked": "text",
+      "device": "text",
+      "incident": "text",
+      "share": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.temporal.scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.temporal.pooled": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.temporal.monthly_note": {
+    "kind": "text",
+    "fields": {
+      "max": "text",
+      "metric": "text",
+      "min": "text",
+      "month": "text",
+      "unit": "text",
+      "year": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.temporal.sum": {
+    "kind": "text",
+    "fields": {
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.temporal.ratio": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.temporal.mean": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.temporal.disjoint": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.temporal.cells_note": {
+    "kind": "text",
+    "fields": {
+      "device": "text",
+      "hour": "text",
+      "max": "text",
+      "mean": "text",
+      "metric": "text",
+      "month": "text",
+      "unit": "text",
+      "year": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.temporal.unspecified": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

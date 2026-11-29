@@ -73,65 +73,13 @@ def shading_mask_interpretation(geometry,*,locale="en"):
             "contributions of side fins at morning and afternoon incidence.")
 
 
-def shading_temporal_interpretation(frame,metric,*,device="All devices",threshold=80.):
-    from .shading_calendar import VALUE,EVENT,ENERGY_COLUMN,DENOM
-    from .shading_temporal import AREA,ENERGY,REDUCTION
-    if frame is None or frame.empty:return "No shading observations are selected."
-    if metric in (AREA,"Mean shaded aperture"):
-        v=_valid(frame,VALUE).dropna()
-        if v.empty:return "No front-facing solar positions occur in the selected period."
-        return (f"At {len(v):,} front-facing solar observations, {device.lower()} "
-                f"shades {_f(v.mean())}% of the aperture on average "
-                f"(maximum {_f(v.max())}%). "
-                "The month–hour distribution identifies the solar positions "
-                "where device dimensions produce the greatest coverage.")
-    if metric=="Shading occurrence":
-        v=_valid(frame,EVENT).dropna()
-        if v.empty:return "No eligible front-facing solar positions occur in the selection."
-        hits=int(v.ge(100.).sum())
-        return (f"{device} shades at least {threshold:g}% of the opening "
-                f"at {hits:,} of {len(v):,} front-facing solar observations "
-                f"({_f(100*hits/len(v))}% of eligible duration). "
-                "The calendar identifies the periods when this coverage level is most consistent.")
-    energy=_valid(frame,ENERGY_COLUMN)
-    if metric==ENERGY:
-        valid=energy.dropna()
-        if valid.empty:return "No complete intercepted direct-beam irradiation observations occur."
-        return (f"{device} intercepts {_f(valid.sum())} kWh/m² of direct irradiation "
-                f"over {len(valid):,} valid source intervals. "
-                "The calendar highlights the month–hour periods of strongest intercepted solar energy.")
-    if metric==REDUCTION:
-        denom=_valid(frame,DENOM)
-        paired=energy.notna()&denom.gt(0)
-        if not paired.any():return "The selected intervals contain zero available incident direct irradiation."
-        reduction=100*energy[paired].sum()/denom[paired].sum()
-        return (f"Across intervals with incident direct irradiation, "
-                f"{device.lower()} achieves {_f(reduction)}% energy-weighted "
-                "direct-beam interception. The month–hour cells compare "
-                "intercepted and incident direct-beam irradiation for each period.")
-    return "The selected shading metric summarizes the active solar and geometry observations."
+def shading_temporal_interpretation(frame,metric,*,device="All devices",threshold=80.,locale="en"):
+    from .i18n.shading_temporal import temporal_note
+    return temporal_note(frame,metric,device,threshold,locale)
 
-
-def shading_monthly_interpretation(monthly,metric,*,year=None):
-    from .shading_temporal import TOTAL_DEVICE, AREA,ENERGY,REDUCTION,UNITS
-    s=pd.to_numeric(monthly[TOTAL_DEVICE],errors="coerce").dropna()
-    if s.empty:return "No valid monthly shading observations are available."
-    high=s.idxmax()
-    def name(x):
-        try:return pd.Timestamp(2026,int(x),1).strftime("%B")
-        except (TypeError,ValueError):return str(x)
-    yy=f" in {year}" if year is not None else ""
-    note=(f"Monthly {metric.lower()}{yy} peaks in {name(high)} "
-          f"({_f(s.max())} {UNITS.get(metric,'%')}); "
-          f"the minimum observed monthly value is {_f(s.min())} "
-          f"{UNITS.get(metric,'%')}. ")
-    if metric==ENERGY:
-        note+=f"Annual sum of monthly intercepted beam is {_f(s.sum())} kWh/m². "
-    if metric==REDUCTION:
-        note+="Month-level percentages are ratios of summed intercepted to incident direct energy."
-    if metric==AREA:
-        note+="Monthly area percentages average the front-facing solar geometry."
-    return note+"Overhang and fin segments show their disjoint contributions to the chosen metric."
+def shading_monthly_interpretation(monthly,metric,*,year=None,locale="en"):
+    from .i18n.shading_temporal import monthly_note
+    return monthly_note(monthly,metric,year,locale)
 
 
 def orientation_shading_table(df,*,geometry,albedo=None,cold_c=18.,hot_c=26.):
@@ -208,20 +156,6 @@ def orientation_shading_result(df,*,geometry,albedo=None,cold_c=18.,hot_c=26.,lo
     return fig,note,table
 
 
-def shading_cells_interpretation(cells,metric,*,device="All devices",year=None):
-    from .shading_temporal import UNITS
-    if cells is None or cells.empty or device not in cells:
-        return "No month–hour shading observations are present."
-    v=pd.to_numeric(cells[device],errors="coerce").dropna()
-    if v.empty:return "No month–hour shading observations meet the selected criterion."
-    cell=v.idxmax()
-    month,hour=int(cell[0]),int(cell[1])
-    from calendar import month_name
-    prefix=f"{year} " if year is not None else ""
-    return (f"Peak {device.lower()} {metric.lower()} occurs in "
-            f"{prefix}{month_name[month]} at {hour:02d}:00 "
-            f"({_f(v.max())} {UNITS.get(metric,'%')}). "
-            f"The average across occupied month–hour cells is {_f(v.mean())} "
-            f"{UNITS.get(metric,'%')}. "
-            "The calendar distinguishes the strongest shading periods from "
-            "times of low incident direct radiation.")
+def shading_cells_interpretation(cells,metric,*,device="All devices",year=None,locale="en"):
+    from .i18n.shading_temporal import cells_note
+    return cells_note(cells,metric,device,year,locale)

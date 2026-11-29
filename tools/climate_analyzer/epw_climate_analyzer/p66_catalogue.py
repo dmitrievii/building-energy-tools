@@ -246,6 +246,7 @@ def catalogue(df,context,coverage=FULL):
             for year in (years[-1:] if coverage==REP else years):
                 add(SHADE,f"{metric} · Monthly rose · {year}","shading_temporal",args=(metric,"Monthly rose",year,TOTAL_DEVICE),ok=ok)
     add(SHADE,"Shaded vs unshaded reference façade irradiation","shading_irradiation",ok=solar_ok)
+    add(SHADE,"Shading performance across eight façades","shading_orientation",ok=solar_ok)
     for name,c,ok in [("nv",W,hourly and has(T,W)),("night",T,hourly and has(T)),("shade",G,hourly and has(T,G))]:
         for period in (("Monthly",) if coverage==REP else TOTAL_PERIODS):
             add(NV if name!="shade" else SHADE,f"{name.replace('nv','Natural ventilation').replace('night','Night flushing').replace('shade','Solar protection screening')} · {period}","eligibility_total",c,"h",(name,period),ok=ok)
