@@ -39,19 +39,22 @@ def hashes(root,prefix,expected):
     assert len(a["cases"])==len(b["cases"])==expected and set(a["cases"])==set(b["cases"])
     return {k:[f for f in FIELDS if a["cases"][k][f]!=b["cases"][k][f]] for k in a["cases"] if a["cases"][k]!=b["cases"][k]}
 
-def main(root,historical=False):
+def main(root,historical=False,integrated=False):
     if historical:
         diffs=hashes(root,"r223-hvac-browser",132)
         print("HISTORICAL FIELD DIFFERENCES",json.dumps(diffs,ensure_ascii=False),flush=True)
         assert len(diffs)==8 and all(any(k.endswith(m) for m in MODES) for k in diffs)
         (root/"historical-field-differences.json").write_text(json.dumps(diffs,ensure_ascii=False,indent=2))
         return
-    diffs=hashes(root,"r223-adaptive-browser",8)
+    prefix="r223-hvac-browser" if integrated else "r223-adaptive-browser"
+    expected=132 if integrated else 8
+    diffs=hashes(root,prefix,expected)
+    print("CROSS RUNTIME FIELD DIFFERENCES",json.dumps(diffs,ensure_ascii=False),flush=True)
     records=[]
     for locale in LOCALES:
         for mode in MODES:
             name=locale+"-"+mode+"-trace.json"
-            a,b=[load(root/f"r223-adaptive-browser-{i}"/name) for i in (0,1)]
+            a,b=[load(root/f"{prefix}-{i}"/name) for i in (0,1)]
             sa,sb=a["source"],b["source"];changes={}
             for section in ("calculation","selection"):
                 left,right=sa[section],sb[section]
@@ -66,10 +69,10 @@ def main(root,historical=False):
                 if d:changes[field]=d
             rec={"locale":locale,"mode":mode,"fields":diffs.get(locale+":"+mode,[]),"first_differences":changes}
             records.append(rec);print(json.dumps(rec,ensure_ascii=False),flush=True)
-    (root/"adaptive-trace-comparison.json").write_text(json.dumps(records,ensure_ascii=False,indent=2))
-    assert not diffs,"Exact adaptive figure mismatch"
+    (root/"adaptive-trace-comparison.json").write_text(json.dumps({"integrated":integrated,"expected_pairs":expected,"field_differences":diffs,"adaptive_traces":records},ensure_ascii=False,indent=2))
+    assert not diffs,"Exact cross-runtime mismatch: "+str(list(diffs))
     # Missing upstream evidence is a diagnostic blocker even when output agrees.
     assert all(not r["first_differences"] for r in records),"Source/trace mismatch or incomplete upstream evidence"
-    print("PASS 8/8 exact adaptive cross-runtime pairs and upstream stages")
+    print(f"PASS {expected}/{expected} exact cross-runtime pairs; 8/8 adaptive upstream trace pairs")
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("root",type=Path);p.add_argument("--historical",action="store_true");a=p.parse_args();main(a.root,a.historical)
+    p=argparse.ArgumentParser();p.add_argument("root",type=Path);p.add_argument("--historical",action="store_true");p.add_argument("--integrated",action="store_true");a=p.parse_args();main(a.root,a.historical,a.integrated)

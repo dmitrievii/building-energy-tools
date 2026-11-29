@@ -192,6 +192,13 @@ async function capture(p,lang,key,page){
  const matches=prior.displayed.filter(row=>row.key===primaryKey);
  assert.equal(matches.length,1,'Missing or ambiguous selected chart '+primaryKey);
  const row=matches[0];
+ const adaptive=key==='EN 16798-1 — standard applicability'||key==='EN 16798-1 — with research extrapolation';
+ if(adaptive){
+   const rows=prior.adaptive_trace_evidence?.filter(r=>r.key===primaryKey);
+   assert.equal(rows?.length,1,'Missing integrated adaptive diagnostic evidence');
+   assert.ok(rows[0].source.calculation,'Missing actual upstream calculation');
+   await fs.writeFile(out+'/'+lang+'-'+key+'-trace.json',JSON.stringify(rows[0]));
+ }
  if(lang==='en')refs[key]=row;
  else {assert.equal(row.arrays,refs[key].arrays,'Scientific arrays '+lang+' '+key);assert.notEqual(row.interpretation,refs[key].interpretation,'Narrative '+lang+' '+key);}
  await (await unique(p,p.getByTestId('stMain').getByRole('button',{name:captureNames[lang],exact:true}),'capture '+key)).click();

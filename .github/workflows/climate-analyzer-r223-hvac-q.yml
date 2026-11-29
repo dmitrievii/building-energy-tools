@@ -31,6 +31,9 @@ on:
       - 'tools/climate_analyzer/epw_climate_analyzer/cumulative_resources.py'
       - 'tools/climate_analyzer/scripts/qualify_r223_hvac.py'
       - 'tools/climate_analyzer/scripts/r223_hvac_browser.mjs'
+      - 'tools/climate_analyzer/scripts/compare_r223_adaptive.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/adaptive_trace_evidence.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/r143_scientific_parity.py'
       - 'tools/climate_analyzer/tests/test_i18n_explorer.py'
       - 'tools/climate_analyzer/tests/test_i18n_utci.py'
 permissions:
@@ -92,6 +95,7 @@ jobs:
           IGE_R143_PERSISTENT_APP: ${{ matrix.persistent }}
           IGE_R143_PARITY: '1'
           IGE_R14_BROWSER_QUALIFICATION: '1'
+          IGE_E7_ADAPTIVE_TRACE_EVIDENCE: '1'
         run: |
           set -euo pipefail
           mkdir -p artifacts/i18n/hvac-browser
@@ -112,17 +116,14 @@ jobs:
     needs: browser
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           pattern: r223-hvac-browser-*
           path: qualification
-      - run: |
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          a,b=[json.loads(Path(f"qualification/r223-hvac-browser-{i}/summary.json").read_text()) for i in (0,1)]
-          assert not a["failed"] and not b["failed"]
-          assert len(a["cases"])==len(b["cases"])==132
-          assert a["cases"]==b["cases"], [k for k in a["cases"] if a["cases"][k]!=b["cases"].get(k)]
-          print("PASS 132/132 exact cross-runtime E7 cases")
-          PY
+      - run: python tools/climate_analyzer/scripts/compare_r223_adaptive.py qualification --integrated
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r223-hvac-integrated-adaptive-trace
+          path: qualification/adaptive-trace-comparison.json
