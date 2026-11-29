@@ -11,12 +11,18 @@ def decode(v):
     return np.asarray(v,dtype=float)
 
 def main(root):
-    differences=[]; cases=[]
+    differences=[]; cases=[]; legacy_differences=[]
     for locale in ("en","de","es","ru"):
         left,right=[json.loads((root/str(i)/(locale+"-psych-traces.json")).read_text()) for i in (0,1)]
         print(locale,"source_fields_equal",left.get("source_fields")==right.get("source_fields"),"index_equal",left.get("source_index")==right.get("source_index"),"pressure",left["pressure"],right["pressure"],flush=True)
-        for k in ("source_fields","source_index","pressure"):
-            if left.get(k)!=right.get(k):differences.append({"locale":locale,"field":k})
+        for k in ("source_fields","source_index","source_pressure","pressure"):
+            if k not in left or k not in right or left[k]!=right[k]:
+                differences.append({"locale":locale,"field":k,"missing":k not in left or k not in right})
+        order=("histogram","sample_std","bandwidth","gaussian_kernel","convolution_x","convolution_y","mass_normalization")
+        assert all(k in left.get("legacy_stages",{}) and k in right.get("legacy_stages",{}) for k in order),"Legacy stage evidence missing"
+        changed=[k for k in order if left["legacy_stages"][k]!=right["legacy_stages"][k]]
+        legacy_differences.append({"locale":locale,"first":changed[0] if changed else None,"all":changed})
+        print("Legacy first divergence",locale,changed[0] if changed else "none",changed,flush=True)
         if len(left["traces"])!=len(right["traces"]):differences.append({"locale":locale,"field":"trace_count"})
         for a,b in zip(left["traces"],right["traces"]):
             if a["properties_hash"]!=b["properties_hash"]:differences.append({"locale":locale,"trace":a["index"],"name":a["name"],"field":"properties"})
@@ -39,11 +45,11 @@ def main(root):
                 differences.append(info)
                 print(json.dumps(info,ensure_ascii=False),flush=True)
         cases.append(locale)
-    (root/"trace-comparison.json").write_text(json.dumps({"locales":cases,"differences":differences},ensure_ascii=False,indent=2))
+    (root/"trace-comparison.json").write_text(json.dumps({"locales":cases,"differences":differences,"legacy_differences":legacy_differences},ensure_ascii=False,indent=2))
     summaries=[json.loads((root/str(i)/"summary.json").read_text()) for i in (0,1)]
     assert all(not x["failed"] and len(x["cases"])==4 for x in summaries)
     assert not differences,differences
     assert summaries[0]["cases"]==summaries[1]["cases"],"Full figure/context fingerprint mismatch"
-    print("PASS 4/4 exact same-host psychrometric runtime pairs")
+    print("PASS 4/4 exact psychrometric runtime pairs")
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("root",type=Path);main(p.parse_args().root)

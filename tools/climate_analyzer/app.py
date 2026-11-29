@@ -5449,6 +5449,10 @@ def render_natural_ventilation(df: pd.DataFrame, pressure_pa: float, *, referenc
             render_plot(fig,note) if locale=="en" else render_plot(*local_nv.special_display(fig,locale,style))
         except ValueError as exc:st.info(str(exc))
     elif chart_group == "Psychrometric NV overlay":
+        import os
+        if os.environ.get("IGE_E2_PSYCH_TRACE_EVIDENCE")=="1":
+            from epw_climate_analyzer.r143_scientific_parity import record_psych_inputs
+            record_psych_inputs(st.session_state,df,pressure_pa)
         fig = psychrometric_chart(df, chart_type="T-d", pressure_pa=pressure_pa, show_rh_curves=True, show_comfort_zone=False)
         fig.add_shape(type="rect", x0=t_min, x1=t_max, y0=0, y1=d_max, line=dict(dash="dash",color=metric_color("natural_ventilation_suitable")), fillcolor="rgba(5,150,105,0.08)")
         if locale=="en":

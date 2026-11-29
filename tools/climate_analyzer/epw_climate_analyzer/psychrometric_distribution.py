@@ -15,6 +15,7 @@ used by the interactive chart.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 from typing import Iterable
 
 import numpy as np
@@ -118,36 +119,62 @@ def psychrometric_axis_ranges(
     return x_range, y_range
 
 
+def _stable_sum(values: np.ndarray) -> float:
+    """Fixed scalar reduction independent of NumPy SIMD reduction width."""
+    return math.fsum(float(v) for v in np.asarray(values, dtype=float).ravel(order="C"))
+
+
+def _sample_std(values: np.ndarray, fallback: float) -> float:
+    # Coordinates were already filtered for finite observations. Use the same
+    # ddof=1 definition with a fixed two-pass reduction.
+    values = np.asarray(values, dtype=float)
+    if len(values) <= 1:
+        return fallback
+    mean = _stable_sum(values) / len(values)
+    def square(value):
+        d = float(value) - mean
+        return d * d
+    return math.sqrt(math.fsum(square(v) for v in values) / (len(values) - 1))
+
+
 def _gaussian_kernel(sigma_cells: float) -> np.ndarray:
-    sigma = float(np.clip(sigma_cells, 0.8, 8.0))
-    radius = max(2, int(np.ceil(3.0 * sigma)))
-    x = np.arange(-radius, radius + 1, dtype=float)
-    kernel = np.exp(-0.5 * (x / sigma) ** 2)
-    kernel /= float(kernel.sum())
-    return kernel
+    sigma = min(8.0, max(0.8, float(sigma_cells)))
+    radius = max(2, math.ceil(3.0 * sigma))
+    weights = []
+    for i in range(-radius, radius + 1):
+        scaled = i / sigma
+        weights.append(math.exp(-0.5 * (scaled * scaled)))
+    total = math.fsum(weights)
+    return np.array([v / total for v in weights], dtype=float)
+
+
+def _convolve_axis(values: np.ndarray, kernel: np.ndarray, axis: int) -> np.ndarray:
+    """Separable zero-padded convolution, fixed tap order and separate ufuncs.
+
+    Each tap uses a full array multiply followed by a separate add. No BLAS
+    dot product, fused multiply-add or SIMD-dependent reduction tree. Bounded
+    temporary arrays are reused, so Python iteration is per tap, not per cell.
+    """
+    source = np.moveaxis(np.asarray(values, dtype=float), axis, 0)
+    pad = len(kernel) // 2
+    padded = np.pad(source, ((pad, pad), (0, 0)), mode="constant")
+    out = np.zeros_like(source, dtype=float)
+    term = np.empty_like(source, dtype=float)
+    n = source.shape[0]
+    for i, weight in enumerate(kernel[::-1]):
+        np.multiply(padded[i:i+n], float(weight), out=term)
+        np.add(out, term, out=out)
+    return np.moveaxis(out, 0, axis)
 
 
 def _smooth_2d(values: np.ndarray, sigma_x: float, sigma_y: float) -> np.ndarray:
-    """Separable Gaussian smoothing with zero padding and mass renormalization."""
+    """Same Gaussian model and mass normalization, with deterministic arithmetic."""
     source = np.asarray(values, dtype=float)
-    kx = _gaussian_kernel(sigma_x)
-    ky = _gaussian_kernel(sigma_y)
-
-    pad_x = len(kx) // 2
-    padded_x = np.pad(source, ((pad_x, pad_x), (0, 0)), mode="constant")
-    smooth_x = np.empty_like(source, dtype=float)
-    for j in range(source.shape[1]):
-        smooth_x[:, j] = np.convolve(padded_x[:, j], kx, mode="valid")
-
-    pad_y = len(ky) // 2
-    padded_y = np.pad(smooth_x, ((0, 0), (pad_y, pad_y)), mode="constant")
-    smoothed = np.empty_like(source, dtype=float)
-    for i in range(source.shape[0]):
-        smoothed[i, :] = np.convolve(padded_y[i, :], ky, mode="valid")
-
+    smooth_x = _convolve_axis(source, _gaussian_kernel(sigma_x), 0)
+    smoothed = _convolve_axis(smooth_x, _gaussian_kernel(sigma_y), 1)
     smoothed = np.clip(smoothed, 0.0, None)
-    original_mass = float(source.sum())
-    smooth_mass = float(smoothed.sum())
+    original_mass = _stable_sum(source)
+    smooth_mass = _stable_sum(smoothed)
     if original_mass > 0.0 and smooth_mass > 0.0:
         smoothed *= original_mass / smooth_mass
     return smoothed
@@ -243,7 +270,7 @@ def psychrometric_density_field(
         bins=[x_edges, y_edges],
         weights=weights,
     )
-    total_hours = float(raw_mass.sum())
+    total_hours = _stable_sum(raw_mass)
     if total_hours <= 0.0:
         return PsychrometricDensityField(x_centers, y_centers, raw_mass, 0.0, target, 0.0, 0.0, chart_type)
 
@@ -252,8 +279,8 @@ def psychrometric_density_field(
     scott = max(len(coords), 2) ** (-1.0 / 6.0)
     dx = float(x_edges[1] - x_edges[0])
     dy = float(y_edges[1] - y_edges[0])
-    std_x = max(float(np.nanstd(x_values, ddof=1)) if len(x_values) > 1 else dx, dx)
-    std_y = max(float(np.nanstd(y_values, ddof=1)) if len(y_values) > 1 else dy, dy)
+    std_x = max(_sample_std(x_values, dx), dx)
+    std_y = max(_sample_std(y_values, dy), dy)
     sigma_x = np.clip((std_x * scott) / max(dx, 1e-12), 1.0, 7.0)
     sigma_y = np.clip((std_y * scott) / max(dy, 1e-12), 1.0, 7.0)
     smooth_mass = _smooth_2d(raw_mass, float(sigma_x), float(sigma_y))
@@ -269,7 +296,7 @@ def psychrometric_density_field(
         pressure_pa=float(pressure_pa),
     )
     smooth_mass = np.where(physical_mask, smooth_mass, 0.0)
-    physical_mass = float(smooth_mass.sum())
+    physical_mass = _stable_sum(smooth_mass)
     if physical_mass > 0.0:
         smooth_mass *= total_hours / physical_mass
 
@@ -284,8 +311,9 @@ def psychrometric_density_field(
     threshold = float(ordered[cutoff_index])
     tolerance = max(1e-14, abs(threshold) * 1e-12)
     selected = smooth_mass >= threshold - tolerance
-    selected_hours = float(smooth_mass[selected].sum())
-    achieved = selected_hours / float(smooth_mass.sum()) if float(smooth_mass.sum()) > 0.0 else 0.0
+    selected_hours = _stable_sum(smooth_mass[selected])
+    represented_mass = _stable_sum(smooth_mass)
+    achieved = selected_hours / represented_mass if represented_mass > 0.0 else 0.0
     return PsychrometricDensityField(
         x=x_centers,
         y=y_centers,

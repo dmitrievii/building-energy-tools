@@ -33,6 +33,54 @@ def record_capture(state,fig,context,interpretation,button_key,items,item_id):
                         "count":len(items),"sequence":state.get(CAPTURE_KEY,{}).get("sequence",0)+1}
 
 
+
+PSYCH_SOURCE_KEY="_ige_e2_psych_source_diagnostic"
+
+def record_psych_inputs(state,df,pressure):
+    """Test-only source and legacy-operation evidence at the actual chart boundary.
+
+    The legacy arithmetic is reproduced for diagnosis, never used by the
+    production chart. Only small hashes are retained in the test session.
+    """
+    import numpy as np
+    from .psychrometric_distribution import psychrometric_coordinates,psychrometric_axis_ranges
+    from .aggregations import native_interval_hours
+    fields={c:_digest(df[c].tolist()) for c in ("dry_bulb_temperature_c","humidity_ratio_g_kg","relative_humidity_pct","atmospheric_station_pressure_pa") if c in df}
+    coords=psychrometric_coordinates(df,"T-d")
+    (lo,hi),(bottom,top)=psychrometric_axis_ranges([df],"T-d")
+    xe=np.linspace(lo,hi,141);ye=np.linspace(bottom,top,121)
+    x=coords["x"].to_numpy(dtype=float);y=coords["y"].to_numpy(dtype=float)
+    mass,_,_=np.histogram2d(x,y,bins=[xe,ye],weights=np.full(len(coords),native_interval_hours(df)))
+    dx=float(xe[1]-xe[0]);dy=float(ye[1]-ye[0])
+    scott=max(len(coords),2)**(-1./6.)
+    stdx=max(float(np.nanstd(x,ddof=1)) if len(x)>1 else dx,dx)
+    stdy=max(float(np.nanstd(y,ddof=1)) if len(y)>1 else dy,dy)
+    sx=float(np.clip(stdx*scott/max(dx,1e-12),1.,7.))
+    sy=float(np.clip(stdy*scott/max(dy,1e-12),1.,7.))
+    def kernel(sigma):
+        radius=max(2,int(np.ceil(3.*sigma)))
+        grid=np.arange(-radius,radius+1,dtype=float)
+        weights=np.exp(-.5*(grid/sigma)**2)
+        return weights/float(weights.sum())
+    kx,ky=kernel(sx),kernel(sy)
+    px,py=len(kx)//2,len(ky)//2
+    padded=np.pad(mass,((px,px),(0,0)),mode="constant")
+    smooth_x=np.empty_like(mass)
+    for j in range(mass.shape[1]):smooth_x[:,j]=np.convolve(padded[:,j],kx,mode="valid")
+    padded=np.pad(smooth_x,((0,0),(py,py)),mode="constant")
+    smooth_y=np.empty_like(mass)
+    for i in range(mass.shape[0]):smooth_y[i,:]=np.convolve(padded[i,:],ky,mode="valid")
+    clipped=np.clip(smooth_y,0.,None)
+    original=float(mass.sum());after=float(clipped.sum())
+    if original>0 and after>0:clipped*=original/after
+    stages={"histogram":_digest(mass.tolist()),"sample_std":_digest([stdx,stdy]),
+            "bandwidth":_digest([sx,sy]),"gaussian_kernel":_digest([kx.tolist(),ky.tolist()]),
+            "convolution_x":_digest(smooth_x.tolist()),"convolution_y":_digest(smooth_y.tolist()),
+            "mass_normalization":_digest(clipped.tolist())}
+    state[PSYCH_SOURCE_KEY]={"source_fields":fields,"source_index":_digest(df.index.astype(str).tolist()),
+                             "source_pressure":float(pressure),"legacy_stages":stages}
+
+
 def evidence(state):
     from plotly.io import to_json
     from .chart_lifecycle import DISPLAYED
@@ -59,11 +107,9 @@ def evidence(state):
                                     "properties_hash":_digest({k:v for k,v in t.items() if k not in fields})}
                                    for i,t in enumerate(graph.get("data",[]))]})
         if rows:
-            df=state.get("_active_filtered_export_df")
-            if df is not None:
-                for c in ("dry_bulb_temperature_c","humidity_ratio_g_kg","relative_humidity_pct","atmospheric_station_pressure_pa"):
-                    if c in df:
-                        rows[0].setdefault("source_fields",{})[c]=_digest(df[c].tolist())
-                rows[0]["source_index"]=_digest(df.index.astype(str).tolist())
+            inputs=state.get(PSYCH_SOURCE_KEY)
+            if not inputs or not inputs.get("source_fields"):
+                raise AssertionError("Psychrometric input evidence missing at chart boundary")
+            rows[0].update(inputs)
             result["psych_trace_evidence"]=rows
     return result
