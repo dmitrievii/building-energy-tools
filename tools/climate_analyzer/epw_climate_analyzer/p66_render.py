@@ -492,7 +492,8 @@ def make_figure(d,df,context,reference_df=None,cache=None):
                 if c1 in table:f.add_bar(x=table.index,y=table[c1],name=c1,marker_color=color)
             f.update_layout(barmode="stack",yaxis_title="Hours")
         from .utci_findings import utci_view_interpretation
-        note=utci_view_interpretation(df,values,style,exposure=col)
+        from .i18n.utci import display
+        f,note=display(f,df,values,style,locale,exposure=col)
     elif k=="critical_windows":
         from .p4_design_charts import critical_windows_figure
         from .hvac_findings import critical_window_interpretation
@@ -512,7 +513,6 @@ def make_figure(d,df,context,reference_df=None,cache=None):
         values=utci_model("Open-sky screening")
         common=values.dropna(subset=["Open sun","Direct-beam shade"])
         if common.empty:raise NotApplicable("No coincident admitted UTCI exposure states.")
-        note=utci_view_interpretation(df,values,k)
         if k=="utci_pair":
             f=paired_monthly_figure(df,common,title=title)
             from .utci_presentation import add_stress_bands
@@ -526,6 +526,8 @@ def make_figure(d,df,context,reference_df=None,cache=None):
             if radiation.empty:raise NotApplicable("Missing longwave and shortwave radiation inputs.")
             radiation=radiation.where(values[["Open sun","Direct-beam shade"]].notna().all(axis=1))
             f=mrt_monthly_figure(radiation)
+        from .i18n.utci import display
+        f,note=display(f,df,values,k,locale)
     elif k=="utci_sensitivity":
         from .utci_findings import utci_sensitivity_inputs,utci_sensitivity_interpretation
         from .utci_presentation import stress_heatmap
@@ -533,7 +535,8 @@ def make_figure(d,df,context,reference_df=None,cache=None):
         x,y,inputs,xl,yl=utci_sensitivity_inputs(axis)
         z=p3.utci_values(*inputs)
         f=stress_heatmap(x,y,z,title=title,x_label=xl,y_label=yl)
-        note=utci_sensitivity_interpretation(axis)
+        from .i18n.utci import sensitivity_display
+        f,note=sensitivity_display(f,axis,locale)
     elif k=="snow_calendar":
         from .p4_ui import snow_calendar_chart
         from .precipitation_findings import snow_summary

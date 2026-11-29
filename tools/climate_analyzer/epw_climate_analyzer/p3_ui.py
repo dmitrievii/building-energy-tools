@@ -46,47 +46,48 @@ def _utci_performance_diagnostics(timing,visualization_s,csv_s=0.,setup_s=0.):
 
 def outdoor_comfort(df,render):
     from . import utci_perf as perf
+    from .i18n import get_locale
+    from .i18n.utci import msg,shown,display,sensitivity_display,coverage_caption
+    locale=get_locale(st.session_state)
+    def show(v):return shown(v,locale)
+    def emit(fig,view,exposure=None):render(*display(fig,df,values,view,locale,exposure=exposure))
     started=perf_counter()
-    st.header("Outdoor thermal comfort · UTCI")
+    st.header(msg("heading",locale))
     if df.empty:
-        st.info("Coincident temperature, humidity and wind are required.");return
+        st.info(msg("required",locale));return
     years=available_years(df)
     if len(years)>1:
         choices=[*years,"All selected years"]
-        year=st.selectbox("Analysis year",choices,index=len(years)-1,key="p3_otc_year")
+        year=st.selectbox(show("Analysis year"),choices,index=len(years)-1,key="p3_otc_year",format_func=show)
         if year!="All selected years":df=filter_year(df,year)
     if not p.complete(df,p.T,p.RH,p.V):
-        st.info("Coincident temperature, humidity and wind are required for the selected year.");return
+        st.info(msg("required",locale));return
     options=["Uniform radiant offset"]
     if p.complete(df,p.T,p.RH,p.V,p.GHI,p.DHI,p.DNI,p.LW,p.ZEN):options.append("Open-sky screening")
     if st.session_state.get("p3_otc_model") not in options:
         st.session_state["p3_otc_model"]=options[-1]
-    mode=st.selectbox("Radiation model",options,key="p3_otc_model")
+    mode=st.selectbox(show("Radiation model"),options,key="p3_otc_model",format_func=show)
     st.caption(
-        "UTCI combines air temperature, humidity, 10 m wind speed and human-equivalent "
-        "mean radiant temperature. The selected radiation model determines the radiant "
-        "exposure scenario used in the calculation."
+        msg("definition",locale)
     )
-    wind=st.number_input("Wind conversion factor to 10 m",.1,10.,1.,.1,key="p3_otc_wind")
-    st.caption("Default factor 1 assumes the source wind represents 10 m. Model-domain violations remain missing.")
+    wind=st.number_input(show("Wind conversion factor to 10 m"),.1,10.,1.,.1,key="p3_otc_wind")
+    st.caption(msg("wind_note",locale))
     kw={}
     if mode==options[0]:
-        kw["offset"]=st.number_input("Mean radiant temperature minus air temperature [K]",-30.,70.,0.,1.,key="p3_otc_offset")
-        st.caption("The chosen temperature offset defines an equivalent radiant environment over the selected period.")
+        kw["offset"]=st.number_input(show("Mean radiant temperature minus air temperature [K]"),-30.,70.,0.,1.,key="p3_otc_offset")
+        st.caption(msg("offset_note",locale))
     else:
         cols=st.columns(3)
-        kw["albedo"]=cols[0].number_input("Ground reflectance",0.,1.,.2,.05,key="p3_otc_albedo")
-        kw["projected_factor"]=cols[1].number_input("Beam projected-area factor",0.,1.,.25,.01,key="p3_otc_fp")
-        kw["ground_delta"]=cols[2].number_input("Ground minus air temperature [K]",-50.,70.,0.,1.,key="p3_otc_ground")
+        kw["albedo"]=cols[0].number_input(show("Ground reflectance"),0.,1.,.2,.05,key="p3_otc_albedo")
+        kw["projected_factor"]=cols[1].number_input(show("Beam projected-area factor"),0.,1.,.25,.01,key="p3_otc_fp")
+        kw["ground_delta"]=cols[2].number_input(show("Ground minus air temperature [K]"),-50.,70.,0.,1.,key="p3_otc_ground")
         st.caption(
-            "Spherical-equivalent MRT model: measured sky longwave, ground emission at the "
-            "specified temperature, assumed absorptivity 0.70 and emissivity 0.95. "
-            "The shade scenario intercepts direct solar beam while retaining sky and ground exchange."
+            msg("radiation_note",locale)
         )
     choices=["UTCI heat map","Monthly thermal-stress distribution","UTCI duration curve"]+(["Sun versus shade"] if mode=="Open-sky screening" else [])+["Sensitivity analysis"]
     if st.session_state.get("p3_otc_chart") not in choices:
         st.session_state["p3_otc_chart"]=choices[0]
-    chart=st.selectbox("Analysis type",choices,key="p3_otc_chart")
+    chart=st.selectbox(show("Analysis type"),choices,key="p3_otc_chart",format_func=show)
     from .utci_presentation import stress_heatmap,add_stress_bands,duration_figure,STRESS_NOTE
     from .utci_findings import (
         utci_view_interpretation,utci_sensitivity_inputs,utci_sensitivity_interpretation,
@@ -95,94 +96,84 @@ def outdoor_comfort(df,render):
     note="UTCI equivalent temperature evaluated for the selected weather and radiation scenario. Duration uses physical observation hours."
     if chart=="Sensitivity analysis":
         c=st.columns(3)
-        t=c[0].number_input("Reference air temperature [°C]",-50.,50.,30.,key="p3_sens_t")
-        rh=c[1].number_input("Reference relative humidity [%]",0.,100.,50.,key="p3_sens_rh")
-        v=c[2].number_input("Reference 10 m wind [m/s]",.5,17.,1.,key="p3_sens_v")
-        axis=st.selectbox("Sensitivity axes",["Air temperature × radiant offset","Wind speed × radiant offset","Air temperature × wind speed"],key="p3_sens_axis")
+        t=c[0].number_input(show("Reference air temperature [°C]"),-50.,50.,30.,key="p3_sens_t")
+        rh=c[1].number_input(show("Reference relative humidity [%]"),0.,100.,50.,key="p3_sens_rh")
+        v=c[2].number_input(show("Reference 10 m wind [m/s]"),.5,17.,1.,key="p3_sens_v")
+        axis=st.selectbox(show("Sensitivity axes"),["Air temperature × radiant offset","Wind speed × radiant offset","Air temperature × wind speed"],key="p3_sens_axis",format_func=show)
         delta=0.
         if axis=="Air temperature × wind speed":
-            delta=st.number_input("Reference radiant offset [K]",-30.,70.,0.,key="p3_sens_delta")
+            delta=st.number_input(show("Reference radiant offset [K]"),-30.,70.,0.,key="p3_sens_delta")
         x,y,args,xl,yl=utci_sensitivity_inputs(axis,temperature=t,rh=rh,wind=v,offset=delta)
         setup_s=perf_counter()-started
         try:z,timing=perf.cached_sensitivity(st.session_state,*args)
-        except ImportError as exc:st.error("UTCI dependency unavailable: "+str(exc));return
+        except ImportError as exc:st.error(msg("dependency",locale)+" "+str(exc));return
         draw=perf_counter()
         fig=stress_heatmap(x,y,z,title="Controlled UTCI sensitivity",x_label=xl,y_label=yl)
-        render(fig,utci_sensitivity_interpretation(axis,temperature=t,rh=rh,wind=v,offset=delta))
+        render(*sensitivity_display(fig,axis,locale,temperature=t,rh=rh,wind=v,offset=delta))
         _utci_performance_diagnostics(timing,perf_counter()-draw,setup_s=setup_s)
         return
     setup_s=perf_counter()-started
     try:values,tr,physical_key,timing=perf.cached_physical(st.session_state,df,model=mode,wind_factor=wind,**kw)
-    except ImportError as exc:st.error("UTCI dependency unavailable: "+str(exc));return
+    except ImportError as exc:st.error(msg("dependency",locale)+" "+str(exc));return
     draw=perf_counter()
-    st.caption(
-        "Valid UTCI evaluation hours: " + ", ".join(
-            f"{c}: {v:g} ({100*v/max(len(df)*native_interval_hours(df),1):.1f}% of period)"
-            for c,v in (values.notna().sum()*native_interval_hours(df)).items()
-        )
-    )
+    st.caption(coverage_caption(df,values,locale))
     if not values.notna().any().any():
-        st.info("No admitted UTCI states.")
+        st.info(msg("empty",locale))
         _utci_performance_diagnostics(timing,perf_counter()-draw,setup_s=setup_s)
         return
     if chart=="UTCI duration curve":
         scenarios=list(values)
         if len(scenarios)>1:
-            selection=st.selectbox("Exposure",["All exposures",*scenarios],key="p3_otc_duration_exposure")
+            selection=st.selectbox(show("Exposure"),["All exposures",*scenarios],key="p3_otc_duration_exposure",format_func=show)
             if selection!="All exposures":scenarios=[selection]
-        render(duration_figure(values[scenarios],native_interval_hours(df),"UTCI duration curve"),
-               utci_view_interpretation(df,values[scenarios],"duration"))
+        render(*display(duration_figure(values[scenarios],native_interval_hours(df),"UTCI duration curve"),df,values[scenarios],"duration",locale))
     elif chart=="Sun versus shade":
         common=values.dropna(subset=["Open sun","Direct-beam shade"])
         if common.empty:
-            st.info("No common admitted exposure intervals.")
+            st.info(msg("no_pair",locale))
             return
         comparison=st.selectbox(
-            "Comparison view",
+            show("Comparison view"),
             ["Monthly mean UTCI","Monthly UTCI reduction","Heat-stress exposure",
              "Duration curves","Mean radiant temperature"],
-            key="p3_otc_pair_view",
+            key="p3_otc_pair_view",format_func=show,
         )
         if comparison=="Monthly mean UTCI":
             fig=paired_monthly_figure(df,common)
-            render(add_stress_bands(fig,common.resample("MS").mean()),
-                   utci_view_interpretation(df,values,"utci_pair"))
+            emit(add_stress_bands(fig,common.resample("MS").mean()),"utci_pair")
         elif comparison=="Monthly UTCI reduction":
-            render(paired_delta_figure(df,common),utci_view_interpretation(df,values,"utci_pair_delta"))
+            emit(paired_delta_figure(df,common),"utci_pair_delta")
         elif comparison=="Heat-stress exposure":
-            render(paired_threshold_figure(df,common),
-                   utci_view_interpretation(df,values,"utci_pair_stress"))
+            emit(paired_threshold_figure(df,common),"utci_pair_stress")
         elif comparison=="Duration curves":
-            render(duration_figure(common,native_interval_hours(df),"Paired exposure duration curves"),
-                   utci_view_interpretation(df,values,"utci_pair_duration"))
+            emit(duration_figure(common,native_interval_hours(df),"Paired exposure duration curves"),"utci_pair_duration")
         else:
-            render(mrt_monthly_figure(tr.where(values[["Open sun","Direct-beam shade"]].notna().all(axis=1))),
-                   utci_view_interpretation(df,values,"utci_pair_mrt"))
+            emit(mrt_monthly_figure(tr.where(values[["Open sun","Direct-beam shade"]].notna().all(axis=1))),"utci_pair_mrt")
     else:
         if st.session_state.get("p3_otc_exposure") not in values.columns:
             st.session_state["p3_otc_exposure"]=values.columns[0]
-        scenario=st.selectbox("Exposure",list(values),key="p3_otc_exposure")
+        scenario=st.selectbox(show("Exposure"),list(values),key="p3_otc_exposure",format_func=show)
         if chart=="UTCI heat map":
             grid=p.annual_hour_grid(df,values[scenario])
             fig=stress_heatmap(grid.columns,grid.index,grid,title="UTCI · "+scenario,x_label="Date",y_label="Hour of day")
-            render(fig,utci_view_interpretation(df,values,"heatmap",exposure=scenario))
+            emit(fig,"heatmap",scenario)
         else:
             tab=p.utci_class_hours(df,values[scenario]);fig=go.Figure()
             for c,color in zip(p.CLASSES,p.COLORS):fig.add_bar(x=tab.index,y=tab[c],name=c,marker_color=color)
             fig.update_layout(template="plotly_white",title="Monthly thermal-stress duration",barmode="stack",yaxis_title="Hours")
-            render(fig,utci_view_interpretation(df,values,"stress",exposure=scenario))
+            emit(fig,"stress",scenario)
     visualization_s=perf_counter()-draw
     data,csv_s=perf.cached_csv(st.session_state,physical_key,values,tr)
-    if data is None and st.button("Prepare UTCI and MRT CSV",key="p3_otc_prepare_csv"):
+    if data is None and st.button(msg("prepare_csv",locale),key="p3_otc_prepare_csv"):
         data,csv_s=perf.cached_csv(st.session_state,physical_key,values,tr,prepare=True)
     if data is not None:
-        st.download_button("UTCI and MRT data · CSV",data,"outdoor_comfort.csv","text/csv",
+        st.download_button(msg("csv",locale),data,"outdoor_comfort.csv","text/csv",
                            key="p3_otc_csv",on_click="ignore")
         # Release only the export bytes, not the physical calculations.
         if st.session_state.get(perf.CSV_KEY) is not None:
             def release_csv():
                 st.session_state.pop(perf.CSV_KEY,None)
-            st.button("Release CSV",key="p3_otc_release_csv",on_click=release_csv)
+            st.button(msg("release_csv",locale),key="p3_otc_release_csv",on_click=release_csv)
     _utci_performance_diagnostics(timing,visualization_s,csv_s,setup_s)
 
 from .chart_theme import NV_SUITABILITY_COLORSCALE as NV_SUITABILITY_SCALE, NV_MISSING_COLOR

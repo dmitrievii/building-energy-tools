@@ -635,7 +635,8 @@ def standard_figure(entry,df,context,reference_df=None):
             raise ValueError("Source observations contain no coincident UTCI sun/shade states.")
         fig=paired_delta_figure(df,values)
         fig.update_layout(title=label)
-        note=utci_view_interpretation(df,values,"utci_pair_delta")
+        from .i18n.utci import display
+        fig,note=display(fig,df,values,"utci_pair_delta",context.get("ige_locale","en"))
     elif kind=="utci":
         from .p3_comfort import utci_frame,utci_class_hours,CLASSES,COLORS
         values,_=utci_frame(df)
@@ -645,7 +646,8 @@ def standard_figure(entry,df,context,reference_df=None):
             if c in a:fig.add_bar(x=a.index,y=a[c],name=c,marker_color=color)
         fig.update_layout(template="plotly_white",title=label,barmode="stack",yaxis_title="Hours")
         from .utci_findings import utci_view_interpretation
-        note=utci_view_interpretation(df,values,"stress",exposure=values.columns[0])
+        from .i18n.utci import display
+        fig,note=display(fig,df,values,"stress",context.get("ige_locale","en"),exposure=values.columns[0])
     else:raise ValueError("Unknown standard diagram.")
     if kind=="profile" and page in (
         "Temperature","Humidity and Psychrometrics","Solar and Radiation",
