@@ -5343,42 +5343,22 @@ def render_hvac_passive(df: pd.DataFrame) -> None:
             fig = threshold_bar_chart(counts, "Air-side economizer availability", "hours")
             render_plot(*economizer_display(fig,df,locale,stages=False,h_return=h_return))
     elif chart_group == "Design-day candidates":
-        view=st.selectbox(
-            "View",["Daily ranking","Statistical design conditions and sequences"],
-            key="p4_hvac_design",
-        )
+        from epw_climate_analyzer.i18n.design import msg as design_msg,shown as design_shown,table_display as design_table_display
+        from epw_climate_analyzer.hvac_findings import design_day_result,DESIGN_RANKINGS
+        def dm(k):return design_msg(k,locale)
+        def ds(v):return design_shown(v,locale)
+        view=st.selectbox(dm("view"),["Daily ranking","Statistical design conditions and sequences"],
+                          key="p4_hvac_design",format_func=ds)
         if view=="Statistical design conditions and sequences":
             from epw_climate_analyzer.p4_ui import hvac_panel
             hvac_panel(df,render_plot)
             return
-        from epw_climate_analyzer.hvac_findings import (
-            candidate_day_table,candidate_day_figure,candidate_day_interpretation,
-        )
-        mode=st.radio(
-            "Design-day ranking",
-            ["Coldest days","Hottest days","Highest enthalpy days","Most humid days"],
-            horizontal=True,
-        )
-        variable={
-            "Coldest days":("dry_bulb_temperature_c","Air temperature","°C"),
-            "Hottest days":("dry_bulb_temperature_c","Air temperature","°C"),
-            "Highest enthalpy days":("moist_air_enthalpy_kj_kg","Moist-air enthalpy","kJ/kg"),
-            "Most humid days":("humidity_ratio_g_kg","Humidity ratio","g/kg"),
-        }
-        column,quantity,unit=variable[mode]
-        try:
-            table=candidate_day_table(df,quantity=column,ranking=mode)
-        except ValueError as exc:
-            st.warning(str(exc))
-            return
-        if table.empty:
-            st.info("No complete daily observations available for ranking.")
-            return
-        render_plot(
-            candidate_day_figure(table,quantity=quantity,unit=unit,ranking=mode),
-            candidate_day_interpretation(table,quantity=quantity,unit=unit,ranking=mode),
-        )
-        st.dataframe(table,use_container_width=True)
+        mode=st.radio(dm("ranking"),list(DESIGN_RANKINGS),horizontal=True,key="p4_hvac_ranking",format_func=ds)
+        try:fig,finding,table=design_day_result(df,mode,locale=locale)
+        except ValueError:st.warning(dm("invalid"));return
+        if fig is None:st.info(finding);return
+        render_plot(fig,finding)
+        st.dataframe(design_table_display(table.drop(columns=["Daily sum"],errors="ignore"),locale),use_container_width=True)
     elif chart_group == "Adaptive comfort":
         from epw_climate_analyzer.p3_ui import adaptive_panel
         adaptive_panel(df,render_plot)

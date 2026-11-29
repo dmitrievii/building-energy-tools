@@ -128,14 +128,14 @@ class HVACR210Tests(unittest.TestCase):
         p4ui=(base/"epw_climate_analyzer"/"p4_ui.py").read_text(encoding="utf-8")
         catalog=(base/"epw_climate_analyzer"/"p66_catalogue.py").read_text(encoding="utf-8")
         renderer=(base/"epw_climate_analyzer"/"p66_render.py").read_text(encoding="utf-8")
-        for phrase in ("candidate_day_table","economizer_stages_figure"):
+        for phrase in ("design_day_result","economizer_stages_figure"):
             self.assertIn(phrase,ui)
         for phrase in ("conditioning_interpretation","Monthly grouped energies","value=4.","value=9."):
             self.assertIn(phrase,panel)
-        for phrase in ("design_quantile_figure","critical_window_interpretation"):
+        for phrase in ("design_tail_result","design_window_result"):
             self.assertIn(phrase,p4ui)
         self.assertIn('"economizer_stages"',catalog)
-        for phrase in ('"economizer_stages"',"conditioning_interpretation","critical_window_interpretation"):
+        for phrase in ('"economizer_stages"',"conditioning_interpretation","design_window_result"):
             self.assertIn(phrase,renderer)
 
     def test_atlas_renders_economizer_and_conditioning(self):

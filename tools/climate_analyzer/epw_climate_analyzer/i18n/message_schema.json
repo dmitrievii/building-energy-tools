@@ -9891,5 +9891,385 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "design.view": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.daily": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.stat_sequences": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.ranking": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.cold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.hot": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.enthalpy": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.humid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.t": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.w": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.h": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.rh": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.v": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.governing": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.tail": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.upper": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.lower": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.analysis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.stat": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.sequence": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.window": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.method": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.no_variables": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.no_valid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.no_days": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.no_windows": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.invalid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.nominal": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.quantile": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.closest": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.observed_value": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.valid_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.inclusive": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.coincident": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.tail_mean": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.paired": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.min": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.mean": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.max": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.records": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.sum": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.start": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.end": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.window_mean": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.calendar_day": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.nominal_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.trace_quantile": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.trace_observed": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.trace_windows": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.trace_trailing": {
+    "kind": "text",
+    "fields": {
+      "hours": "text"
+    },
+    "status": "draft_review"
+  },
+  "design.trace_cutoff": {
+    "kind": "text",
+    "fields": {
+      "value": "text",
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "design.last_sample": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.nominal_hover": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.inclusive_hover": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.valid_hover": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.upper_title": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text"
+    },
+    "status": "draft_review"
+  },
+  "design.lower_title": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text"
+    },
+    "status": "draft_review"
+  },
+  "design.day_title": {
+    "kind": "text",
+    "fields": {
+      "ranking": "text"
+    },
+    "status": "draft_review"
+  },
+  "design.window_title_upper": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "days": "text"
+    },
+    "status": "draft_review"
+  },
+  "design.window_title_lower": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "days": "text"
+    },
+    "status": "draft_review"
+  },
+  "design.upper_word": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.lower_word": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "design.tail_note": {
+    "kind": "text",
+    "fields": {
+      "tail": "text",
+      "pct": "text",
+      "quantity": "text",
+      "value": "text",
+      "unit": "text",
+      "nominal_hours": "text",
+      "valid": "text",
+      "actual": "text",
+      "actual_hours": "text",
+      "stamp": "text",
+      "observed": "text"
+    },
+    "status": "draft_review"
+  },
+  "design.day_note": {
+    "kind": "text",
+    "fields": {
+      "date": "text",
+      "quantity": "text",
+      "value": "text",
+      "unit": "text",
+      "count": "text",
+      "stat": "text"
+    },
+    "status": "draft_review"
+  },
+  "design.window_note": {
+    "kind": "text",
+    "fields": {
+      "tail": "text",
+      "hours": "text",
+      "quantity": "text",
+      "start": "text",
+      "strongest": "text",
+      "unit": "text",
+      "count": "text",
+      "cutoff": "text"
+    },
+    "status": "draft_review"
+  },
+  "design.window_method": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

@@ -281,46 +281,34 @@ def snow_calendar_chart(s,y,*,title="Snow-cover calendar",note="",locale="en"):
     return fig,note+" White = observed snow-free days, blue = observed snow-covered days, gray = unknown days."
 
 def hvac_panel(df,render):
+    from .i18n import get_locale
+    from .i18n.design import msg,shown,table_display
+    from .hvac_findings import design_tail_result,design_window_result
+    locale=get_locale(st.session_state)
+    def m(k):return msg(k,locale)
+    def show(v):return shown(v,locale)
     options={k:v for k,v in _available(df).items() if v in (p.T,p.W,p.H)}
-    if not options:st.info("No design-condition variables available.");return
-    label=st.selectbox("Governing quantity",list(options),key="p4_hvac_quantity")
+    if not options:st.info(m("no_variables"));return
+    label=st.selectbox(m("governing"),list(options),key="p4_hvac_quantity",format_func=show)
     column=options[label]
-    upper=st.radio("Tail",["Upper (cooling / moisture)","Lower (heating)"],horizontal=True,key="p4_hvac_tail")=="Upper (cooling / moisture)"
-    view=st.selectbox("Analysis type",["Statistical design conditions","Critical multiday sequences"],key="p4_hvac_view")
-    st.caption(
-        "Empirical hourly weather quantiles and continuous critical-weather sequences "
-        "derived from the selected source interval. Long-term station climatological "
-        "design references can be compared with these source-specific results."
-    )
-    if view=="Critical multiday sequences":
-        n=st.number_input("Continuous window [days]",1,30,3,1,key="p4_hvac_window")
-        from .p4_design_charts import critical_windows_figure
-        unit=label.rsplit("[",1)[-1].rstrip("]")
-        try:fig,a,note=critical_windows_figure(df,column,unit,hours=24*n,upper=upper)
-        except ValueError as exc:st.warning(str(exc));return
-        if fig is None:st.info(note);return
-        from .hvac_findings import critical_window_interpretation
-        finding=critical_window_interpretation(
-            a,quantity=label.split(" [")[0],unit=unit,upper=upper,hours=24*n,
-        )
-        render(fig,finding+" "+note)
-        _show_table(a,"hvac_sequences");return
-    a=p.design_conditions(df,column,[.4,1.,2.,.5,1.5,5.],upper=upper,coincident=[v for v in (p.T,p.W,p.H,p.RH,p.V) if v!=column and numeric(df,v).notna().any()])
-    if a.empty:st.info("No valid observations.");return
-    a=a.sort_values("Nominal tail [%]")
-    from .hvac_findings import design_quantile_figure,design_quantile_interpretation
-    unit=label.rsplit("[",1)[-1].rstrip("]")
-    quantity=label.split(" [")[0]
-    render(
-        design_quantile_figure(a,quantity=quantity,unit=unit,upper=upper),
-        design_quantile_interpretation(a,quantity=quantity,unit=unit,upper=upper),
-    )
-    _show_table(a,"hvac_design")
-    st.caption(
-        "Quantiles use linear sample interpolation. The nearest observed timestamp "
-        "identifies one actual weather state; inclusive-tail means and paired-hour "
-        "counts describe the accompanying variables across all qualifying hours."
-    )
+    upper=st.radio(m("tail"),["Upper (cooling / moisture)","Lower (heating)"],horizontal=True,key="p4_hvac_tail",format_func=show)=="Upper (cooling / moisture)"
+    view=st.selectbox(m("analysis"),["Statistical design conditions","Critical multiday sequences"],key="p4_hvac_view",format_func=show)
+    st.caption(m("scope"))
+    try:
+        if view=="Critical multiday sequences":
+            n=st.number_input(m("window"),1,30,3,1,key="p4_hvac_window")
+            fig,detail,table=design_window_result(df,column,hours=24*n,upper=upper,locale=locale)
+            key="hvac_sequences"
+        else:
+            fig,detail,table=design_tail_result(df,column,upper=upper,locale=locale)
+            key="hvac_design"
+    except ValueError:st.warning(m("invalid"));return
+    if fig is None:st.info(detail);return
+    render(fig,detail)
+    st.dataframe(table_display(table,locale),use_container_width=True)
+    from .i18n import tr
+    st.download_button(tr("temperature.event.csv",locale=locale),table.to_csv(index=True).encode("utf-8"),key+".csv","text/csv",key="p4_csv_"+key)
+
 
 def multivariate_panel(df,render,*,density_only=False,locale="en"):
     from .i18n import tr

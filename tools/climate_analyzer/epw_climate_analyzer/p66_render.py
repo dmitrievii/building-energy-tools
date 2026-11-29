@@ -499,17 +499,15 @@ def make_figure(d,df,context,reference_df=None,cache=None):
         from .utci_findings import utci_view_interpretation
         from .i18n.utci import display
         f,note=display(f,df,values,style,locale,exposure=col)
-    elif k=="critical_windows":
-        from .p4_design_charts import critical_windows_figure
-        from .hvac_findings import critical_window_interpretation
-        f,table,detail=critical_windows_figure(df,c,u,upper=a[0])
-        if f is None:raise NotApplicable(detail)
-        quantity={"dry_bulb_temperature_c":"Air temperature",
-                  "humidity_ratio_g_kg":"Humidity ratio",
-                  "moist_air_enthalpy_kj_kg":"Moist-air enthalpy"}.get(c,c)
-        note=critical_window_interpretation(
-            table,quantity=quantity,unit=u,upper=a[0],hours=72,
-        )+" "+detail
+    elif k in ("critical_windows","design_tail","design_day"):
+        from .hvac_findings import design_window_result,design_tail_result,design_day_result
+        if k=="critical_windows":f,note,table=design_window_result(df,c,upper=a[0],hours=a[1] if len(a)>1 else 72,locale=locale)
+        elif k=="design_tail":f,note,table=design_tail_result(df,c,upper=a[0],locale=locale)
+        else:f,note,table=design_day_result(df,a[0],locale=locale)
+        if f is None:raise NotApplicable(note)
+        from .figure_interpretation_contract import bind_figure_interpretation
+        bind_figure_interpretation(f,note)
+        return f,note
     elif k in ("utci_pair","utci_pair_delta","utci_pair_stress","utci_pair_mrt"):
         from .utci_findings import (
             paired_monthly_figure,paired_delta_figure,paired_threshold_figure,

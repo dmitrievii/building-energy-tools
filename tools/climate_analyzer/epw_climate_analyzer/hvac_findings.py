@@ -212,3 +212,35 @@ def critical_window_interpretation(table,*,quantity,unit,upper,hours):
         "storage, humidity-control endurance, temperature recovery and "
         "operation over multiday conditions."
     )
+
+# Shared empirical engineering routes: one calculation and one narrative.
+DESIGN_TAILS=(.4,.5,1.,1.5,2.,5.)
+DESIGN_RANKINGS={"Coldest days":T,"Hottest days":T,"Highest enthalpy days":H,"Most humid days":W}
+
+def design_tail_result(df,column,*,upper=True,locale="en"):
+    from . import p4_extremes as p
+    from .i18n.design import quantity,QUANTITIES,tail_display,msg
+    table=p.design_conditions(df,column,DESIGN_TAILS,upper=upper,
+        coincident=[c for c in (p.T,p.W,p.H,p.RH,p.V) if c!=column and p.valid_values(df,c).notna().any()])
+    if table.empty:return None,msg("no_valid",locale),table
+    table=table.sort_values("Nominal tail [%]")
+    fig=design_quantile_figure(table,quantity=quantity(column,"en"),unit=QUANTITIES[column][1],upper=upper)
+    fig,note=tail_display(fig,table,column,upper,locale)
+    return fig,note,table
+
+def design_day_result(df,ranking,*,locale="en"):
+    from .i18n.design import quantity,QUANTITIES,day_display,msg
+    column=DESIGN_RANKINGS[ranking]
+    table=candidate_day_table(df,quantity=column,ranking=ranking)
+    if table.empty:return None,msg("no_days",locale),table
+    fig=candidate_day_figure(table,quantity=quantity(column,"en"),unit=QUANTITIES[column][1],ranking=ranking)
+    fig,note=day_display(fig,table,column,ranking,locale)
+    return fig,note,table
+
+def design_window_result(df,column,*,upper=True,hours=72,locale="en"):
+    from .p4_design_charts import critical_windows_figure
+    from .i18n.design import QUANTITIES,window_display,msg
+    fig,table,details=critical_windows_figure(df,column,QUANTITIES[column][1],hours=hours,upper=upper)
+    if fig is None:return None,msg("no_windows",locale),table
+    fig,note=window_display(fig,table,column,upper,hours,details,locale)
+    return fig,note,table

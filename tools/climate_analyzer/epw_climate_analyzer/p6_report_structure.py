@@ -611,23 +611,15 @@ def standard_figure(entry,df,context,reference_df=None):
         fig=economizer_stages_figure(economizer_stages(df,h_return=50.))
         from .i18n.hvac import economizer_display
         fig,note=economizer_display(fig,df,context.get("ige_locale","en"),h_return=50.)
-    elif kind in ("hvac_design_hot","hvac_design_cold"):
-        from .p4_extremes import design_conditions
-        from .hvac_findings import design_quantile_figure,design_quantile_interpretation
-        upper=kind=="hvac_design_hot"
-        table=design_conditions(df,T,[.4,1.,2.,.5,1.5,5.],upper=upper,
-                                coincident=[c for c in (W,H,RH,V) if numeric(df,c).notna().any()])
-        if table.empty:raise ValueError("No source observations for the selected empirical tail.")
-        table=table.sort_values("Nominal tail [%]")
-        fig=design_quantile_figure(table,quantity="Air temperature",unit="°C",upper=upper)
-        note=design_quantile_interpretation(table,quantity="Air temperature",unit="°C",upper=upper)
-    elif kind=="hvac_critical":
-        from .p4_design_charts import critical_windows_figure
-        from .hvac_findings import critical_window_interpretation
-        fig,table,details=critical_windows_figure(df,T,"°C",hours=72,upper=True)
-        if fig is None:raise ValueError(details)
-        note=critical_window_interpretation(table,quantity="Air temperature",
-                                             unit="°C",upper=True,hours=72)+" "+details
+    elif kind in ("hvac_design_hot","hvac_design_cold","hvac_critical"):
+        from .hvac_findings import design_tail_result,design_window_result
+        locale=context.get("ige_locale","en")
+        if kind=="hvac_critical":fig,note,table=design_window_result(df,T,upper=True,hours=72,locale=locale)
+        else:fig,note,table=design_tail_result(df,T,upper=kind=="hvac_design_hot",locale=locale)
+        if fig is None:raise ValueError(note)
+        from .figure_interpretation_contract import bind_figure_interpretation
+        bind_figure_interpretation(fig,note)
+        return fig,note
     elif kind=="utci_shading":
         from .p3_comfort import utci_frame
         from .utci_findings import paired_delta_figure,utci_view_interpretation
