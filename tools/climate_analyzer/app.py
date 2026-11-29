@@ -4712,6 +4712,7 @@ def render_precipitation(df: pd.DataFrame, native_df: pd.DataFrame | None = None
     """
     from epw_climate_analyzer.i18n import get_locale
     from epw_climate_analyzer.i18n.precipitation import label as rain_label,msg as rain_msg,severity_display
+    from epw_climate_analyzer.i18n.precipitation_indices import table_labels,trend_display,directional_display,record_display
     locale=get_locale(st.session_state)
     st.header(rain_msg("heading",locale))
     source_df = native_df if native_df is not None else df
@@ -4794,21 +4795,21 @@ def render_precipitation(df: pd.DataFrame, native_df: pd.DataFrame | None = None
             if not peaks.empty:
                 table = table.merge(peaks, on="year", how="left")
         if table.empty:
-            st.info("No annual precipitation indices can be calculated for the current Data filter.")
+            st.info(rain_msg("empty",locale) if locale!="en" else "No annual precipitation indices can be calculated for the current Data filter.")
             return
         source_minutes = float(source_df.attrs.get("canonical_native_interval_minutes", native_interval_hours(source_df) * 60.0))
-        st.caption(
+        st.caption(rain_msg("annual_rule",locale) if locale!="en" else (
             "Wet day ≥ 1 mm/day; heavy day ≥ 10 mm/day; very heavy day ≥ 20 mm/day; dry spell = consecutive observed daily totals < 1 mm/day. "
             "Daily event indices use complete source-cadence calendar days, and missing or partly selected days interrupt dry spells. "
             "Annual observed precipitation totals sum available valid intervals; the table reports complete and incomplete-day coverage."
-        )
+        ))
         display = table.copy()
         if "max_native_interval_mm" in display.columns:
             display = display.rename(columns={
                 "max_native_interval_mm": f"max_native_{source_minutes:g}min_mm",
                 "max_native_interval_timestamp": "max_native_timestamp",
             })
-        st.dataframe(display, hide_index=True, use_container_width=True)
+        st.dataframe(table if locale!="en" else display, hide_index=True, use_container_width=True,column_config=table_labels(table,locale,minutes=source_minutes) if locale!="en" else None)
         metric_labels = {
             "precipitation_total_mm": "Annual precipitation [mm]",
             "wet_days_ge_1mm": "Wet days ≥ 1 mm [d]",
@@ -4823,28 +4824,30 @@ def render_precipitation(df: pd.DataFrame, native_df: pd.DataFrame | None = None
             metric_labels["max_native_interval_mm"] = f"Maximum native {source_minutes:g}-min precipitation [mm]"
         if "measured_precipitation_duration_h" in table.columns:
             metric_labels["measured_precipitation_duration_h"] = "Measured precipitation duration [h]"
-        metric = st.selectbox("Trend metric", list(metric_labels), format_func=lambda key: metric_labels[key])
+        metric = st.selectbox(rain_msg("trend",locale), list(metric_labels), format_func=lambda key: table_labels(table,locale,minutes=source_minutes)[key] if locale!="en" else metric_labels[key])
         fig = px.line(table, x="year", y=metric, markers=True, title=metric_labels[metric], color_discrete_sequence=[metric_color("liquid_precipitation_depth_mm")])
         fig.update_layout(template="plotly_white", xaxis_title="Year", yaxis_title=metric_labels[metric])
         from epw_climate_analyzer.precipitation_findings import rainfall_summary
-        render_plot(fig,rainfall_summary(df)+" Annual day-based indices use complete observed calendar days.")
+        if locale!="en":render_plot(*trend_display(fig,table,metric,locale,minutes=source_minutes))
+        else:render_plot(fig,rainfall_summary(df)+" Annual day-based indices use complete observed calendar days.")
     elif chart_group == "Wind-driven rain by façade sector":
         from epw_climate_analyzer.directional_climate import (
             directional_table,directional_figure,directional_interpretation)
         radial="Wind-driven rain exposure"
         sectors=directional_table(df,radial=radial,colour=radial)
         if not sectors.radius.notna().any():
-            st.info("No coincident directional rainfall and wind observations.")
+            st.info(rain_msg("empty",locale) if locale!="en" else "No coincident directional rainfall and wind observations.")
             return
         fig=directional_figure(sectors,radial,radial,
             "Rain × wind exposure by meteorological incoming sector")
-        render_plot(fig,directional_interpretation(sectors,radial,radial))
-        with st.expander("Directional rain exposure index",expanded=False):
-            st.dataframe(sectors,use_container_width=True)
+        if locale!="en":render_plot(*directional_display(fig,sectors,locale))
+        else:render_plot(fig,directional_interpretation(sectors,radial,radial))
+        with st.expander(rain_msg("direction_table",locale),expanded=False):
+            st.dataframe(sectors,use_container_width=True,column_config={c:rain_msg(k,locale) for c,k in (("direction","direction"),("radius","rain_index"),("colour","rain_index"),("valid_hours","valid_hours"))} if locale!="en" else None)
         return
     elif chart_group == "Precipitation-record occurrence":
-        threshold = st.number_input("Source-record precipitation threshold [mm]", min_value=0.0, value=0.1, step=0.1)
-        aggregation = st.selectbox("Aggregation", ["Monthly", "Weekly", "Daily", "Seasonal", "Annual"], index=0)
+        threshold = st.number_input(rain_msg("record_threshold",locale), min_value=0.0, value=0.1, step=0.1)
+        aggregation = st.selectbox(rain_msg("aggregation",locale), ["Monthly", "Weekly", "Daily", "Seasonal", "Annual"], index=0,format_func=lambda v:rain_label(v,locale))
         counts = occurrence_records(
             source_df,
             "liquid_precipitation_depth_mm",
@@ -4866,7 +4869,8 @@ def render_precipitation(df: pd.DataFrame, native_df: pd.DataFrame | None = None
         fig.update_layout(template="plotly_white", xaxis_title="Period", yaxis_title="Source records meeting threshold")
         from epw_climate_analyzer.precipitation_findings import rainfall_summary
         qualifying=pd.to_numeric(source_df["liquid_precipitation_depth_mm"],errors="coerce").ge(threshold).sum()
-        render_plot(fig,f"{int(qualifying):,} recorded source intervals reach {threshold:g} mm "
+        if locale!="en":render_plot(*record_display(fig,source_df,threshold,source_minutes,locale))
+        else:render_plot(fig,f"{int(qualifying):,} recorded source intervals reach {threshold:g} mm "
                     f"at the {source_minutes:g}-min native cadence. "
                     "The monthly distribution identifies the timing of repeated wet intervals. "
                     +rainfall_summary(source_df))
@@ -4889,27 +4893,28 @@ def render_precipitation(df: pd.DataFrame, native_df: pd.DataFrame | None = None
     else:
         table = snow_season_indices(source_df)
         if table.empty:
-            st.info("No snow-season indices can be calculated for the current Data filter.")
+            st.info(rain_msg("empty",locale) if locale!="en" else "No snow-season indices can be calculated for the current Data filter.")
             return
-        st.caption(
+        st.caption(rain_msg("snow_rule",locale) if locale!="en" else (
             "Snow seasons use a July–June analysis year so autumn and spring snow from one cold season are not split at 31 December. "
             "Snow-cover day: daily observed maximum > 0 cm; meaningful-cover day: > 5 cm. Missing days do not count as snow cover."
-        )
+        ))
         display = table.copy()
         for column in ["first_snow_date", "last_snow_date"]:
             display[column] = pd.to_datetime(display[column], errors="coerce").dt.strftime("%Y-%m-%d")
-        st.dataframe(display, hide_index=True, use_container_width=True)
+        st.dataframe(display, hide_index=True, use_container_width=True,column_config=table_labels(table,locale,snow=True) if locale!="en" else None)
         metric_labels = {
             "snow_cover_days": "Snow-cover days [d]",
             "days_gt_5cm": "Days with snow depth > 5 cm [d]",
             "max_snow_depth_cm": "Maximum snow depth [cm]",
             "snow_season_span_days": "First-to-last snow span [d]",
         }
-        metric = st.selectbox("Trend metric", list(metric_labels), format_func=lambda key: metric_labels[key], key="snow_season_trend_metric")
+        metric = st.selectbox(rain_msg("trend",locale), list(metric_labels), format_func=lambda key: table_labels(table,locale,snow=True)[key] if locale!="en" else metric_labels[key], key="snow_season_trend_metric")
         fig = px.line(table, x="season_start_year", y=metric, markers=True, title=metric_labels[metric], color_discrete_sequence=[metric_color("snow_depth_cm")])
         fig.update_layout(template="plotly_white", xaxis_title="Snow season start year", yaxis_title=metric_labels[metric])
         from epw_climate_analyzer.precipitation_findings import snow_summary
-        render_plot(fig,snow_summary(source_df)+" Seasonal classes group snow observations into July–June climate seasons.")
+        if locale!="en":render_plot(*trend_display(fig,table,metric,locale,snow=True))
+        else:render_plot(fig,snow_summary(source_df)+" Seasonal classes group snow observations into July–June climate seasons.")
 
 def render_sky_daylight(df: pd.DataFrame, *, latitude: float | None = None) -> None:
     """Source-neutral sky and daylight with canonical widget values."""

@@ -324,6 +324,9 @@ def make_figure(d,df,context,reference_df=None,cache=None):
         if not table.radius.notna().any():raise NotApplicable("No coincident wind and precipitation observations.")
         f=directional_figure(table,radial,radial,title)
         note=directional_interpretation(table,radial,radial)
+        if locale!="en":
+            from .i18n.precipitation_indices import directional_display
+            f,note=directional_display(f,table,locale)
     elif k=="wetdry":
         wet,style=a;daily,wet_e,dry_e=memo("wetdry",lambda:p4.wet_dry_events(df))
         ev=wet_e if wet else dry_e
@@ -625,7 +628,7 @@ def make_figure(d,df,context,reference_df=None,cache=None):
                 latitude=context.get("latitude"))
         if stat and k in ("daylight","sunshine","sky_conditions","illumination"):note=stat
         elif stat and stat not in note:note=stat+"\n\n"+note
-    if d.chapter == cat.RAIN and k!="total" and not (locale!="en" and k in ("wetdry","rolling","cumulative")):
+    if d.chapter == cat.RAIN and k!="total" and not (locale!="en" and k in ("wetdry","rolling","cumulative","wind_rain")):
         from .precipitation_findings import precipitation_figure_interpretation
         with phase("interpretation"):
             stat=precipitation_figure_interpretation(

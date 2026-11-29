@@ -139,6 +139,9 @@ class P4Tests(unittest.TestCase):
             self.assertIn(token,funcs[name])
         self.assertIn("precipitation_panel(df,native_df,chart_group,render_plot)",funcs["render_precipitation"])
         self.assertIn("native_df is not None and native_liquid_available",funcs["render_precipitation"])
-        self.assertIn('["Extreme events and day indicators","Daily extremes and ranking"]',funcs["render_temperature"])
+        from epw_climate_analyzer.i18n.temperature_specific import EXTREME_MODES
+        self.assertEqual(list(EXTREME_MODES),["Extreme events and day indicators","Daily extremes and ranking"])
+        self.assertIn("list(EXTREME_MODES)",funcs["render_temperature"])
+        self.assertIn("format_func=lambda v:option(v,EXTREME_MODES,locale)",funcs["render_temperature"])
 
 if __name__=="__main__":unittest.main()

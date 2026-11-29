@@ -490,14 +490,20 @@ def standard_figure(entry,df,context,reference_df=None):
         fig=rain_day_classes_figure(table)
         from .precipitation_findings import rainfall_summary
         note=rainfall_summary(df)
+        if context.get("ige_locale","en")!="en":
+            from .i18n.precipitation import severity_display
+            fig,note=severity_display(fig,df,context["ige_locale"])
     elif kind=="wind_rain":
         from .directional_climate import directional_table,directional_figure,directional_interpretation
         table=directional_table(df,radial="Wind-driven rain exposure",colour="Wind-driven rain exposure")
         fig=directional_figure(table,"Wind-driven rain exposure","Wind-driven rain exposure",label)
         note=directional_interpretation(table,"Wind-driven rain exposure","Wind-driven rain exposure")
+        if context.get("ige_locale","en")!="en":
+            from .i18n.precipitation_indices import directional_display
+            fig,note=directional_display(fig,table,context["ige_locale"])
     elif kind=="snow_hours":
         from .residual_findings import snow_hours_figure
-        fig,note=snow_hours_figure(df,"Monthly")
+        fig,note=snow_hours_figure(df,"Monthly",locale=context.get("ige_locale","en"))
     elif kind=="total":
         if column==G:
             from .monthly_radiation import monthly_source_irradiation,monthly_radiation_chart
@@ -509,7 +515,7 @@ def standard_figure(entry,df,context,reference_df=None):
             fig=monthly_display(fig,locale)
         else:
             from .residual_findings import extensive_total_figure
-            fig,note=extensive_total_figure(df,column,"Monthly")
+            fig,note=extensive_total_figure(df,column,"Monthly",locale=context.get("ige_locale","en") if column==P else "en")
     elif kind=="facade_temperature":
         from .solar_analysis_views import facade_temperature_analysis
         lo,hi=temperature_thresholds(context)

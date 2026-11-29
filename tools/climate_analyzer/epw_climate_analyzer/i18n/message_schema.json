@@ -8070,5 +8070,206 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "precip.trend": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.annual_rule": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.snow_rule": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.annual_mm": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.wet_days": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.heavy_days": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.very_heavy_days": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.max_daily": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.dry_spell": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.valid_days": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.missing_days": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.max_native": {
+    "kind": "text",
+    "fields": {
+      "minutes": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.native_time": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.duration_total": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.season": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.season_year": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.snow_days": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.snow_gt5": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.snow_max": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.snow_span": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.first_snow": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.last_snow": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.valid_snow": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.trend_title": {
+    "kind": "text",
+    "fields": {
+      "metric": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.trend_note": {
+    "kind": "text",
+    "fields": {
+      "metric": "text",
+      "low": "text",
+      "low_at": "text",
+      "high": "text",
+      "high_at": "text",
+      "count": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.rain_direction_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.rain_index": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.direction_table": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.direction_note": {
+    "kind": "text",
+    "fields": {
+      "sector": "text",
+      "peak": "text",
+      "hours": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.direction": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.radius": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.valid_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.record_threshold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.record_title": {
+    "kind": "text",
+    "fields": {
+      "limit": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.record_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.record_note": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "limit": "text",
+      "minutes": "text"
+    },
+    "status": "draft_review"
   }
 }
