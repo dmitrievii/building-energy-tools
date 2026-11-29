@@ -28,21 +28,22 @@ def parse_duration_percentages(raw):
         raise ValueError("Each percentage must be a finite number from 0 to 100.")
     return tuple(sorted(set(values)))
 
-def duration_quantile_controls(st):
+def duration_quantile_controls(st,*,locale="en"):
+    from .i18n.solar_explorer import ui_text
     key="p4_duration_curve_percentages_input"
     if key not in st.session_state:
         current=st.session_state.get(DURATION_QUANTILE_STATE,DESIGN_PERCENTAGES)
         st.session_state[key]=", ".join(f"{v:g}" for v in current)
-    raw=st.text_input("Quantile positions [%]",key=key,
-        help="Edit, add or delete comma-separated percentages. Empty = no markers. "
-             "Positions are measured from the left of the sorted curve.")
+    raw=st.text_input(ui_text("quantile_positions",locale,"Quantile positions [%]"),key=key,
+        help=ui_text("quantile_help",locale,"Edit, add or delete comma-separated percentages. Empty = no markers. "
+             "Positions are measured from the left of the sorted curve."))
     try:
         values=parse_duration_percentages(raw)
     except ValueError as exc:
-        st.error(str(exc))
+        st.error(ui_text("quantile_invalid",locale,str(exc)))
         return None
     st.session_state[DURATION_QUANTILE_STATE]=list(values)
-    if st.button("Reset quantile positions",key="p4_duration_quantile_reset",
+    if st.button(ui_text("quantile_reset",locale,"Reset quantile positions"),key="p4_duration_quantile_reset",
                  on_click=_reset_duration_quantiles,args=(st.session_state,key)):
         pass
     return values

@@ -2223,7 +2223,7 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
     from epw_climate_analyzer.i18n.scientific import admitted_locale,mark_narrative
     from epw_climate_analyzer.i18n import tr
     locale=explorer_locale(st.session_state)
-    from epw_climate_analyzer.i18n.solar_explorer import SOLAR_COLUMNS,msg as solar_explorer_msg,occurrence_note as solar_occurrence_note
+    from epw_climate_analyzer.i18n.solar_explorer import SOLAR_COLUMNS,msg as solar_explorer_msg,occurrence_note as solar_occurrence_note,ui_text,validation_message
     solar=column in SOLAR_COLUMNS
     narrative_locale=admitted_locale(df,column,chart_type,locale)
     def display(value):return option_label(value,locale)
@@ -2231,7 +2231,7 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
         compatible_types, diurnal_statistics, diurnal_figure, occurrence_table, occurrence_figure,
     )
     if chart_type not in compatible_types(df,column):
-        st.info("The selected representation requires supported subdaily observations.")
+        st.info(ui_text("unsupported",locale,"The selected representation requires supported subdaily observations.") if solar else "The selected representation requires supported subdaily observations.")
         return
     if chart_type=="Ridgeline plot":
         from epw_climate_analyzer.ridgeline import ridgeline_figure
@@ -2243,7 +2243,7 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
         try:
             fig,note=ridgeline_figure(df,column,unit,LABELS.get(column,column.replace("_"," ")),grouping=grouping,bins=bins,quantiles=quantiles,wet_only=wet_only,locale=narrative_locale)
         except ValueError as exc:
-            st.info(str(exc));return
+            st.info(validation_message(exc,locale) if solar else str(exc));return
         mark_explorer(fig,locale=locale,quantity=LABELS.get(column,column),chart_type=chart_type)
         mark_narrative(fig,narrative_locale)
         render_plot(fig,note)
@@ -2291,23 +2291,26 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
         if column in REFERENCES and column!="dry_bulb_temperature_c":
             edge_key+="_physical_v1"
             if column in DURATION_UNITS_PER_HOUR:edge_key+="_"+basis+"_"+statistic+"_"+str(cadence)
-        boundaries=st.text_input(solar_explorer_msg("boundaries",locale,unit=unit) if solar else f"Positive radiation boundaries [{unit}] (comma-separated)" if radiation else tr("wind.explorer.boundaries",locale=locale) if wind else "Positive illuminance boundaries [lx] (comma-separated)" if illuminance else "Positive depth boundaries (comma-separated)" if depth else "Class boundaries (comma-separated)",value=default,key=edge_key)
+        boundaries=st.text_input((solar_explorer_msg("occurrence_fraction_boundaries",locale) if column=="diffuse_radiation_fraction_pct" else solar_explorer_msg("boundaries",locale,unit=unit)) if solar else f"Positive radiation boundaries [{unit}] (comma-separated)" if radiation else tr("wind.explorer.boundaries",locale=locale) if wind else "Positive illuminance boundaries [lx] (comma-separated)" if illuminance else "Positive depth boundaries (comma-separated)" if depth else "Class boundaries (comma-separated)",value=default,key=edge_key,help=solar_explorer_msg("boundaries_input",locale) if solar else None)
         if wind:st.caption(tr("wind.explorer.classes",locale=locale) if locale!="en" else WIND_OCCURRENCE_NOTE)
         if radiation:st.caption(solar_occurrence_note(column,cadence,basis,statistic,locale) if solar and locale!="en" else radiation_occurrence_note(column,cadence,basis=basis,daily_stat=statistic))
         if depth:st.caption("Zero has its own class. Negative or missing depths are excluded; positive classes describe the selected depth statistic, not precipitation rate.")
         if illuminance:st.caption(ILLUMINANCE_OCCURRENCE_NOTE)
         try:
             class_edges=[float(i.strip()) for i in boundaries.split(",") if i.strip()]
+        except ValueError as exc:
+            st.info(validation_message(exc,locale,entry=True) if solar else str(exc));return
+        try:
             if column=="diffuse_radiation_fraction_pct" and basis=="Days":
                 from epw_climate_analyzer.solar_findings import diffuse_fraction_daily_occurrence
                 table=diffuse_fraction_daily_occurrence(df,class_edges,daily_stat=statistic)
             else:
                 table=occurrence_table(df,column,class_edges,basis=basis,daily_stat=statistic)
         except ValueError as exc:
-            st.info(str(exc))
+            st.info(validation_message(exc,locale,fraction=column=="diffuse_radiation_fraction_pct") if solar else str(exc))
             return
         if table.empty:
-            st.info("No complete observations support the selected occurrence basis.")
+            st.info(ui_text("no_occurrence",locale,"No complete observations support the selected occurrence basis.") if solar else "No complete observations support the selected occurrence basis.")
             return
         fig=occurrence_figure(table,unit,basis)
         from epw_climate_analyzer.profile_interpretation import generic_figure_interpretation
@@ -2320,7 +2323,9 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
 
 def render_profile_controls(df,column,unit,title,scope,default="Monthly"):
     from epw_climate_analyzer.i18n.explorer import explorer_locale, option_label, mark_explorer
+    from epw_climate_analyzer.i18n.solar_explorer import SOLAR_COLUMNS,ui_text
     locale=explorer_locale(st.session_state)
+    solar_locale=locale if column in SOLAR_COLUMNS else "en"
     def display(value):return option_label(value,locale)
     from epw_climate_analyzer.aggregations import profile_aggregations,profile_representation_options
     from epw_climate_analyzer.charts import time_series_profile_chart
@@ -2333,16 +2338,16 @@ def render_profile_controls(df,column,unit,title,scope,default="Monthly"):
     representations=profile_representation_options(df,column,aggregation)
     if len(representations)==1:
         representation=representations[0]
-        st.caption("Displayed statistic: "+representation)
+        st.caption(ui_text("displayed_stat",solar_locale,"Displayed statistic: "+representation,stat=display(representation)))
     else:
         key=scope+"_profile_representation"
         if st.session_state.get(key) not in representations:st.session_state[key]=representations[0]
         representation=st.selectbox(display("Representation"),representations,format_func=display,key=key)
-    if aggregation=="Native":st.caption("Native observations retain their actual timestamps and are not pooled across years.")
+    if aggregation=="Native":st.caption(ui_text("native_scope",solar_locale,"Native observations retain their actual timestamps and are not pooled across years."))
     elif time_basis(df)==INTERANNUAL_OVERLAY:
-        st.caption("Each real year is aggregated separately using canonical quantity semantics. Optional envelopes describe the distribution of those yearly values.")
+        st.caption(ui_text("yearly_scope",solar_locale,"Each real year is aggregated separately using canonical quantity semantics. Optional envelopes describe the distribution of those yearly values."))
     elif representation=="Total":
-        st.caption("Sum of valid source interval quantities; calendar profiles average equivalent per-year totals. No missing values are synthesized.")
+        st.caption(ui_text("total_scope",solar_locale,"Sum of valid source interval quantities; calendar profiles average equivalent per-year totals. No missing values are synthesized."))
 
     fig=time_series_profile_chart(df,column,aggregation,f"{title} · {aggregation} · {representation}",unit,representation)
     if locale!="en":
@@ -2365,7 +2370,10 @@ def render_generic_variable_page(
     from epw_climate_analyzer.i18n import tr
     locale=explorer_locale(st.session_state)
     def display(value):return option_label(value,locale)
-    if locale!="en":st.caption(tr("explorer.extended_partial",locale=locale))
+    from epw_climate_analyzer.i18n.solar_explorer import ui_text
+    solar=title_prefix in ("Solar radiation","Solar surface irradiation")
+    solar_locale=locale if solar else "en"
+    if locale!="en" and not solar:st.caption(tr("explorer.extended_partial",locale=locale))
     available_labels = [
         label
         for label in variable_labels
@@ -2373,12 +2381,12 @@ def render_generic_variable_page(
         and pd.to_numeric(df[VARIABLES[label][0]], errors="coerce").notna().any()
     ]
     if not available_labels:
-        st.info("No measured numeric variables required by this explorer are available in the loaded dataset.")
+        st.info(ui_text("no_quantities",solar_locale,"No measured numeric variables required by this explorer are available in the loaded dataset."))
         return
     selected_default = default_variable if default_variable in available_labels else available_labels[0]
     if fixed_variable_label is not None:
         if fixed_variable_label not in available_labels:
-            st.info("The selected quantity is not available in the active climate data.")
+            st.info(ui_text("unavailable",solar_locale,"The selected quantity is not available in the active climate data."))
             return
         variable_label = fixed_variable_label
     else:
@@ -2449,7 +2457,7 @@ def render_generic_variable_page(
         compare_options = ["Hour of day"] if time_basis(df) == CHRONOLOGICAL else ["Hour of day", "Year"]
         compare_across = st.selectbox(display("Compare across"), compare_options,format_func=display,index=0,key=scope+"_compare_across")
         if time_basis(df) == CHRONOLOGICAL and is_multiyear(df):
-            st.caption("Chronological heat maps keep every real day, week or month in sequence across years. Switch Time basis to Calendar profile to align equivalent calendar periods and compare years directly.")
+            st.caption(ui_text("chronological_heatmap",solar_locale,"Chronological heat maps keep every real day, week or month in sequence across years. Switch Time basis to Calendar profile to align equivalent calendar periods and compare years directly."))
         from epw_climate_analyzer.aggregations import heatmap_scope_statistics,heatmap_has_single_observation_cells
         from epw_climate_analyzer.charts import TEMPERATURE_HEATMAP_COLUMNS
         single=heatmap_has_single_observation_cells(df,heatmap_period,compare_across)
@@ -2461,7 +2469,7 @@ def render_generic_variable_page(
         }
         if single:
             statistic=default_statistic
-            st.caption("One source observation per occupied day–hour cell; no statistical reduction is needed.")
+            st.caption(ui_text("single_cell",solar_locale,"One source observation per occupied day–hour cell; no statistical reduction is needed."))
         elif len(statistic_options)==1:
             statistic=statistic_options[0]
         else:
@@ -2470,12 +2478,12 @@ def render_generic_variable_page(
             statistic = st.selectbox(
                 display("Statistic"),statistic_options,key=statistic_key,
                 format_func=lambda value: display(statistic_labels.get(value,value)),
-                help="The statistic reduces all source observations contributing to a cell. P05–P95 describes the middle 90% of observations. Extensive variables default to Total; state variables default to Mean.",
+                help=ui_text("cell_help",solar_locale,"The statistic reduces all source observations contributing to a cell. P05–P95 describes the middle 90% of observations. Extensive variables default to Total; state variables default to Mean."),
             )
         cell_label="Observed value" if single else statistic
         if compare_across == "Year":
             st.caption(
-                "Year comparison preserves real calendar years from the current Data filter even when the global Time basis is Calendar profile."
+                ui_text("year_comparison",solar_locale,"Year comparison preserves real calendar years from the current Data filter even when the global Time basis is Calendar profile.")
             )
         if column in TEMPERATURE_HEATMAP_COLUMNS:
             temperature_thresholds=temperature_thresholds or tuple(st.session_state.get("_p6_temperature_thresholds",(18.,26.)))
@@ -2512,7 +2520,7 @@ def render_generic_variable_page(
                    else duration_chart(chart_df, column, f"{title_prefix}: {variable_label} {direction} duration curve", unit, ascending=ascending))
             from epw_climate_analyzer.p4_design_charts import add_design_quantiles,supports_design_quantiles,duration_quantile_controls,DESIGN_NOTE
             if supports_design_quantiles(chart_df,column):
-                percentages=duration_quantile_controls(st)
+                percentages=duration_quantile_controls(st,locale=solar_locale)
                 if percentages:
                     add_design_quantiles(fig,chart_df,column,unit,ascending=ascending,
                                          percentage=axis_representation=="Probability [%]",percentages=percentages)

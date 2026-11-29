@@ -178,7 +178,8 @@ def mark_explorer(fig, *, locale, quantity, chart_type, period=None, representat
     meta = dict(fig.layout.meta or {})
     meta[PENDING] = {"locale": locale, "title": title,
                      "canonical_title": str(fig.layout.title.text or ""),
-                     "chart_type": chart_type}
+                     "chart_type": chart_type,
+                     "solar": LABELS.get(quantity,"").startswith(("solar.explorer.","quantity.global_horizontal_irradiation","quantity.direct_normal_irradiation","quantity.diffuse_horizontal_irradiation"))}
     fig.update_layout(meta=meta)
     return fig
 
@@ -209,6 +210,11 @@ def apply_explorer_display(fig, *, print_copy=False):
     if not spec:
         return fig
     locale = spec["locale"]
+    solar=bool(spec.get("solar"))
+    solar_labels={"Series":"series","Curve position":"curve_position","Equivalent hours":"equivalent_hours","Quantile":"quantile_value","Actual inclusive tail":"inclusive_tail","Exceedance frequency [%]":"exceedance","Cumulative frequency [%]":"cumulative","Sorted duration":"sorted_duration","Sum":"sum","Hour":"hour","Count":"count","Frequency":"frequency","Number of observations":"distribution_count"} if solar else {}
+    def display(value):
+        key=solar_labels.get(value)
+        return tr("solar.explorer."+key,locale=locale) if key else label(value,locale)
     prefs = meta.get("r220_chart_overrides", {})
     # The current editor is authoritative; never translate a user override.
     if not print_copy and not prefs.get("title"):
@@ -217,7 +223,7 @@ def apply_explorer_display(fig, *, print_copy=False):
         if re.fullmatch(r"[xy]axis\d*", name):
             axis = getattr(fig.layout, name)
             if not prefs.get("axes", {}).get(name, {}).get("title") and axis.title.text:
-                axis.title.text = spec.get("explicit_labels",{}).get(axis.title.text,label(axis.title.text, locale))
+                axis.title.text = spec.get("explicit_labels",{}).get(axis.title.text,display(axis.title.text))
     for trace in fig.data:
         old = str(trace.name or "")
         if old in spec.get("explicit_names",{}):
@@ -230,16 +236,24 @@ def apply_explorer_display(fig, *, print_copy=False):
             trace.name=class_label(old,locale)
         hover=getattr(trace,"hovertemplate",None)
         if hover:
-            for source in ("Maximum","Minimum","Mean","Median","Value","Date","Sorted duration [h]","Bin centre","Probability density","Constant value"):
-                translated=label(source,locale)
+            if solar and spec["chart_type"] in ("Typical daily profile","Ridgeline plot") and old:
+                prefix=old+"<br>"
+                if hover.startswith(prefix):hover=calendar_label(old,locale)+"<br>"+hover[len(prefix):]
+            sources=("Maximum","Minimum","Mean","Median","Value","Date","Sorted duration [h]","Bin centre","Probability density","Constant value")
+            if solar:sources+=("Observed hours","Upper 5% boundary (P95)","Lower 5% boundary (P05)",*solar_labels)
+            for source in sources:
+                translated=display(source)
                 for sep in (": ","="," "):
                     hover=re.sub(r"(^|<br>)"+re.escape(source+sep),lambda m:m.group(1)+translated+sep,hover)
             trace.hovertemplate=hover
     if not prefs.get("legend_title") and fig.layout.legend.title.text:
-        fig.layout.legend.title.text=spec.get("explicit_labels",{}).get(fig.layout.legend.title.text,fig.layout.legend.title.text)
+        fig.layout.legend.title.text=spec.get("explicit_labels",{}).get(fig.layout.legend.title.text,display(fig.layout.legend.title.text) if solar else fig.layout.legend.title.text)
     if "legend2" in fig.layout._props and fig.layout.legend2.title.text:
         old=fig.layout.legend2.title.text
         fig.layout.legend2.title.text=spec.get("explicit_labels",{}).get(old,old)
+    if solar and spec["chart_type"]=="Typical daily profile":
+        for ann in fig.layout.annotations or ():
+            if ann.text:ann.text=calendar_label(ann.text,locale)
     localize_calendar_ticks(fig, locale)
     # Capture narrative language independently of presentation language.
     meta[CAPTURE_LOCALE] = locale

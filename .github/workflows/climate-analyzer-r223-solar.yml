@@ -16,6 +16,7 @@ on:
       - 'tools/climate_analyzer/epw_climate_analyzer/p6_report_structure.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/surface_radiation_views.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/ridgeline.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/p4_design_charts.py'
       - 'tools/climate_analyzer/tests/test_i18n_solar*.py'
       - 'tools/climate_analyzer/app.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/solar_findings.py'
@@ -96,7 +97,7 @@ jobs:
           from pathlib import Path
           a,b=[json.loads(Path(f"qualification/r223-solar-browser-{i}/summary.json").read_text()) for i in (0,1)]
           assert not a["failed"] and not b["failed"]
-          assert len(a["cases"])==len(b["cases"])==44
+          assert len(a["cases"])==len(b["cases"])==48
           assert a["cases"]==b["cases"], [k for k in a["cases"] if a["cases"][k]!=b["cases"].get(k)]
-          print("PASS 44/44 exact cross-runtime solar cases")
+          print("PASS 48/48 exact cross-runtime solar cases")
           PY

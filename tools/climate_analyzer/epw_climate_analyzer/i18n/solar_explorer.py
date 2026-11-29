@@ -22,6 +22,32 @@ def msg(key,locale,**values):
 def quantity(column,locale):
     return tr(KEYS[column],locale=locale)
 
+def ui_text(key,locale,english=None,**values):
+    """Preserve existing English widget contracts where explicitly supplied."""
+    return english if locale=="en" and english is not None else msg(key,locale,**values)
+
+def validation_message(exc,locale,*,fraction=False,entry=False):
+    """Translate explicit boundary contracts; preserve unexpected diagnostics in logs."""
+    if locale=="en":return str(exc)
+    if entry:return msg("boundaries_input",locale)
+    mapping={
+        "Class boundaries must be finite, strictly increasing numbers.":"boundaries_order",
+        "Positive class boundaries are required; zero is a separate class.":"boundaries_positive",
+        "Diffuse fraction boundaries must not exceed 100%.":"boundaries_fraction",
+        "Diffuse fraction class boundaries must be positive, <=100 and strictly increasing.":"boundaries_fraction",
+        "Daily diffuse-fraction occurrence requires subdaily GHI and DHI.":"daily_fraction_required",
+        "Unique dated source observations are required.":"dated_required",
+        "Duplicate timestamps are not admitted.":"dated_required",
+        "Occurrence classes require subdaily non-directional data.":"unsupported",
+        "No valid observations in the selected distribution scope.":"no_quantities",
+        "Dated source observations are required.":"dated_required",
+    }
+    key=mapping.get(str(exc))
+    if key:return msg(key,locale)
+    import logging
+    logging.getLogger(__name__).warning("Solar Explorer validation: %s",exc)
+    return msg("invalid_selection",locale)
+
 def occurrence_note(column,cadence,basis,stat,locale):
     if column==FRACTION:return msg("occ_fraction",locale)+" "+msg("zero_fraction",locale)
     key="occ_total" if basis=="Days" and stat=="Total" else "occ_interval"

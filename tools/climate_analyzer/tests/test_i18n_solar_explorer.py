@@ -55,4 +55,44 @@ class SolarExplorerLocaleTests(unittest.TestCase):
             self.assertNotEqual(label("Global horizontal radiation",locale),"Global horizontal radiation")
             self.assertNotEqual(class_label("No recorded radiation (= 0) Wh/m²",locale),"No recorded radiation (= 0) Wh/m²")
         self.assertEqual(before,fig.to_json())
+    def test_residual_display_fields_and_idempotence(self):
+        from epw_climate_analyzer.i18n.solar_explorer import mark_atlas,msg,validation_message
+        from epw_climate_analyzer.i18n.explorer import apply_explorer_display
+        from epw_climate_analyzer.extended_visualization import probability_figure
+        from epw_climate_analyzer.p4_design_charts import add_design_quantiles
+        import json
+        for locale in ("de","es","ru"):
+            fig=probability_figure(self.df,GHI,"Wh/m²")
+            add_design_quantiles(fig,self.df,GHI,"Wh/m²",percentage=True,percentages=(0.,50.,100.))
+            raw=json.loads(fig.to_json())
+            mark_atlas(fig,GHI,"duration",locale,("all",False,"probability"))
+            apply_explorer_display(fig)
+            actual=json.loads(fig.to_json())
+            for left,right in zip(raw["data"],actual["data"]):
+                for key in ("x","y","customdata","marker","line"):
+                    self.assertEqual(left.get(key),right.get(key))
+            self.assertEqual(fig.layout.xaxis.title.text,msg("exceedance",locale))
+            self.assertIn(msg("curve_position",locale),fig.data[-1].hovertemplate)
+            before=fig.to_json()
+            apply_explorer_display(fig)
+            self.assertEqual(before,fig.to_json())
+            self.assertEqual(validation_message(ValueError("Class boundaries must be finite, strictly increasing numbers."),locale),msg("boundaries_order",locale))
+            self.assertEqual(validation_message(ValueError("bad input"),locale,entry=True),msg("boundaries_input",locale))
+    def test_quantile_control_locale_and_values(self):
+        from epw_climate_analyzer.p4_design_charts import duration_quantile_controls,DURATION_QUANTILE_STATE
+        from epw_climate_analyzer.i18n.solar_explorer import msg
+        class UI:
+            def __init__(self,raw):self.raw=raw;self.session_state={};self.labels=[]
+            def text_input(self,label,**kwargs):self.labels.append(label);return self.raw
+            def button(self,label,**kwargs):self.labels.append(label);return False
+            def error(self,label):self.labels.append(label)
+        for locale in ("en","de","es","ru"):
+            ui=UI("0, 0.5, 100")
+            self.assertEqual(duration_quantile_controls(ui,locale=locale),(0.,.5,100.))
+            self.assertEqual(ui.session_state[DURATION_QUANTILE_STATE],[0.,.5,100.])
+            self.assertIn(msg("quantile_positions",locale),ui.labels)
+            self.assertIn(msg("quantile_reset",locale),ui.labels)
+            invalid=UI("101")
+            self.assertIsNone(duration_quantile_controls(invalid,locale=locale))
+            if locale!="en":self.assertIn(msg("quantile_invalid",locale),invalid.labels)
 if __name__=="__main__":unittest.main()

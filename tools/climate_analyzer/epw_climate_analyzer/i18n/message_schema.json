@@ -6170,5 +6170,192 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "solar.explorer.unsupported": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.unavailable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.no_quantities": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.no_occurrence": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.displayed_stat": {
+    "kind": "text",
+    "fields": {
+      "stat": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.explorer.native_scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.yearly_scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.total_scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.chronological_heatmap": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.single_cell": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.cell_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.year_comparison": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.boundaries_input": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.boundaries_order": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.boundaries_positive": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.boundaries_fraction": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.dated_required": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.daily_fraction_required": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.invalid_selection": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.quantile_positions": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.quantile_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.quantile_reset": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.quantile_invalid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.series": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.curve_position": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.equivalent_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.quantile_value": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.inclusive_tail": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.exceedance": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.cumulative": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.sorted_duration": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.sum": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.hour": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.count": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.frequency": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.distribution_count": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.occurrence_fraction_boundaries": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }
