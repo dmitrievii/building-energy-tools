@@ -4196,23 +4196,20 @@ def render_sky_radiation_distribution(df):
 
 
 def render_shading_analysis(df,ground_albedo,*,geometry):
-    from epw_climate_analyzer.solar_shading import shading_ledger, monthly_shading_figure
-    from epw_climate_analyzer.aggregations import period_total_series
-    st.caption("Analytical direct-beam shadow area · no spatial sampling or resolution setting.")
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.shading_performance import msg
+    from epw_climate_analyzer.shading_findings import monthly_shading_result
+    locale=get_locale(st.session_state)
+    st.caption(msg("analytical",locale))
     data=_solar_temperature_selection(df,"shading_condition")
     if data.empty:
-        st.info("No climate intervals match the selected thermal classification.")
-        return
-    ledger=shading_ledger(data,albedo=ground_albedo,**geometry)
-    if not ledger["Unshaded total"].notna().any():
-        st.info("No complete paired irradiation and solar coordinates remain.")
-        return
-    cols=["Unshaded total","Shaded total (direct-only)","Intercepted direct"]
-    table=pd.DataFrame({c:period_total_series(ledger[c],data,"Monthly")/1000 for c in cols})
-    fig=monthly_shading_figure(table,display_period_labels(table.index,"Monthly",time_basis(data)))
-    totals=ledger[cols].sum(min_count=1)/1000
-    from epw_climate_analyzer.shading_findings import shading_ledger_interpretation
-    render_plot(fig,shading_ledger_interpretation(ledger,data,geometry=geometry))
+        st.info(msg("no_thermal",locale));return
+    albedo=ground_albedo.reindex(data.index) if isinstance(ground_albedo,pd.Series) else ground_albedo
+    cold=st.session_state.get("shading_condition_cold",18.) if st.session_state.get("shading_condition_thermal")!="All conditions" else 18.
+    hot=st.session_state.get("shading_condition_warm",26.) if st.session_state.get("shading_condition_thermal")!="All conditions" else 26.
+    try:fig,note,_=monthly_shading_result(data,geometry=geometry,albedo=albedo,cold_c=cold,hot_c=hot,locale=locale)
+    except ValueError:st.info(msg("no_paired",locale));return
+    render_plot(fig,note)
 
 
 def render_temporal_shading(df,*,geometry,has_energy):
@@ -4293,6 +4290,8 @@ def render_shading_design(df: pd.DataFrame) -> None:
     from epw_climate_analyzer.sun_path_views import solar_reference
     from epw_climate_analyzer.i18n import get_locale,tr
     from epw_climate_analyzer.i18n.shading_geometry import msg,shown
+    from epw_climate_analyzer.i18n.shading_performance import msg as performance_msg,orientation_table_display
+    from epw_climate_analyzer.i18n.solar import label as solar_label
     locale=get_locale(st.session_state)
     st.header(msg("heading",locale))
     options=[]
@@ -4323,7 +4322,7 @@ def render_shading_design(df: pd.DataFrame) -> None:
         _solar_ground_albedo_selection(df)
     elif view=="Irradiation reduction":
         if "direct_normal_radiation_is_calculated" in df and df["direct_normal_radiation_is_calculated"].fillna(False).any():
-            st.caption("DNI includes source-derived values calculated from GHI, DHI and solar zenith; measured GHI/DHI remain unchanged.")
+            st.caption(performance_msg("dni",locale))
         render_shading_analysis(df,_active_solar_ground_albedo(df),geometry=geometry)
         _solar_ground_albedo_selection(df)
     elif view=="Seasonal and hourly shading":
@@ -4331,32 +4330,25 @@ def render_shading_design(df: pd.DataFrame) -> None:
     elif view=="Geometric shading mask":
         render_sun_path(df,shading_geometry=geometry)
     elif view=="Façade orientation comparison":
-        from epw_climate_analyzer.shading_findings import (
-            orientation_shading_table,orientation_shading_figure,
-            orientation_shading_interpretation)
-        st.caption("The selected dimensions are applied to all eight vertical façade azimuths. "
-                   "Outdoor-temperature categories show when direct-beam interception occurs.")
+        from epw_climate_analyzer.shading_findings import orientation_shading_result
+        st.caption(performance_msg("orientation_intro",locale))
         cols=st.columns(2)
-        cold=cols[0].number_input("Cold outdoor temperature [°C]",value=18.,
+        cold=cols[0].number_input(solar_label("Cold outdoor temperature [°C]",locale),value=18.,
                                  step=.5,key="r27_shading_cold")
-        hot=cols[1].number_input("Hot outdoor temperature [°C]",value=26.,
+        hot=cols[1].number_input(solar_label("Hot outdoor temperature [°C]",locale),value=26.,
                                 step=.5,key="r27_shading_hot")
         if cold>hot:
-            st.warning("Cold threshold must not exceed hot threshold.");return
+            st.warning(tr("solar.invalid_thresholds",locale=locale));return
         try:
-            table=orientation_shading_table(
+            fig,note,table=orientation_shading_result(
                 df,geometry=geometry,albedo=_active_solar_ground_albedo(df),
-                cold_c=cold,hot_c=hot)
-        except ValueError as exc:
-            st.info(str(exc));return
-        if table.empty:
-            st.info("The selected period has no complete façade irradiation observations.");return
-        fig=orientation_shading_figure(table,cold_c=cold,hot_c=hot)
-        render_plot(fig,orientation_shading_interpretation(
-            table,cold_c=cold,hot_c=hot))
-        with st.expander("Numerical shading results for eight orientations",expanded=False):
-            st.dataframe(table,hide_index=True,use_container_width=True)
-        st.download_button("Façade shading comparison · CSV",
+                cold_c=cold,hot_c=hot,locale=locale)
+        except ValueError:
+            st.info(performance_msg("no_paired",locale));return
+        render_plot(fig,note)
+        with st.expander(performance_msg("numerical",locale),expanded=False):
+            st.dataframe(orientation_table_display(table,locale),hide_index=True,use_container_width=True)
+        st.download_button(performance_msg("csv",locale),
             table.to_csv(index=False).encode("utf-8"),
             "facade_shading_orientation.csv","text/csv",key="r27_shading_orientation_csv")
 

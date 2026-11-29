@@ -105,7 +105,7 @@ def shading_ledger(df,*,albedo=None,**geometry):
         result[device+" intercepted direct"]=direct*components[:,i]
     return result
 
-def monthly_shading_figure(table, labels):
+def monthly_shading_figure(table, labels, *,locale="en"):
     """Visualize the direct-only irradiation ledger, already in kWh/m²."""
     fig=go.Figure()
     for name in ("Shaded total (direct-only)", "Intercepted direct"):
@@ -116,7 +116,8 @@ def monthly_shading_figure(table, labels):
                       title="Monthly façade irradiation and intercepted direct beam",
                       barmode="stack",xaxis_title="Period",
                       yaxis_title="Irradiation [kWh/m²]")
-    return fig
+    from .i18n.shading_performance import monthly_display
+    return monthly_display(fig,locale)
 
 
 MASK_CLASSES=(

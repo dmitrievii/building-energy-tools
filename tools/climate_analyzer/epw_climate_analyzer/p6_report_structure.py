@@ -521,27 +521,12 @@ def standard_figure(entry,df,context,reference_df=None):
         lo,hi=temperature_thresholds(context)
         fig,note,_=facade_temperature_analysis(df,cold=lo,hot=hi,locale=context.get("ige_locale","en"))
 
-    elif kind=="shading_ledger":
-        from .solar_shading import shading_ledger,monthly_shading_figure
+    elif kind in ("shading_ledger","shading_orientation"):
         from .p66_catalogue import GEOMETRY
-        from .shading_findings import shading_ledger_interpretation
-        ledger=shading_ledger(df,**GEOMETRY)
-        fields=["Unshaded total","Shaded total (direct-only)","Intercepted direct"]
-        monthly=pd.DataFrame({
-            key:ledger[key].resample("MS").sum(min_count=1)/1000.
-            for key in fields})
-        fig=monthly_shading_figure(monthly,monthly.index.strftime("%b %Y"))
-        note=shading_ledger_interpretation(ledger,df,geometry=GEOMETRY)
-    elif kind=="shading_orientation":
-        from .p66_catalogue import GEOMETRY
-        from .shading_findings import (
-            orientation_shading_table,orientation_shading_figure,
-            orientation_shading_interpretation)
+        from .shading_findings import monthly_shading_result,orientation_shading_result
         lo,hi=temperature_thresholds(context)
-        table=orientation_shading_table(df,geometry=GEOMETRY,cold_c=lo,hot_c=hi)
-        fig=orientation_shading_figure(table,cold_c=lo,hot_c=hi)
-        note=orientation_shading_interpretation(table,cold_c=lo,hot_c=hi)
-
+        builder=monthly_shading_result if kind=="shading_ledger" else orientation_shading_result
+        fig,note,_=builder(df,geometry=GEOMETRY,cold_c=lo,hot_c=hi,locale=context.get("ige_locale","en"))
     elif kind=="facade":
         from .facade_orientation import orientation_period_components,orientation_components_chart
         a,f=orientation_period_components(df,tilt_deg=90.)

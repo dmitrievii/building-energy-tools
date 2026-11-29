@@ -146,9 +146,10 @@ class ShadingR27Tests(unittest.TestCase):
         self.assertIn('options.append("Geometric shading mask")',nav)
         self.assertIn('render_sun_path(df,shading_geometry=geometry)',nav)
         self.assertIn('options.append("Façade orientation comparison")',nav)
-        self.assertIn("orientation_shading_table(",nav)
+        self.assertIn("orientation_shading_result(",nav)
         self.assertEqual(nav.count('_shading_geometry("shading_analysis")'),1)
-        self.assertIn("overlay_shading_mask(fig",funcs["render_sun_path"])
+        self.assertIn("sunpath_figure(",funcs["render_sun_path"])
+        self.assertIn("shading_geometry=shading_geometry",funcs["render_sun_path"])
 
     def test_architectural_and_passive_reports_include_shaded_energy(self):
         from epw_climate_analyzer import p6_report_structure as rep

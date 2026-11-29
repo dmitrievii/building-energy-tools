@@ -10974,5 +10974,288 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "shading.performance.analytical": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.no_thermal": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.no_paired": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.dni": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.orientation_intro": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.numerical": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.csv": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.unshaded": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.shaded": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.intercepted": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.ledger_base": {
+    "kind": "text",
+    "fields": {
+      "az": "text",
+      "total": "text",
+      "direct": "text",
+      "blocked": "text",
+      "remaining": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.performance.share": {
+    "kind": "text",
+    "fields": {
+      "share": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.performance.zero_direct": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.duration": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "valid": "text",
+      "selected": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.performance.peak": {
+    "kind": "text",
+    "fields": {
+      "month": "text",
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.performance.profile": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.thermal": {
+    "kind": "text",
+    "fields": {
+      "hot_energy": "text",
+      "hot": "text",
+      "cold_energy": "text",
+      "cold": "text",
+      "unknown": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.performance.warm": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.cool": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.equal": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.boundary": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.orient_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.orient_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.unknown": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.cold_class": {
+    "kind": "text",
+    "fields": {
+      "cold": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.performance.mid_class": {
+    "kind": "text",
+    "fields": {
+      "cold": "text",
+      "hot": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.performance.hot_class": {
+    "kind": "text",
+    "fields": {
+      "hot": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.performance.orient_total": {
+    "kind": "text",
+    "fields": {
+      "value": "text",
+      "directions": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.performance.orient_hot": {
+    "kind": "text",
+    "fields": {
+      "hot": "text",
+      "value": "text",
+      "directions": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.performance.orient_cold": {
+    "kind": "text",
+    "fields": {
+      "cold": "text",
+      "value": "text",
+      "directions": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.performance.none_total": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.none_hot": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.none_cold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.orient_scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.orient_coverage": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "low": "text",
+      "high": "text"
+    },
+    "status": "draft_review"
+  },
+  "shading.performance.table_total": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.table_direct": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.table_intercepted": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.table_share": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.table_cold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.table_mid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.table_hot": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.table_unknown": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.table_valid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.table_direction": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.table_orientation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "shading.performance.table_az": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

@@ -7,6 +7,9 @@ on:
       - '.github/workflows/climate-analyzer-r223-shading-geometry.yml'
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/shading_geometry.py'
       - 'tools/climate_analyzer/tests/test_i18n_shading_geometry.py'
+      - 'tools/climate_analyzer/tests/test_i18n_shading_performance.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/i18n/shading_performance.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/i18n/catalogs/**'
       - 'tools/climate_analyzer/epw_climate_analyzer/architectural_shading.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/shading_sketch.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/shading_findings.py'
@@ -27,6 +30,7 @@ jobs:
           python-version: '3.14'
       - run: pip install -r requirements.txt
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_shading_geometry.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_shading_performance.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_r222_architectural_shading.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_shading_r27.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_threshold_sensitivity_r221.py'

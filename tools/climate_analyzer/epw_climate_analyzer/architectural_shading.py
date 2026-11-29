@@ -130,8 +130,8 @@ def comparison_figure(cases,azimuth,elevation,*,energy=None,locale="en"):
             blocked,remaining=energy[col-1]
             label+=f"<br>{blocked:,.1f} kWh/m² intercepted<br>{remaining:,.1f} kWh/m² remaining"
         if locale!="en":
-            label=msg("case_label",locale,o=n(o,locale,2),l=n(l,locale,2),r=n(r,locale,2),shade=n(shade,locale))
-            if energy is not None:label+="<br>"+msg("case_energy",locale,blocked=n(blocked,locale,1,True),remaining=n(remaining,locale,1,True))
+            label=msg("case_label",locale,o=n(o,locale,2),l=n(l,locale,2),r=n(r,locale,2),shade=n(shade,locale)).replace("\n","<br>")
+            if energy is not None:label+="<br>"+msg("case_energy",locale,blocked=n(blocked,locale,1,True),remaining=n(remaining,locale,1,True)).replace("\n","<br>")
         lower=min(-q,-.30*max_depth)
         fig.add_annotation(x=(w+.45*max_depth)/2,y=lower-q*.40,text=label,showarrow=False,
             yanchor="top",font=dict(size=12),row=1,col=col)

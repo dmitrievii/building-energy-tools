@@ -423,14 +423,13 @@ def make_figure(d,df,context,reference_df=None,cache=None):
               if style=="Monthly rose" else
               shading_cells_interpretation(cells,metric,device=device,year=year))
         note=stat
-    elif k=="shading_irradiation":
-        from .solar_shading import shading_ledger,monthly_shading_figure
-        ledger=shading_ledger(df,**cat.GEOMETRY)
-        cols=["Unshaded total","Shaded total (direct-only)","Intercepted direct"]
-        table=pd.DataFrame({c:agg.period_total_series(ledger[c],df,"Monthly")/1000 for c in cols})
-        f=monthly_shading_figure(table,display_period_labels(table.index,"Monthly",time_basis(df)))
-        from .shading_findings import shading_ledger_interpretation
-        note=shading_ledger_interpretation(ledger,df,geometry=cat.GEOMETRY)
+    elif k in ("shading_irradiation","shading_orientation"):
+        from .shading_findings import monthly_shading_result,orientation_shading_result
+        lo,hi=base.temperature_thresholds(context)
+        builder=monthly_shading_result if k=="shading_irradiation" else orientation_shading_result
+        try:f,note,_=builder(df,geometry=cat.GEOMETRY,cold_c=lo,hot_c=hi,locale=locale)
+        except ValueError as exc:raise NotApplicable(str(exc)) from exc
+        return f,note
     elif k in ("eligibility_map","eligibility_total"):
         from .residual_findings import eligibility_figure
         try:f,note=eligibility_figure(df,a[0],a[1],view="map" if k=="eligibility_map" else "total",ledger=design(),locale=locale)
