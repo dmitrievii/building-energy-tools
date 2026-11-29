@@ -481,6 +481,12 @@ def sunpath_figure(df,style,colour="None",*,inverted=False,cold=18.,warm=26.,
     from .solar_findings import solar_figure_interpretation
     from .i18n.sunpath import display
     thermal=colour in ("Outdoor temperature","Solar benefit / risk")
+    if style=="3D" and (colour not in ("None",None) or shading_geometry is not None):
+        raise ValueError("The 3D view supports astronomical geometry only.")
+    if style=="Technical" and not thermal and colour not in ("None",None):
+        raise ValueError("Technical sun path supports outdoor-temperature overlays.")
+    if thermal and colour=="Solar benefit / risk" and cold>warm:
+        raise ValueError("Cold threshold must not exceed hot threshold.")
     if style=="2D":
         fig=classic_sun_path(df,radiation_field=None if thermal or colour in ("None",None) else colour,
                              invert_zenith_axis=inverted,hide_zero_radiation=hide_zero)

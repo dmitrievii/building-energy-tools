@@ -73,7 +73,7 @@ def display(fig,locale,style):
             month=MONTH_NAMES[int(match[1])-1]
             shown=months[month]
             day=msg("month_day",locale,month=shown)
-            names[old]=day if old.endswith(" 21") else old.replace(month,shown)
+            names[old]=day if old.endswith(" 21") else shown
             if trace.text is not None:
                 trace.text=[day if str(v)==f"21 {month}" else shown if str(v)==month else v for v in trace.text]
             if trace.hovertemplate and trace.hovertemplate.startswith(month+" 21"):
