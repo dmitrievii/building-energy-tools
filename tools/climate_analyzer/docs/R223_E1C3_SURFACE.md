@@ -1,0 +1,3 @@
+# R2.23 E1C3 — Surface moisture sensitivity and localized test-unit recovery
+
+Adds 26 keys (562 total), localized surface moisture controls and narratives from the existing hours matrix, denominator and reference result. No changes to threshold calculations. Other sensitivity panels remain EN. Test covers physical hours, percent and reference differences with exact trace parity. E1C1 unit workflow 46206081078 failed only the Russian hours-symbol assertion; accept the actual locale-specific unit (ч), retaining exact 2.5-hour decimal check. Existing export regression passed. Actual humidity browser and export qualification pending; remaining psychrometric annotations, table and hover copy, occurrence semantic labels, provider tests and linguistic review.

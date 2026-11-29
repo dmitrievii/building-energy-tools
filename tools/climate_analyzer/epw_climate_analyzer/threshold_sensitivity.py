@@ -169,7 +169,7 @@ def calculate(df,kind,x,y,*,fixed=None,basis="hours"):
     if invalid is not None:z=np.where(invalid,np.nan,z)
     return z,float(valid.sum()*dt)
 
-def figure(df,kind,x,y,*,fixed=None,reference=None,percentage=False,basis="hours",relative=False):
+def figure(df,kind,x,y,*,fixed=None,reference=None,percentage=False,basis="hours",relative=False,locale="en"):
     spec=SPECS[kind];x,y=_axis(x),_axis(y)
     hours,denom=calculate(df,kind,x,y,fixed=fixed,basis=basis)
     ref=tuple(reference or spec.reference)
@@ -214,6 +214,9 @@ def figure(df,kind,x,y,*,fixed=None,reference=None,percentage=False,basis="hours
     if np.isnan(hours).any():note+="Grey cells indicate inadmissible threshold combinations. "
     if relative:note+="Positive values indicate more qualifying duration or nights than the reference; negative values indicate fewer. "
     note+="Results quantify climatic opportunities or exposure under the stated screening assumptions."
+    if kind=="surface" and locale!="en":
+        from .i18n.humidity import surface_display
+        return surface_display(f,hours,denom,ref,ref_hours,relative,locale)
     return f,note
 
 

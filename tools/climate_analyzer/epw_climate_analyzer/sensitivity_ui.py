@@ -18,6 +18,12 @@ def panel(df,render,kinds,*,key,fixed=None,references=None):
         return
     kind=kinds[0] if len(kinds)==1 else st.selectbox("Sensitivity map",kinds,format_func=lambda k:SPECS[k].title,key=key+"_kind")
     spec=SPECS[kind]
+    from .i18n import get_locale,tr
+    from .i18n.humidity import surface_label
+    from .i18n.scientific import threshold
+    locale=get_locale(st.session_state) if kind=="surface" else "en"
+    def msg(key,**values):return tr("humidity.surface."+key,locale=locale,**values)
+    def display(value):return surface_label(value,locale)
     ref=tuple((references or {}).get(kind,spec.reference))
     p=dict(fixed or {})
     explanations={
@@ -31,10 +37,11 @@ def panel(df,render,kinds,*,key,fixed=None,references=None):
         "economizer":"Compare maximum outdoor temperature and return-air enthalpy reference to assess outdoor-air cooling opportunities.",
         "surface":"Compare surface temperature and surface RH threshold to assess exposure to elevated surface relative humidity.",
     }
-    st.caption(explanations[kind])
-    st.markdown(f"**Reference:** {spec.x_label} = {ref[0]:g}; {spec.y_label} = {ref[1]:g}.")
-    st.caption("Each cell counts observations satisfying both axis limits and the fixed criteria, within the active Data filter.")
-    with st.expander("Fixed screening criteria",expanded=False):
+    st.caption(msg("explain") if kind=="surface" else explanations[kind])
+    if locale!="en":st.markdown(msg("reference",x=display(spec.x_label),y=display(spec.y_label),a=threshold(ref[0],locale),b=threshold(ref[1],locale)))
+    else:st.markdown(f"**Reference:** {spec.x_label} = {ref[0]:g}; {spec.y_label} = {ref[1]:g}.")
+    st.caption(msg("cells"))
+    with st.expander(msg("fixed"),expanded=False):
         names={"t_min_c":"Minimum outdoor temperature [°C]","t_max_c":"Maximum outdoor temperature [°C]",
             "d_max_g_kg":"Maximum humidity ratio [g/kg]","wind_min_m_s":"Minimum wind speed [m/s]",
             "wind_max_m_s":"Maximum wind speed [m/s]","occupied_only":"Occupied hours only",
@@ -46,31 +53,31 @@ def panel(df,render,kinds,*,key,fixed=None,references=None):
         if fixed_view:
             for k,v in fixed_view.items():
                 st.write(f"{names.get(k,k)}: {v if v is not None else 'Unrestricted'}")
-        else:st.caption("Both displayed limits and the active climate selection define this screen.")
+        else:st.caption(msg("fixed_note"))
     if kind=="nv_wind_range" and p.get("wind_min_m_s") is None and p.get("wind_max_m_s") is None:
         st.caption("The reference is a candidate wind range; the active ventilation screen is unrestricted by wind.")
-    with st.expander("Parameter ranges",expanded=False):
+    with st.expander(msg("ranges"),expanded=False):
         a,b=st.columns(2)
         xr=(min(spec.x_range[0],ref[0]),max(spec.x_range[1],ref[0]))
         yr=(min(spec.y_range[0],ref[1]),max(spec.y_range[1],ref[1]))
-        xmin=a.number_input(spec.x_label+" · from",value=float(xr[0]),key=key+"_"+kind+"_xmin")
-        xmax=a.number_input(spec.x_label+" · to",value=float(xr[1]),key=key+"_"+kind+"_xmax")
-        ymin=b.number_input(spec.y_label+" · from",value=float(yr[0]),key=key+"_"+kind+"_ymin")
-        ymax=b.number_input(spec.y_label+" · to",value=float(yr[1]),key=key+"_"+kind+"_ymax")
-        n=st.select_slider("Grid resolution per axis",options=[11,21,31,41,61],value=31,key=key+"_resolution")
+        xmin=a.number_input(msg("from",quantity=display(spec.x_label)),value=float(xr[0]),key=key+"_"+kind+"_xmin")
+        xmax=a.number_input(msg("to",quantity=display(spec.x_label)),value=float(xr[1]),key=key+"_"+kind+"_xmax")
+        ymin=b.number_input(msg("from",quantity=display(spec.y_label)),value=float(yr[0]),key=key+"_"+kind+"_ymin")
+        ymax=b.number_input(msg("to",quantity=display(spec.y_label)),value=float(yr[1]),key=key+"_"+kind+"_ymax")
+        n=st.select_slider(msg("resolution"),options=[11,21,31,41,61],value=31,key=key+"_resolution")
     basis="hours"
     if kind.startswith("night"):
         basis=st.radio("Count basis",["Eligible hours","Nights with eligible intervals"],horizontal=True,key=key+"_basis").startswith("Nights") and "nights" or "hours"
     unit_options=["Hours [h]","Share of valid hours [%]"] if basis=="hours" else ["Nights","Share of observed nights [%]"]
     unit_options.append("Change from reference [h]" if basis=="hours" else "Change from reference [nights]")
-    result=st.radio("Result quantity",unit_options,horizontal=True,key=key+"_unit_"+basis)
+    result=st.radio(msg("result_quantity"),unit_options,horizontal=True,key=key+"_unit_"+basis,format_func=display)
     percent=result.startswith("Share")
     relative=result.startswith("Change")
     if xmin>=xmax or ymin>=ymax:
-        st.warning("Each parameter range must have a positive width.")
+        st.warning(msg("invalid"))
         return
     x=np.linspace(xmin,xmax,n);y=np.linspace(ymin,ymax,n)
-    try:render(*figure(df,kind,x,y,fixed=p,reference=ref,percentage=percent,basis=basis,relative=relative))
+    try:render(*figure(df,kind,x,y,fixed=p,reference=ref,percentage=percent,basis=basis,relative=relative,locale=locale))
     except (ValueError,KeyError) as exc:st.info(str(exc))
 
 

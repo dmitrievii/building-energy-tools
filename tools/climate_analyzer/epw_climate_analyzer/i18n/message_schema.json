@@ -2991,5 +2991,154 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "humidity.surface.title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.surface.temp": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.surface.rh": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.surface.result": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.surface.explain": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.surface.reference": {
+    "kind": "text",
+    "fields": {
+      "a": "text",
+      "b": "text",
+      "x": "text",
+      "y": "text"
+    },
+    "status": "draft_review"
+  },
+  "humidity.surface.cells": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.surface.fixed": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.surface.fixed_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.surface.ranges": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.surface.from": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text"
+    },
+    "status": "draft_review"
+  },
+  "humidity.surface.to": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text"
+    },
+    "status": "draft_review"
+  },
+  "humidity.surface.resolution": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.surface.result_quantity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.surface.hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.surface.share": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.surface.change": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.surface.active": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.surface.invalid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.humidity.surface_base": {
+    "kind": "text",
+    "fields": {
+      "denom": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.humidity.surface_range": {
+    "kind": "text",
+    "fields": {
+      "high": "text",
+      "low": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.humidity.surface_ref": {
+    "kind": "text",
+    "fields": {
+      "hours": "text",
+      "share": "text",
+      "x": "text",
+      "y": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.humidity.surface_physics": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.humidity.surface_grey": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.humidity.surface_relative": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.humidity.surface_scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

@@ -175,3 +175,31 @@ def joint_display(fig,values,labels,monthly,dt,style,bins,locale):
         note+=" "+(tr("finding.humidity.pearson",locale=locale,r=format_number(float(corr),locale=locale,decimals=3)) if np.isfinite(corr) else tr("finding.humidity.pearson_undefined",locale=locale))
     note+=" "+(tr("finding.humidity.joint_density",locale=locale,bins=str(bins)) if style=="density" else tr("finding.humidity.joint_points",locale=locale))
     return mark_specific(fig,locale=locale,title_key="humidity.relation.joint_title" if style=="density" else "humidity.relation.paired_title",labels={labels[0]:x,labels[1]:y}),note
+
+
+SURFACE_LABELS={
+    "Surface temperature [°C]":"humidity.surface.temp",
+    "Surface RH threshold [%]":"humidity.surface.rh",
+    "Surface moisture-risk":"humidity.surface.result",
+    "Hours [h]":"humidity.surface.hours",
+    "Share of valid hours [%]":"humidity.surface.share",
+    "Change from reference [h]":"humidity.surface.change",
+    "Active reference":"humidity.surface.active",
+}
+def surface_label(value,locale):
+    return tr(SURFACE_LABELS[value],locale=locale) if value in SURFACE_LABELS else value
+
+def surface_display(fig,hours,denom,ref,ref_hours,relative,locale):
+    import numpy as np
+    from .temperature_specific import mark_specific
+    from .scientific import number,threshold
+    labels={k:surface_label(k,locale) for k in SURFACE_LABELS}
+    note=tr("finding.humidity.surface_base",locale=locale,denom=number(denom,locale))
+    finite=hours[np.isfinite(hours)]
+    if finite.size:note+=" "+tr("finding.humidity.surface_range",locale=locale,low=number(finite.min(),locale),high=number(finite.max(),locale))
+    if np.isfinite(ref_hours) and denom>0:note+=" "+tr("finding.humidity.surface_ref",locale=locale,x=threshold(ref[0],locale),y=threshold(ref[1],locale),hours=number(ref_hours,locale),share=number(100*ref_hours/denom,locale))
+    note+=" "+tr("finding.humidity.surface_physics",locale=locale)
+    if np.isnan(hours).any():note+=" "+tr("finding.humidity.surface_grey",locale=locale)
+    if relative:note+=" "+tr("finding.humidity.surface_relative",locale=locale)
+    note+=" "+tr("finding.humidity.surface_scope",locale=locale)
+    return mark_specific(fig,locale=locale,title_key="humidity.surface.title",names=labels,labels=labels),note

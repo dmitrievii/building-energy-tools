@@ -45,5 +45,5 @@ class HumiditySpecificTests(unittest.TestCase):
         table=pd.DataFrame({"duration":[1.5,2.5]})
         for locale in ("de","es","ru"):
             self.assertIn("2,5",persistence_summary(table,locale))
-            self.assertIn(" h",persistence_summary(table,locale))
+            self.assertIn(" ч" if locale=="ru" else " h",persistence_summary(table,locale))
 if __name__=="__main__":unittest.main()
