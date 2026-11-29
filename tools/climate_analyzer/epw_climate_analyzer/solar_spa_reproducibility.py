@@ -1,10 +1,10 @@
 """Scoped reproducibility adapter for pvlib 0.15.2 NREL SPA.
 
-E3C-Q HF2 traces isolated vector arctan2, then arcsin, as divergent
-primitives with identical binary64 operands. Scope the inverse-trigonometric
-family to the seven position-call-graph functions. Preserve all upstream
-astronomical equations and unrelated NumPy operations; sunrise/transit is
-outside this position-only adapter.
+E3C-Q HF2 traces isolated vector arctan2, arcsin and tan as divergent
+primitives with identical binary64 operands. Scope inverse trigonometry and
+tangent to the corresponding position-call-graph functions. Preserve all
+upstream astronomical equations and unrelated NumPy operations;
+sunrise/transit is outside this position-only adapter.
 
 No global NumPy/pvlib mutation, CPU-feature environment override, output
 rounding, new solar-position approximation, or duplicated astronomical
@@ -26,7 +26,9 @@ ATAN2_FUNCTIONS = (
 
 ASIN_FUNCTIONS=("geocentric_sun_declination","topocentric_elevation_angle_without_atmosphere")
 ATAN_FUNCTIONS=("uterm",)
-POSITION_FUNCTIONS=ATAN2_FUNCTIONS+ASIN_FUNCTIONS+ATAN_FUNCTIONS
+TAN_FUNCTIONS=("geocentric_sun_right_ascension","uterm",
+               "atmospheric_refraction_correction","topocentric_astronomers_azimuth")
+POSITION_FUNCTIONS=tuple(dict.fromkeys(ATAN2_FUNCTIONS+ASIN_FUNCTIONS+ATAN_FUNCTIONS+TAN_FUNCTIONS))
 
 
 def _scalar_atan2(y, x):
@@ -52,6 +54,13 @@ def _scalar_atan(values):
     return result[()] if result.ndim==0 else result
 
 
+def _scalar_tan(values):
+    a=np.asarray(values,dtype=np.float64)
+    result=np.fromiter((math.tan(float(v)) if math.isfinite(float(v)) else math.nan for v in a.flat),
+                       dtype=np.float64,count=a.size).reshape(a.shape)
+    return result[()] if result.ndim==0 else result
+
+
 class _ScopedNumpy:
     def __init__(self,delegate):
         self._delegate=delegate
@@ -59,6 +68,7 @@ class _ScopedNumpy:
     arctan2=staticmethod(_scalar_atan2)
     arcsin=staticmethod(_scalar_asin)
     arctan=staticmethod(_scalar_atan)
+    tan=staticmethod(_scalar_tan)
 
     def __getattr__(self,name):
         return getattr(self._delegate,name)
@@ -83,7 +93,8 @@ def _private_spa_position():
     expected={"arctan2":set(ATAN2_FUNCTIONS),
               "arcsin":set(ASIN_FUNCTIONS)|{"transit_sunrise_sunset"},
               "arctan":set(ATAN_FUNCTIONS),
-              "arccos":{"transit_sunrise_sunset"}}
+              "arccos":{"transit_sunrise_sunset"},
+              "tan":set(TAN_FUNCTIONS)}
     for operation,names in expected.items():
         actual={name for name,value in vars(spa).items()
                 if isinstance(value,FunctionType) and value.__globals__ is vars(spa)

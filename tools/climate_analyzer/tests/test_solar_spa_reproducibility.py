@@ -7,7 +7,7 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 import pvlib
-from epw_climate_analyzer.solar_spa_reproducibility import solar_position,_scalar_atan2,_scalar_asin,_scalar_atan
+from epw_climate_analyzer.solar_spa_reproducibility import solar_position,_scalar_atan2,_scalar_asin,_scalar_atan,_scalar_tan
 from epw_climate_analyzer.solar import add_solar_position_for_site,surface_irradiance_components
 
 def check_position(got,expected):
@@ -41,6 +41,13 @@ class SolarSpaReproducibilityTests(unittest.TestCase):
         self.assertTrue(np.signbit(_scalar_atan(-0.)))
         self.assertTrue(np.isnan(_scalar_asin(1.01)))
         self.assertEqual(_scalar_atan(np.inf),math.pi/2)
+
+    def test_scalar_tangent_domains(self):
+        values=np.array([-np.inf,-1.01,-1.,-.5,-0.,0.,.5,1.,1.01,np.inf,np.nan])
+        expected=np.array([math.tan(float(v)) if math.isfinite(v) else math.nan for v in values])
+        np.testing.assert_array_equal(_scalar_tan(values),expected)
+        self.assertTrue(np.signbit(_scalar_tan(-0.)))
+        self.assertTrue(np.isnan(_scalar_tan(np.inf)))
 
     def test_reference_spa_equivalence_and_timing(self):
         cases=[
