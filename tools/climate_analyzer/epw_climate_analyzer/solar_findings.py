@@ -144,6 +144,7 @@ def solar_figure_interpretation(
         return facade_figure_interpretation(fig,tilt_deg=tilt,locale=locale)
     if kind=="tilt":
         maxima=[]
+        typed=[]
         if fig is not None:
             for tr in fig.data:
                 if getattr(tr,"type","")=="heatmap":
@@ -151,11 +152,22 @@ def solar_figure_interpretation(
                     if z.ndim==2 and np.isfinite(z).any():
                         i,j=np.unravel_index(np.nanargmax(z),z.shape)
                         maxima.append((float(z[i,j]),f"tilt {tr.y[i]}°, azimuth {tr.x[j]}°"))
+                        typed.append((float(z[i,j]),float(tr.y[i]),float(tr.x[j])))
                 elif getattr(tr,"y",None) is not None and getattr(tr,"x",None) is not None:
                     y=pd.to_numeric(pd.Series(tr.y),errors="coerce")
                     if y.notna().any():
                         i=int(y.idxmax())
                         maxima.append((float(y[i]),f"{str(tr.name)}, azimuth {tr.x[i]}°"))
+                        import re
+                        match=re.fullmatch(r"([0-9.]+)° tilt",str(tr.name))
+                        if match:typed.append((float(y[i]),float(match[1]),float(tr.x[i])))
+        if locale!="en":
+            from .i18n.solar import msg
+            from .i18n.scientific import number,threshold
+            if typed:
+                value,tilt,azimuth=max(typed,key=lambda t:t[0])
+                return msg("tilt_peak",locale,value=number(value,locale),tilt=threshold(tilt,locale),azimuth=threshold(azimuth,locale))
+            return msg("tilt_method",locale)
         if maxima:
             best=max(maxima,key=lambda t:t[0])
             return (f"Maximum modeled unobstructed selected-period plane irradiation "
@@ -206,7 +218,7 @@ def solar_figure_interpretation(
                 "Calendar-profile values average equivalent per-year monthly sums. "
                 +physics+" Compare seasonal irradiation availability to identify solar-resource and shading priorities.")
     if kind in ("scatter","solar_scatter"):
-        return solar_temperature_interpretation(df)
+        return solar_temperature_interpretation(df,locale=locale)
     if not column:
         return "No solar quantity was selected."
     name,unit=QUANTITIES.get(column,(column,""))
@@ -274,15 +286,22 @@ def solar_figure_interpretation(
 
 
 def solar_temperature_interpretation(
-    df,*,threshold_w_m2=300.,hot_temperature_c=24.):
+    df,*,threshold_w_m2=300.,hot_temperature_c=24.,locale="en"):
     """Hot+solar hours are a horizontal *weather screen*, not façade risk."""
     ghi=_number(df,GHI);temp=_number(df,T)
     dt=float(native_interval_hours(df))
     paired=ghi.ge(0)&ghi.notna()&temp.notna()
     if not paired.any():
+        if locale!="en":
+            from .i18n.solar import msg
+            return msg("screen_empty",locale)
         return "No coincident outdoor temperature and horizontal solar observations support a weather-exposure screen."
     hot=paired & temp.gt(float(hot_temperature_c)) & (ghi/dt).gt(float(threshold_w_m2))
     hours=float(hot.sum())*dt
+    if locale!="en":
+        from .i18n.solar import msg
+        from .i18n.scientific import threshold,number
+        return msg("screen_note",locale,hours=threshold(hours,locale),temperature=threshold(hot_temperature_c,locale),irradiance=threshold(threshold_w_m2,locale),records=threshold(int(paired.sum()),locale))
     return (f"{_fmt_hours(hours)} observed hours have outdoor air >{hot_temperature_c:g} °C "
             f"and GHI-equivalent irradiance >{threshold_w_m2:g} W/m² "
             f"({int(paired.sum()):,} paired source intervals). "
@@ -346,13 +365,19 @@ def facade_temperature_figure(table,*,cold_c=18.,hot_c=26.):
     return fig
 
 
-def facade_temperature_interpretation(table,*,cold_c=18.,hot_c=26.):
+def facade_temperature_interpretation(table,*,cold_c=18.,hot_c=26.,locale="en"):
+    if locale!="en":
+        from .i18n.solar import msg,label
+        from .i18n.scientific import number,threshold
+        if table.empty or table.dropna(subset=["total_kwh_m2"]).empty:return msg("facade_temp_empty",locale)
     if table.empty:return "No complete solar–temperature exposure observations are available."
     totals=table.dropna(subset=["total_kwh_m2"])
     if totals.empty:return "No complete plane-of-array irradiation observations."
     peak=totals.loc[totals.total_kwh_m2.idxmax()]
     hot=totals.loc[totals.hot_kwh_m2.idxmax()]
     cold=totals.loc[totals.cold_kwh_m2.idxmax()]
+    if locale!="en":
+        return msg("facade_temp_note",locale,peak_direction=label(peak.orientation,locale),peak=number(peak.total_kwh_m2,locale),hot_direction=label(hot.orientation,locale),hot=number(hot.hot_kwh_m2,locale),hot_limit=threshold(hot_c,locale),cold_direction=label(cold.orientation,locale),cold=number(cold.cold_kwh_m2,locale),cold_limit=threshold(cold_c,locale))
     return (
         f"Highest selected-period unobstructed vertical exposure: {peak.orientation} "
         f"({peak.total_kwh_m2:,.1f} kWh/m²). Highest coincident irradiation when "

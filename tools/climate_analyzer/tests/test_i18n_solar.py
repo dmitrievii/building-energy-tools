@@ -53,4 +53,45 @@ class SolarLocaleTests(unittest.TestCase):
     def test_source_planes_remain_distinct(self):
         for locale in ("en","de","es","ru"):
             self.assertEqual(len({label(v,locale) for v in ("GHI","DHI","DNI")}),3)
+    def test_tilt_heatmap_and_curves(self):
+        from plotly.graph_objects import Figure
+        from epw_climate_analyzer.charts import matrix_heatmap
+        from epw_climate_analyzer.surface_radiation_views import orientation_curves
+        from epw_climate_analyzer.i18n.solar import tilt_display
+        matrix=pd.DataFrame([[30.,30.,30.],[80.,120.,90.]],index=[0.,45.],columns=[0.,180.,270.])
+        for fig in (matrix_heatmap(matrix,"Selected-period irradiation by orientation and tilt","Surface azimuth [deg]","Surface tilt [deg]","kWh/m²"),orientation_curves(matrix)):
+            for locale in ("de","es","ru"):
+                copy=Figure(fig)
+                note=solar_figure_interpretation(matrix,copy,"tilt",locale=locale)
+                self.assertIn("120",note);self.assertIn("45",note);self.assertIn("180",note)
+                apply_explorer_display(tilt_display(copy,locale))
+                self.assertEqual(physical(fig),physical(copy))
+                self.assertNotEqual(fig.layout.title.text,copy.layout.title.text)
+                self.assertTrue(validate_snapshot_content(snapshot(copy,{"page":"Solar Radiation"},note)))
+
+    def test_temperature_conditioned_facade_and_screen(self):
+        from plotly.graph_objects import Figure
+        from epw_climate_analyzer.solar_findings import facade_temperature_figure,facade_temperature_interpretation,solar_temperature_interpretation
+        from epw_climate_analyzer.i18n.solar import facade_temperature_display,facade_temperature_display_table,screen_display
+        from epw_climate_analyzer.charts import threshold_bar_chart,scatter_chart
+        table=pd.DataFrame({"orientation":["North","South"],"direction":["N","S"],"azimuth_deg":[0.,180.],"cold_kwh_m2":[1.,3.],"intermediate_kwh_m2":[2.,4.],"hot_kwh_m2":[3.,7.],"unknown_temperature_kwh_m2":[1.,0.],"total_kwh_m2":[7.,14.],"hot_share_pct":[300/7,50.],"valid_irradiation_intervals":[6,6],"coincident_temperature_intervals":[5,6]})
+        df=pd.DataFrame({"dry_bulb_temperature_c":[10.,25.,30.,np.nan],"global_horizontal_radiation_wh_m2":[0.,400.,500.,600.],"month_index":[1,1,1,1]},index=pd.date_range("2025-01-01",periods=4,freq="h"))
+        df.attrs.update(native_interval_minutes=60.,canonical_native_interval_minutes=60.)
+        bar=threshold_bar_chart(pd.DataFrame({"hours":[2.]},index=["Jan"]),"Outdoor warm-weather × horizontal irradiance screening hours")
+        scatter=scatter_chart(df,"dry_bulb_temperature_c","global_horizontal_radiation_wh_m2","month_index","Outdoor temperature vs global horizontal radiation","Dry-bulb temperature [°C]","GHI [Wh/m²]")
+        facade=facade_temperature_figure(table)
+        for locale in ("de","es","ru"):
+            note=facade_temperature_interpretation(table,locale=locale)
+            copy=apply_explorer_display(facade_temperature_display(Figure(facade),locale,18.,26.))
+            self.assertEqual(physical(facade),physical(copy))
+            self.assertIn("14",note)
+            self.assertTrue(validate_snapshot_content(snapshot(copy,{"page":"Solar Radiation"},note)))
+            view=facade_temperature_display_table(table,locale,18.,26.)
+            np.testing.assert_array_equal(view.iloc[:,2:].to_numpy(),table.iloc[:,2:].to_numpy())
+            note=solar_temperature_interpretation(df,locale=locale)
+            self.assertNotEqual(note,solar_temperature_interpretation(df))
+            for fig,is_scatter in ((bar,False),(scatter,True)):
+                copy=apply_explorer_display(screen_display(Figure(fig),locale,scatter=is_scatter))
+                self.assertEqual(physical(fig),physical(copy))
+                self.assertTrue(validate_snapshot_content(snapshot(copy,{"page":"Solar Radiation"},note)))
 if __name__=="__main__":unittest.main()

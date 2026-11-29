@@ -5852,5 +5852,162 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "solar.tilt_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.tilt_peak": {
+    "kind": "text",
+    "fields": {
+      "value": "text",
+      "tilt": "text",
+      "azimuth": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.tilt_method": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.tilt_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.surface_azimuth_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.facade_temp_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.facade_temp_note": {
+    "kind": "text",
+    "fields": {
+      "peak_direction": "text",
+      "peak": "text",
+      "hot_limit": "text",
+      "hot_direction": "text",
+      "hot": "text",
+      "cold_limit": "text",
+      "cold_direction": "text",
+      "cold": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.facade_temp_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.facade_temp_scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.facade_temp_table": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.facade_temp_method": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.facade_temp_cold": {
+    "kind": "text",
+    "fields": {
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.facade_temp_hot": {
+    "kind": "text",
+    "fields": {
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.facade_temp_unknown": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.facade_temp_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.facade_temp_energy": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.screen_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.screen_note": {
+    "kind": "text",
+    "fields": {
+      "hours": "text",
+      "temperature": "text",
+      "irradiance": "text",
+      "records": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.screen_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.scatter_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.period_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.hours_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.ghi_interval_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.temperature_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.valid_irradiation_records": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.paired_temperature_records": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.hot_share": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

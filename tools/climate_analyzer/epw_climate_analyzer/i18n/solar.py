@@ -159,3 +159,55 @@ def facade_display(fig,locale):
     return mark_specific(fig,locale=locale,title_key="solar.facade_title",
                          title_values={"tilt":msg("tilt_short",locale,value=threshold(tilt,locale))},
                          names=names,labels={"Surface orientation":msg("orientation",locale),"Irradiation [kWh/m²]":msg("irradiation_axis",locale)})
+
+
+def tilt_display(fig,locale):
+    if locale=="en":return fig
+    import re
+    names={}
+    for trace in fig.data:
+        old=str(trace.name or "")
+        match=re.fullmatch(r"([0-9.]+)° tilt",old)
+        if match:names[old]=msg("tilt_short",locale,value=threshold(float(match[1]),locale))
+    labels={k:msg(v,locale) for k,v in {"Surface azimuth [deg]":"surface_azimuth_axis","Azimuth [deg]":"surface_azimuth_axis","Surface azimuth [°]":"surface_azimuth_axis","Surface tilt [deg]":"tilt_axis","Tilt [deg]":"tilt_axis","Irradiation [kWh/m²]":"irradiation_axis"}.items()}
+    if fig.layout.xaxis.ticktext is not None:
+        fig.layout.xaxis.ticktext=[str(v).rsplit(" ",1)[0]+" "+compass_label(str(v).rsplit(" ",1)[-1],locale) if " " in str(v) else v for v in fig.layout.xaxis.ticktext]
+    for trace in fig.data:
+        if trace.hovertemplate:
+            for k,v in labels.items():trace.hovertemplate=trace.hovertemplate.replace(k,v)
+    return mark_specific(fig,locale=locale,title_key="solar.tilt_title",names=names,labels=labels)
+
+def facade_temperature_display(fig,locale,cold,hot):
+    if locale=="en":return fig
+    names={f"Outdoor T < {cold:g} °C":msg("facade_temp_cold",locale,value=threshold(cold,locale)),
+           f"Outdoor T > {hot:g} °C":msg("facade_temp_hot",locale,value=threshold(hot,locale)),
+           f"{cold:g}–{hot:g} °C":f"{threshold(cold,locale)}–{threshold(hot,locale)} °C",
+           "Unknown temperature":msg("facade_temp_unknown",locale)}
+    directions=("N","NE","E","SE","S","SW","W","NW")
+    fig.update_xaxes(tickmode="array",tickvals=list(directions),ticktext=[compass_label(d,locale) for d in directions])
+    return mark_specific(fig,locale=locale,title_key="solar.facade_temp_title",names=names,labels={"Façade surface azimuth":msg("facade_temp_axis",locale),"Unobstructed selected-period irradiation [kWh/m²]":msg("facade_temp_energy",locale)})
+
+def facade_temperature_display_table(table,locale,cold,hot):
+    if locale=="en":return table
+    out=table.copy()
+    out["orientation"]=out["orientation"].map(lambda v:label(v,locale))
+    out["direction"]=out["direction"].map(lambda v:compass_label(v,locale))
+    units=" [kWh/m²]"
+    labels={"orientation":msg("orientation",locale),"direction":msg("facade_temp_axis",locale),"azimuth_deg":msg("azimuth_axis",locale),
+            "cold_kwh_m2":msg("facade_temp_cold",locale,value=threshold(cold,locale))+units,
+            "intermediate_kwh_m2":f"{threshold(cold,locale)}–{threshold(hot,locale)} °C"+units,
+            "hot_kwh_m2":msg("facade_temp_hot",locale,value=threshold(hot,locale))+units,
+            "unknown_temperature_kwh_m2":msg("facade_temp_unknown",locale)+units,"total_kwh_m2":msg("total_poa",locale)+units,
+            "hot_share_pct":msg("hot_share",locale),"valid_irradiation_intervals":msg("valid_irradiation_records",locale),
+            "coincident_temperature_intervals":msg("paired_temperature_records",locale)}
+    return out.rename(columns=labels)
+
+def screen_display(fig,locale,scatter=False):
+    if locale=="en":return fig
+    labels={"Period":msg("period_axis",locale),"hours":msg("hours_axis",locale),"Dry-bulb temperature [°C]":msg("temperature_axis",locale),"GHI [Wh/m²]":msg("ghi_interval_axis",locale),"month_index":option_label("Month",locale)}
+    if scatter and fig.layout.coloraxis.colorbar.title.text=="month_index":
+        fig.layout.coloraxis.colorbar.title.text=option_label("Month",locale)
+    for trace in fig.data:
+        if trace.hovertemplate:
+            for k,v in labels.items():trace.hovertemplate=trace.hovertemplate.replace(k+"=",v+"=")
+    return mark_specific(fig,locale=locale,title_key="solar.scatter_title" if scatter else "solar.screen_title",labels=labels)

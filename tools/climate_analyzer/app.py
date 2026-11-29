@@ -4093,7 +4093,7 @@ def render_facade_orientation(df: pd.DataFrame, *, ground_albedo=None) -> None:
                               key="solar_facade_chart_type",format_func=solar_display)
     tilt = st.slider(solar_display("Surface tilt [deg]"), 0.0, 90.0, 90.0, 5.0,
                      key="solar_facade_tilt")
-    st.caption("Select irradiation components to display their contributions. With none selected, the chart shows total POA irradiation.")
+    st.caption(solar_text("components_help"))
     cols = st.columns(3)
     selected = tuple(key for col, (key, label, _, _) in zip(cols, COMPONENTS)
                      if col.checkbox(solar_display(label), value=False, key=f"solar_facade_{key}"))
@@ -4192,7 +4192,7 @@ def render_monthly_radiation(df: pd.DataFrame, *, ground_albedo=None, allow_surf
         if len(monthly.columns) > 8:
             st.warning(solar_display("Many series make the monthly rose difficult to read. Consider fewer radiation quantities or orientations, or use the bar or line chart."))
         elif rose_style == "Sectors" and len(monthly.columns) > 3:
-            st.caption("Use Rose style: Lines to compare overlapping irradiation series.")
+            st.caption(solar_text("rose_lines_help"))
     fig = monthly_radiation_chart(monthly, style=style, tilt_deg=tilt, rose_style=rose_style)
     from epw_climate_analyzer.solar_findings import solar_figure_interpretation
     from epw_climate_analyzer.i18n.solar import monthly_display
@@ -4509,9 +4509,8 @@ def render_solar(df: pd.DataFrame) -> None:
             facade_temperature_table,facade_temperature_figure,
             facade_temperature_interpretation,
         )
-        st.caption("Solar exposure is grouped by simultaneous OUTDOOR air temperature for eight "
-                   "unobstructed vertical orientations. These thresholds are climatic screens, "
-                   "indicating outdoor climatic conditions used to classify solar exposure.")
+        from epw_climate_analyzer.i18n.solar import facade_temperature_display,facade_temperature_display_table
+        st.caption(solar_text("facade_temp_scope"))
         c1,c2=st.columns(2)
         cold=c1.number_input(solar_display("Cold outdoor temperature [°C]"),value=18.0,step=0.5,key="r24_solar_cold")
         hot=c2.number_input(solar_display("Hot outdoor temperature [°C]"),value=26.0,step=0.5,key="r24_solar_hot")
@@ -4522,15 +4521,13 @@ def render_solar(df: pd.DataFrame) -> None:
         except ValueError as exc:
             st.info(str(exc));return
         if table.empty:
-            st.info("No complete coincident solar/temperature intervals.");return
+            st.info(solar_text("facade_temp_empty"));return
         fig=facade_temperature_figure(table,cold_c=cold,hot_c=hot)
-        render_plot(fig,facade_temperature_interpretation(table,cold_c=cold,hot_c=hot))
-        with st.expander("Numerical exposure by façade"):
-            st.dataframe(table,hide_index=True,use_container_width=True)
-        st.caption("Weather-conditioned irradiation totals sum to each plane's total; unavailable "
-                   "outdoor-temperature records remain in the unknown-temperature class. "
-                   "The plane model retains the active ground albedo; glazing, external shading "
-                   "and internal building thermal response are not modelled.")
+        note=facade_temperature_interpretation(table,cold_c=cold,hot_c=hot,locale=solar_locale)
+        render_plot(facade_temperature_display(fig,solar_locale,cold,hot),note)
+        with st.expander(solar_text("facade_temp_table")):
+            st.dataframe(facade_temperature_display_table(table,solar_locale,cold,hot),hide_index=True,use_container_width=True)
+        st.caption(solar_text("facade_temp_method"))
     elif chart_group == "Orientation-tilt heatmap":
         st.caption(solar_text("tilt_wait"))
         matrix = orientation_tilt_matrix(df, albedo=ground_albedo)
@@ -4541,7 +4538,9 @@ def render_solar(df: pd.DataFrame) -> None:
         else:
             fig = matrix_heatmap(matrix, "Selected-period irradiation by orientation and tilt", "Surface azimuth [deg]", "Surface tilt [deg]", "kWh/m²")
         from epw_climate_analyzer.solar_findings import solar_figure_interpretation
-        render_plot(fig,solar_figure_interpretation(df,fig,"tilt",title="Orientation–tilt sensitivity"))
+        from epw_climate_analyzer.i18n.solar import tilt_display
+        note=solar_figure_interpretation(df,fig,"tilt",title="Orientation–tilt sensitivity",locale=solar_locale)
+        render_plot(tilt_display(fig,solar_locale),note)
     elif chart_group == "Reference solar protection screening":
         from epw_climate_analyzer.p3_ui import reference_eligibility_panel
         reference_eligibility_panel(df,render_plot,names=("shade",))
@@ -4555,8 +4554,9 @@ def render_solar(df: pd.DataFrame) -> None:
             pd.to_numeric(df["global_horizontal_radiation_wh_m2"],errors="coerce")/cadence > ghi_threshold)
         counts = threshold_count_by_period(df, condition, aggregation, label="hours")
         fig = threshold_bar_chart(counts, "Outdoor warm-weather × horizontal irradiance screening hours")
-        render_plot(fig,solar_temperature_interpretation(
-            df,threshold_w_m2=ghi_threshold,hot_temperature_c=t_threshold))
+        from epw_climate_analyzer.i18n.solar import screen_display
+        render_plot(screen_display(fig,solar_locale),solar_temperature_interpretation(
+            df,threshold_w_m2=ghi_threshold,hot_temperature_c=t_threshold,locale=solar_locale))
     else:
         fig = scatter_chart(
             df,
@@ -4568,7 +4568,8 @@ def render_solar(df: pd.DataFrame) -> None:
             "GHI [Wh/m²]",
         )
         from epw_climate_analyzer.solar_findings import solar_temperature_interpretation
-        render_plot(fig,solar_temperature_interpretation(df))
+        from epw_climate_analyzer.i18n.solar import screen_display
+        render_plot(screen_display(fig,solar_locale,scatter=True),solar_temperature_interpretation(df,locale=solar_locale))
 
     # Keep the canonical chart/Automatic interpretation layout untouched:
     # ground reflectance controls and their EPW plausibility notes come last.
