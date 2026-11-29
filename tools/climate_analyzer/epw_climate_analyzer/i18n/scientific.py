@@ -14,7 +14,8 @@ NARRATIVE_LOCALE = "ige_i18n_interpretation_locale"
 
 def admitted_locale(df, column, route, locale, fig=None):
     from .wind import WIND_COLUMNS
-    if locale == "en" or column not in TEMPERATURE_COLUMNS | MOISTURE_TEMPERATURES | HUMIDITY_COLUMNS | WIND_COLUMNS:
+    from .solar_explorer import SOLAR_COLUMNS
+    if locale == "en" or column not in TEMPERATURE_COLUMNS | MOISTURE_TEMPERATURES | HUMIDITY_COLUMNS | WIND_COLUMNS | SOLAR_COLUMNS:
         return "en"
     if str(df.attrs.get("canonical_native_resolution","")).lower()=="monthly":
         return locale if route=="Time series / Profile" else "en"
@@ -24,6 +25,8 @@ def admitted_locale(df, column, route, locale, fig=None):
 
 
 def quantity_label(column, locale):
+    from .solar_explorer import KEYS
+    if column in KEYS:return tr(KEYS[column],locale=locale)
     key={"dry_bulb_temperature_c":"quantity.dry_bulb",
          "dry_bulb_temperature_min_c":"explorer.ground_min",
          "dry_bulb_temperature_max_c":"explorer.ground_max",

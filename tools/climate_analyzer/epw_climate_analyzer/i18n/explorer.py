@@ -53,6 +53,22 @@ LABELS = {
     "Moist-air density":"quantity.moist_air_density","Station pressure":"quantity.station_pressure",
     "Wind speed":"quantity.wind_speed","Wind direction":"quantity.wind_direction",
     "Wind gust speed":"wind.gust_speed","Wind gust direction":"wind.gust_direction",
+    "Global horizontal radiation":"quantity.global_horizontal_irradiation",
+    "Global horizontal irradiation":"quantity.global_horizontal_irradiation",
+    "Direct normal radiation":"quantity.direct_normal_irradiation",
+    "Direct normal irradiation":"quantity.direct_normal_irradiation",
+    "Diffuse horizontal radiation":"quantity.diffuse_horizontal_irradiation",
+    "Diffuse horizontal irradiation":"quantity.diffuse_horizontal_irradiation",
+    "Diffuse fraction":"solar.explorer.fraction",
+    "Diffuse radiation fraction":"solar.explorer.fraction",
+    "Total POA":"solar.explorer.poa",
+    "Reference vertical POA":"solar.explorer.poa",
+    "Direct POA":"solar.explorer.direct",
+    "Reference direct POA":"solar.explorer.direct",
+    "Sky diffuse POA":"solar.explorer.sky",
+    "Reference sky-diffuse POA":"solar.explorer.sky",
+    "Ground-reflected POA":"solar.explorer.ground",
+    "Reference ground-reflected POA":"solar.explorer.ground",
     "Distribution grouping": "explorer.distribution_group",
     "Common distribution bins": "explorer.distribution_bins",
     "Show median and P05–P95": "explorer.quantiles",
@@ -98,14 +114,15 @@ CAPTURE_LOCALE = "ige_i18n_capture_locale"
 def explorer_locale(state):
     # First admitted consumer is Temperature. Other callers keep EN until
     # their quantity terminology and provider compatibility are qualified.
-    return get_locale(state) if state.get("climate_analyzer_navigation") in ("Temperature","Humidity and Psychrometrics","Wind","Wind and Ventilation") else "en"
+    return get_locale(state) if state.get("climate_analyzer_navigation") in ("Temperature","Humidity and Psychrometrics","Wind","Wind and Ventilation","Solar and Radiation") else "en"
 
 
 def label(value, locale):
     key = LABELS.get(value)
     if key:return tr(key, locale=locale)
     if isinstance(value,str):
-        for quantity in ("Wind speed","Wind direction","Wind gust speed","Wind gust direction"):
+        for quantity in LABELS:
+            if not LABELS[quantity].startswith(("solar.explorer.","quantity.global_horizontal_irradiation","quantity.direct_normal_irradiation","quantity.diffuse_horizontal_irradiation","quantity.wind_","wind.gust_")):continue
             if value.startswith(quantity+" ["):
                 return tr(LABELS[quantity],locale=locale)+value[len(quantity):]
     return value
@@ -135,6 +152,8 @@ def calendar_label(value, locale):
 
 def class_label(value,locale):
     if locale=="en":return value
+    for source,key in (("No recorded radiation (= 0)","zero_class"),("No diffuse fraction (= 0)","fraction_class")):
+        if value.startswith(source):value=tr("solar.explorer."+key,locale=locale)+value[len(source):]
     return re.sub(r"(?<=\d)\.(?=\d)",",",value)
 
 

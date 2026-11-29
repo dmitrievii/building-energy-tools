@@ -6009,5 +6009,166 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "solar.explorer.fraction": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.poa": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.direct": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.sky": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.ground": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.empty": {
+    "kind": "text",
+    "fields": {
+      "q": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.explorer.energy": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "maximum": "text",
+      "q": "text",
+      "total": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.explorer.cadence": {
+    "kind": "text",
+    "fields": {
+      "dt": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.explorer.monthly": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.source": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.plane": {
+    "kind": "text",
+    "fields": {
+      "azimuth": "text",
+      "tilt": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.explorer.fraction_stats": {
+    "kind": "text",
+    "fields": {
+      "mean": "text",
+      "median": "text",
+      "weighted": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.explorer.profile": {
+    "kind": "text",
+    "fields": {
+      "high": "text",
+      "high_at": "text",
+      "low": "text",
+      "low_at": "text",
+      "stat": "text",
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.explorer.percentile": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.heatmap": {
+    "kind": "text",
+    "fields": {
+      "at": "text",
+      "unit": "text",
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.explorer.distribution": {
+    "kind": "text",
+    "fields": {
+      "median": "text",
+      "p05": "text",
+      "p95": "text",
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.explorer.zero": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.zero_fraction": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.fraction_day": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.zero_class": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.fraction_class": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.boundaries": {
+    "kind": "text",
+    "fields": {
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.explorer.occ_interval": {
+    "kind": "text",
+    "fields": {
+      "dt": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.explorer.occ_total": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.explorer.occ_fraction": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

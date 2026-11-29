@@ -65,6 +65,8 @@ def make_figure(d,df,context,reference_df=None,cache=None):
     if cache is None:cache={}
     k,c,u,a=d.kind,d.column,d.unit,d.args
     locale=context.get("ige_locale","en")
+    from .i18n.solar_explorer import SOLAR_COLUMNS,mark_atlas
+    solar_locale=locale if c in SOLAR_COLUMNS else "en"
     s=base.numeric(df,c) if c else None
     title=d.title
     dt=agg.native_interval_hours(df)
@@ -149,8 +151,9 @@ def make_figure(d,df,context,reference_df=None,cache=None):
     elif k=="ridgeline":
         from .ridgeline import ridgeline_figure
         from .figure_interpretation_contract import bind_figure_interpretation
-        try:f,note=ridgeline_figure(df,c,u,cat.LABELS[c],grouping=a[0],wet_only=a[1]=="wet")
+        try:f,note=ridgeline_figure(df,c,u,cat.LABELS[c],grouping=a[0],wet_only=a[1]=="wet",locale=solar_locale)
         except ValueError as exc:raise NotApplicable(str(exc)) from exc
+        if solar_locale!="en":mark_atlas(f,c,k,solar_locale,a)
         bind_figure_interpretation(f,note)
         return f,note
     elif k=="diurnal":
@@ -513,8 +516,9 @@ def make_figure(d,df,context,reference_df=None,cache=None):
                 df,f,k,domain=d.chapter,column=c,title=title,args=a,
                 thresholds=base.temperature_thresholds(context),
                 latitude=context.get("latitude"),
-                plane=df.attrs.get("r24_solar_plane","reference vertical south-facing plane"),
+                plane=df.attrs.get("r24_solar_plane","reference vertical south-facing plane"),locale=solar_locale,
             )
+        if solar_locale!="en":mark_atlas(f,c,k,solar_locale,a)
         from .figure_interpretation_contract import bind_figure_interpretation
         bind_figure_interpretation(f,statement)
         return f,statement
@@ -527,8 +531,9 @@ def make_figure(d,df,context,reference_df=None,cache=None):
             statement=generic_figure_interpretation(
                 selected,f,k,domain=d.chapter,column=c,args=a,
                 thresholds=base.temperature_thresholds(context),
-                latitude=context.get("latitude"),
+                latitude=context.get("latitude"),locale=solar_locale,
             )
+        if solar_locale!="en":mark_atlas(f,c,k,solar_locale,a)
         from .figure_interpretation_contract import bind_figure_interpretation
         bind_figure_interpretation(f,statement)
         return f,statement

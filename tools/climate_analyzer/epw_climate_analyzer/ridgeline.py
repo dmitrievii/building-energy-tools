@@ -122,4 +122,6 @@ def ridgeline_figure(df, column, unit, label, *, grouping="Monthly",
         def n(value):return format_number(float(value),locale=locale,decimals=2)
         note=tr("finding.extended.ridge",locale=locale,quantity=quantity_label(column,locale),period=local_label(grouping,locale),groups=str(len(profiles)),count=format_number(len(values),locale=locale,decimals=0,grouping=True),low=n(low[3]),high=n(high[3]),low_group=calendar_label(low[0],locale),high_group=calendar_label(high[0],locale),wide_group=calendar_label(broad[0],locale),p05=n(broad[2]),p95=n(broad[4]),unit=unit)
         if quantiles:note+=" "+tr("finding.extended.ridge_quantiles",locale=locale)
+        from .i18n.solar_explorer import SOLAR_COLUMNS,source_context
+        if column in SOLAR_COLUMNS:note+=" "+source_context(df,column,locale)
     return f, note

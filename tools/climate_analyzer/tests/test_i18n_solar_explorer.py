@@ -1,0 +1,33 @@
+import unittest
+import pandas as pd
+import plotly.graph_objects as go
+from epw_climate_analyzer.i18n.solar_explorer import SOLAR_COLUMNS,quantity,source_context,finding
+from epw_climate_analyzer.i18n.scientific import admitted_locale
+from epw_climate_analyzer.profile_interpretation import generic_figure_interpretation
+from epw_climate_analyzer.i18n.explorer import label,class_label
+from epw_climate_analyzer.solar_findings import GHI,DHI,DNI,FRACTION,POA
+
+class SolarExplorerLocaleTests(unittest.TestCase):
+    def setUp(self):
+        self.df=pd.DataFrame({GHI:[0.,200.,400.,600.],DHI:[0.,100.,200.,300.],DNI:[0.,100.,200.,300.],FRACTION:[float("nan"),50.,50.,50.],POA:[0.,100.,200.,300.]},index=pd.date_range("2025-01-01",periods=4,freq="h"))
+        self.df.attrs.update(native_interval_minutes=60.,canonical_native_interval_minutes=60.,r223_solar_plane_angles=(35.,120.))
+    def test_quantity_semantics(self):
+        for locale in ("en","de","es","ru"):
+            self.assertEqual(len({quantity(c,locale) for c in SOLAR_COLUMNS}),8)
+            self.assertEqual(admitted_locale(self.df,GHI,"Histogram",locale),locale)
+            fraction=source_context(self.df,FRACTION,locale)
+            self.assertIn("50",fraction)
+            self.assertNotIn("kWh/m²",fraction)
+            self.assertIn("35",source_context(self.df,POA,locale))
+            self.assertIn("120",source_context(self.df,POA,locale))
+    def test_shared_localized_interpretation(self):
+        fig=go.Figure(go.Histogram(x=self.df[GHI]))
+        before=fig.to_json()
+        for locale in ("de","es","ru"):
+            direct=finding(self.df,fig,"histogram",GHI,locale)
+            shared=generic_figure_interpretation(self.df,fig,"histogram",domain="Solar radiation",column=GHI,locale=locale)
+            self.assertEqual(direct,shared)
+            self.assertNotEqual(label("Global horizontal radiation",locale),"Global horizontal radiation")
+            self.assertNotEqual(class_label("No recorded radiation (= 0) Wh/m²",locale),"No recorded radiation (= 0) Wh/m²")
+        self.assertEqual(before,fig.to_json())
+if __name__=="__main__":unittest.main()

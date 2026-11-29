@@ -24,6 +24,7 @@ def poa_frame(df,tilt,azimuth,albedo=None,*,copy=True):
     out=df.copy() if copy else df
     for c in SURFACE_FIELDS.values():out[c]=data[c]
     out.attrs.update(df.attrs)
+    out.attrs["r223_solar_plane_angles"]=(float(tilt),float(azimuth))
     return out
 
 def orientation_curves(matrix):

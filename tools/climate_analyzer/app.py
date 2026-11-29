@@ -2223,6 +2223,8 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
     from epw_climate_analyzer.i18n.scientific import admitted_locale,mark_narrative
     from epw_climate_analyzer.i18n import tr
     locale=explorer_locale(st.session_state)
+    from epw_climate_analyzer.i18n.solar_explorer import SOLAR_COLUMNS,msg as solar_explorer_msg,occurrence_note as solar_occurrence_note
+    solar=column in SOLAR_COLUMNS
     narrative_locale=admitted_locale(df,column,chart_type,locale)
     def display(value):return option_label(value,locale)
     from epw_climate_analyzer.extended_visualization import (
@@ -2289,9 +2291,9 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
         if column in REFERENCES and column!="dry_bulb_temperature_c":
             edge_key+="_physical_v1"
             if column in DURATION_UNITS_PER_HOUR:edge_key+="_"+basis+"_"+statistic+"_"+str(cadence)
-        boundaries=st.text_input(f"Positive radiation boundaries [{unit}] (comma-separated)" if radiation else tr("wind.explorer.boundaries",locale=locale) if wind else "Positive illuminance boundaries [lx] (comma-separated)" if illuminance else "Positive depth boundaries (comma-separated)" if depth else "Class boundaries (comma-separated)",value=default,key=edge_key)
+        boundaries=st.text_input(solar_explorer_msg("boundaries",locale,unit=unit) if solar else f"Positive radiation boundaries [{unit}] (comma-separated)" if radiation else tr("wind.explorer.boundaries",locale=locale) if wind else "Positive illuminance boundaries [lx] (comma-separated)" if illuminance else "Positive depth boundaries (comma-separated)" if depth else "Class boundaries (comma-separated)",value=default,key=edge_key)
         if wind:st.caption(tr("wind.explorer.classes",locale=locale) if locale!="en" else WIND_OCCURRENCE_NOTE)
-        if radiation:st.caption(radiation_occurrence_note(column,cadence,basis=basis,daily_stat=statistic))
+        if radiation:st.caption(solar_occurrence_note(column,cadence,basis,statistic,locale) if solar and locale!="en" else radiation_occurrence_note(column,cadence,basis=basis,daily_stat=statistic))
         if depth:st.caption("Zero has its own class. Negative or missing depths are excluded; positive classes describe the selected depth statistic, not precipitation rate.")
         if illuminance:st.caption(ILLUMINANCE_OCCURRENCE_NOTE)
         try:
@@ -4489,11 +4491,11 @@ def render_solar(df: pd.DataFrame) -> None:
             azimuth=st.slider(solar_display("Surface azimuth [deg]"),0.,359.,180.,1.,key="solar_explorer_azimuth") if tilt else 0.
             data=poa_frame(df,tilt,azimuth,ground_albedo)
             data.attrs["r24_solar_plane"]=f"selected plane (tilt {tilt:g}°, surface azimuth {azimuth:g}°)"
-            render_generic_variable_page(data,["Total POA","Direct POA","Sky diffuse POA","Ground-reflected POA"],"Total POA","Solar surface irradiation",None)
+            render_generic_variable_page(data,["Total POA","Direct POA","Sky diffuse POA","Ground-reflected POA"],"Total POA","Solar surface irradiation",None,variable_key="r223_solar_poa_variable")
             st.caption(solar_text("poa_note"))
         else:
             data=with_diffuse_fraction(df)
-            render_generic_variable_page(data,["Global horizontal radiation","Direct normal radiation","Diffuse horizontal radiation","Diffuse radiation fraction"],"Global horizontal radiation","Solar radiation",None)
+            render_generic_variable_page(data,["Global horizontal radiation","Direct normal radiation","Diffuse horizontal radiation","Diffuse radiation fraction"],"Global horizontal radiation","Solar radiation",None,variable_key="r223_solar_source_variable")
             st.caption(solar_text("fraction_note"))
     elif chart_group == "Monthly radiation":
         render_monthly_radiation(df, ground_albedo=ground_albedo)
