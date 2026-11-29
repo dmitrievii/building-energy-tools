@@ -182,7 +182,7 @@ def make_figure(d,df,context,reference_df=None,cache=None):
         from .residual_findings import extensive_total_figure
         try:f,note=extensive_total_figure(df,c,a[0],locale=locale)
         except ValueError as exc:raise NotApplicable(str(exc)) from exc
-        if d.chapter==cat.SOL or c=="sunshine_duration_s" or (locale!="en" and c in ("liquid_precipitation_depth_mm","precipitation_duration_min")):
+        if d.chapter==cat.SOL or c=="sunshine_duration_s" or c in ("liquid_precipitation_depth_mm","precipitation_duration_min"):
             from .figure_interpretation_contract import bind_figure_interpretation
             bind_figure_interpretation(f,note)
             return f,note

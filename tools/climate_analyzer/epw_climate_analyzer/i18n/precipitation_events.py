@@ -80,7 +80,7 @@ def accumulation_display(fig,df,series,locale,*,window=None):
     return fig,note
 
 def spell_display(fig,table,style,wet,limit,minimum,locale):
-    style={"timeline":"Event timeline","intensity":"Duration and intensity","distribution":"Duration distribution"}.get(style,style)
+    style={"timeline":"Event timeline","intensity":"Duration and intensity","distribution":"Duration distribution","duration":"Duration distribution"}.get(style,style)
     kind=msg("wet_spells" if wet else "dry_spells",locale)
     note=msg("spell_rule",locale,threshold=threshold(limit,locale),minimum=hours(minimum,locale))
     if table.empty:note+=" "+msg("spell_empty",locale,kind=kind)

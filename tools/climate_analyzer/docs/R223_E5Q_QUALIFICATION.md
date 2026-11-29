@@ -1,0 +1,3 @@
+# E5-Q — integrated qualification, not a baseline lock
+
+Parent fc42c44396bd974b9a6350fddbd148c63e062e14; E5D dedicated nine-suite workflow passed. E5-Q runs controlled precipitation on Graz timestamps across four languages, Standard/Atlas shared numerical and narrative comparisons, actual PDF/HTML exports with extracted Unicode, controlled ten-year IDF source-gate evidence, and real EPW browser capture in both runtime modes. Browser fixture cannot represent measured duration or native historical IDF; these remain provider-specific browser gates. No production merge or deployment. Final lock requires all gates and residual review.
