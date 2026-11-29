@@ -194,6 +194,20 @@ try{
    if(!(await p.getByTestId('stSidebar').locator('.st-key-'+solarKey+' button').filter({visible:true}).count()))await nav(p,'_r219_group_Climate');
    await nav(p,solarKey);
    await unique(p,p.getByRole('heading',{name:t('solar.heading'),exact:true}),'solar heading');
+   await chooseOption(p,'r223_solar_analysis',t('solar.analysis.explorer'));
+   await chooseOption(p,'solar_explorer_basis',t('solar.source'));
+   await chooseOption(p,'r223_solar_source_variable',t('quantity.global_horizontal_irradiation'));
+   await chooseOption(p,'explorer_solar_radiation_chart_type',t('explorer.histogram'));
+   await capture(p,lang,'explorer-ghi-histogram');
+   await chooseOption(p,'explorer_solar_radiation_chart_type',t('explorer.heatmap'));
+   await capture(p,lang,'explorer-ghi-heatmap');
+   await chooseOption(p,'r223_solar_source_variable',t('solar.explorer.fraction'));
+   await chooseOption(p,'explorer_solar_radiation_chart_type',t('explorer.occurrence'));
+   await capture(p,lang,'explorer-fraction-occurrence');
+   await chooseOption(p,'solar_explorer_basis',t('solar.poa'));
+   await chooseOption(p,'r223_solar_poa_variable',t('solar.explorer.poa'));
+   await chooseOption(p,'explorer_solar_surface_irradiation_chart_type',t('explorer.profile'));
+   await capture(p,lang,'explorer-poa-profile');
    await chooseOption(p,'r223_solar_analysis',t('solar.analysis.monthly'));
    await chooseOption(p,'monthly_radiation_basis',t('solar.source'));
    for(const [id,key] of [['source-bar','solar.bar'],['source-line','solar.line'],['source-rose','solar.monthly_rose']]){

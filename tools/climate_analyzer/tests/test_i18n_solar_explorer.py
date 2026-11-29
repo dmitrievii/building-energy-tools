@@ -20,6 +20,31 @@ class SolarExplorerLocaleTests(unittest.TestCase):
             self.assertNotIn("kWh/m²",fraction)
             self.assertIn("35",source_context(self.df,POA,locale))
             self.assertIn("120",source_context(self.df,POA,locale))
+    def test_native_monthly_context(self):
+        df=self.df.copy()
+        df.attrs["canonical_native_resolution"]="monthly"
+        for locale in ("en","de","es","ru"):
+            from epw_climate_analyzer.i18n.solar_explorer import msg
+            note=source_context(df,GHI,locale)
+            self.assertIn(msg("monthly",locale),note)
+    def test_actual_figure_adapters(self):
+        from epw_climate_analyzer.charts import time_series_profile_chart,temporal_heatmap_chart
+        from epw_climate_analyzer.profile_interpretation import profile_interpretation
+        from epw_climate_analyzer.i18n.solar_explorer import mark_atlas
+        from epw_climate_analyzer.extended_visualization import occurrence_table,occurrence_figure
+        from epw_climate_analyzer.figure_interpretation_contract import validate_snapshot_content
+        from epw_climate_analyzer.p6_report import snapshot
+        for locale in ("de","es","ru"):
+            fig=time_series_profile_chart(self.df,GHI,"Native","Global horizontal irradiation · Native · Observed values","Wh/m²","Observed values")
+            note=profile_interpretation(self.df,fig,"native",domain="Solar and Radiation",column=GHI,locale=locale)
+            self.assertIn("600",note)
+            mark_atlas(fig,GHI,"native",locale)
+            self.assertTrue(validate_snapshot_content(snapshot(fig,{"page":"Solar and Radiation"},note)))
+            table=occurrence_table(self.df,GHI,[100.,300.,500.],basis="Hours",daily_stat="Mean")
+            fig=occurrence_figure(table,"Wh/m²","Hours")
+            note=generic_figure_interpretation(self.df,fig,"occurrence",domain="Solar and Radiation",column=GHI,args=("Hours","Mean"),locale=locale)
+            mark_atlas(fig,GHI,"occurrence",locale)
+            self.assertTrue(validate_snapshot_content(snapshot(fig,{"page":"Solar and Radiation"},note)))
     def test_shared_localized_interpretation(self):
         fig=go.Figure(go.Histogram(x=self.df[GHI]))
         before=fig.to_json()

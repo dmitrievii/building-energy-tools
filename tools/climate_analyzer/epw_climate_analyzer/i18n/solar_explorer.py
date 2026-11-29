@@ -61,6 +61,7 @@ def finding(df,fig,kind,column,locale,*,title="",args=()):
     parts=[]
     if kind in ("profile","percentile","time_series","native"):
         centre=profile_centre(fig,kind,title)
+        if kind in ("native","time_series") and any(str(t.name or "").lower()=="observed values" for t in fig.data):centre="observed values"
         vals,x=_plotted(fig,centre)
         if vals.empty:vals,x=_plotted(fig)
         if not vals.empty:
@@ -81,6 +82,8 @@ def finding(df,fig,kind,column,locale,*,title="",args=()):
     elif kind in ("duration","histogram","box","violin"):
         parts.append(msg("distribution",locale,p05=n(v.quantile(.05)),median=n(v.median()),p95=n(v.quantile(.95)),unit=unit))
         parts.append(msg("zero_fraction" if column==FRACTION else "zero",locale))
+        if kind=="duration" and any(getattr(t,"name","")=="Quantiles" for t in fig.data):
+            parts.append(tr("finding.profile.quantile_full",locale=locale))
     elif kind=="diurnal":
         points=[]
         for trace in fig.data:

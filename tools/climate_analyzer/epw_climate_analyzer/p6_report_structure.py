@@ -663,12 +663,15 @@ def standard_figure(entry,df,context,reference_df=None):
     ):
         from .profile_interpretation import profile_interpretation
         from .calendar_heatmap_axes import apply_monthly_axes
+        from .i18n.solar_explorer import SOLAR_COLUMNS,mark_atlas
+        solar_locale=context.get("ige_locale","en") if column in SOLAR_COLUMNS else "en"
         statement=profile_interpretation(
             df,fig,kind,domain=page,column=column,title=label,
             thresholds=temperature_thresholds(context),
             latitude=context.get("latitude"),
-            plane=df.attrs.get("r24_solar_plane","reference vertical south-facing plane"),
+            plane=df.attrs.get("r24_solar_plane","reference vertical south-facing plane"),locale=solar_locale,
         )
+        if solar_locale!="en":mark_atlas(fig,column,kind,solar_locale)
         from .figure_interpretation_contract import bind_figure_interpretation
         bind_figure_interpretation(fig,statement)
         return apply_monthly_axes(fig),statement
@@ -679,10 +682,13 @@ def standard_figure(entry,df,context,reference_df=None):
         from .profile_interpretation import generic_figure_interpretation
         from .calendar_heatmap_axes import apply_monthly_axes
         from .figure_interpretation_contract import bind_figure_interpretation
+        from .i18n.solar_explorer import SOLAR_COLUMNS,mark_atlas
+        solar_locale=context.get("ige_locale","en") if column in SOLAR_COLUMNS else "en"
         args=("all",False,"hours") if kind=="duration" else ("month","Hour of day","Mean")
         statement=generic_figure_interpretation(df,fig,kind,domain=page,
             column=column,args=args,thresholds=temperature_thresholds(context),
-            latitude=context.get("latitude"))
+            latitude=context.get("latitude"),locale=solar_locale)
+        if solar_locale!="en":mark_atlas(fig,column,kind,solar_locale,args)
         bind_figure_interpretation(fig,statement)
         return apply_monthly_axes(fig),statement
     if page=="Temperature":
