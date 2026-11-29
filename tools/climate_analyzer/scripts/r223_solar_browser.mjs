@@ -272,8 +272,11 @@ try{
    await chooseOption(p,'reference_screen_view',t('nv.ext.reference_map'));
    await capture(p,lang,'protection-map');
    await chooseOption(p,'r223_solar_analysis',t('solar.analysis.sky'));
+   await chooseOption(p,'sky_patch_quantity',t('explorer.total'));
    await chooseOption(p,'sky_patch_style',t('solar.final.hemisphere'));
    await capture(p,lang,'sky-hemisphere');
+   await chooseOption(p,'sky_patch_style',t('solar.final.dome'));
+   await capture(p,lang,'sky-dome');
  }
  await ca.close();
 }catch(e){failed=true;console.error(e.stack||e);for(const [i,p] of browser.contexts().flatMap(c=>c.pages()).entries())await p.screenshot({path:out+'/failure-'+i+'.png',fullPage:true}).catch(()=>{});}

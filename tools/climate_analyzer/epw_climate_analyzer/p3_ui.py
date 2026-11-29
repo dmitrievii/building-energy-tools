@@ -389,7 +389,7 @@ def reference_eligibility_panel(df,render,*,reference_df=None,names=("nv","night
     from .i18n import get_locale
     from .i18n.nv import ext,extended_label
     from .i18n.solar_final import msg as solar_msg
-    locale=get_locale(st.session_state) if set(names)<= {"nv","night","shade"} else "en"
+    locale=get_locale(st.session_state) if set(names)<= {"nv","night"} or set(names)=={"shade"} else "en"
     def display(value):return solar_msg("protection",locale) if value=="Solar protection screening" else extended_label(value,locale)
     ledger,_=design_ledgers(df,reference_df=reference_df)
     labels={"nv":"Natural ventilation","night":"Night flushing","shade":"Solar protection screening"}

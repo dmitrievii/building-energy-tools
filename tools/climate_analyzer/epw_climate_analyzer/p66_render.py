@@ -262,10 +262,12 @@ def make_figure(d,df,context,reference_df=None,cache=None):
         return f,note
     elif k in ("facade_temperature","solar_cooling","solar_scatter"):
         from .solar_analysis_views import facade_temperature_analysis,cooling_analysis,scatter_analysis
-        if k=="facade_temperature":
-            f,note,_=facade_temperature_analysis(df,cold=a[0],hot=a[1],locale=locale)
-        elif k=="solar_cooling":f,note=cooling_analysis(df,a[0],locale=locale)
-        else:f,note=scatter_analysis(df,locale)
+        try:
+            if k=="facade_temperature":
+                f,note,_=facade_temperature_analysis(df,cold=a[0],hot=a[1],locale=locale)
+            elif k=="solar_cooling":f,note=cooling_analysis(df,a[0],locale=locale)
+            else:f,note=scatter_analysis(df,locale)
+        except ValueError as exc:raise NotApplicable(str(exc)) from exc
         from .figure_interpretation_contract import bind_figure_interpretation
         bind_figure_interpretation(f,note)
         return f,note

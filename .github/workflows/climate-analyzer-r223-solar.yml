@@ -106,7 +106,7 @@ jobs:
           from pathlib import Path
           a,b=[json.loads(Path(f"qualification/r223-solar-browser-{i}/summary.json").read_text()) for i in (0,1)]
           assert not a["failed"] and not b["failed"]
-          assert len(a["cases"])==len(b["cases"])==104
+          assert len(a["cases"])==len(b["cases"])==108
           assert a["cases"]==b["cases"], [k for k in a["cases"] if a["cases"][k]!=b["cases"].get(k)]
-          print("PASS 104/104 exact cross-runtime solar cases")
+          print("PASS 108/108 exact cross-runtime solar cases")
           PY

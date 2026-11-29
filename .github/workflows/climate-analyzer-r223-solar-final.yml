@@ -1,0 +1,43 @@
+name: Climate Analyzer R2.23 E3E complete Solar qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: [climate-r223-i18n]
+    paths:
+      - '.github/workflows/climate-analyzer-r223-solar-final.yml'
+      - 'tools/climate_analyzer/epw_climate_analyzer/i18n/solar*.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/i18n/catalogs/**'
+      - 'tools/climate_analyzer/epw_climate_analyzer/solar_analysis_views.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/solar_findings.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/sky_distribution.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/residual_findings.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/cumulative_resources.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/p66_render.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/p6_report_structure.py'
+      - 'tools/climate_analyzer/scripts/qualify_r223_solar_final.py'
+permissions:
+  contents: read
+jobs:
+  solar-final:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: sudo apt-get update && sudo apt-get install -y fonts-dejavu-core poppler-utils
+      - run: pip install -r requirements.txt
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_event_cumulative_r221.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_solar_ground_albedo_policy.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_solar_r24*.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_p2_directional_solar.py'
+      - run: PYTHONPATH=. python scripts/qualify_r223_solar_final.py --out artifacts/i18n/solar-final --source ../../research/ige_cmip6/at_graz2021_point_original_output_20261102.epw
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r223-solar-final-qualification
+          path: tools/climate_analyzer/artifacts/i18n/solar-final/

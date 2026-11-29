@@ -51,6 +51,7 @@ def sky_display(fig,table,quantity_name,model,locale):
     values=dict(component=component,model=label(model,locale),patches=str(len(table)))
     col={"Direct":"direct_kwh_m2","Diffuse":"diffuse_kwh_m2","Total":"total_kwh_m2"}[quantity_name]
     note=msg("sky_note",locale,**values,total=number(table[col].sum(),locale),valid=hours(table.attrs["valid_intervals"],locale))
+    if model=="Perez 1993 (research)":note+=" "+msg("perez_warning",locale)
     names={}
     if locale!="en":
         for t in fig.data:
@@ -77,7 +78,7 @@ def total_display(fig,df,column,period,locale):
     t=fig.data[0];y=np.asarray(t.y,dtype=float);x=list(t.x)
     q=quantity(column,locale)
     low=int(np.nanargmin(y));high=int(np.nanargmax(y))
-    note=msg("total_note",locale,quantity=q,low=number(y[low],locale),high=number(y[high],locale),
+    note=msg("total_note",locale,quantity=q,low=albedo_number(y[low],locale,2),high=albedo_number(y[high],locale,2),
              low_period=calendar_label(str(x[low]),locale),high_period=calendar_label(str(x[high]),locale),
              basis=msg("basis_calendar" if time_basis(df)==CALENDAR_PROFILE else "basis_observed",locale),plane=plane(column,locale))
     return display(fig,locale,"total_title",values={"quantity":q,"period":label(period,locale)},names={str(t.name):q},
@@ -93,9 +94,16 @@ def cumulative_display(fig,column,locale):
         values=np.asarray(t.y,dtype=float);finite=values[np.isfinite(values)]
         rows.append((float(finite[-1]),shown))
     low=min(rows,key=lambda a:a[0]);high=max(rows,key=lambda a:a[0])
-    note=msg("cumulative_note",locale,low=number(low[0],locale),high=number(high[0],locale),
+    note=msg("cumulative_note",locale,low=albedo_number(low[0],locale,2),high=albedo_number(high[0],locale,2),
              low_name=low[1],high_name=high[1],plane=plane(column,locale))
-    if locale!="en":hover(fig,{k:label(k,locale) for k in ("Accumulated","Monthly contribution","Calendar coverage")})
+    if locale!="en":
+        hover(fig,{k:label(k,locale) for k in ("Accumulated","Monthly contribution","Calendar coverage")})
+        for t in fig.data:
+            t.hovertext=[calendar_label(str(v),locale) for v in t.x]
+            if t.hovertemplate:t.hovertemplate=t.hovertemplate.replace("%{x}","%{hovertext}")
+    if locale!="en" and len(fig.data):
+        values=list(fig.data[0].x)
+        fig.update_xaxes(tickmode="array",tickvals=values,ticktext=[calendar_label(str(v),locale) for v in values])
     return display(fig,locale,"cumulative_title",values={"quantity":q},names=names,labels={k:label(k,locale) for k in ("End of calendar month","Cumulative observed contribution [kWh/m²]")}),note
 
 def protection_display(fig,df,v,locale,period,view):
@@ -115,15 +123,14 @@ def protection_display(fig,df,v,locale,period,view):
         if len(y):note+=" "+ext("reference_range",locale,low=number(y.min(),locale),high=number(y.max(),locale))
         if time_basis(df)==CALENDAR_PROFILE:note+=" "+msg("basis_calendar",locale)
     screen=msg("protection",locale)
-    title_values={"screen":screen,"period":extended_label(period.capitalize(),locale) if view=="total" else ext("reference_map",locale)}
+    title_values={"screen":screen,"period":extended_label(period.capitalize(),locale) if view=="total" else ext("reference_map",locale)+" · "+label(period.capitalize(),locale)}
     if locale=="en":fig.update_layout(title=tr("nv.ext.reference_title",locale=locale,**title_values))
     else:
+        axes={k:label(k,locale) for k in ("Hours","Period","Day","Week","Month","Hour of day")}
         mark_specific(fig,locale=locale,title_key="nv.ext.reference_title",title_values=title_values,
-                      names={"Solar protection screening":screen,"screen":screen},labels={"Hours":tr("explorer.hours",locale=locale),"Period":label("Period",locale)})
+                      names={"Solar protection screening":screen,"screen":screen},labels=axes)
         if view=="map":
-            for t in fig.data:
-                if getattr(t,"colorbar",None) and t.colorbar.title.text:
-                    t.colorbar.title.text="0/1"
+            hover(fig,axes|{"screen":screen})
     return fig,note
 
 def albedo_number(value,locale,decimals=3):
