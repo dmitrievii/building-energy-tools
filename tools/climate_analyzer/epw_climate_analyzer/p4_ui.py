@@ -105,7 +105,8 @@ def _events(table,render,*,key,unit,threshold,series=None,above=True,quantity="T
         render(*spell_display(fig,table,style,above,threshold,minimum,locale))
     elif locale!="en":render(*event_display(fig,table,style,quantity,threshold,above,locale))
     else:render(fig,event_interpretation(table,unit=unit,extra_note=extra_note))
-    _show_table(table,key,locale=locale)
+    from .i18n.precipitation_final import event_columns
+    _show_table(table,key,locale=locale,column_config=event_columns(locale) if key=="rain" and locale!="en" else None)
 
 def temperature_panel(df,render):
     from .i18n import get_locale,tr
@@ -166,6 +167,7 @@ def persistence_panel(df,render,*,wind=False):
 def precipitation_panel(df,native,view,render):
     from .i18n import get_locale
     from .i18n.precipitation_events import shown,msg,accumulation_display,idf_display,idf_columns
+    from .i18n.precipitation_final import shown as final_shown,freeze_display,freeze_columns,calendar_display
     locale=get_locale(st.session_state)
     def display(value):return shown(value,locale)
     try:
@@ -227,39 +229,43 @@ def precipitation_panel(df,native,view,render):
             s=p.daily_stats(data,p.SNOW,nonnegative=True)["max"]
             s=s.gt(0).astype(float).where(s.notna())
             from .precipitation_findings import snow_summary
-            _calendar(s,render,"Snow-cover calendar",snow_summary(data))
+            _calendar(s,render,"Snow-cover calendar",snow_summary(data),locale=locale)
         elif view=="Freeze–thaw days":
-            mode=st.selectbox("Chart type",["Daily crossing indicators","Observed freeze–thaw sequences"],key="p4_freeze_view")
-            threshold=st.number_input("Precipitation threshold [mm]",min_value=.1,value=1.,step=.1,key="p4_freeze_wet")
+            mode=st.selectbox(display("Chart type"),["Daily crossing indicators","Observed freeze–thaw sequences"],key="p4_freeze_view",format_func=lambda v:final_shown(v,locale))
+            threshold=st.number_input(final_shown("Precipitation threshold [mm]",locale),min_value=.1,value=1.,step=.1,key="p4_freeze_wet")
             if mode=="Daily crossing indicators":
                 a=p.freeze_thaw_days(df,threshold)
                 tab=a.resample("MS").sum(min_count=1)
                 from .precipitation_findings import freeze_interpretation
-                _bars(tab,"Air freeze–thaw exposure days","Complete days",render,
+                capture=lambda fig,note:render(*freeze_display(fig,a,locale,limit=threshold)) if locale!="en" else render(fig,note)
+                _bars(tab,"Air freeze–thaw exposure days","Complete days",capture,
                       freeze_interpretation(df,wet_threshold=threshold))
-                _show_table(tab,"freeze_thaw")
+                _show_table(tab,"freeze_thaw",locale=locale,column_config=freeze_columns(tab,locale) if locale!="en" else None)
             else:
                 a=p.freeze_thaw_cycles(df,wet_threshold=threshold)
-                if a.empty:st.info("No complete warm–freeze–warm sequences.");return
+                if a.empty:st.info(msg("freeze_none",locale));return
                 a=a.set_index("Thaw timestamp",drop=False)
                 tab=pd.DataFrame({"Observed complete sequences":pd.Series(1.,index=a.index),
                                   "Antecedent wet sequences":a["Antecedent wet at freeze"]})
                 tab=tab.resample("MS").sum(min_count=1)
                 from .precipitation_findings import freeze_interpretation
-                _bars(tab,"Observed air freeze–thaw sequences","Sequences",render,
+                capture=lambda fig,note:render(*freeze_display(fig,a,locale,cycles=True,limit=threshold)) if locale!="en" else render(fig,note)
+                _bars(tab,"Observed air freeze–thaw sequences","Sequences",capture,
                       freeze_interpretation(df,"freeze_cycles",wet_threshold=threshold))
-                _show_table(a,"freeze_thaw_sequences")
+                _show_table(a,"freeze_thaw_sequences",locale=locale,column_config=freeze_columns(a,locale) if locale!="en" else None)
     except ValueError as exc:
-        st.warning(msg("event_error",locale) if locale!="en" and view in ("Wet and dry spells","Precipitation accumulation","Empirical IDF") else str(exc))
+        st.warning(msg("event_error",locale) if locale!="en" and view in ("Wet and dry spells","Precipitation accumulation","Empirical IDF","Snow-cover calendar","Freeze–thaw days") else str(exc))
 
-def _calendar(s,render,title,note):
-    if s.dropna().empty:st.info("No complete daily observations.");return
+def _calendar(s,render,title,note,*,locale="en"):
+    from .i18n import tr
+    from .i18n.precipitation import msg
+    if s.dropna().empty:st.info(msg("empty",locale) if locale!="en" else "No complete daily observations.");return
     years=sorted(s.index.year.unique())
-    y=st.selectbox("Year",years,index=len(years)-1,key="p4_calendar_year_"+title)
-    render(*snow_calendar_chart(s,y,title=title,note=note))
+    y=st.selectbox(tr("explorer.year",locale=locale),years,index=len(years)-1,key="p4_calendar_year_"+title)
+    render(*snow_calendar_chart(s,y,title=title,note=note,locale=locale))
 
 
-def snow_calendar_chart(s,y,*,title="Snow-cover calendar",note=""):
+def snow_calendar_chart(s,y,*,title="Snow-cover calendar",note="",locale="en"):
     """Render the selected complete-day snow calendar in both interfaces."""
     sub=s.loc[s.index.year==y]
     start=pd.Timestamp(year=int(y),month=1,day=1,tz=s.index.tz)
@@ -273,6 +279,9 @@ def snow_calendar_chart(s,y,*,title="Snow-cover calendar",note=""):
                     zmin=0,zmax=1,colorscale=[[0,"#D1D5DB"],[1,"#D1D5DB"]],showscale=False,xgap=2,ygap=2,hoverongaps=False,
                     hovertemplate="%{customdata}<br>Unknown<extra></extra>")
     fig.update_layout(template="plotly_white",title=title,xaxis_title="Calendar week position",yaxis=dict(autorange="reversed"))
+    if locale!="en":
+        from .i18n.precipitation_final import calendar_display
+        return calendar_display(fig,y,locale)
     return fig,note+" White = observed snow-free days, blue = observed snow-covered days, gray = unknown days."
 
 def hvac_panel(df,render):

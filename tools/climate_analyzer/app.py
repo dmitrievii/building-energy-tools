@@ -2203,17 +2203,21 @@ def metric_cards(df: pd.DataFrame) -> None:
 
 def render_climate_summary_charts(df: pd.DataFrame) -> None:
     from epw_climate_analyzer.extended_visualization import climate_summary_table, climate_summary_figure, climate_summary_interpretation
+    from epw_climate_analyzer.i18n import get_locale,tr
+    from epw_climate_analyzer.i18n.precipitation_final import climate_display,shown,msg
+    locale=get_locale(st.session_state)
     table=climate_summary_table(df)
     if table.empty:
-        st.info("No complete paired temperature and precipitation calendar months remain in the active Data filter.")
+        st.info(msg("paired_empty",locale))
         return
-    style=st.selectbox("Chart type",["Walter–Lieth diagram","Climograph","Temperature–precipitation loop"],
-                       key="climate_summary_style")
-    st.caption("Only complete paired temperature–precipitation calendar months are used. Equivalent months across years are averaged, not summed.")
-    render_plot(climate_summary_figure(table,style),
-                climate_summary_interpretation(table,style))
-    with st.expander("Monthly summary data"):
-        st.dataframe(table,use_container_width=True)
+    style=st.selectbox(tr("explorer.chart_type",locale=locale),["Walter–Lieth diagram","Climograph","Temperature–precipitation loop"],
+                       key="climate_summary_style",format_func=lambda v:shown(v,locale))
+    st.caption(msg("paired_rule",locale))
+    fig=climate_summary_figure(table,style)
+    if locale!="en":render_plot(*climate_display(fig,table,style,locale))
+    else:render_plot(fig,climate_summary_interpretation(table,style))
+    with st.expander(msg("monthly_table",locale)):
+        st.dataframe(table,use_container_width=True,column_config={"dry_bulb_temperature_c":msg("mean_temp",locale),"liquid_precipitation_depth_mm":msg("precip_axis",locale),"samples":msg("samples",locale)} if locale!="en" else None)
 
 
 def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="extended_variable"):

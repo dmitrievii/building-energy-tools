@@ -582,6 +582,9 @@ def standard_figure(entry,df,context,reference_df=None):
         table=climate_summary_table(df)
         if table.empty:raise ValueError("No complete paired temperature and precipitation calendar months.")
         fig=climate_summary_figure(table,"Walter–Lieth diagram");note=climate_summary_interpretation(table,"Walter–Lieth diagram")
+        if context.get("ige_locale","en")!="en":
+            from .i18n.precipitation_final import climate_display
+            fig,note=climate_display(fig,table,"Walter–Lieth diagram",context["ige_locale"])
     elif kind in ("nv","night","shade"):
         from .residual_findings import eligibility_figure
         fig,note=eligibility_figure(df,kind,"Monthly",reference_df=reference_df,locale=context.get("ige_locale","en") if kind=="shade" else "en")

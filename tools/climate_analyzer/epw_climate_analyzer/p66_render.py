@@ -190,6 +190,9 @@ def make_figure(d,df,context,reference_df=None,cache=None):
         table=memo("climate_summary",lambda:ex.climate_summary_table(df))
         if table.empty:raise NotApplicable("No paired complete months.")
         f=ex.climate_summary_figure(table,a[0]);note=ex.climate_summary_interpretation(table,a[0])
+        if locale!="en":
+            from .i18n.precipitation_final import climate_display
+            f,note=climate_display(f,table,a[0],locale)
     elif k=="degree":
         from .degree_metrics import degree_metric_table,degree_metric_interpretation,degree_legend_below
         result=degree_metric_table(df,metric=a[0],aggregation=a[1],heating_indoor_c=20.,heating_limit_c=12.,cooling_indoor_c=26.,cooling_limit_c=26.,require_complete_days=True)
@@ -356,8 +359,12 @@ def make_figure(d,df,context,reference_df=None,cache=None):
             from .i18n.precipitation_events import accumulation_display
             f,note=accumulation_display(f,df,v,locale)
     elif k=="freeze_days":
-        f=_bars(p4.freeze_thaw_days(df).resample("MS").sum(min_count=1),title,u)
+        daily=p4.freeze_thaw_days(df)
+        f=_bars(daily.resample("MS").sum(min_count=1),title,u)
         note+=" Air-temperature crossing (Tmin<0, Tmax>0) with a wet-day subset at ≥1 mm/day indicates periods of potential freeze–thaw exposure."
+        if locale!="en":
+            from .i18n.precipitation_final import freeze_display
+            f,note=freeze_display(f,daily,locale)
     elif k=="freeze_cycles":
         table=p4.freeze_thaw_cycles(df,wet_threshold=1.)
         if table.empty:raise NotApplicable("No qualifying warm–freeze–warm sequences.")
@@ -365,6 +372,9 @@ def make_figure(d,df,context,reference_df=None,cache=None):
         monthly=pd.DataFrame({"Observed complete sequences":pd.Series(1.,index=table.index),
                               "Antecedent wet sequences":table["Antecedent wet at freeze"]})
         f=_bars(monthly.resample("MS").sum(min_count=1),title,"Sequences")
+        if locale!="en":
+            from .i18n.precipitation_final import freeze_display
+            f,note=freeze_display(f,table,locale,cycles=True)
     elif k in ("daylight","sunshine","sky_conditions","illumination","relative_sunshine","sky_joint","sky_scatter","sky_threshold"):
         from .sky_analysis_views import daylight_analysis,sunshine_analysis,conditions_analysis,relative_analysis,joint_analysis,scatter_analysis,threshold_analysis
         from .sky_findings import illuminance_availability_figure
@@ -531,7 +541,7 @@ def make_figure(d,df,context,reference_df=None,cache=None):
         cover=observed.gt(0).astype(float).where(observed.notna())
         if not cover.notna().any():raise NotApplicable("No complete valid daily snow observations.")
         year=a[0] if a else int(cover.index.year.max())
-        f,note=snow_calendar_chart(cover,year,title=title,note=snow_summary(df))
+        f,note=snow_calendar_chart(cover,year,title=title,note=snow_summary(df),locale=locale)
     elif k=="correlation":
         from .relationship_findings import correlation_chart
         f,note=correlation_chart(df,a)
@@ -629,7 +639,7 @@ def make_figure(d,df,context,reference_df=None,cache=None):
                 latitude=context.get("latitude"))
         if stat and k in ("daylight","sunshine","sky_conditions","illumination"):note=stat
         elif stat and stat not in note:note=stat+"\n\n"+note
-    if d.chapter == cat.RAIN and k!="total" and not (locale!="en" and k in ("wetdry","rolling","cumulative","wind_rain")):
+    if d.chapter == cat.RAIN and k!="total" and not (locale!="en" and k in ("wetdry","rolling","cumulative","wind_rain","freeze_days","freeze_cycles","snow_calendar","climate_summary")):
         from .precipitation_findings import precipitation_figure_interpretation
         with phase("interpretation"):
             stat=precipitation_figure_interpretation(

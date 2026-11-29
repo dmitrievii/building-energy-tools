@@ -8341,5 +8341,337 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "precip.crossings": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.cycles": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.freeze_threshold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.freeze_days_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.freeze_days_trace": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.wet_freeze": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.freeze_cycles_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.sequence_count": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.complete_sequences": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.wet_sequences": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.freeze_time": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.thaw_time": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.freeze_span": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.min_air": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.antecedent": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.freeze_none": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.freeze_days_note": {
+    "kind": "text",
+    "fields": {
+      "cross": "text",
+      "valid": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.freeze_wet_note": {
+    "kind": "text",
+    "fields": {
+      "valid": "text",
+      "wet": "text",
+      "limit": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.freeze_cycle_note": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "span": "text",
+      "limit": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.freeze_design": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.calendar_week": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.unknown": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.snow_calendar_note": {
+    "kind": "text",
+    "fields": {
+      "year": "text",
+      "cover": "text",
+      "free": "text",
+      "unknown": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.mon": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.tue": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.wed": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.thu": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.fri": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.sat": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.sun": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.walter": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.climograph": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.climate_loop": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.paired_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.paired_rule": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.monthly_table": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.temperature": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.temperature_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.mean_temp": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.precip_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.precip_name": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.monthly_climate": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.dry": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.humid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.samples": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.climate_range": {
+    "kind": "text",
+    "fields": {
+      "cold": "text",
+      "cold_month": "text",
+      "warm": "text",
+      "warm_month": "text",
+      "span": "text",
+      "dry": "text",
+      "dry_month": "text",
+      "wet": "text",
+      "wet_month": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.climate_total": {
+    "kind": "text",
+    "fields": {
+      "total": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.climate_coverage": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "months": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.arid_months": {
+    "kind": "text",
+    "fields": {
+      "months": "text",
+      "count": "text",
+      "valid": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.humid_months": {
+    "kind": "text",
+    "fields": {
+      "valid": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.climate_frost": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.climate_warm": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.climate_warm_dry": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.climate_warm_wet": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.event_end": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.event_duration": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.event_peak": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.event_mean": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.event_excess": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }
