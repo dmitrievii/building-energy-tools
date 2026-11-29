@@ -6,6 +6,9 @@ from .wind import compass_label
 from .scientific import number,threshold
 
 LABELS={
+    "Analysis type": "common.analysis_type",
+    "Aggregation": "common.aggregation",
+    "Chart type": "explorer.chart_type",
     "Solar, radiation and façade analysis": "solar.heading",
     "Radiation variable explorer": "solar.analysis.explorer",
     "Monthly radiation": "solar.analysis.monthly",
