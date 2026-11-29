@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 E7B HVAC and passive strategy qualification
+name: Climate Analyzer R2.23 E7C HVAC, passive strategy and adaptive comfort qualification
 on:
   workflow_dispatch:
   push:
@@ -14,6 +14,9 @@ on:
       - 'tools/climate_analyzer/epw_climate_analyzer/p6_report_structure.py'
       - 'tools/climate_analyzer/tests/test_i18n_hvac.py'
       - 'tools/climate_analyzer/tests/test_i18n_passive.py'
+      - 'tools/climate_analyzer/tests/test_i18n_adaptive.py'
+      - 'tools/climate_analyzer/tests/test_adaptive_extrapolation_r215.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/p3_adaptive_chart.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/decisions.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/passive_design_findings.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/residual_findings.py'
@@ -39,3 +42,5 @@ jobs:
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_passive.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_passive*.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_hvac_r210.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_adaptive.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_adaptive_extrapolation_r215.py'

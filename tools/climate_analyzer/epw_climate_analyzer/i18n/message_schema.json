@@ -9760,5 +9760,136 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "adaptive.model": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "adaptive.strict": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "adaptive.research": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "adaptive.title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "adaptive.title_research": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "adaptive.running": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "adaptive.neutral": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "adaptive.neutral_extra": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "adaptive.category": {
+    "kind": "text",
+    "fields": {
+      "category": "text"
+    },
+    "status": "draft_review"
+  },
+  "adaptive.category_extra": {
+    "kind": "text",
+    "fields": {
+      "category": "text"
+    },
+    "status": "draft_review"
+  },
+  "adaptive.temp_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "adaptive.day_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "adaptive.neutral_hover": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "adaptive.extra_hover": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "adaptive.method": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "adaptive.scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "adaptive.applicability": {
+    "kind": "text",
+    "fields": {
+      "valid": "text",
+      "selected": "text",
+      "share": "text",
+      "low": "text",
+      "high": "text",
+      "unknown": "text"
+    },
+    "status": "draft_review"
+  },
+  "adaptive.neutral_range": {
+    "kind": "text",
+    "fields": {
+      "low": "text",
+      "high": "text"
+    },
+    "status": "draft_review"
+  },
+  "adaptive.bands_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "adaptive.research_note": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "selected": "text",
+      "share": "text"
+    },
+    "status": "draft_review"
+  },
+  "adaptive.research_range": {
+    "kind": "text",
+    "fields": {
+      "low": "text",
+      "high": "text"
+    },
+    "status": "draft_review"
+  },
+  "adaptive.history_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

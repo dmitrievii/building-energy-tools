@@ -297,17 +297,17 @@ def ventilation_load_panel(df,render):
 
 
 def adaptive_panel(df,render):
-    from .p3_adaptive_chart import COLUMNS,selected_daily_bands,adaptive_figure,adaptive_interpretation,ADAPTIVE_MODES,RESEARCH_MODE
-    model=st.selectbox("Adaptive comfort model",ADAPTIVE_MODES,key="p3_adaptive_model")
-    extrapolate=model==RESEARCH_MODE
-    keys=["p3_adaptive_"+c for c in COLUMNS]
-    if not all(k in df for k in keys):df=p.attach_adaptive(df)
-    a=df[keys].copy();a.columns=list(COLUMNS)
-    a=a.groupby(a.index.normalize()).first()
-    a=selected_daily_bands(a,df)
-    note=adaptive_interpretation(a,extrapolate=extrapolate)
-    if not a["Running mean"].notna().any():st.info(note);return
-    render(adaptive_figure(a,extrapolate=extrapolate),note)
+    from .p3_adaptive_chart import adaptive_source_table,adaptive_result,ADAPTIVE_MODES,RESEARCH_MODE
+    from .i18n import get_locale
+    from .i18n.adaptive import msg,shown
+    locale=get_locale(st.session_state)
+    model=st.selectbox(msg("model",locale),ADAPTIVE_MODES,key="p3_adaptive_model",format_func=lambda v:shown(v,locale))
+    st.caption(msg("method",locale))
+    st.caption(msg("scope",locale))
+    table=adaptive_source_table(df)
+    fig,note=adaptive_result(table,extrapolate=model==RESEARCH_MODE,locale=locale)
+    if fig is None:st.info(note);return
+    render(fig,note)
 
 
 def condensation_panel(df,render):

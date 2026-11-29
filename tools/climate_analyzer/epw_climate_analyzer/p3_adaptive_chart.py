@@ -108,3 +108,37 @@ def adaptive_interpretation(table, *, extrapolate=False):
         note+=f" Research extrapolation: {count}/{n} selected days ({100*count/max(n,1):.1f}%) extend the same equations beyond the standard applicability domain. Dashed boundaries and lighter bands distinguish these research estimates."
         if count:note+=f" Extrapolated neutral operative temperature ranges from {extra.min():.1f} to {extra.max():.1f} °C."
     return note
+
+def adaptive_statistics(table):
+    """Structured day-level evidence; research and standard counts are disjoint."""
+    from .p3_comfort import adaptive_bands_from_running_mean
+    rm=pd.to_numeric(table["Running mean"],errors="coerce").replace([np.inf,-np.inf],np.nan)
+    standard=rm.between(10.,30.)
+    neutral=table["Neutral"].where(standard)
+    research=adaptive_bands_from_running_mean(rm,extrapolate=True)["Neutral"].where(rm.notna()&~standard)
+    return dict(selected_days=len(table),standard_days=int(neutral.notna().sum()),
+        below_days=int(rm.lt(10.).sum()),above_days=int(rm.gt(30.).sum()),unknown_days=int(rm.isna().sum()),
+        research_days=int(research.notna().sum()),neutral_min=float(neutral.min()),neutral_max=float(neutral.max()),
+        research_min=float(research.min()),research_max=float(research.max()))
+
+def adaptive_source_table(source,reference=None):
+    """Respect pre-filter history or an explicit full reference frame."""
+    from .p3_comfort import adaptive_bands
+    keys=["p3_adaptive_"+c for c in COLUMNS]
+    if reference is not None:
+        table=adaptive_bands(reference)
+    elif all(k in source for k in keys):
+        table=source[keys].copy();table.columns=list(COLUMNS)
+        table=table.groupby(table.index.normalize()).first()
+    else:
+        table=adaptive_bands(source)
+    return selected_daily_bands(table,source)
+
+def adaptive_result(table, *, extrapolate=False, locale="en"):
+    """Single website/Atlas scientific result and display adapter."""
+    from .i18n.adaptive import finding,presentation,msg
+    note=finding(table,locale,extrapolate=extrapolate)
+    if not table["Running mean"].notna().any():
+        return None,msg("history_empty",locale)+" "+note
+    fig=adaptive_figure(table,extrapolate=extrapolate)
+    return presentation(fig,table,locale,extrapolate=extrapolate),note

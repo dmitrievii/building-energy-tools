@@ -467,14 +467,15 @@ def make_figure(d,df,context,reference_df=None,cache=None):
         from .i18n.hvac import economizer_display
         f,note=economizer_display(f,df,locale,h_return=50.)
     elif k=="adaptive":
-        from .p3_adaptive_chart import selected_daily_bands,adaptive_figure,adaptive_interpretation
-        history=df if reference_df is None else reference_df
-        table=memo("adaptive",lambda:p3.adaptive_bands(history))
-        table=selected_daily_bands(table,df)
-        if not table["Running mean"].notna().any():raise NotApplicable(adaptive_interpretation(table))
+        from .p3_adaptive_chart import adaptive_source_table,adaptive_result
+        table=memo("adaptive",lambda:adaptive_source_table(df,reference_df))
         extrapolate=bool(a and a[0]=="research_extrapolation")
-        f=adaptive_figure(table,extrapolate=extrapolate);note=adaptive_interpretation(table,extrapolate=extrapolate)
-        title="Adaptive comfort · Categories I–III"+(" · Research extrapolation" if extrapolate else "")
+        f,note=adaptive_result(table,extrapolate=extrapolate,locale=locale)
+        if f is None:raise NotApplicable(note)
+        # Adaptive chart owns the true daily chronology and calendar reflow.
+        from .figure_interpretation_contract import bind_figure_interpretation
+        bind_figure_interpretation(f,note)
+        return f,note
     elif k=="utci":
         model,style=a
         mode="Uniform radiant offset" if model=="Uniform radiant offset" else "Open-sky screening"
