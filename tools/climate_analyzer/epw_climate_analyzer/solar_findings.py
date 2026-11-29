@@ -88,10 +88,14 @@ def _plotted(fig,preferred=None):
     return pd.Series(dtype=float),[]
 
 
-def facade_figure_interpretation(fig,*,tilt_deg=90.):
+def facade_figure_interpretation(fig,*,tilt_deg=90.,locale="en"):
     """Recover real per-orientation total POA from chart customdata, not labels."""
     rows=[]
-    if fig is None:return "No façade irradiation diagram is provided."
+    if fig is None:
+        if locale!="en":
+            from .i18n.solar import msg
+            return msg("facade_empty",locale)
+        return "No façade irradiation diagram is provided."
     for tr in getattr(fig,"data",()):
         raw=getattr(tr,"customdata",None)
         if raw is None or getattr(tr,"type","") not in ("bar","barpolar"):continue
@@ -103,10 +107,19 @@ def facade_figure_interpretation(fig,*,tilt_deg=90.):
             except (TypeError,ValueError):continue
             if np.isfinite(val): rows.append((str(direction),val))
         if rows:break
-    if not rows:return "Unobstructed façade totals are displayed; no numerical orientation comparison is available."
+    if not rows:
+        if locale!="en":
+            from .i18n.solar import msg
+            return msg("facade_empty",locale)
+        return "Unobstructed façade totals are displayed; no numerical orientation comparison is available."
     ordered=sorted(rows,key=lambda item:item[1],reverse=True)
     peak=ordered[0];low=ordered[-1]
     ratio=(peak[1]/low[1]) if low[1]>0 else np.nan
+    if locale!="en":
+        from .i18n.solar import msg,label
+        from .i18n.scientific import number,threshold
+        from .i18n.formatting import format_number
+        return msg("facade_note",locale,tilt=threshold(tilt_deg,locale),high_direction=label(peak[0],locale),high=number(peak[1],locale),low_direction=label(low[0],locale),low=number(low[1],locale),ratio=format_number(float(ratio),locale=locale,decimals=2,grouping=True) if np.isfinite(ratio) else msg("undefined",locale))
     return (f"Unobstructed {tilt_deg:g}°-tilt surface irradiation is highest for "
             f"{peak[0]} ({peak[1]:,.1f} kWh/m²) and lowest for "
             f"{low[0]} ({low[1]:,.1f} kWh/m²); ratio {_fmt(ratio,2)}. "
@@ -117,7 +130,7 @@ def facade_figure_interpretation(fig,*,tilt_deg=90.):
 
 def solar_figure_interpretation(
     df,fig,kind,*,column="",title="",args=(),
-    plane="reference vertical south-facing plane",
+    plane="reference vertical south-facing plane",locale="en",
 ):
     """Figure-specific interpretation for the Solar Radiation tab and reports."""
     kind=str(kind).lower()
@@ -128,7 +141,7 @@ def solar_figure_interpretation(
     if kind=="facade":
         meta=getattr(getattr(fig,"layout",None),"meta",None) or {}
         tilt=float(meta.get("tilt_deg",90.))
-        return facade_figure_interpretation(fig,tilt_deg=tilt)
+        return facade_figure_interpretation(fig,tilt_deg=tilt,locale=locale)
     if kind=="tilt":
         maxima=[]
         if fig is not None:
@@ -179,6 +192,9 @@ def solar_figure_interpretation(
             note+=" "+shading_mask_interpretation(shading)
         return note
     if kind=="monthly_radiation":
+        if locale!="en":
+            from .i18n.solar import monthly_note
+            return monthly_note(fig,locale)
         meta=getattr(getattr(fig,"layout",None),"meta",None) or {}
         surface=meta.get("measurement_basis")=="surface"
         mode="selected plane-of-array irradiation components" if surface else "source components on distinct measurement planes"

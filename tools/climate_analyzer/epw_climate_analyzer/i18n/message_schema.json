@@ -5407,5 +5407,450 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "solar.heading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.analysis.explorer": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.analysis.monthly": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.analysis.totals": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.analysis.sunpath": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.analysis.facade": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.analysis.facade_temp": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.analysis.tilt": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.analysis.cooling": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.analysis.protection": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.analysis.scatter": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.analysis.sky": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.basis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.source": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.poa": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.tilt": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.azimuth": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.custom_azimuth": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.orientation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.bar": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.line": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.monthly_rose": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.rose": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.rose_style": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sectors": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.lines": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.quantity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.fraction": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.total_poa": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.direct": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.sky_diffuse": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.ground_reflected": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.north": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.northeast": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.east": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.southeast": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.south": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.southwest": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.west": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.northwest": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.horizontal": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.custom": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.source_planes": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.select_quantity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.select_surface": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.zero_tilt": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.tilt_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.azimuth_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.rose_year": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.rose_many": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.rose_lines_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.monthly_table": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.components_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.facade_table": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.inspect_azimuth": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.azimuth_full_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.irradiation_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.flat_roof": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.flat_value": {
+    "kind": "text",
+    "fields": {
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.flat_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.valid_intervals": {
+    "kind": "text",
+    "fields": {
+      "valid": "text",
+      "total": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.monthly_source_title": {
+    "kind": "text",
+    "fields": {
+      "suffix": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.monthly_surface_title": {
+    "kind": "text",
+    "fields": {
+      "suffix": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.tilt_short": {
+    "kind": "text",
+    "fields": {
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.calendar_profile": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.monthly_source_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.monthly_surface_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.facade_title": {
+    "kind": "text",
+    "fields": {
+      "tilt": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.facade_note": {
+    "kind": "text",
+    "fields": {
+      "tilt": "text",
+      "high_direction": "text",
+      "high": "text",
+      "low_direction": "text",
+      "low": "text",
+      "ratio": "text"
+    },
+    "status": "draft_review"
+  },
+  "solar.facade_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.undefined": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.displayed_labels": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.component": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.azimuth_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.poa_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.fraction_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.cold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.hot": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.invalid_thresholds": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.tilt_wait": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.tilt_curves": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.temp_threshold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.ghi_threshold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "solar.analysis_partial": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

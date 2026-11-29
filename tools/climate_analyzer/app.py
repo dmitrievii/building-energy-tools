@@ -4078,46 +4078,62 @@ def render_sun_path(df: pd.DataFrame, *, shading_geometry=None) -> None:
 
 def render_facade_orientation(df: pd.DataFrame, *, ground_albedo=None) -> None:
     """One façade analysis with a shared component ledger and two chart styles."""
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.solar import label as solar_label,msg as solar_msg
+    solar_locale=get_locale(st.session_state)
+    def solar_display(value):return solar_label(value,solar_locale)
+    def solar_text(key,**values):return solar_msg(key,solar_locale,**values)
+
     from epw_climate_analyzer.facade_orientation import (
         COMPONENTS, TOTAL, orientation_period_components,
         orientation_components_chart, surface_period_summary,
     )
 
-    chart_type = st.selectbox("Chart type", ["Bar chart", "Solar rose"],
-                              key="solar_facade_chart_type")
-    tilt = st.slider("Surface tilt [deg]", 0.0, 90.0, 90.0, 5.0,
+    chart_type = st.selectbox(solar_display("Chart type"), ["Bar chart", "Solar rose"],
+                              key="solar_facade_chart_type",format_func=solar_display)
+    tilt = st.slider(solar_display("Surface tilt [deg]"), 0.0, 90.0, 90.0, 5.0,
                      key="solar_facade_tilt")
     st.caption("Select irradiation components to display their contributions. With none selected, the chart shows total POA irradiation.")
     cols = st.columns(3)
     selected = tuple(key for col, (key, label, _, _) in zip(cols, COMPONENTS)
-                     if col.checkbox(label, value=False, key=f"solar_facade_{key}"))
+                     if col.checkbox(solar_display(label), value=False, key=f"solar_facade_{key}"))
     data, flat = orientation_period_components(df, tilt_deg=tilt, albedo=ground_albedo)
     fig = orientation_components_chart(data, flat, tilt_deg=tilt,
                                        style=chart_type, selected=selected)
     from epw_climate_analyzer.solar_findings import facade_figure_interpretation
-    render_plot(fig,facade_figure_interpretation(fig,tilt_deg=tilt))
-    st.caption(f"Flat roof (0° tilt), total POA: {flat[TOTAL]:,.1f} kWh/m²"
-               if pd.notna(flat[TOTAL]) else "Flat roof (0° tilt): no complete radiation observations.")
-    st.caption(f"Complete coincident radiation/geometry intervals: {flat['valid_intervals']:,} / {flat['selected_intervals']:,}.")
-    with st.expander("Numerical irradiation components and custom orientation", expanded=False):
-        labels = {key: label + " [kWh/m²]" for key, label, _, _ in COMPONENTS}
-        labels[TOTAL] = "Total POA [kWh/m²]"
+    from epw_climate_analyzer.i18n.solar import facade_display
+    note=facade_figure_interpretation(fig,tilt_deg=tilt,locale=solar_locale)
+    render_plot(facade_display(fig,solar_locale),note)
+    from epw_climate_analyzer.i18n.scientific import number,hours
+    st.caption(solar_text("flat_value",value=number(flat[TOTAL],solar_locale))
+               if pd.notna(flat[TOTAL]) else solar_text("flat_empty"))
+    st.caption(solar_text("valid_intervals",valid=hours(flat["valid_intervals"],solar_locale),total=hours(flat["selected_intervals"],solar_locale)))
+    with st.expander(solar_display("Numerical irradiation components and custom orientation"), expanded=False):
+        labels = {key: solar_display(label) + " [kWh/m²]" for key, label, _, _ in COMPONENTS}
+        labels[TOTAL] = solar_display("Total POA")+" [kWh/m²]"
         keys = [key for key, _, _, _ in COMPONENTS] + [TOTAL]
         table = data[["orientation", "azimuth_deg", *keys]].copy()
-        table = table.rename(columns={"orientation":"Orientation", "azimuth_deg":"Azimuth [°]", **labels})
+        table["orientation"]=table["orientation"].map(solar_display)
+        table = table.rename(columns={"orientation":solar_text("orientation"), "azimuth_deg":solar_text("azimuth_axis"), **labels})
         st.dataframe(table, hide_index=True, use_container_width=True)
-        if st.checkbox("Inspect custom azimuth", value=False, key="solar_facade_custom"):
-            azimuth = st.slider("Surface azimuth [deg]", 0.0, 360.0, 60.0, 5.0,
+        if st.checkbox(solar_display("Inspect custom azimuth"), value=False, key="solar_facade_custom"):
+            azimuth = st.slider(solar_display("Surface azimuth [deg]"), 0.0, 360.0, 60.0, 5.0,
                                 key="solar_facade_custom_azimuth",
-                                help="Clockwise from North (0° N, 90° E, 180° S, 270° W).")
+                                help=solar_text("azimuth_full_help"))
             custom = surface_period_summary(df, tilt, azimuth, albedo=ground_albedo)
-            st.dataframe(pd.DataFrame({"Component": [labels[key] for key in keys],
-                                      "Irradiation [kWh/m²]": [custom[key] for key in keys]}),
+            st.dataframe(pd.DataFrame({solar_text("component"): [labels[key] for key in keys],
+                                      solar_text("irradiation_axis"): [custom[key] for key in keys]}),
                          hide_index=True, use_container_width=True)
 
 
 def render_monthly_radiation(df: pd.DataFrame, *, ground_albedo=None, allow_surface: bool = True) -> None:
     """Unified monthly source and surface irradiation, without conflating their planes."""
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.solar import label as solar_label,msg as solar_msg
+    solar_locale=get_locale(st.session_state)
+    def solar_display(value):return solar_label(value,solar_locale)
+    def solar_text(key,**values):return solar_msg(key,solar_locale,**values)
+
     from epw_climate_analyzer.monthly_radiation import (
         SURFACE_FIELDS, SURFACE_NAMES, available_source_quantities, surface_available,
         monthly_source_irradiation, monthly_surface_irradiation, monthly_radiation_chart,
@@ -4125,67 +4141,72 @@ def render_monthly_radiation(df: pd.DataFrame, *, ground_albedo=None, allow_surf
     )
     source = available_source_quantities(df)
     if not source:
-        st.info("No solar irradiation observations are available in the selected interval.")
+        st.info(solar_display("No solar irradiation observations are available in the selected interval."))
         return
 
     modes = ["Source radiation"]
     if allow_surface and surface_available(df):
         modes.append("Surface irradiation (POA)")
-    basis = st.selectbox("Radiation basis", modes, key="monthly_radiation_basis")
-    style = st.selectbox("Chart type", ["Bar chart", "Line chart", "Monthly rose"], key="monthly_radiation_style")
+    basis = st.selectbox(solar_display("Radiation basis"), modes, key="monthly_radiation_basis",format_func=solar_display)
+    style = st.selectbox(solar_display("Chart type"), ["Bar chart", "Line chart", "Monthly rose"], key="monthly_radiation_style",format_func=solar_display)
     rose_style = "Sectors"
     if style == "Monthly rose":
-        rose_style = st.selectbox("Rose style", ["Sectors", "Lines"], index=0,
-                                  key="monthly_radiation_rose_style")
+        rose_style = st.selectbox(solar_display("Rose style"), ["Sectors", "Lines"], index=0,
+                                  key="monthly_radiation_rose_style",format_func=solar_display)
     tilt = None
     if basis == "Source radiation":
-        quantities = st.multiselect("Radiation quantity", source, default=source,
-                                     key="monthly_source_quantities")
-        st.caption("GHI and DHI refer to a horizontal plane; DNI refers to a plane normal to the solar beam. Surface tilt and azimuth do not change these source quantities.")
+        quantities = st.multiselect(solar_display("Radiation quantity"), source, default=source,
+                                     key="monthly_source_quantities",format_func=solar_display)
+        st.caption(solar_text("source_planes"))
         if not quantities:
-            st.info("Select at least one radiation quantity.")
+            st.info(solar_display("Select at least one radiation quantity."))
             return
         monthly = monthly_source_irradiation(df, quantities)
     else:
-        tilt = st.slider("Surface tilt [deg]", 0.0, 90.0, 90.0, 5.0,
-                         key="monthly_poa_tilt", help="0° horizontal; 90° vertical.")
+        tilt = st.slider(solar_display("Surface tilt [deg]"), 0.0, 90.0, 90.0, 5.0,
+                         key="monthly_poa_tilt", help=solar_text("tilt_help"))
         if tilt == 0:
             surfaces = [("Horizontal", 0.)]
-            st.caption("At zero tilt, orientation has no effect.")
+            st.caption(solar_display("At zero tilt, orientation has no effect."))
         else:
-            orientations = st.multiselect("Surface orientation", [*SURFACE_NAMES, "Custom"],
-                default=["North", "East", "South", "West"], key="monthly_poa_orientations")
+            orientations = st.multiselect(solar_display("Surface orientation"), [*SURFACE_NAMES, "Custom"],
+                default=["North", "East", "South", "West"], key="monthly_poa_orientations",format_func=solar_display)
             surfaces = [(name, SURFACE_NAMES[name]) for name in orientations if name != "Custom"]
             if "Custom" in orientations:
-                azimuth = st.slider("Custom azimuth [deg]", 0.0, 359.0, 180.0, 1.0,
-                                    key="monthly_poa_azimuth", help="Clockwise from North.")
+                azimuth = st.slider(solar_display("Custom azimuth [deg]"), 0.0, 359.0, 180.0, 1.0,
+                                    key="monthly_poa_azimuth", help=solar_text("azimuth_help"))
                 surfaces.append((f"Custom {azimuth:g}°", azimuth))
-        quantities = st.multiselect("Radiation quantity", list(SURFACE_FIELDS),
-                                     default=["Total POA"], key="monthly_poa_quantities")
+        quantities = st.multiselect(solar_display("Radiation quantity"), list(SURFACE_FIELDS),
+                                     default=["Total POA"], key="monthly_poa_quantities",format_func=solar_display)
         if not quantities or not surfaces:
-            st.info("Select at least one surface and one radiation quantity.")
+            st.info(solar_display("Select at least one surface and one radiation quantity."))
             return
         monthly = monthly_surface_irradiation(df, surfaces, tilt, quantities, albedo=ground_albedo)
     rose_year = None
     if style == "Monthly rose":
         years = monthly_rose_years(monthly)
         if len(years) > 1:
-            rose_year = st.selectbox("Rose year", years, index=len(years) - 1,
+            rose_year = st.selectbox(solar_display("Rose year"), years, index=len(years) - 1,
                                      key="monthly_radiation_rose_year")
         monthly = monthly_rose_table(monthly, year=rose_year)
         if len(monthly.columns) > 8:
-            st.warning("Many series make the monthly rose difficult to read. Consider fewer radiation quantities or orientations, or use the bar or line chart.")
+            st.warning(solar_display("Many series make the monthly rose difficult to read. Consider fewer radiation quantities or orientations, or use the bar or line chart."))
         elif rose_style == "Sectors" and len(monthly.columns) > 3:
             st.caption("Use Rose style: Lines to compare overlapping irradiation series.")
     fig = monthly_radiation_chart(monthly, style=style, tilt_deg=tilt, rose_style=rose_style)
     from epw_climate_analyzer.solar_findings import solar_figure_interpretation
-    render_plot(fig,solar_figure_interpretation(df,fig,"monthly_radiation"))
-    with st.expander("Monthly irradiation values", expanded=False):
+    from epw_climate_analyzer.i18n.solar import monthly_display
+    note=solar_figure_interpretation(df,fig,"monthly_radiation",locale=solar_locale)
+    render_plot(monthly_display(fig,solar_locale),note)
+    with st.expander(solar_display("Monthly irradiation values"), expanded=False):
         display = monthly.copy()
         if isinstance(display.columns, pd.MultiIndex):
-            display.columns = [f"{surface} · {quantity}" for surface, quantity in display.columns]
+            display.columns = [f"{solar_display(surface)} · {solar_display(quantity)}" for surface, quantity in display.columns]
+        else:display.columns = [solar_display(str(v)) for v in display.columns]
         if isinstance(display.index, pd.DatetimeIndex):
             display.index = display.index.strftime("%b %Y")
+        from epw_climate_analyzer.i18n.explorer import calendar_label
+        display.index=[calendar_label(str(v),solar_locale) for v in display.index]
         st.dataframe(display, use_container_width=True)
 
 
@@ -4426,7 +4447,14 @@ def render_shading_design(df: pd.DataFrame) -> None:
 
 def render_solar(df: pd.DataFrame) -> None:
     """Render solar, radiation and façade-decision charts."""
-    st.header("Solar, radiation and façade analysis")
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.solar import label as solar_label,msg as solar_msg
+    solar_locale=get_locale(st.session_state)
+    def solar_display(value):return solar_label(value,solar_locale)
+    def solar_text(key,**values):return solar_msg(key,solar_locale,**values)
+
+    st.header(solar_display("Solar, radiation and façade analysis"))
+    if solar_locale!="en":st.caption(solar_text("analysis_partial"))
     ground_albedo = _active_solar_ground_albedo(df)
     from epw_climate_analyzer.monthly_radiation import surface_available
     from epw_climate_analyzer.sky_distribution import available_quantities
@@ -4435,7 +4463,7 @@ def render_solar(df: pd.DataFrame) -> None:
         pd.to_numeric(df["dry_bulb_temperature_c"],errors="coerce").notna().any())
     facet_enabled=surface_available(df) and has_temperature and hourly_capable(df)
     chart_group = st.selectbox(
-        "Analysis type",
+        solar_display("Analysis type"),
         [
             "Radiation variable explorer",
             "Monthly radiation",
@@ -4448,24 +4476,25 @@ def render_solar(df: pd.DataFrame) -> None:
             "Reference solar protection screening",
             "Solar scatter relationships",
         ] + (["Sky radiation distribution"] if available_quantities(df) else []),
+        key="r223_solar_analysis",format_func=solar_display,
     )
 
     if chart_group == "Sky radiation distribution":
         render_sky_radiation_distribution(df)
     elif chart_group == "Radiation variable explorer":
         from epw_climate_analyzer.surface_radiation_views import with_diffuse_fraction,poa_frame
-        basis=st.selectbox("Radiation basis",["Source radiation"]+(["Surface irradiation (POA)"] if surface_available(df) else []),key="solar_explorer_basis")
+        basis=st.selectbox(solar_display("Radiation basis"),["Source radiation"]+(["Surface irradiation (POA)"] if surface_available(df) else []),key="solar_explorer_basis",format_func=solar_display)
         if basis=="Surface irradiation (POA)":
-            tilt=st.slider("Surface tilt [deg]",0.,90.,90.,5.,key="solar_explorer_tilt")
-            azimuth=st.slider("Surface azimuth [deg]",0.,359.,180.,1.,key="solar_explorer_azimuth") if tilt else 0.
+            tilt=st.slider(solar_display("Surface tilt [deg]"),0.,90.,90.,5.,key="solar_explorer_tilt")
+            azimuth=st.slider(solar_display("Surface azimuth [deg]"),0.,359.,180.,1.,key="solar_explorer_azimuth") if tilt else 0.
             data=poa_frame(df,tilt,azimuth,ground_albedo)
             data.attrs["r24_solar_plane"]=f"selected plane (tilt {tilt:g}°, surface azimuth {azimuth:g}°)"
             render_generic_variable_page(data,["Total POA","Direct POA","Sky diffuse POA","Ground-reflected POA"],"Total POA","Solar surface irradiation",None)
-            st.caption("Interval irradiation is on the selected unobstructed plane; common POA input validity and active albedo are retained.")
+            st.caption(solar_text("poa_note"))
         else:
             data=with_diffuse_fraction(df)
             render_generic_variable_page(data,["Global horizontal radiation","Direct normal radiation","Diffuse horizontal radiation","Diffuse radiation fraction"],"Global horizontal radiation","Solar radiation",None)
-            st.caption("Diffuse fraction is interval DHI/GHI × 100 for coincident positive GHI and physically admissible DHI ≤ GHI. Its mean averages valid interval ratios, while the cumulative DHI/GHI ratio weights intervals by horizontal irradiation.")
+            st.caption(solar_text("fraction_note"))
     elif chart_group == "Monthly radiation":
         render_monthly_radiation(df, ground_albedo=ground_albedo)
     elif chart_group == "Radiation totals":
@@ -4484,10 +4513,10 @@ def render_solar(df: pd.DataFrame) -> None:
                    "unobstructed vertical orientations. These thresholds are climatic screens, "
                    "indicating outdoor climatic conditions used to classify solar exposure.")
         c1,c2=st.columns(2)
-        cold=c1.number_input("Cold outdoor temperature [°C]",value=18.0,step=0.5,key="r24_solar_cold")
-        hot=c2.number_input("Hot outdoor temperature [°C]",value=26.0,step=0.5,key="r24_solar_hot")
+        cold=c1.number_input(solar_display("Cold outdoor temperature [°C]"),value=18.0,step=0.5,key="r24_solar_cold")
+        hot=c2.number_input(solar_display("Hot outdoor temperature [°C]"),value=26.0,step=0.5,key="r24_solar_hot")
         if cold>hot:
-            st.warning("Cold threshold must not exceed hot threshold.");return
+            st.warning(solar_display("Cold threshold must not exceed hot threshold."));return
         try:
             table=facade_temperature_table(df,cold_c=cold,hot_c=hot,albedo=ground_albedo)
         except ValueError as exc:
@@ -4503,9 +4532,9 @@ def render_solar(df: pd.DataFrame) -> None:
                    "The plane model retains the active ground albedo; glazing, external shading "
                    "and internal building thermal response are not modelled.")
     elif chart_group == "Orientation-tilt heatmap":
-        st.caption("This chart may take a few seconds because it calculates many plane-of-array irradiance variants.")
+        st.caption(solar_text("tilt_wait"))
         matrix = orientation_tilt_matrix(df, albedo=ground_albedo)
-        view=st.selectbox("Chart type",["Heat map","Orientation sensitivity curves"],key="solar_tilt_view")
+        view=st.selectbox(solar_display("Chart type"),["Heat map","Orientation sensitivity curves"],key="solar_tilt_view",format_func=solar_display)
         if view=="Orientation sensitivity curves":
             from epw_climate_analyzer.surface_radiation_views import orientation_curves
             fig=orientation_curves(matrix)
@@ -4518,9 +4547,9 @@ def render_solar(df: pd.DataFrame) -> None:
         reference_eligibility_panel(df,render_plot,names=("shade",))
     elif chart_group == "Cooling-risk solar hours":
         from epw_climate_analyzer.solar_findings import solar_temperature_interpretation
-        t_threshold = st.slider("Outdoor temperature threshold [°C]", 15.0, 35.0, 24.0, 0.5)
-        ghi_threshold = st.slider("Horizontal irradiance threshold [W/m²]", 50.0, 800.0, 300.0, 25.0)
-        aggregation = st.selectbox("Aggregation", ["Monthly", "Weekly", "Daily", "Seasonal"], index=0)
+        t_threshold = st.slider(solar_display("Outdoor temperature threshold [°C]"), 15.0, 35.0, 24.0, 0.5)
+        ghi_threshold = st.slider(solar_display("Horizontal irradiance threshold [W/m²]"), 50.0, 800.0, 300.0, 25.0)
+        aggregation = st.selectbox(solar_display("Aggregation"), ["Monthly", "Weekly", "Daily", "Seasonal"], index=0,key="r223_solar_screen_aggregation",format_func=solar_display)
         cadence=native_interval_hours(df)
         condition = (df["dry_bulb_temperature_c"] > t_threshold) & (
             pd.to_numeric(df["global_horizontal_radiation_wh_m2"],errors="coerce")/cadence > ghi_threshold)

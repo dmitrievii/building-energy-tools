@@ -564,7 +564,10 @@ def make_figure(d,df,context,reference_df=None,cache=None):
     if d.chapter == cat.SOL and k!="total":
         from .solar_findings import solar_figure_interpretation
         with phase("interpretation"):
-            stat=solar_figure_interpretation(df,f,k,column=c,title=title,args=a)
+            stat=solar_figure_interpretation(df,f,k,column=c,title=title,args=a,locale=locale if k in ("facade","monthly_radiation") else "en")
+        if k in ("facade","monthly_radiation"):
+            from .i18n.solar import monthly_display,facade_display
+            f=(monthly_display if k=="monthly_radiation" else facade_display)(f,locale)
         if stat and k in ("facade","tilt","sky_patches","sunpath_view","monthly_radiation"):note=stat
         elif stat and stat not in note:note=stat+"\n\n"+note
     if d.chapter == cat.SKY and k not in ("illumination","total"):
