@@ -1475,5 +1475,19 @@
   "precip.record_threshold": "Source-record precipitation threshold [mm]",
   "precip.record_title": "Precipitation-record occurrence ≥ {limit} mm",
   "precip.record_axis": "Source records meeting threshold",
-  "precip.record_note": "{count} valid source records reach {limit} mm at {minutes}-minute native cadence. These are counts of source records, not measured precipitation hours."
+  "precip.record_note": "{count} valid source records reach {limit} mm at {minutes}-minute native cadence. These are counts of source records, not measured precipitation hours.",
+  "precip.depth": "Liquid precipitation depth",
+  "precip.duration_min": "Precipitation duration",
+  "precip.snow_depth": "Snow depth",
+  "precip.dry_zero": "Dry (= 0)",
+  "precip.snow_zero": "Snow-free (= 0)",
+  "precip.distribution_basis": "Distribution basis",
+  "precip.wet_only": "Wet intervals only",
+  "precip.all_intervals": "All intervals including dry periods",
+  "precip.distribution_help": "Wet intervals characterize positive depths; all intervals also represent observed zero precipitation.",
+  "precip.wet_note": "Distribution uses only observed positive precipitation depths.",
+  "precip.all_note": "Distribution includes valid zero and positive precipitation depths.",
+  "precip.wet_empty": "No wet precipitation intervals remain in the active Data filter.",
+  "precip.depth_boundaries": "Positive depth boundaries (comma-separated)",
+  "precip.depth_classes": "Zero has its own class. Negative or missing depths are excluded; positive classes describe the selected depth statistic, not precipitation rate."
 }

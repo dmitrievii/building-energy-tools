@@ -8271,5 +8271,75 @@
       "minutes": "text"
     },
     "status": "draft_review"
+  },
+  "precip.depth": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.duration_min": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.snow_depth": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.dry_zero": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.snow_zero": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.distribution_basis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.wet_only": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.all_intervals": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.distribution_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.wet_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.all_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.wet_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.depth_boundaries": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.depth_classes": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

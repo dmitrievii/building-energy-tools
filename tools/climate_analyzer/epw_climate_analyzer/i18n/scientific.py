@@ -16,7 +16,8 @@ def admitted_locale(df, column, route, locale, fig=None):
     from .wind import WIND_COLUMNS
     from .solar_explorer import SOLAR_COLUMNS
     from .sky import SKY_COLUMNS
-    if locale == "en" or column not in TEMPERATURE_COLUMNS | MOISTURE_TEMPERATURES | HUMIDITY_COLUMNS | WIND_COLUMNS | SOLAR_COLUMNS | SKY_COLUMNS:
+    from .precipitation_explorer import PRECIP_COLUMNS
+    if locale == "en" or column not in TEMPERATURE_COLUMNS | MOISTURE_TEMPERATURES | HUMIDITY_COLUMNS | WIND_COLUMNS | SOLAR_COLUMNS | SKY_COLUMNS | PRECIP_COLUMNS:
         return "en"
     if str(df.attrs.get("canonical_native_resolution","")).lower()=="monthly":
         return locale if route=="Time series / Profile" else "en"
@@ -26,6 +27,8 @@ def admitted_locale(df, column, route, locale, fig=None):
 
 
 def quantity_label(column, locale):
+    from .precipitation_explorer import COLUMNS as PRECIP_KEYS
+    if column in PRECIP_KEYS:return tr(PRECIP_KEYS[column],locale=locale)
     from .solar_explorer import KEYS
     if column in KEYS:return tr(KEYS[column],locale=locale)
     from .sky import COLUMNS

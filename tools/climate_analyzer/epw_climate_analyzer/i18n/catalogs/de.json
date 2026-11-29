@@ -1475,5 +1475,19 @@
   "precip.record_threshold": "Niederschlagsschwelle je Quelldatensatz [mm]",
   "precip.record_title": "Häufigkeit von Niederschlagsintervallen ≥ {limit} mm",
   "precip.record_axis": "Quelldatensätze mit erreichtem Schwellenwert",
-  "precip.record_note": "{count} gültige Quelldatensätze erreichen {limit} mm bei einem Quellzeitraster von {minutes} Minuten. Dies sind Anzahlen von Quelldatensätzen, keine gemessenen Niederschlagsstunden."
+  "precip.record_note": "{count} gültige Quelldatensätze erreichen {limit} mm bei einem Quellzeitraster von {minutes} Minuten. Dies sind Anzahlen von Quelldatensätzen, keine gemessenen Niederschlagsstunden.",
+  "precip.depth": "Flüssigniederschlagshöhe",
+  "precip.duration_min": "Niederschlagsdauer",
+  "precip.snow_depth": "Schneehöhe",
+  "precip.dry_zero": "Trocken (= 0)",
+  "precip.snow_zero": "Schneefrei (= 0)",
+  "precip.distribution_basis": "Verteilungsgrundlage",
+  "precip.wet_only": "Nur Niederschlagsintervalle",
+  "precip.all_intervals": "Alle Intervalle einschließlich Trockenperioden",
+  "precip.distribution_help": "Niederschlagsintervalle beschreiben positive Mengen; alle Intervalle enthalten auch beobachtete Nullniederschläge.",
+  "precip.wet_note": "Die Verteilung nutzt ausschließlich beobachtete positive Niederschlagshöhen.",
+  "precip.all_note": "Die Verteilung enthält gültige Nullwerte und positive Niederschlagshöhen.",
+  "precip.wet_empty": "Im aktiven Datenfilter verbleiben keine Niederschlagsintervalle.",
+  "precip.depth_boundaries": "Positive Höhengrenzen (durch Komma getrennt)",
+  "precip.depth_classes": "Null bildet eine eigene Klasse. Negative und fehlende Höhen werden ausgeschlossen; positive Klassen beschreiben die gewählte Höhenstatistik, nicht die Niederschlagsrate."
 }

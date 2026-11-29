@@ -4,6 +4,13 @@ from .translator import tr
 from .locale import get_locale
 
 LABELS = {
+    "Liquid precipitation depth": "precip.depth",
+    "Precipitation duration": "precip.duration_min",
+    "Snow depth": "precip.snow_depth",
+    "Distribution basis": "precip.distribution_basis",
+    "Wet intervals only": "precip.wet_only",
+    "All intervals including dry periods": "precip.all_intervals",
+
     "Variable": "explorer.variable",
     "Chart type": "explorer.chart_type",
     "Time series / Profile": "explorer.profile",
@@ -130,7 +137,7 @@ def label(value, locale):
     if key:return tr(key, locale=locale)
     if isinstance(value,str):
         for quantity in LABELS:
-            if not LABELS[quantity].startswith(("solar.explorer.","quantity.global_horizontal_irradiation","quantity.direct_normal_irradiation","quantity.diffuse_horizontal_irradiation","quantity.wind_","wind.gust_","sky.","quantity.illuminance")):continue
+            if not LABELS[quantity].startswith(("solar.explorer.","quantity.global_horizontal_irradiation","quantity.direct_normal_irradiation","quantity.diffuse_horizontal_irradiation","quantity.wind_","wind.gust_","sky.","quantity.illuminance","precip.")):continue
             if value.startswith(quantity+" ["):
                 suffix=value[len(quantity):]
                 if LABELS[quantity].startswith("sky.") and suffix==" [tenths]":suffix=" ["+tr("sky.tenths",locale=locale)+"]"
@@ -162,6 +169,8 @@ def calendar_label(value, locale):
 
 def class_label(value,locale):
     if locale=="en":return value
+    for source,key in (("Dry (= 0)","dry_zero"),("Snow-free (= 0)","snow_zero")):
+        if value.startswith(source):value=tr("precip."+key,locale=locale)+value[len(source):]
     for source,key in (("No recorded illuminance (= 0)","dark_class"),("Clear (= 0)","clear_zero"),("No opaque cover (= 0)","opaque_zero"),("No recorded sunshine (= 0)","sun_zero")):
         if value.startswith(source):value=tr("sky."+key,locale=locale)+value[len(source):]
     for source,key in (("No recorded radiation (= 0)","zero_class"),("No diffuse fraction (= 0)","fraction_class")):
@@ -192,7 +201,8 @@ def mark_explorer(fig, *, locale, quantity, chart_type, period=None, representat
                      "canonical_title": str(fig.layout.title.text or ""),
                      "chart_type": chart_type,
                      "solar": LABELS.get(quantity,"").startswith(("solar.explorer.","quantity.global_horizontal_irradiation","quantity.direct_normal_irradiation","quantity.diffuse_horizontal_irradiation")),
-                     "sky": LABELS.get(quantity,"").startswith(("sky.","quantity.illuminance"))}
+                     "sky": LABELS.get(quantity,"").startswith(("sky.","quantity.illuminance")),
+                     "precip": LABELS.get(quantity,"").startswith("precip.")}
     fig.update_layout(meta=meta)
     return fig
 
@@ -223,7 +233,7 @@ def apply_explorer_display(fig, *, print_copy=False):
     if not spec:
         return fig
     locale = spec["locale"]
-    solar=bool(spec.get("solar") or spec.get("sky"))
+    solar=bool(spec.get("solar") or spec.get("sky") or spec.get("precip"))
     solar_labels={"Series":"series","Curve position":"curve_position","Equivalent hours":"equivalent_hours","Quantile":"quantile_value","Actual inclusive tail":"inclusive_tail","Exceedance frequency [%]":"exceedance","Cumulative frequency [%]":"cumulative","Sorted duration":"sorted_duration","Sum":"sum","Hour":"hour","Count":"count","Frequency":"frequency","Number of observations":"distribution_count"} if solar else {}
     def display(value):
         key=solar_labels.get(value)

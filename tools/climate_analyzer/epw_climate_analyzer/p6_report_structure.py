@@ -652,7 +652,8 @@ def standard_figure(entry,df,context,reference_df=None):
         from .calendar_heatmap_axes import apply_monthly_axes
         from .i18n.solar_explorer import SOLAR_COLUMNS,mark_atlas
         from .i18n.sky import SKY_COLUMNS
-        solar_locale=context.get("ige_locale","en") if column in SOLAR_COLUMNS | SKY_COLUMNS else "en"
+        from .i18n.precipitation_explorer import PRECIP_COLUMNS
+        solar_locale=context.get("ige_locale","en") if column in SOLAR_COLUMNS | SKY_COLUMNS | PRECIP_COLUMNS else "en"
         statement=profile_interpretation(
             df,fig,kind,domain=page,column=column,title=label,
             thresholds=temperature_thresholds(context),
@@ -672,7 +673,8 @@ def standard_figure(entry,df,context,reference_df=None):
         from .figure_interpretation_contract import bind_figure_interpretation
         from .i18n.solar_explorer import SOLAR_COLUMNS,mark_atlas
         from .i18n.sky import SKY_COLUMNS
-        solar_locale=context.get("ige_locale","en") if column in SOLAR_COLUMNS | SKY_COLUMNS else "en"
+        from .i18n.precipitation_explorer import PRECIP_COLUMNS
+        solar_locale=context.get("ige_locale","en") if column in SOLAR_COLUMNS | SKY_COLUMNS | PRECIP_COLUMNS else "en"
         args=("all",False,"hours") if kind=="duration" else ("month","Hour of day","Mean")
         statement=generic_figure_interpretation(df,fig,kind,domain=page,
             column=column,args=args,thresholds=temperature_thresholds(context),

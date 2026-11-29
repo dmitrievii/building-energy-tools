@@ -115,7 +115,7 @@ def ridgeline_figure(df, column, unit, label, *, grouping="Monthly",
             "each binned distribution has unit probability area. Constant groups are shown as points. "
             "Equivalent calendar groups pool selected source years."
             + (" Baseline segments mark P05–P95 and points mark medians." if quantiles else "") + scope)
-    if locale!="en" and not wet_only:
+    if locale!="en" and (not wet_only or column=="liquid_precipitation_depth_mm"):
         from .i18n import tr,format_number
         from .i18n.scientific import quantity_label
         from .i18n.explorer import calendar_label,label as local_label
@@ -126,4 +126,8 @@ def ridgeline_figure(df, column, unit, label, *, grouping="Monthly",
         if column in SOLAR_COLUMNS:note+=" "+source_context(df,column,locale)
         from .i18n.sky import SKY_COLUMNS,context
         if column in SKY_COLUMNS:note+=" "+context(df,column,locale)
+        from .i18n.precipitation_explorer import PRECIP_COLUMNS,context as precip_context
+        from .i18n.precipitation import msg as rain_msg
+        if column in PRECIP_COLUMNS:
+            note+=" "+(rain_msg("wet_note",locale) if wet_only else precip_context(df,column,locale))
     return f, note

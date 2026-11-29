@@ -1475,5 +1475,19 @@
   "precip.record_threshold": "Umbral de precipitación por registro original [mm]",
   "precip.record_title": "Frecuencia de registros de precipitación ≥ {limit} mm",
   "precip.record_axis": "Registros originales que alcanzan el umbral",
-  "precip.record_note": "{count} registros originales válidos alcanzan {limit} mm con cadencia de {minutes} minutos. Son recuentos de registros, no horas medidas de precipitación."
+  "precip.record_note": "{count} registros originales válidos alcanzan {limit} mm con cadencia de {minutes} minutos. Son recuentos de registros, no horas medidas de precipitación.",
+  "precip.depth": "Altura de precipitación líquida",
+  "precip.duration_min": "Duración de la precipitación",
+  "precip.snow_depth": "Espesor de nieve",
+  "precip.dry_zero": "Seco (= 0)",
+  "precip.snow_zero": "Sin nieve (= 0)",
+  "precip.distribution_basis": "Base de distribución",
+  "precip.wet_only": "Solo intervalos con precipitación",
+  "precip.all_intervals": "Todos los intervalos, incluidos los secos",
+  "precip.distribution_help": "Los intervalos húmedos caracterizan cantidades positivas; todos los intervalos incluyen también precipitación nula observada.",
+  "precip.wet_note": "La distribución utiliza solo cantidades positivas de precipitación observada.",
+  "precip.all_note": "La distribución incluye valores válidos nulos y positivos de precipitación.",
+  "precip.wet_empty": "No quedan intervalos con precipitación en el filtro de datos activo.",
+  "precip.depth_boundaries": "Límites positivos de espesor (separados por comas)",
+  "precip.depth_classes": "El cero tiene su propia clase. Se excluyen valores negativos o ausentes; las clases positivas describen el estadístico de espesor elegido, no la tasa de precipitación."
 }

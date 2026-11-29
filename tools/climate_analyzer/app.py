@@ -2227,6 +2227,7 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
     solar=column in SOLAR_COLUMNS
     from epw_climate_analyzer.i18n.sky import SKY_COLUMNS,msg as sky_msg
     sky=column in SKY_COLUMNS
+    from epw_climate_analyzer.i18n.precipitation import msg as rain_msg
     narrative_locale=admitted_locale(df,column,chart_type,locale)
     def display(value):return option_label(value,locale)
     from epw_climate_analyzer.extended_visualization import (
@@ -2241,7 +2242,7 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
         grouping=st.selectbox(display("Distribution grouping"),["Monthly","Seasonal"],format_func=display,key=key_prefix+"_ridge_grouping")
         bins=st.slider(display("Common distribution bins"),10,100,40,5,key=key_prefix+"_ridge_bins")
         quantiles=st.checkbox(display("Show median and P05–P95"),value=True,key=key_prefix+"_ridge_quantiles")
-        wet_only=(st.radio("Distribution basis",["Wet intervals only","All intervals including dry periods"],horizontal=True,key=key_prefix+"_ridge_wet")=="Wet intervals only" if column=="liquid_precipitation_depth_mm" else False)
+        wet_only=(st.radio(display("Distribution basis"),["Wet intervals only","All intervals including dry periods"],horizontal=True,key=key_prefix+"_ridge_wet",format_func=display)=="Wet intervals only" if column=="liquid_precipitation_depth_mm" else False)
         try:
             fig,note=ridgeline_figure(df,column,unit,LABELS.get(column,column.replace("_"," ")),grouping=grouping,bins=bins,quantiles=quantiles,wet_only=wet_only,locale=narrative_locale)
         except ValueError as exc:
@@ -2293,10 +2294,10 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
         if column in REFERENCES and column!="dry_bulb_temperature_c":
             edge_key+="_physical_v1"
             if column in DURATION_UNITS_PER_HOUR:edge_key+="_"+basis+"_"+statistic+"_"+str(cadence)
-        boundaries=st.text_input((solar_explorer_msg("occurrence_fraction_boundaries",locale) if column=="diffuse_radiation_fraction_pct" else solar_explorer_msg("boundaries",locale,unit=unit)) if solar else f"Positive radiation boundaries [{unit}] (comma-separated)" if radiation else tr("wind.explorer.boundaries",locale=locale) if wind else sky_msg("illuminance_boundaries",locale) if illuminance else "Positive depth boundaries (comma-separated)" if depth else display("Class boundaries (comma-separated)") if sky else "Class boundaries (comma-separated)",value=default,key=edge_key,help=solar_explorer_msg("boundaries_input",locale) if solar or sky else None)
+        boundaries=st.text_input((solar_explorer_msg("occurrence_fraction_boundaries",locale) if column=="diffuse_radiation_fraction_pct" else solar_explorer_msg("boundaries",locale,unit=unit)) if solar else f"Positive radiation boundaries [{unit}] (comma-separated)" if radiation else tr("wind.explorer.boundaries",locale=locale) if wind else sky_msg("illuminance_boundaries",locale) if illuminance else rain_msg("depth_boundaries",locale) if depth else display("Class boundaries (comma-separated)") if sky else "Class boundaries (comma-separated)",value=default,key=edge_key,help=solar_explorer_msg("boundaries_input",locale) if solar or sky else None)
         if wind:st.caption(tr("wind.explorer.classes",locale=locale) if locale!="en" else WIND_OCCURRENCE_NOTE)
         if radiation:st.caption(solar_occurrence_note(column,cadence,basis,statistic,locale) if solar and locale!="en" else radiation_occurrence_note(column,cadence,basis=basis,daily_stat=statistic))
-        if depth:st.caption("Zero has its own class. Negative or missing depths are excluded; positive classes describe the selected depth statistic, not precipitation rate.")
+        if depth:st.caption(rain_msg("depth_classes",locale))
         if illuminance:st.caption(sky_msg("illuminance_classes",locale) if locale!="en" else ILLUMINANCE_OCCURRENCE_NOTE)
         elif sky and locale!="en":st.caption(sky_msg("cover_classes",locale))
         try:
@@ -2376,8 +2377,10 @@ def render_generic_variable_page(
     from epw_climate_analyzer.i18n.solar_explorer import ui_text
     solar=title_prefix in ("Solar radiation","Solar surface irradiation")
     sky=title_prefix in ("Sky cover","Illuminance")
-    solar_locale=locale if solar or sky else "en"
-    if locale!="en" and not solar and not sky:st.caption(tr("explorer.extended_partial",locale=locale))
+    rain=title_prefix in ("Precipitation","Snow cover")
+    from epw_climate_analyzer.i18n.precipitation import msg as rain_msg
+    solar_locale=locale if solar or sky or rain else "en"
+    if locale!="en" and not solar and not sky and not rain:st.caption(tr("explorer.extended_partial",locale=locale))
     available_labels = [
         label
         for label in variable_labels
@@ -2437,25 +2440,22 @@ def render_generic_variable_page(
         "Duration curve", "Histogram", "Monthly boxplot", "Monthly violin plot"
     }:
         distribution_basis = st.radio(
-            "Distribution basis",
+            display("Distribution basis"),
             ["Wet intervals only", "All intervals including dry periods"],
             index=0,
-            horizontal=True,
-            help=(
-                "Wet intervals only describes the precipitation-event distribution. "
-                "All intervals includes the physical zero-precipitation mass and therefore also describes dry-period frequency."
-            ),
+            horizontal=True,format_func=display,
+            help=rain_msg("distribution_help",locale),
         )
         if distribution_basis == "Wet intervals only":
             wet = pd.to_numeric(df[column], errors="coerce").gt(0.0)
             chart_df = df.loc[wet].copy()
             chart_df.attrs.update(df.attrs)
             if chart_df.empty:
-                st.info("No wet precipitation intervals remain in the active Data filter.")
+                st.info(rain_msg("wet_empty",locale))
                 return
-            st.caption("Distribution calculated from observed intervals with precipitation depth > 0 mm; dry intervals are excluded.")
+            st.caption(rain_msg("wet_note",locale))
         else:
-            st.caption("Distribution includes observed dry intervals at 0 mm as well as wet intervals.")
+            st.caption(rain_msg("all_note",locale))
     if chart_type == "Heat map":
         heatmap_period = st.selectbox(display("Heat-map aggregation"), ["Day", "Week", "Month"], format_func=display,index=0,key=scope+"_heatmap_period")
         compare_options = ["Hour of day"] if time_basis(df) == CHRONOLOGICAL else ["Hour of day", "Year"]

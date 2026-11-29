@@ -67,7 +67,8 @@ def make_figure(d,df,context,reference_df=None,cache=None):
     locale=context.get("ige_locale","en")
     from .i18n.solar_explorer import SOLAR_COLUMNS,mark_atlas
     from .i18n.sky import SKY_COLUMNS
-    solar_locale=locale if c in SOLAR_COLUMNS | SKY_COLUMNS else "en"
+    from .i18n.precipitation_explorer import PRECIP_COLUMNS
+    solar_locale=locale if c in SOLAR_COLUMNS | SKY_COLUMNS | PRECIP_COLUMNS else "en"
     s=base.numeric(df,c) if c else None
     title=d.title
     dt=agg.native_interval_hours(df)
