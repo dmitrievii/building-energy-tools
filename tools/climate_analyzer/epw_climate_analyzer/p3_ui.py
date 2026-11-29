@@ -220,7 +220,12 @@ def nv_sensitivity_figure(df,mask,*,temperature_limits=None,wind_limits=None):
 def nv_sensitivity(df,mask,wind_available,render,*,temperature_limits=None,wind_limits=None):
     if not wind_available:
         st.info("Wind speed is unavailable.");return
-    try:render(*nv_sensitivity_figure(df,mask,temperature_limits=temperature_limits,wind_limits=wind_limits))
+    from .i18n import get_locale
+    from .i18n.nv import temperature_wind_display
+    locale=get_locale(st.session_state)
+    try:
+        fig,note=nv_sensitivity_figure(df,mask,temperature_limits=temperature_limits,wind_limits=wind_limits)
+        render(fig,note) if locale=="en" else render(*temperature_wind_display(fig,locale))
     except ValueError as exc:st.warning(str(exc))
 
 
@@ -376,15 +381,19 @@ def extensive_total_panel(df,render,*,columns):
 def reference_eligibility_panel(df,render,*,reference_df=None,names=("nv","night","shade")):
     from .residual_findings import eligibility_figure,PERIODS
     from .p6_dashboard import design_ledgers
+    from .i18n import get_locale
+    from .i18n.nv import ext,extended_label
+    locale=get_locale(st.session_state) if set(names)<= {"nv","night"} else "en"
+    def display(value):return extended_label(value,locale)
     ledger,_=design_ledgers(df,reference_df=reference_df)
     labels={"nv":"Natural ventilation","night":"Night flushing","shade":"Solar protection screening"}
     options={labels[k]:k for k in names if labels[k] in ledger and ledger[labels[k]].notna().any()}
-    if not options:st.info("No valid candidate hours.");return
-    name=options[st.selectbox("Screen",list(options),key="reference_screen_name")]
-    view=st.selectbox("Chart type",["Eligible hours by period","Eligibility heat map"],key="reference_screen_view")
+    if not options:st.info(ext("reference_empty",locale));return
+    name=options[st.selectbox(display("Screen"),list(options),key="reference_screen_name",format_func=display)]
+    view=st.selectbox(display("Chart type"),["Eligible hours by period","Eligibility heat map"],key="reference_screen_view",format_func=display)
     mode="total" if view=="Eligible hours by period" else "map"
-    period=st.selectbox("Aggregation",list(PERIODS) if mode=="total" else ["Day","Week","Month"],key="reference_screen_period")
-    render(*eligibility_figure(df,name,period if mode=="total" else period.lower(),view=mode,ledger=ledger))
+    period=st.selectbox(display("Aggregation"),list(PERIODS) if mode=="total" else ["Day","Week","Month"],key="reference_screen_period",format_func=display)
+    render(*eligibility_figure(df,name,period if mode=="total" else period.lower(),view=mode,ledger=ledger,locale=locale))
 
 
 def temperature_threshold_panel(df,render):

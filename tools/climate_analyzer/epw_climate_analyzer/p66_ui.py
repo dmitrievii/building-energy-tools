@@ -26,7 +26,9 @@ def render_atlas(df,context,reference_df=None):
     if df is None or df.empty:
         st.info("Load climate data and select a nonempty Data filter.");return
     st.caption(concise_context(context))
+    from .i18n import get_locale
     context=atlas_duration_context(context,st.session_state)
+    context={**context,"ige_locale":get_locale(st.session_state)}
     from .heatmap_presentation import context_from_state
     context={**context,"heatmap presentation":context_from_state(st.session_state)}
     st.caption("Heat maps: labelled contours for eligible continuous grids; discrete grids retain tiles.")

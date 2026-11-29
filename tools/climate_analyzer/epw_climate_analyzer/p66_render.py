@@ -64,6 +64,7 @@ def make_figure(d,df,context,reference_df=None,cache=None):
     if d.status!="available":raise NotApplicable(d.reason)
     if cache is None:cache={}
     k,c,u,a=d.kind,d.column,d.unit,d.args
+    locale=context.get("ige_locale","en")
     s=base.numeric(df,c) if c else None
     title=d.title
     dt=agg.native_interval_hours(df)
@@ -116,7 +117,12 @@ def make_figure(d,df,context,reference_df=None,cache=None):
         try:
             if k=="cumulative_resource":f,note=extensive_profile(df,c)
             elif k=="cumulative_degree":f,note=degree_profile(df)
-            else:f,note=ventilation_profile(df)
+            else:
+                f,note=ventilation_profile(df)
+                if locale!="en":
+                    from .decisions import natural_ventilation_condition
+                    from .i18n.nv import cumulative_display
+                    f,note=cumulative_display(f,df,natural_ventilation_condition(df,16.,26.,9.),locale,lo=16.,hi=26.,w=9.)
         except ValueError as exc:raise NotApplicable(str(exc)) from exc
         bind_figure_interpretation(f,note)
         return f,note
@@ -362,11 +368,16 @@ def make_figure(d,df,context,reference_df=None,cache=None):
         note=shading_ledger_interpretation(ledger,df,geometry=cat.GEOMETRY)
     elif k in ("eligibility_map","eligibility_total"):
         from .residual_findings import eligibility_figure
-        try:f,note=eligibility_figure(df,a[0],a[1],view="map" if k=="eligibility_map" else "total",ledger=design())
+        try:f,note=eligibility_figure(df,a[0],a[1],view="map" if k=="eligibility_map" else "total",ledger=design(),locale=locale)
         except ValueError as exc:raise NotApplicable(str(exc)) from exc
     elif k=="nv_special":
         from .residual_findings import nv_special_figure
-        try:f,note=nv_special_figure(df,a[0])
+        try:
+            f,note=nv_special_figure(df,a[0])
+            if locale!="en":
+                from .i18n.nv import special_display,temperature_wind_display
+                if a[0] in ("Daily duration","Rejected reasons"):f,note=special_display(f,locale,a[0])
+                elif a[0]=="Temperature–wind suitability":f,note=temperature_wind_display(f,locale)
         except ValueError as exc:raise NotApplicable(str(exc)) from exc
     elif k=="passive":
         from .residual_findings import passive_matrix_figure

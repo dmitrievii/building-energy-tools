@@ -108,7 +108,7 @@ def temperature_threshold_figure(df,aggregation,*,low=18.,high=26.,mode="Heating
     return f,("The selected outdoor-temperature thresholds identify "+ "; ".join(parts)+
         f" across {float(v.notna().sum()*dt):,.1f} valid observed hours. Bars describe their {aggregation.lower()} timing and support seasonal heating, cooling and envelope-exposure assessment.")
 
-def eligibility_figure(df,name,period,*,view="total",reference_df=None,ledger=None,t_min=16.,t_max=26.,w_max=9.,hot=26.,cool=20.):
+def eligibility_figure(df,name,period,*,view="total",reference_df=None,ledger=None,t_min=16.,t_max=26.,w_max=9.,hot=26.,cool=20.,locale="en"):
     from .p6_dashboard import design_ledgers
     from .charts import temporal_heatmap_chart
     from .passive_design_findings import night_flushing_interpretation
@@ -146,6 +146,9 @@ def eligibility_figure(df,name,period,*,view="total",reference_df=None,ledger=No
             if time_basis(df)==CALENDAR_PROFILE:
                 note+=" Equivalent calendar periods show mean per-year totals."
         note+=" This temporal distribution informs seasonal and daily opening schedules."
+    if locale!="en" and name in ("nv","night"):
+        from .i18n.nv import reference_display
+        return reference_display(f,df,v,locale,name=name,period=period,view=view,t_min=t_min,t_max=t_max,w_max=w_max,hot=hot,cool=cool)
     return f,note
 
 def passive_matrix_figure(df):

@@ -4545,5 +4545,178 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "nv.ext.direction_distribution": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.direction_wind": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.direction_mean": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.direction_eligible": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.eligible_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.suitable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.unsuitable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.direction_method": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.direction_note": {
+    "kind": "text",
+    "fields": {
+      "hours": "text",
+      "sector": "text",
+      "peak": "text"
+    },
+    "status": "draft_review"
+  },
+  "nv.ext.direction_zero": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.class_note": {
+    "kind": "text",
+    "fields": {
+      "share": "text"
+    },
+    "status": "draft_review"
+  },
+  "nv.ext.screen": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.natural_ventilation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.night_flushing": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.reference_total": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.reference_map": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.reference_title": {
+    "kind": "text",
+    "fields": {
+      "screen": "text",
+      "period": "text"
+    },
+    "status": "draft_review"
+  },
+  "nv.ext.reference_note": {
+    "kind": "text",
+    "fields": {
+      "screen": "text",
+      "eligible": "text",
+      "valid": "text",
+      "share": "text"
+    },
+    "status": "draft_review"
+  },
+  "nv.ext.reference_map_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.reference_peak": {
+    "kind": "text",
+    "fields": {
+      "time": "text",
+      "share": "text"
+    },
+    "status": "draft_review"
+  },
+  "nv.ext.reference_range": {
+    "kind": "text",
+    "fields": {
+      "low": "text",
+      "high": "text"
+    },
+    "status": "draft_review"
+  },
+  "nv.ext.reference_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.grid_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.grid_temp": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.grid_note": {
+    "kind": "text",
+    "fields": {
+      "valid": "text",
+      "eligible": "text",
+      "share": "text"
+    },
+    "status": "draft_review"
+  },
+  "nv.ext.grid_peak": {
+    "kind": "text",
+    "fields": {
+      "temp": "text",
+      "wind": "text",
+      "hours": "text"
+    },
+    "status": "draft_review"
+  },
+  "nv.ext.grid_method": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.grid_no_data": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.grid_observed": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

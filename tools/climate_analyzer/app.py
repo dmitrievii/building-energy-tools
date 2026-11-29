@@ -5352,32 +5352,33 @@ def render_natural_ventilation(df: pd.DataFrame, pressure_pa: float, *, referenc
             directional_table, directional_figure, directional_interpretation, nv_valid_mask,
         )
         from epw_climate_analyzer.wind_rose_selection import available_wind_months, select_wind_rose_period
-        view=st.selectbox("Chart type",["Suitability distribution","Wind during suitable hours","Directional suitability mean","Strict-screen eligible hours"],key="nv_directional_view")
+        view=st.selectbox(local_nv.extended_label("Chart type",locale),["Suitability distribution","Wind during suitable hours","Directional suitability mean","Strict-screen eligible hours"],key="nv_directional_view",format_func=lambda v:local_nv.extended_label(v,locale))
         month=None
         period=None
-        aggregation=st.selectbox("Time aggregation",["Annual","Monthly"],key="nv_directional_aggregation")
+        aggregation=st.selectbox(local_nv.extended_label("Time aggregation",locale),["Annual","Monthly"],key="nv_directional_aggregation",format_func=lambda v:local_nv.extended_label(v,locale))
         if aggregation=="Monthly":
             months=[name for name,number in MONTHS.items() if number in available_wind_months(df)]
             if not months:
                 st.info("No valid months remain.")
                 return
-            month=MONTHS[st.selectbox("Month",months,key="nv_directional_month")]
-        if st.checkbox("Day-night filter",key="nv_directional_daynight"):
-            period=st.radio("Period",["Day","Night"],horizontal=True,key="nv_directional_period")
-            st.caption("Day 07:00–19:59; night 20:00–06:59 in the active analysis clock.")
+            month=MONTHS[st.selectbox(local_nv.extended_label("Month",locale),months,key="nv_directional_month",format_func=lambda v:local_nv.extended_label(v,locale))]
+        if st.checkbox(display("Day-night filter"),key="nv_directional_daynight"):
+            period=st.radio(local_nv.extended_label("Period",locale),["Day","Night"],horizontal=True,key="nv_directional_period",format_func=lambda v:local_nv.extended_label(v,locale))
+            st.caption(display("Fixed analysis-clock hours: Day 07:00–19:59; Night 20:00–06:59."))
         data=select_wind_rose_period(df,month=month,period=period)
         if data.empty:
             st.info("No intervals remain in this period.")
             return
+        from epw_climate_analyzer.i18n.wind import rose_period
+        shown_period=rose_period("Annual" if month is None else next(name for name,number in MONTHS.items() if number==month),period,locale)
         admitted=nv_valid_mask(df,mask,wind_filter).reindex(data.index)
         radial=("Eligible hours" if view=="Strict-screen eligible hours" else
-                st.selectbox("Radial quantity",["Hours","Percentage"],key="nv_directional_radial"))
+                st.selectbox(local_nv.extended_label("Radial quantity",locale),["Hours","Percentage"],key="nv_directional_radial",format_func=lambda v:local_nv.extended_label(v,locale)))
         if view in ("Directional suitability mean","Strict-screen eligible hours"):
             table=directional_table(data,radial=radial,colour="Natural ventilation suitability",nv_mask=admitted)
             title=("Directionally classified strict-screen eligible hours" if view=="Strict-screen eligible hours"
                    else "Directional natural ventilation suitability mean")
-            render_plot(directional_figure(table,radial,"Natural ventilation suitability",title),
-                        directional_interpretation(table,radial,"Natural ventilation suitability"))
+            render_plot(*local_nv.directional_display(directional_figure(table,radial,"Natural ventilation suitability",title),table,locale,radial=radial,quantity="Natural ventilation suitability",view=view,period=shown_period,classes=False))
         else:
             quantity="Natural ventilation suitability"
             title="Directional natural ventilation suitability"
@@ -5391,12 +5392,8 @@ def render_natural_ventilation(df: pd.DataFrame, pressure_pa: float, *, referenc
             if table.attrs["valid_hours"]<=0:
                 st.info("No valid coincident non-calm observations match the selected conditions.")
                 return
-            render_plot(directional_class_figure(table,title),class_interpretation(table))
-        st.caption("These views apply the selected strict outdoor-air screen (including optional occupancy and wind-speed restrictions). "
-                   "In suitability-distribution and directional-mean views, percent radii describe all classified non-calm wind observations; "
-                   "colour or class encodes screening suitability. The eligible-hour view uses only admitted screen hours as its radial magnitude. "
-                   "The wind-during-suitable-hours view instead conditions the wind distribution on admitted observations. "
-                   "These sectors describe screened weather opportunities for façade openings; opening area, pressure coefficients and interior flow paths determine the resulting airflow.")
+            render_plot(*local_nv.directional_display(directional_class_figure(table,title),table,locale,radial=radial,quantity=quantity,view=view,period=shown_period,classes=True))
+        st.caption(local_nv.ext("direction_method",locale))
     elif chart_group == "Heat map":
         row_group = st.radio(display("Heat-map aggregation"), ["Day", "Week", "Month"], horizontal=True,key="r223_nv_heat_period",format_func=display)
         compare_options = ["Hour of day"] if time_basis(df_nv) == CHRONOLOGICAL else ["Hour of day", "Year"]

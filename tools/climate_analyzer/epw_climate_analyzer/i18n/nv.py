@@ -144,3 +144,98 @@ def persistence_display(fig,counts,limit,night,locale):
             name=str(trace.name or "")
             trace.hovertemplate="%{x|%b %Y}<br>"+names.get(name,name)+": %{y:.0f}<extra></extra>"
     return finish(fig,locale,"nv.core.persist_night_title" if night else "nv.core.persist_day_title",note,values={"limit":args["limit"]},names=names,labels=labels)
+
+
+# Shared E2F presentation for interactive screens and Atlas reference routes.
+def ext(key,locale,**values):
+    return tr("nv.ext."+key,locale=locale,**values)
+
+
+EXT_LABELS={
+    "Suitability distribution":"direction_distribution","Wind during suitable hours":"direction_wind",
+    "Directional suitability mean":"direction_mean","Strict-screen eligible hours":"direction_eligible",
+    "Eligible hours":"eligible_hours","Suitable":"suitable","Not suitable":"unsuitable",
+    "Natural ventilation":"natural_ventilation","Night flushing":"night_flushing",
+    "Screen":"screen","Eligible hours by period":"reference_total","Eligibility heat map":"reference_map",
+    "Outdoor temperature [°C]":"grid_temp","No coincident observations":"grid_no_data"
+}
+
+
+def extended_label(value,locale):
+    if value in EXT_LABELS:return ext(EXT_LABELS[value],locale)
+    return display(value,locale)
+
+
+def directional_display(fig,table,locale,*,radial,quantity,view,period,classes):
+    from .wind import rose_display,compass_label
+    if locale=="en":
+        from ..directional_climate import class_interpretation,directional_interpretation
+        return fig,(class_interpretation(table) if classes else directional_interpretation(table,radial,quantity))+" "+ext("direction_method",locale)
+    fig,note=rose_display(fig,locale=locale,dataset="Mean wind",radial=radial,colour=quantity,
+                          period=period,classes=classes,table=table)
+    from .explorer import PENDING
+    meta=dict(fig.layout.meta or {})
+    spec=dict(meta.get(PENDING,{}))
+    spec["title"]=extended_label(view,locale)+" · "+period
+    meta[PENDING]=spec
+    fig.update_layout(meta=meta)
+    if classes and quantity=="Natural ventilation suitability":
+        totals=table.sum(axis=0)
+        if totals.sum()>0:
+            note+=" "+ext("class_note",locale,share=number(100*totals.get("Suitable",0)/totals.sum(),locale))
+    if radial=="Eligible hours":
+        valid=table.loc[table.valid_hours>0].dropna(subset=["radius"])
+        total=float(valid.radius.sum())
+        if total>0:
+            row=valid.loc[valid.radius.idxmax()]
+            note=ext("direction_note",locale,hours=hours(total,locale),sector=compass_label(row.direction,locale),peak=hours(row.radius,locale))
+        else:note=ext("direction_zero",locale)
+    return fig,note+" "+ext("direction_method",locale)
+
+
+def reference_display(fig,df,v,locale,*,name,period,view,t_min,t_max,w_max,hot,cool):
+    import numpy as np
+    from ..aggregations import native_interval_hours
+    dt=native_interval_hours(df)
+    valid=float(v.notna().sum()*dt)
+    eligible=float(v.sum())
+    screen=ext("natural_ventilation" if name=="nv" else "night_flushing",locale)
+    note=ext("reference_note",locale,screen=screen,eligible=hours(eligible,locale),valid=hours(valid,locale),share=number(100*eligible/valid,locale))
+    if name=="nv":
+        note+=" "+msg("limits",locale,lo=threshold(t_min,locale),hi=threshold(t_max,locale),w=threshold(w_max,locale))
+    else:
+        _,night_note=night_display(fig,df,v.gt(0),locale,hot=hot,cool=cool)
+        note+=" "+night_note
+    if view=="map":
+        note+=" "+ext("reference_map_note",locale)
+        by_hour=v.groupby(df.index.hour).agg(["sum","count"])
+        shares=(100*by_hour["sum"]/(by_hour["count"].replace(0,np.nan)*dt)).dropna()
+        if not shares.empty and shares.max()>0:
+            note+=" "+ext("reference_peak",locale,time=f"{int(shares.idxmax()):02d}:00",share=number(shares.max(),locale))
+    else:
+        y=np.asarray(fig.data[0].y,dtype=float); y=y[np.isfinite(y)]
+        if len(y):note+=" "+ext("reference_range",locale,low=number(y.min(),locale),high=number(y.max(),locale))
+    return finish(fig,locale,"nv.ext.reference_title",note+" "+msg("schedule",locale),
+        values={"screen":screen,"period":extended_label(period.capitalize(),locale) if view=="total" else ext("reference_map",locale)},
+        names={"Natural ventilation":screen,"Night flushing":screen},
+        labels={"Hours":tr("explorer.hours",locale=locale)})
+
+
+def temperature_wind_display(fig,locale):
+    import numpy as np
+    trace=fig.data[0]
+    z=np.asarray(trace.z,dtype=float); h=np.asarray(trace.customdata,dtype=float)
+    observed=np.nan_to_num(np.where(np.isfinite(z),h,0.),nan=0.)
+    eligible=np.nan_to_num(z,nan=0.)*observed/100
+    valid=float(observed.sum()); total=float(eligible.sum())
+    note=ext("grid_note",locale,valid=hours(valid,locale),eligible=hours(total,locale),share=number(100*total/valid if valid else 0.,locale))
+    if total>0:
+        i,j=np.unravel_index(eligible.argmax(),eligible.shape)
+        note+=" "+ext("grid_peak",locale,temp=threshold(trace.x[j],locale),wind=threshold(trace.y[i],locale),hours=hours(eligible[i,j],locale))
+    note+=" "+ext("grid_method",locale)
+    if locale!="en":
+        trace.colorbar.title.text=ext("suitable",locale)+" [%]"
+        trace.hovertemplate=(ext("grid_temp",locale)+": %{x:.1f}<br>"+explorer_label("Wind speed [m/s]",locale)+
+            ": %{y:.2f}<br>"+ext("suitable",locale)+": %{z:.1f}%<br>"+ext("grid_observed",locale)+": %{customdata:.1f} h<extra></extra>")
+        fig.data[1].hovertemplate=ext("grid_no_data",locale)+"<extra></extra>"
+    return finish(fig,locale,"nv.ext.grid_title",note,labels={"Outdoor temperature [°C]":ext("grid_temp",locale),"Wind speed [m/s]":explorer_label("Wind speed [m/s]",locale)})

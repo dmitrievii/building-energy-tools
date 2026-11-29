@@ -100,6 +100,8 @@ LABELS.update({
 
 def label(value, locale):
     key = LABELS.get(value)
+    if value in ("Eligible hours","Suitable","Not suitable"):
+        return tr("nv.ext."+{"Eligible hours":"eligible_hours","Suitable":"suitable","Not suitable":"unsuitable"}[value],locale=locale)
     return tr(key, locale=locale) if key else calendar_label(value, locale)
 
 
@@ -168,7 +170,7 @@ def rose_display(fig, *, locale, dataset, radial, colour, period, classes=False,
             continue
         if classes:
             old = str(trace.name or "")
-            shown = class_label(old, locale)
+            shown = label(old,locale) if old in ("Suitable","Not suitable") else class_label(old, locale)
             trace.name = shown
             trace.hovertext = [compass_label(v, locale) for v in COMPASS]
             trace.hovertemplate = "%{hovertext}<br>" + shown + "<br>%{r:.2f} " + RADIAL_UNITS[radial] + "<extra></extra>"
@@ -201,7 +203,7 @@ def rose_display(fig, *, locale, dataset, radial, colour, period, classes=False,
             cls = totals.idxmax()
             note = msg("class_finding", sector=sector_label(sectors.idxmax(), locale),
                        direction_share=number(100*sectors.max()/sectors.sum()), quantity=label(colour, locale),
-                       class_name=class_label(f"{cls} {table.attrs['unit']}".strip(), locale),
+                       class_name=label(cls,locale) if cls in ("Suitable","Not suitable") else class_label(f"{cls} {table.attrs['unit']}".strip(), locale),
                        class_share=number(100*totals.max()/totals.sum()), hours=number(table.attrs["valid_hours"]))
             note += " " + msg("class_method")
     else:
