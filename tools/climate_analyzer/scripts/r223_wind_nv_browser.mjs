@@ -83,17 +83,6 @@ async function chooseDegree(p,lang){
  const entry=p.locator('[role="listbox"],[role="menu"],[data-baseweb="menu"],[data-testid="stSelectboxVirtualDropdown"]').getByText(degreeNames[lang],{exact:true}).filter({visible:true});
  await p.waitForTimeout(500);
  if(!(await option.count())&&!(await entry.count())&&await combo.getAttribute('aria-expanded')!=='true')await combo.press('ArrowDown');
- // Streamlit virtualizes long select menus. Search via the real editable combobox.
- if(!(await option.count())&&!(await entry.count())){
-   const tag=await combo.evaluate(e=>e.tagName);
-   if(tag==='INPUT'&&await combo.isEditable()){
-     await combo.fill(value);
-     await p.waitForTimeout(300);
-   }else{
-     const input=p.locator('[role="listbox"] input:visible,[data-baseweb="popover"] input:visible');
-     if(await input.count()===1&&await input.isEditable())await input.fill(value);
-   }
- }
  const deadline=Date.now()+30000;
  while(Date.now()<deadline){
    if(await option.count()===1){await option.click();await settle(p);return;}
@@ -118,21 +107,58 @@ async function inspect(p,name){
  return value.r143_parity;
 }
 async function chooseOption(p,key,value){
- const combo=await unique(p,p.getByTestId('stMain').locator('.st-key-'+key).getByRole('combobox'),key);
+ const group=p.getByTestId('stMain').locator('.st-key-'+key);
+ const combo=await unique(p,group.getByRole('combobox'),key);
+ const selected=async()=>await group.getByText(value,{exact:true}).filter({visible:true}).count()>0 ||
+   await combo.evaluate((e,v)=>e.value===v || e.getAttribute('aria-valuetext')===v,value).catch(()=>false);
+ if(await selected())return;
  await combo.click();
  const option=p.getByRole('option',{name:value,exact:true}).filter({visible:true});
  const entry=p.locator('[role="listbox"],[role="menu"],[data-baseweb="menu"],[data-testid="stSelectboxVirtualDropdown"]').getByText(value,{exact:true}).filter({visible:true});
- await p.waitForTimeout(500);
- if(!(await option.count())&&!(await entry.count())&&await combo.getAttribute('aria-expanded')!=='true')await combo.press('ArrowDown');
- const deadline=Date.now()+30000;
- while(Date.now()<deadline){
-   if(await option.count()===1){await option.click();await settle(p);return;}
-   if(await option.count()===0&&await entry.count()===1){await entry.click();await settle(p);return;}
-   await p.evaluate(()=>{for(const root of document.querySelectorAll('[data-testid="stSelectboxVirtualDropdown"],[role="listbox"],[data-baseweb="menu"]')){for(const e of [root,...root.querySelectorAll('div,ul')])if(e.scrollHeight>e.clientHeight+10&&e.clientHeight>0)e.scrollTop=Math.min(e.scrollTop+Math.max(40,e.clientHeight*.65),e.scrollHeight-e.clientHeight);}});
-   await p.waitForTimeout(150);
+ async function clickExact(){
+   if(await option.count()===1){await option.click();return true;}
+   if(await option.count()===0&&await entry.count()===1){await entry.click();return true;}
+   return false;
  }
- const visible=await p.getByRole('option').filter({visible:true}).allTextContents();
- throw Error('Option not uniquely available '+key+' '+value+'; visible options='+JSON.stringify(visible));
+ async function verify(){
+   await settle(p);
+   if(!(await selected()))throw Error('Selection not retained '+key+' '+value+'; widget='+await group.innerText());
+ }
+ await p.waitForTimeout(300);
+ if(await clickExact()){await verify();return;}
+ if(await combo.getAttribute('aria-expanded')!=='true')await combo.press('ArrowDown');
+ // Prefer the actual Streamlit search input, never a positional option guess.
+ if(await combo.isEditable()&&await combo.evaluate(e=>e.tagName==='INPUT')){
+   await combo.fill(value);
+   await p.waitForTimeout(400);
+   if(await clickExact()){await verify();return;}
+   await combo.fill('');
+   await p.waitForTimeout(200);
+ }
+ // Reset all rendered virtual-list viewports to the beginning before scanning.
+ async function scroll(direction){
+   return await p.evaluate(dir=>{
+     const roots=document.querySelectorAll('[data-testid="stSelectboxVirtualDropdown"],[role="listbox"],[data-baseweb="menu"]');
+     let changed=0;
+     for(const root of roots)for(const e of [root,...root.querySelectorAll('div,ul')]){
+       if(e.clientHeight<=0||e.scrollHeight<=e.clientHeight+8)continue;
+       const old=e.scrollTop;
+       e.scrollTop=dir===0?0:Math.min(e.scrollHeight-e.clientHeight,old+Math.max(20,e.clientHeight*.35));
+       if(e.scrollTop!==old)changed++;
+     }
+     return changed;
+   },direction);
+ }
+ await scroll(0);
+ await p.waitForTimeout(300);
+ const seen=new Set();
+ for(let i=0;i<60;i++){
+   for(const t of await p.getByRole('option').filter({visible:true}).allTextContents())seen.add(t);
+   if(await clickExact()){await verify();return;}
+   await scroll(1);
+   await p.waitForTimeout(200);
+ }
+ throw Error('Option not uniquely available '+key+' '+value+'; observed options='+JSON.stringify([...seen]));
 }
 const catalog={};
 for(const lang of Object.keys(langs))catalog[lang]=JSON.parse(await fs.readFile('epw_climate_analyzer/i18n/catalogs/'+lang+'.json','utf8'));

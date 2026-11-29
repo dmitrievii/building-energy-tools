@@ -84,6 +84,13 @@ def eligibility_display(fig,df,mask,locale,*,lo,hi,w,view,period=None,comparison
         values=dict(period=display(period,locale),comparison=display(comparison,locale),statistic=display(statistic,locale))
     elif view=="psych":
         key="nv.core.psych_title"
+        from .humidity import psych_display
+        psych_display(fig,locale,"T-d","Points")
+        # Preserve the shared psychrometric trace labels while applying the NV title.
+        from .explorer import PENDING
+        shared=(fig.layout.meta or {}).get(PENDING,{})
+        names.update(shared.get("explicit_names",{}))
+        labels.update(shared.get("explicit_labels",{}))
         note+=" "+msg("psych_note",locale)
         labels.update({"Dry-bulb temperature [°C]":tr("psych.axis_t",locale=locale),"Moisture content d [g/kg dry air]":tr("psych.axis_d",locale=locale)})
         names["Climate data"]=tr("psych.climate_data",locale=locale)

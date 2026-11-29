@@ -20,11 +20,19 @@ def atlas_duration_context(context,state):
         percentages=DESIGN_PERCENTAGES
     return {**context,"duration quantile percentages":list(percentages)}
 
+ATLAS_OPTIONS={"Representative":"representative","All types and aggregations":"all_types","All types, aggregations and statistics":"all_statistics","Chapter PDFs (ZIP)":"pdf_zip","Single PDF":"single_pdf","Interactive HTML by chapter (ZIP)":"html_zip","Landscape":"landscape","Portrait":"portrait","All selected diagrams":"all_selected","Selected batch":"selected_batch"}
+CHAPTER_KEYS={"Overview":"nav.group.overview","Temperature":"nav.temperature","Humidity and Psychrometrics":"nav.humidity","Solar and Radiation":"nav.solar","Wind and Ventilation":"nav.wind","Sky and Daylight":"nav.sky","Precipitation and Snow":"nav.precipitation","Natural Ventilation":"nav.ventilation","Shading analysis":"nav.shading","HVAC and Passive Design":"nav.hvac","Outdoor Thermal Comfort":"nav.comfort","Time Series and Overlay":"nav.time_series","Climate Anomalies":"nav.anomalies","Compare Climates":"nav.compare","Data Quality":"nav.quality"}
+
 def render_atlas(df,context,reference_df=None):
-    st.subheader("Comprehensive Diagram Atlas")
+    from .i18n import get_locale,tr
+    locale=get_locale(st.session_state)
+    def msg(key):return tr("atlas."+key,locale=locale)
+    def opt(value):return msg(ATLAS_OPTIONS[value]) if value in ATLAS_OPTIONS else value
+    def chapter_name(c):return tr(CHAPTER_KEYS[c],locale=locale) if c in CHAPTER_KEYS else CHAPTERS.get(c,c)
+    st.subheader(msg("title"))
     st.caption("Independent of the curated report basket. Enumerate supported diagrams, their discrete aggregations and statistics. Reference values are fixed for continuous settings; no unlimited parameter sweep.")
     if df is None or df.empty:
-        st.info("Load climate data and select a nonempty Data filter.");return
+        st.info(msg("empty"));return
     st.caption(concise_context(context))
     from .i18n import get_locale
     context=atlas_duration_context(context,st.session_state)
@@ -41,7 +49,7 @@ def render_atlas(df,context,reference_df=None):
             if hi-lo+1>=MIN_REFERENCE_YEARS:
                 context={**context,"anomaly reference years":[int(lo),int(hi)],"anomaly quantities":anomaly_available(reference_df)}
             else:st.info("Select at least three reference years to include anomaly diagrams.")
-    coverage=st.radio("Coverage",LEVELS,index=2,key="p66_coverage")
+    coverage=st.radio(msg("coverage"),LEVELS,index=2,key="p66_coverage",format_func=opt)
     try:
         prepared=prepare_frame(df)
         entries=catalogue(prepared,context,coverage)
@@ -52,45 +60,45 @@ def render_atlas(df,context,reference_df=None):
     key="p66_chapters"
     current=st.session_state.get(key,chapters)
     st.session_state[key]=[c for c in current if c in chapters]
-    if a.button("Select all chapters",key="p66_all_chapters"):st.session_state[key]=chapters
-    if b.button("Deselect all chapters",key="p66_no_chapters"):st.session_state[key]=[]
-    chosen=st.multiselect("Chapters",chapters,key=key,format_func=lambda c:CHAPTERS.get(c,c))
+    if a.button(msg("select_all"),key="p66_all_chapters"):st.session_state[key]=chapters
+    if b.button(msg("select_none"),key="p66_no_chapters"):st.session_state[key]=[]
+    chosen=st.multiselect(msg("chapters"),chapters,key=key,format_func=chapter_name)
     selected=[d for d in entries if d.chapter in chosen]
     counts=Counter(d.status for d in selected)
     ready=counts["available"]
     a,b,c=st.columns(3)
-    a.metric("Catalogue entries",len(selected))
-    b.metric("Admitted diagrams",ready)
-    c.metric("Unavailable / not registered",len(selected)-ready)
+    a.metric(msg("entries"),len(selected))
+    b.metric(msg("admitted"),ready)
+    c.metric(msg("unavailable"),len(selected)-ready)
     summary=[]
     for chapter in chosen:
         rows=[d for d in selected if d.chapter==chapter]
-        summary.append({"Chapter":CHAPTERS.get(chapter,chapter),"Available":sum(d.status=="available" for d in rows),"Unavailable":sum(d.status!="available" for d in rows)})
+        summary.append({"Chapter":chapter_name(chapter),"Available":sum(d.status=="available" for d in rows),"Unavailable":sum(d.status!="available" for d in rows)})
     st.dataframe(pd.DataFrame(summary),hide_index=True,use_container_width=True)
-    with st.expander("Full visualization catalogue and availability",expanded=False):
-        st.dataframe(pd.DataFrame([{"Chapter":CHAPTERS.get(d.chapter,d.chapter),"Diagram":d.title,"Status":d.status,"Reason":d.reason} for d in selected]),hide_index=True,use_container_width=True)
-    st.download_button("Download catalogue CSV",data=manifest_csv([asdict(d) for d in selected]),file_name="atlas_catalogue.csv",mime="text/csv",key="p66_catalogue_csv")
-    title=st.text_input("Atlas title",value="Comprehensive Diagram Atlas",key="p66_title",max_chars=160)
-    mode=st.radio("Output organization",PDF_MODES,index=0,key="p66_output")
+    with st.expander(msg("catalogue"),expanded=False):
+        st.dataframe(pd.DataFrame([{"Chapter":chapter_name(d.chapter),"Diagram":d.title,"Status":d.status,"Reason":d.reason} for d in selected]),hide_index=True,use_container_width=True)
+    st.download_button(msg("download_catalogue"),data=manifest_csv([asdict(d) for d in selected]),file_name="atlas_catalogue.csv",mime="text/csv",key="p66_catalogue_csv")
+    title=st.text_input(msg("atlas_title"),value="Comprehensive Diagram Atlas",key="p66_title",max_chars=160)
+    mode=st.radio(msg("organization"),PDF_MODES,index=0,key="p66_output",format_func=opt)
     a,b,c=st.columns(3)
-    paper=a.radio("Paper",["A4","A3"],index=1,horizontal=True,key="p66_paper")
-    orientation=b.radio("Orientation",["Landscape","Portrait"],horizontal=True,key="p66_orientation")
-    per_page=c.radio("Diagrams per PDF page",[1,2,4],index=1,horizontal=True,key="p66_panels")
+    paper=a.radio(msg("paper"),["A4","A3"],index=1,horizontal=True,key="p66_paper")
+    orientation=b.radio(msg("orientation"),["Landscape","Portrait"],horizontal=True,key="p66_orientation",format_func=opt)
+    per_page=c.radio(msg("per_page"),[1,2,4],index=1,horizontal=True,key="p66_panels")
     st.caption("Full 11 pt graph and body typography. Complex diagrams and long interpretations automatically receive a full page or continuation page; the requested panel count is a maximum.")
     is_html=mode==PDF_MODES[2]
-    all_html=is_html and st.radio("HTML export scope",["All selected diagrams","Selected batch"],horizontal=True,key="p67_html_scope")=="All selected diagrams"
+    all_html=is_html and st.radio(msg("html_scope"),["All selected diagrams","Selected batch"],horizontal=True,key="p67_html_scope",format_func=opt)=="All selected diagrams"
     if not ready:return
     if all_html:
         # Include non-admitted entries in the final manifest, not in rendering.
         batch=selected;batch_number=1;batch_count=1;batch_size=ready
         st.caption(f"Full selection: {ready:,} admitted diagrams. One ZIP contains all generated chapter HTML files and the complete coverage manifest. Extract the ZIP before opening index.html.")
     else:
-        batch_size=st.selectbox("Diagrams per export batch",[5,10,20,30,50],index=2,key="p66_batch_size")
+        batch_size=st.selectbox(msg("batch_size"),[5,10,20,30,50],index=2,key="p66_batch_size")
         batches=catalogue_batches(selected,batch_size)
         batch_count=len(batches)
         numbers=list(range(1,batch_count+1))
         if st.session_state.get("p66_batch_number") not in numbers:st.session_state["p66_batch_number"]=1
-        batch_number=st.selectbox("Export batch",numbers,key="p66_batch_number",
+        batch_number=st.selectbox(msg("batch"),numbers,key="p66_batch_number",
                   format_func=lambda n:f"Batch {n} / {batch_count} · diagrams {(n-1)*batch_size+1}–{min(n*batch_size,ready)}")
         batch=batches[batch_number-1]
         st.caption(f"Full selection: {ready:,} admitted diagrams in {batch_count} batches. This request generates {len(batch)} diagrams only. Download each batch before generating the next; all catalogue entries remain selectable. The catalogue CSV describes the entire selection; generation outcomes describe this batch only.")
@@ -101,9 +109,9 @@ def render_atlas(df,context,reference_df=None):
     if st.session_state.get("_p66_atlas_result") and st.session_state["_p66_atlas_result"][0]!=signature:
         st.session_state.pop("_p66_atlas_result",None)
     from .memory_lifecycle import prepare_export,finish_export,cleanup,cache_pressure,memory_snapshot
-    if st.button("Generate complete HTML atlas" if all_html else "Generate selected batch",key="p66_generate",
+    if st.button(msg("generate_html") if all_html else msg("generate_batch"),key="p66_generate",
                  on_click=prepare_export,args=(st.session_state,)):
-        progress=st.progress(0,text="Preparing diagrams")
+        progress=st.progress(0,text=msg("preparing"))
         try:
             def update(i,n,label):
                 progress.progress(min(100,int(100*i/max(n,1))),text=f"{i:,}/{n:,} · {label}")
@@ -141,9 +149,9 @@ def render_atlas(df,context,reference_df=None):
     ext="pdf" if mode=="Single PDF" else "zip"
     suffix="complete" if all_html else f"batch_{batch_number:03d}"
     if n["generated"]:
-        st.download_button("Download atlas",data=data,file_name=f"climate_diagram_atlas_{suffix}.{ext}",mime="application/pdf" if ext=="pdf" else "application/zip",key="p66_download",on_click="ignore")
-    st.download_button("Download final coverage CSV",data=manifest_csv(manifest),file_name=f"atlas_coverage_{suffix}.csv",mime="text/csv",key="p66_coverage_csv",on_click="ignore")
-    st.download_button("Download atlas metadata",data=json.dumps(metadata,ensure_ascii=False,indent=2,default=str).encode(),file_name="atlas_metadata.json",mime="application/json",key="p66_meta")
+        st.download_button(msg("download"),data=data,file_name=f"climate_diagram_atlas_{suffix}.{ext}",mime="application/pdf" if ext=="pdf" else "application/zip",key="p66_download",on_click="ignore")
+    st.download_button(msg("download_coverage"),data=manifest_csv(manifest),file_name=f"atlas_coverage_{suffix}.csv",mime="text/csv",key="p66_coverage_csv",on_click="ignore")
+    st.download_button(msg("download_metadata"),data=json.dumps(metadata,ensure_ascii=False,indent=2,default=str).encode(),file_name="atlas_metadata.json",mime="application/json",key="p66_meta")
     diagnostic=metadata.get("execution_diagnostics")
     if diagnostic:
         with st.expander("Export execution diagnostics",expanded=False):
@@ -183,9 +191,9 @@ def render_atlas(df,context,reference_df=None):
             st.json(profile["utci"],expanded=False)
             st.caption("Estimated retained payload peaks (bytes)")
             st.json(profile["estimated_cache_peak_bytes"],expanded=False)
-    with st.expander("Generation outcomes",expanded=bool(n["failed"])):
+    with st.expander(msg("outcomes"),expanded=bool(n["failed"])):
         st.dataframe(pd.DataFrame([{"Diagram":d["title"],"Status":d["status"],"Reason":d["reason"]} for d in manifest]),hide_index=True,use_container_width=True)
     def release_atlas():
         st.session_state.pop("_p66_atlas_result",None)
         cleanup(st.session_state,"Atlas download released")
-    st.button("Release generated atlas",key="p66_release",on_click=release_atlas)
+    st.button(msg("release"),key="p66_release",on_click=release_atlas)

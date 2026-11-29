@@ -49,6 +49,7 @@ class PdfWriter:
         self.canvas=Canvas(self.out,pagesize=self.size,pageCompression=1)
         self.canvas.setTitle(title)
         self.title=title;self.context=context;self.df=df;self.per_page=per_page
+        self.locale=context.get("ige_locale","en")
         self.image_renderer=image_renderer
         self.page=0;self.n=0;self.chapter=""
         self.margin=30
@@ -97,12 +98,16 @@ class PdfWriter:
         gc.collect()
         export_headroom("Atlas image embedded")
 
+    def msg(self,key):
+        from .i18n import tr
+        return tr("atlas."+key,locale=self.locale)
+
     def stats(self,rows,top):
         from reportlab.lib.colors import HexColor
         from reportlab.platypus import Table,TableStyle,Paragraph
-        if not rows:return self.text("Statistics unavailable for this source scope.",self.margin,top,self.width)
+        if not rows:return self.text(self.msg("stats_empty"),self.margin,top,self.width)
         p=lambda v:Paragraph(escape(str(v)),self.body_style)
-        table=Table([[p("Indicator"),p("Selected-period statistics"),p("Valid records")]]+[[p(v) for v in row] for row in rows],
+        table=Table([[p(self.msg("indicator")),p(self.msg("period_stats")),p(self.msg("records"))]]+[[p(v) for v in row] for row in rows],
                     colWidths=[self.width*.28,self.width*.52,self.width*.20],repeatRows=1)
         table.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),HexColor("#EEF2F4")),("VALIGN",(0,0),(-1,-1),"TOP"),("LINEBELOW",(0,0),(-1,-1),.4,HexColor("#D7DDE1"))]))
         tw,th=table.wrap(self.width,self.height)
@@ -110,7 +115,7 @@ class PdfWriter:
         table.drawOn(self.canvas,self.margin,top-th);return top-th
     def cover(self):
         y=self.text(self.title,self.margin,self.size[1]-self.margin,self.width,self.header_style)-8
-        y=self.text("Climate and station overview",self.margin,y,self.width,self.header_style)-6
+        y=self.text(self.msg("station_overview"),self.margin,y,self.width,self.header_style)-6
         y=self.text(concise_context(self.context),self.margin,y,self.width)-5
         details=site_details(self.context)
         if details:y=self.text(" · ".join(f"{a}: {v}" for a,v,_ in details),self.margin,y,self.width)-5

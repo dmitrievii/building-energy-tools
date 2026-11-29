@@ -365,3 +365,15 @@ def orientation_table(table,locale):
     names={col:orientation_text(col,locale) for col in copy.columns if col not in ("month",)}
     if "month" in copy:names["month"]=tr("explorer.month",locale=locale)
     return copy.rename(columns=names)
+
+
+def directional_class_display_table(table,locale):
+    """Display copy: preserve sector index values, bins, units and canonical data."""
+    if locale=="en":return table
+    from .explorer import class_label
+    shown=table.rename(columns=lambda c:label(c,locale) if c in ("Suitable","Not suitable") else class_label(str(c),locale))
+    if shown.index.nlevels==2:
+        shown.index=shown.index.set_names([tr("explorer.month",locale=locale),tr("wind.orientation.bearing_deg",locale=locale)])
+    else:
+        shown.index=shown.index.rename(tr("wind.orientation.bearing_deg",locale=locale))
+    return shown

@@ -4926,5 +4926,215 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "atlas.title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.coverage": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.representative": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.all_types": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.all_statistics": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.chapters": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.select_all": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.select_none": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.entries": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.admitted": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.unavailable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.catalogue": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.download_catalogue": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.atlas_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.organization": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.pdf_zip": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.single_pdf": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.html_zip": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.paper": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.orientation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.landscape": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.portrait": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.per_page": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.html_scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.all_selected": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.selected_batch": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.batch_size": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.batch": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.generate_html": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.generate_batch": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.preparing": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.download": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.download_coverage": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.download_metadata": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.outcomes": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.release": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.station_overview": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.stats_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.indicator": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.period_stats": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "atlas.records": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

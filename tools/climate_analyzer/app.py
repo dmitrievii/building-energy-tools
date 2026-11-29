@@ -4549,7 +4549,7 @@ def render_solar(df: pd.DataFrame) -> None:
 def render_wind(df: pd.DataFrame) -> None:
     """Render one capability-gated wind UI for every canonical climate source."""
     from epw_climate_analyzer.i18n import get_locale
-    from epw_climate_analyzer.i18n.wind import label, rose_period, rose_display
+    from epw_climate_analyzer.i18n.wind import label, rose_period, rose_display, directional_class_display_table
     locale = get_locale(st.session_state)
     def display(value): return label(value, locale)
     st.header(display("Wind and ventilation climate"))
@@ -4744,7 +4744,7 @@ def render_wind(df: pd.DataFrame) -> None:
             from epw_climate_analyzer.wind_findings import wind_figure_interpretation
             render_plot(*rose_display(fig,locale=locale,dataset=selected_dataset,radial=radial,colour=colour,period=shown_period,classes=True,tables=tables))
             with st.expander(display("Monthly directional class data")):
-                st.dataframe(pd.concat(tables,names=["Month","azimuth_deg"]),use_container_width=True)
+                st.dataframe(directional_class_display_table(pd.concat(tables,names=["Month","azimuth_deg"]),locale),use_container_width=True)
             return
         table=directional_class_table(data,speed=speed_column,direction=direction_column,quantity=colour,
                                       radial=radial,edges=edges)
@@ -4754,7 +4754,7 @@ def render_wind(df: pd.DataFrame) -> None:
         fig=directional_class_figure(table,f"{selected_dataset} · {colour} classes · {period_label}")
         render_plot(*rose_display(fig,locale=locale,dataset=selected_dataset,radial=radial,colour=colour,period=shown_period,classes=True,table=table))
         with st.expander(display("Directional class data")):
-            st.dataframe(table,use_container_width=True)
+            st.dataframe(directional_class_display_table(table,locale),use_container_width=True)
     else:
         if aggregation=="Monthly panel (12 months)":
             from epw_climate_analyzer.directional_climate import monthly_wind_rose_panel,MONTHLY_WIND_ROSE_NOTE
