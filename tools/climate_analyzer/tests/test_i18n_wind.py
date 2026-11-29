@@ -56,5 +56,33 @@ class WindExplorerTests(unittest.TestCase):
             self.assertIn(tr("wind.explorer.circular_mean",locale=locale,angle=number(0,locale)),note)
             self.assertIn(tr("wind.explorer.direction",locale=locale,quantity=tr("quantity.wind_direction",locale=locale),count="2"),note)
 
+
+class WindOrientationTests(unittest.TestCase):
+    def test_orientation_coordinates_and_table_integrity(self):
+        import pandas as pd
+        from epw_climate_analyzer.wind_findings import wind_opportunity, wind_opportunity_figure
+        from epw_climate_analyzer.i18n.wind import orientation_display, orientation_table
+        df=pd.DataFrame({"wind_speed_m_s":[2.,2.,.5,2.],
+            "wind_direction_deg":[90.,90.,180.,270.],
+            "dry_bulb_temperature_c":[20.,30.,20.,20.],
+            "humidity_ratio_g_kg":[5.,5.,5.,12.],
+            "liquid_precipitation_depth_mm":[0.,0.,0.,1.]},
+            index=pd.date_range("2020-01-01",periods=4,freq="h"))
+        summary,sectors=wind_opportunity(df,min_speed_m_s=.5,rain_max_mm_h=0.,temperature_range_c=(16.,26.),max_humidity_ratio_g_kg=9.)
+        self.assertEqual(summary.selected_directional_hours.sum(),1.)
+        self.assertEqual(summary.low_wind_hours.sum(),1.)
+        self.assertEqual(summary.leading_from.iloc[0],"E")
+        self.assertEqual(summary.candidate_opposite.iloc[0],"W")
+        original=summary.copy(deep=True)
+        for locale in ("en","de","es","ru"):
+            fig=wind_opportunity_figure(summary,sectors)
+            before=(list(fig.data[0].x),list(fig.data[0].y),[list(r) for r in fig.data[0].z])
+            fig,note=orientation_display(fig,summary,sectors,locale,limit=.5,rain_limit=0.,temp_range=(16.,26.),humidity_limit=9.)
+            self.assertEqual(before,(list(fig.data[0].x),list(fig.data[0].y),[list(r) for r in fig.data[0].z]))
+            self.assertIn(tr("wind.orientation.method",locale=locale),note)
+            orientation_table(summary,locale)
+            orientation_table(sectors,locale)
+            pd.testing.assert_frame_equal(summary,original)
+
 if __name__ == "__main__":
     unittest.main()

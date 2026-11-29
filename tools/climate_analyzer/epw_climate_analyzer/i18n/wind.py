@@ -293,3 +293,73 @@ def wind_explorer_finding(df, fig, route, column, locale, args=()):
             dt=native_interval_hours(df)
             note+=" "+msg("sector",sector=compass_label(_sector_text(counts.idxmax()),locale),hours=hours(counts.max()*dt,locale),total=hours(mask.sum()*dt,locale))
     return note+" "+tr("wind.rose.gust_note" if gust else "wind.rose.design",locale=locale)
+
+
+def orientation_text(key,locale,**values):
+    return tr("wind.orientation."+key,locale=locale,**values)
+
+
+def orientation_display(fig,summary,sectors,locale,*,limit,rain_limit=None,temp_range=None,humidity_limit=None):
+    """Localize the view using the already calculated monthly and sector ledgers."""
+    from .temperature_specific import mark_specific
+    from .scientific import hours,number,threshold,mark_narrative
+    from ..wind_findings import opposite_sector, COMPASS
+    def msg(key,**values):return orientation_text(key,locale,**values)
+    def month(m,short=False):return tr(f"calendar.month_{int(m)}_"+("short" if short else "long"),locale=locale)
+    def direction(s):return compass_label(s,locale)
+    valid=float(summary.valid_source_hours.sum())
+    selected=float(summary.selected_directional_hours.sum())
+    low=float(summary.low_wind_hours.sum())
+    note=msg("screen",limit=threshold(limit,locale),selected=hours(selected,locale),total=hours(valid,locale))
+    if rain_limit is not None:note+=" "+msg("screen_rain",value=threshold(rain_limit,locale))
+    if temp_range is not None:note+=" "+msg("screen_temp",lo=threshold(temp_range[0],locale),hi=threshold(temp_range[1],locale))
+    if humidity_limit is not None:note+=" "+msg("screen_humidity",value=threshold(humidity_limit,locale))
+    if selected>0:
+        ranked=sectors.groupby("sector",sort=False).selected_hours.sum().sort_values(ascending=False)
+        leader=str(ranked.index[0])
+        note+=" "+msg("leader",sector=direction(leader),hours=hours(ranked.iloc[0],locale),opposite=direction(opposite_sector(leader)))
+        if len(ranked)>1 and ranked.iloc[1]>0:
+            note+=" "+msg("runner",sector=direction(str(ranked.index[1])),hours=hours(ranked.iloc[1],locale))
+        for block in ((12,1,2,3),(6,7,8)):
+            piece=sectors.loc[sectors.month.isin(block)].groupby("sector").selected_hours.sum().sort_values(ascending=False)
+            if not piece.empty and piece.iloc[0]>0:
+                sector=str(piece.index[0])
+                note+=" "+msg("season",period=month(block[0],True)+"–"+month(block[-1],True),sector=direction(sector),hours=hours(piece.iloc[0],locale),opposite=direction(opposite_sector(sector)))
+    else:note+=" "+msg("zero")
+    observed=summary.loc[summary.valid_source_hours>0]
+    if not observed.empty:
+        worst=observed.sort_values("low_wind_pct_of_valid",ascending=False).iloc[0]
+        note+=" "+msg("low",hours=hours(low,locale),share=number(100*low/valid,locale),month=month(worst.month),peak=number(worst.low_wind_pct_of_valid,locale))
+    missing=float(summary.direction_missing_hours.sum())
+    if missing>0:note+=" "+msg("missing",hours=hours(missing,locale))
+    if selected>0:note+=" "+msg("design")
+    note+=" "+msg("method")
+    if locale!="en":
+        # Coordinates remain canonical; only tick labels and hover text change.
+        x=list(COMPASS)+["≤ speed limit"]
+        shown=[direction(v) for v in COMPASS]+[msg("low_column")]
+        fig.update_xaxes(tickmode="array",tickvals=x,ticktext=shown)
+        fig.update_yaxes(tickmode="array",tickvals=list(range(1,13)),ticktext=[month(m,True) for m in range(1,13)])
+        trace=fig.data[0]
+        trace.colorbar.title.text=msg("color")
+        trace.text=[[month(m)+" · "+v for v in shown] for m in summary.month]
+        trace.hovertemplate="%{text}<br>%{z:.1f}%<extra></extra>"
+        mark_specific(fig,locale=locale,title_key="wind.orientation.title",labels={
+            "Meteorological FROM sector; low-wind column is directionless":msg("axis"),
+            "Month":tr("explorer.month",locale=locale)})
+        mark_narrative(fig,locale)
+    return fig,note
+
+
+def orientation_table(table,locale):
+    """Return display-only table copy; never change the canonical ledgers."""
+    if locale=="en":return table
+    copy=table.copy()
+    if "month" in copy:
+        copy["month"]=copy.month.map(lambda m:tr(f"calendar.month_{int(m)}_long",locale=locale))
+    for col in ("sector","leading_from","candidate_opposite"):
+        if col in copy:
+            copy[col]=copy[col].map(lambda v:orientation_text("na",locale) if v=="n/a" else compass_label(v,locale))
+    names={col:orientation_text(col,locale) for col in copy.columns if col not in ("month",)}
+    if "month" in copy:names["month"]=tr("explorer.month",locale=locale)
+    return copy.rename(columns=names)

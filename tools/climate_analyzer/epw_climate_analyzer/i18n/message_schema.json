@@ -3951,5 +3951,285 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "wind.orientation.intro": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.threshold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.threshold_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.rain_on": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.rain_max": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.temp_on": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.temp_min": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.temp_max": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.humidity_on": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.humidity_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.humidity_max": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.low_column": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.color": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.sector": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.method": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.table": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.screen": {
+    "kind": "text",
+    "fields": {
+      "limit": "text",
+      "selected": "text",
+      "total": "text"
+    },
+    "status": "draft_review"
+  },
+  "wind.orientation.screen_rain": {
+    "kind": "text",
+    "fields": {
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "wind.orientation.screen_temp": {
+    "kind": "text",
+    "fields": {
+      "lo": "text",
+      "hi": "text"
+    },
+    "status": "draft_review"
+  },
+  "wind.orientation.screen_humidity": {
+    "kind": "text",
+    "fields": {
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "wind.orientation.leader": {
+    "kind": "text",
+    "fields": {
+      "sector": "text",
+      "hours": "text",
+      "opposite": "text"
+    },
+    "status": "draft_review"
+  },
+  "wind.orientation.runner": {
+    "kind": "text",
+    "fields": {
+      "sector": "text",
+      "hours": "text"
+    },
+    "status": "draft_review"
+  },
+  "wind.orientation.season": {
+    "kind": "text",
+    "fields": {
+      "period": "text",
+      "sector": "text",
+      "hours": "text",
+      "opposite": "text"
+    },
+    "status": "draft_review"
+  },
+  "wind.orientation.low": {
+    "kind": "text",
+    "fields": {
+      "hours": "text",
+      "share": "text",
+      "month": "text",
+      "peak": "text"
+    },
+    "status": "draft_review"
+  },
+  "wind.orientation.missing": {
+    "kind": "text",
+    "fields": {
+      "hours": "text"
+    },
+    "status": "draft_review"
+  },
+  "wind.orientation.zero": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.design": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.na": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.valid_source_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.low_wind_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.low_wind_pct_of_valid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.directional_wind_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.direction_missing_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.selected_directional_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.leading_from": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.candidate_opposite": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.leading_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.leading_share_of_selected_pct": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.bearing_deg": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.selected_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.wind_observation_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.share_of_valid_source_hours_pct": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.share_of_selected_directional_hours_pct": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.rain_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.dry_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.mean_temperature_c": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "wind.orientation.mean_humidity_ratio_g_kg": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

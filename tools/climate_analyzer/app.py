@@ -4607,62 +4607,51 @@ def render_wind(df: pd.DataFrame) -> None:
         return
     if chart_group=="Climate-responsive ventilation orientation":
         from epw_climate_analyzer.wind_findings import (
-            wind_opportunity, wind_design_interpretation, wind_opportunity_figure,
+            wind_opportunity, wind_opportunity_figure,
         )
-        st.caption(
-            "Meteorological wind FROM directions support candidate windward and opposite "
-            "exhaust façades and seasonal candidate cross-flow paths."
-        )
+        from epw_climate_analyzer.i18n.wind import orientation_text, orientation_display, orientation_table
+        def msg(key):return orientation_text(key,locale)
+        st.caption(msg("intro"))
         limit=st.slider(
-            "Station wind speed screening threshold [m/s]",
+            msg("threshold"),
             0.0,5.0,0.5,0.1,key="r23_wind_threshold",
-            help="Only wind speeds strictly above this value are directionally classified; "
-                 "low-wind hours remain visible separately.")
+            help=msg("threshold_help"))
         rain_limit=None
         if numeric("liquid_precipitation_depth_mm") and st.checkbox(
-            "Restrict candidate hours by rainfall",value=False,key="r23_rain_on"):
+            msg("rain_on"),value=False,key="r23_rain_on"):
             rain_limit=st.number_input(
-                "Maximum precipitation intensity [mm/h]",min_value=0.,value=0.,
+                msg("rain_max"),min_value=0.,value=0.,
                 step=0.1,key="r23_rain_limit")
         temp_range=None
         if numeric("dry_bulb_temperature_c") and st.checkbox(
-            "Apply optional outdoor temperature screen",value=False,key="r23_temp_on"):
+            msg("temp_on"),value=False,key="r23_temp_on"):
             left,right=st.columns(2)
-            min_temp=left.number_input("Outdoor minimum [°C]",value=16.,step=0.5,key="r23_tmin")
-            max_temp=right.number_input("Outdoor maximum [°C]",value=32.,step=0.5,key="r23_tmax")
+            min_temp=left.number_input(msg("temp_min"),value=16.,step=0.5,key="r23_tmin")
+            max_temp=right.number_input(msg("temp_max"),value=32.,step=0.5,key="r23_tmax")
             temp_range=(min_temp,max_temp)
         humidity_limit=None
         if numeric("humidity_ratio_g_kg") and st.checkbox(
-            "Apply optional conditioned-air humidity ratio limit",
+            msg("humidity_on"),
             value=False,key="r23_humidity_on",
-            help="Choose a humidity ratio suited to the conditioned-air design requirement; the threshold filters the corresponding outdoor hours."):
+            help=msg("humidity_help")):
             humidity_limit=st.number_input(
-                "Maximum humidity ratio [g/kg dry air]",min_value=0.,value=9.,
+                msg("humidity_max"),min_value=0.,value=9.,
                 step=0.5,key="r23_wmax")
         try:
             summary,sectors=wind_opportunity(
                 df,min_speed_m_s=limit,rain_max_mm_h=rain_limit,
                 temperature_range_c=temp_range,max_humidity_ratio_g_kg=humidity_limit)
-            note=wind_design_interpretation(
-                df,min_speed_m_s=limit,rain_max_mm_h=rain_limit,
-                temperature_range_c=temp_range,max_humidity_ratio_g_kg=humidity_limit)
         except ValueError as exc:
             st.warning(str(exc));return
         if summary.empty:
-            st.info("No dated wind data support the selected analysis.");return
+            st.info(msg("empty"));return
         fig=wind_opportunity_figure(summary,sectors)
+        fig,note=orientation_display(fig,summary,sectors,locale,limit=limit,rain_limit=rain_limit,temp_range=temp_range,humidity_limit=humidity_limit)
         render_plot(fig,note)
-        st.caption(
-            "Each monthly cell represents selected directional station-wind hours "
-            "as a fraction of all valid wind observations in that month. "
-            "The right-hand low-wind column counts all valid speeds at or below the "
-            "user-selected limit, independently of any optional temperature/rain/humidity screen. "
-            "Percentages therefore need not total 100% when optional filters are active. "
-            "Directional winds identify candidate windward sectors; the separate calm category shows periods for alternative operating modes."
-        )
-        with st.expander("Monthly windward/exhaust candidates and sector evidence"):
-            st.dataframe(summary,hide_index=True,use_container_width=True)
-            st.dataframe(sectors,hide_index=True,use_container_width=True)
+        st.caption(msg("method"))
+        with st.expander(msg("table")):
+            st.dataframe(orientation_table(summary,locale),hide_index=True,use_container_width=True)
+            st.dataframe(orientation_table(sectors,locale),hide_index=True,use_container_width=True)
         return
 
     dataset_labels = [item[0] for item in paired_datasets]
