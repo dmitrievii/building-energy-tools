@@ -140,7 +140,7 @@ def make_figure(d,df,context,reference_df=None,cache=None):
         try:
             if k=="threshold_sensitivity":
                 spec=SPECS[a[0]]
-                f,note=figure(df,a[0],np.linspace(*spec.x_range,21),np.linspace(*spec.y_range,21))
+                f,note=figure(df,a[0],np.linspace(*spec.x_range,21),np.linspace(*spec.y_range,21),locale=locale if a[0].startswith(("nv_","night")) else "en")
             else:
                 f,note=shading_geometry_figure(df,np.linspace(0,2,11),np.linspace(0,2,11),geometry=cat.GEOMETRY,quantity="remaining")
         except ValueError as exc:raise NotApplicable(str(exc)) from exc

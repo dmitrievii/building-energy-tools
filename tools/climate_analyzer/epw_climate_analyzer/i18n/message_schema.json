@@ -4718,5 +4718,168 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "nv.ext.sensitivity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.nv_temperature_moisture": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.nv_temperature_range": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.nv_wind_range": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.night": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.night_delta": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.delta": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.night_max": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.count_basis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.eligible_nights": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.share_nights": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.change_nights": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.unit_nights": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.unit_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.sensitivity_note": {
+    "kind": "text",
+    "fields": {
+      "denom": "text",
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "nv.ext.sensitivity_range": {
+    "kind": "text",
+    "fields": {
+      "low": "text",
+      "high": "text",
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "nv.ext.sensitivity_ref": {
+    "kind": "text",
+    "fields": {
+      "x": "text",
+      "y": "text",
+      "amount": "text",
+      "unit": "text",
+      "share": "text"
+    },
+    "status": "draft_review"
+  },
+  "nv.ext.sensitivity_fixed": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.sensitivity_night": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.sensitivity_delta": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.sensitivity_nights": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.sensitivity_invalid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.sensitivity_relative": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.candidate_wind": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.total_qualifying": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.unrestricted": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.enabled": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.disabled": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.observed_valid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "nv.ext.observed_nights": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

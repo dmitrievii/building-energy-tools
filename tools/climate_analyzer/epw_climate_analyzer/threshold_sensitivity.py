@@ -214,6 +214,9 @@ def figure(df,kind,x,y,*,fixed=None,reference=None,percentage=False,basis="hours
     if np.isnan(hours).any():note+="Grey cells indicate inadmissible threshold combinations. "
     if relative:note+="Positive values indicate more qualifying duration or nights than the reference; negative values indicate fewer. "
     note+="Results quantify climatic opportunities or exposure under the stated screening assumptions."
+    if locale!="en" and (kind.startswith("nv_") or kind.startswith("night")):
+        from .i18n.nv import sensitivity_display
+        return sensitivity_display(f,kind,hours,denom,ref,ref_hours,relative,percentage,basis,locale,fixed)
     if kind=="surface" and locale!="en":
         from .i18n.humidity import surface_display
         return surface_display(f,hours,denom,ref,ref_hours,relative,locale)

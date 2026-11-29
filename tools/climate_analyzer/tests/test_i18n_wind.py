@@ -105,5 +105,20 @@ class NaturalVentilationLocalizationTests(unittest.TestCase):
             from epw_climate_analyzer.i18n.scientific import hours,threshold
             self.assertIn(tr("nv.core.night_note",locale=locale,hours=hours(2,locale),nights=hours(1,locale),hot=threshold(26,locale),cool=threshold(20,locale)),note)
 
+
+class NVExtendedTests(unittest.TestCase):
+    def test_sensitivity_numeric_invariance(self):
+        import numpy as np
+        import pandas as pd
+        from epw_climate_analyzer.threshold_sensitivity import figure
+        df=pd.DataFrame({"dry_bulb_temperature_c":[16.,20.,26.,30.],"humidity_ratio_g_kg":[5.,9.,10.,5.]},index=pd.date_range("2020-01-01",periods=4,freq="h"))
+        en,_=figure(df,"nv_temperature_moisture",[20.,26.],[5.,9.],locale="en")
+        for locale in ("de","es","ru"):
+            fig,note=figure(df,"nv_temperature_moisture",[20.,26.],[5.,9.],locale=locale)
+            np.testing.assert_array_equal(fig.data[0].z,en.data[0].z)
+            np.testing.assert_array_equal(fig.data[0].customdata,en.data[0].customdata)
+            self.assertEqual(fig.layout.meta["ige_i18n_interpretation_locale"],locale)
+            self.assertTrue(note)
+
 if __name__ == "__main__":
     unittest.main()

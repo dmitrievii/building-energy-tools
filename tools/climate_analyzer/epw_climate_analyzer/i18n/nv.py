@@ -239,3 +239,52 @@ def temperature_wind_display(fig,locale):
             ": %{y:.2f}<br>"+ext("suitable",locale)+": %{z:.1f}%<br>"+ext("grid_observed",locale)+": %{customdata:.1f} h<extra></extra>")
         fig.data[1].hovertemplate=ext("grid_no_data",locale)+"<extra></extra>"
     return finish(fig,locale,"nv.ext.grid_title",note,labels={"Outdoor temperature [°C]":ext("grid_temp",locale),"Wind speed [m/s]":explorer_label("Wind speed [m/s]",locale)})
+
+
+EXT_LABELS.update({
+    "Count basis":"count_basis","Nights with eligible intervals":"eligible_nights",
+    "Share of observed nights [%]":"share_nights","Change from reference [nights]":"change_nights",
+    "Maximum night temperature [°C]":"night_max","Minimum reference-day to night temperature difference [K]":"delta"
+})
+
+
+def sensitivity_label(value,locale):
+    from .humidity import surface_label
+    if value in EXT_LABELS:return ext(EXT_LABELS[value],locale)
+    if value=="Maximum humidity ratio [g/kg dry air]":return display("Maximum humidity ratio [g/kg]",locale)
+    if value=="Preceding hot-day threshold [°C]":return msg("night_hot",locale)
+    if value=="Nights":return msg("nights",locale)
+    if value=="First occupied hour":return display("Occupied start hour",locale)
+    if value=="Last occupied hour":return display("Occupied end hour",locale)
+    return surface_label(display(value,locale),locale)
+
+
+def sensitivity_display(fig,kind,grid,denom,ref,ref_hours,relative,percentage,basis,locale,fixed):
+    import numpy as np
+    from ..threshold_sensitivity import SPECS
+    spec=SPECS[kind]
+    unit=ext("unit_nights" if basis=="nights" else "unit_hours",locale)
+    note=ext("sensitivity_note",locale,denom=hours(denom,locale),unit=ext("observed_nights" if basis=="nights" else "observed_valid",locale))
+    finite=grid[np.isfinite(grid)]
+    if finite.size:note+=" "+ext("sensitivity_range",locale,low=number(finite.min(),locale),high=number(finite.max(),locale),unit=unit)
+    if np.isfinite(ref_hours) and denom>0:
+        note+=" "+ext("sensitivity_ref",locale,x=threshold(ref[0],locale),y=threshold(ref[1],locale),amount=number(ref_hours,locale),unit=unit,share=number(100*ref_hours/denom,locale))
+    if kind.startswith("nv_"):
+        note+=" "+ext("sensitivity_fixed",locale)
+        if kind=="nv_wind_range" and (fixed or {}).get("wind_min_m_s") is None and (fixed or {}).get("wind_max_m_s") is None:
+            note+=" "+ext("candidate_wind",locale)
+    else:
+        note+=" "+ext("sensitivity_night",locale)
+        if kind=="night_delta":note+=" "+ext("sensitivity_delta",locale)
+        if basis=="nights":note+=" "+ext("sensitivity_nights",locale)
+    if np.isnan(grid).any():note+=" "+ext("sensitivity_invalid",locale)
+    if relative:note+=" "+ext("sensitivity_relative",locale)
+    x,y=sensitivity_label(spec.x_label,locale),sensitivity_label(spec.y_label,locale)
+    result=(sensitivity_label("Change from reference [nights]" if basis=="nights" else "Change from reference [h]",locale) if relative
+            else ext("suitable",locale)+" ["+("%" if percentage else unit)+"]")
+    trace=fig.data[0]
+    trace.colorbar.title.text=result
+    trace.hovertemplate=x+": %{x:.2f}<br>"+y+": %{y:.2f}<br>"+result+": %{z:,.2f}<br>"+ext("total_qualifying",locale)+": %{customdata:,.1f} "+unit+"<extra></extra>"
+    for t in fig.data[1:]:
+        if t.name=="Active reference":t.hovertemplate=sensitivity_label("Active reference",locale)+"<extra></extra>"
+    return finish(fig,locale,"nv.ext."+kind,note,labels={spec.x_label:x,spec.y_label:y},names={"Active reference":sensitivity_label("Active reference",locale)})
