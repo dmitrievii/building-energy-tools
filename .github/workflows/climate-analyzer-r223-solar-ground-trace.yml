@@ -1,0 +1,73 @@
+name: Climate Analyzer R2.23 E3C-Q solar and ground operation trace
+on:
+  workflow_dispatch:
+  push:
+    branches: [climate-r223-i18n]
+    paths:
+      - '.github/workflows/climate-analyzer-r223-solar-ground-trace.yml'
+      - 'tools/climate_analyzer/scripts/trace_r223_solar_ground.py'
+      - 'tools/climate_analyzer/scripts/compare_r223_solar_ground.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/solar.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/ground_temperature.py'
+permissions:
+  contents: read
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [0, 1]
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: pip install -r requirements.txt threadpoolctl==3.6.0
+      - name: Controlled numerical dispatch and actual EPW production traces
+        run: |
+          set -euo pipefail
+          root="$PWD/artifacts/i18n/solar-ground-trace"
+          mkdir -p "$root"
+          lscpu > "$root/cpu.txt"
+          unset NPY_DISABLE_CPU_FEATURES
+          disabled=$(python - <<'PY'
+          from numpy._core import _multiarray_umath as m
+          baseline=set(m.__cpu_baseline__)
+          print(",".join(f for f in m.__cpu_dispatch__ if m.__cpu_features__.get(f,False) and f not in baseline))
+          PY
+          )
+          test -n "$disabled"
+          source="../../research/ige_cmip6/at_graz2021_point_original_output_20261102.epw"
+          export PYTHONPATH=.
+          python scripts/trace_r223_solar_ground.py --out "$root/default" --source "$source"
+          NPY_DISABLE_CPU_FEATURES="$disabled" python scripts/trace_r223_solar_ground.py --out "$root/numpy-baseline" --source "$source"
+          OPENBLAS_CORETYPE=NEHALEM OPENBLAS_NUM_THREADS=1 python scripts/trace_r223_solar_ground.py --out "$root/blas-baseline" --source "$source"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r223-solar-ground-${{ matrix.host }}
+          path: tools/climate_analyzer/artifacts/i18n/solar-ground-trace/
+  compare:
+    needs: trace
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: pip install numpy==2.3.5
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r223-solar-ground-*
+          path: qualification
+      - run: python tools/climate_analyzer/scripts/compare_r223_solar_ground.py qualification
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r223-solar-ground-operation-comparison
+          path: qualification/operation-comparison.json
