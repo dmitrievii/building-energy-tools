@@ -1,0 +1,182 @@
+{
+  "baseline": "R2.23 E7-Q3",
+  "record_date": "2026-11-29",
+  "status": "SCIENTIFIC_BASELINE_LOCKED_WITH_DOCUMENTED_RESIDUAL_RISK",
+  "qualified_commit": "a8efd6580d6fdbfb476fda9a88716694f1a184db",
+  "qualified_tree": "2d42fd9219980decaedbf981edf08e9ed157960f",
+  "branch": "climate-r223-i18n",
+  "scope": "E7 HVAC/passive-design scientific, localization and report routes actually exercised; not unconditional production admission",
+  "locales": [
+    "en",
+    "de",
+    "es",
+    "ru"
+  ],
+  "qualification": {
+    "run_id": 46296551364,
+    "conclusion": "success",
+    "scientific_suites": {
+      "pass": 15,
+      "total": 15
+    },
+    "scientific_configurations": {
+      "pass": 144,
+      "total": 144
+    },
+    "shared_builders": {
+      "pass": 144,
+      "total": 144
+    },
+    "standard_report": {
+      "pass": 24,
+      "total": 24
+    },
+    "pdf_html": {
+      "pass": 168,
+      "total": 168
+    },
+    "browser_conventional": {
+      "pass": 132,
+      "total": 132
+    },
+    "browser_persistent": {
+      "pass": 132,
+      "total": 132
+    },
+    "cross_runtime": {
+      "pass": 132,
+      "total": 132
+    },
+    "adaptive_upstream_trace": {
+      "pass": 8,
+      "total": 8
+    },
+    "adaptive_trace_enabled": true
+  },
+  "supplemental": [
+    {
+      "run_id": 46290887670,
+      "commit": "f2c9705d97e612ea7cb2531b378e9a53a5b6f2ff",
+      "pass": 25,
+      "total": 25,
+      "scope": "passive comparison and related tests"
+    },
+    {
+      "run_id": 46293592837,
+      "commit": "f7abcf0f875cd7d342928d03bb2edba5e7f69d84",
+      "pass": 8,
+      "total": 8,
+      "scope": "isolated adaptive runtime pairs",
+      "regression_tests_passed": 17
+    }
+  ],
+  "history": [
+    {
+      "run_id": 46289737136,
+      "pairs_passed": 132,
+      "pairs_total": 132
+    },
+    {
+      "run_id": 46290887543,
+      "pairs_passed": 124,
+      "pairs_total": 132
+    },
+    {
+      "run_id": 46293592811,
+      "pairs_passed": 124,
+      "pairs_total": 132
+    },
+    {
+      "run_id": 46296551364,
+      "pairs_passed": 132,
+      "pairs_total": 132
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 15325470017,
+      "name": "r223-hvac-integrated-adaptive-trace",
+      "sha256": "26c904f79e9eba19d38f0bac5e2b2112203475f6815b51f4a6a853d9e53cf86f"
+    },
+    {
+      "id": 15324676187,
+      "name": "r223-hvac-report",
+      "sha256": "2482e75c2e798341c5148d839e8a756ed9cb77ce3f3e71573450b7c338caa330"
+    },
+    {
+      "id": 15324648629,
+      "name": "r223-hvac-browser-1",
+      "sha256": "00f5592cfd89f9c96025f4615966f8a59eb667bd430fef9d78269f688dec78fe"
+    },
+    {
+      "id": 15323864690,
+      "name": "r223-hvac-browser-0",
+      "sha256": "79b8976fbccb4bb7ccc9581b8ed8c6d53395c1974c1f8f9b774c50b0"
+    }
+  ],
+  "catalogs": {
+    "schema_keys": 1885,
+    "entries_per_locale": 1885,
+    "passive_comparison_keys": 20,
+    "passive_comparison_entries": 80
+  },
+  "residual_risks": [
+    {
+      "id": "E7-R01",
+      "status": "OPEN",
+      "description": "Historical adaptive comfort arrays and figure hashes differed in two full untraced campaigns. Layout and interpretation matched in historical field review. Traced full and isolated campaigns passed. First divergent operation and causal fix not established; tracing may affect execution. Untraced production reproducibility not proven by this lock.",
+      "disposition": "Accept latest tested scientific baseline only; retain exact-parity gate, no numerical relaxation. Reopen on any recurrence; preserve raw evidence; do not report root cause corrected."
+    },
+    {
+      "id": "E7-R02",
+      "status": "OPEN",
+      "description": "Wider Compare Climates shell and shading-geometry localization not included in lock."
+    },
+    {
+      "id": "E7-R03",
+      "status": "OPEN",
+      "description": "Independent linguistic review pending; draft_review translation status retained."
+    },
+    {
+      "id": "E7-R04",
+      "status": "OPEN",
+      "description": "New comparison UI has targeted test evidence, but is not part of the 132-case integrated HVAC/Temperature browser matrix; no independent browser/export qualification asserted for that route."
+    }
+  ],
+  "production": {
+    "merged": false,
+    "deployed": false,
+    "unconditional_admission": false
+  },
+  "selected_blob_shas": {
+    "tools/climate_analyzer/app.py": "4c4e514d620a98fb9fb2342eb1493d079e2fcc57",
+    "tools/climate_analyzer/epw_climate_analyzer/p3_comfort.py": "ad655f2a24f6b8dc964863f8d8d7eb638d798f17",
+    "tools/climate_analyzer/epw_climate_analyzer/p3_adaptive_chart.py": "4dc6be992b440b86a8f6ba246bdefad69701dd9e",
+    "tools/climate_analyzer/epw_climate_analyzer/p3_ui.py": "534c9d1a4f3a56cf7fac14e8508c7d932ea7aa59",
+    "tools/climate_analyzer/epw_climate_analyzer/p4_ui.py": "76cbc1e9d07f74a66401c100d543e9f251585123",
+    "tools/climate_analyzer/epw_climate_analyzer/p4_extremes.py": "716698f606052af9f9284224dbf7c6951971e579",
+    "tools/climate_analyzer/epw_climate_analyzer/hvac_findings.py": "45c90d25f3b727e156e4407151467e3e64c8a410",
+    "tools/climate_analyzer/epw_climate_analyzer/decisions.py": "fd410ef8acc362768e82a3a24c3e01745fbb3293",
+    "tools/climate_analyzer/epw_climate_analyzer/passive_design_findings.py": "01acdd59306e74e7482db159f01e7f5a3172d5a7",
+    "tools/climate_analyzer/epw_climate_analyzer/passive_comparison.py": "92cf4a4b13ca8c9d7bd20e6dc5f8b099c45e2450",
+    "tools/climate_analyzer/epw_climate_analyzer/degree_metrics.py": "72f09026923df85e6bf2357c8a8175e6db30f60e",
+    "tools/climate_analyzer/epw_climate_analyzer/threshold_sensitivity.py": "486201ed6d8a51bd40330fc7beb86fa023a3736e",
+    "tools/climate_analyzer/epw_climate_analyzer/residual_findings.py": "c4c473585f232d93c15bcc5a20f0b59b9cd6a623",
+    "tools/climate_analyzer/epw_climate_analyzer/p66_render.py": "4b48ab867364de648750abc004bb04fc24f08f32",
+    "tools/climate_analyzer/epw_climate_analyzer/p66_catalogue.py": "0602349cfdc7cf88962911cd3d4336e09d552630",
+    "tools/climate_analyzer/epw_climate_analyzer/p6_report_structure.py": "d42ff6e4c01afa2b8eb90ec2345bccb913125b66",
+    "tools/climate_analyzer/epw_climate_analyzer/sensitivity_ui.py": "fd9079e0b5f59465e5e82a6c4135d7f3f8354906",
+    "tools/climate_analyzer/epw_climate_analyzer/adaptive_trace_evidence.py": "b86c49c5414dde0c40976795b583c59b42d9f013",
+    "tools/climate_analyzer/epw_climate_analyzer/r143_scientific_parity.py": "8e9aee200c75ab99390e5a807b8b6d51f8be96dc",
+    "tools/climate_analyzer/scripts/r223_hvac_browser.mjs": "528de3925e78617ba322041d1c8b39461c6ebda9",
+    "tools/climate_analyzer/scripts/compare_r223_adaptive.py": "e7cc9d956b56bfd6641860e4f1519a57f9c832b9",
+    "tools/climate_analyzer/scripts/qualify_r223_hvac.py": "5dfc76a41b99ec73c3632b8d91a1f8b722f6639e",
+    "tools/climate_analyzer/requirements.txt": "74ec1442930ec6558da19eb7e8b43fd7bf8fbfa4",
+    "tools/climate_analyzer/epw_climate_analyzer/i18n/message_schema.json": "70389372153d6f046d24bdd1857f13d1b50b6241",
+    "tools/climate_analyzer/epw_climate_analyzer/i18n/catalogs/en.json": "33631712f17aa718c2b8f19ca24245e8625f5999",
+    "tools/climate_analyzer/epw_climate_analyzer/i18n/catalogs/de.json": "e89066e138b6639eb2778ab26e6cc2001ae30706",
+    "tools/climate_analyzer/epw_climate_analyzer/i18n/catalogs/es.json": "71acf6e9519e3f5b28db8c0a7be5c376f058ea0b",
+    "tools/climate_analyzer/epw_climate_analyzer/i18n/catalogs/ru.json": "c6c0792222301d35979cc7b40456d218d5316068",
+    ".github/workflows/climate-analyzer-r223-hvac-q.yml": "90574318a06201b993d8dd563dbb66bbbfa6ffb3"
+  }
+}
