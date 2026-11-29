@@ -8,12 +8,18 @@ from .explorer import label, calendar_label
 
 TEMPERATURE_COLUMNS = frozenset(("dry_bulb_temperature_c","dry_bulb_temperature_min_c","dry_bulb_temperature_max_c"))
 MOISTURE_TEMPERATURES = frozenset(("dew_point_temperature_c","wet_bulb_temperature_c"))
+HUMIDITY_COLUMNS = frozenset(("relative_humidity_pct","humidity_ratio_g_kg","moist_air_enthalpy_kj_kg","specific_volume_m3_kg","moist_air_density_kg_m3","atmospheric_station_pressure_pa"))
 NARRATIVE_LOCALE = "ige_i18n_interpretation_locale"
 
 
 def admitted_locale(df, column, route, locale, fig=None):
-    if locale == "en" or column not in TEMPERATURE_COLUMNS | MOISTURE_TEMPERATURES:
+    if locale == "en" or column not in TEMPERATURE_COLUMNS | MOISTURE_TEMPERATURES | HUMIDITY_COLUMNS:
         return "en"
+    if column in HUMIDITY_COLUMNS:
+        # Occurrence-class and extended distribution wording is migrated separately.
+        if str(df.attrs.get("canonical_native_resolution","")).lower()=="monthly":
+            return "en"
+        return locale if route in ("Time series / Profile","Heat map","Duration curve","Histogram","Monthly boxplot","Monthly violin plot","Typical daily profile") else "en"
     if str(df.attrs.get("canonical_native_resolution","")).lower()=="monthly":
         return locale if route=="Time series / Profile" else "en"
     return locale if route in ("Time series / Profile","Heat map","Duration curve","Histogram",
@@ -26,7 +32,10 @@ def quantity_label(column, locale):
          "dry_bulb_temperature_min_c":"explorer.ground_min",
          "dry_bulb_temperature_max_c":"explorer.ground_max",
          "dew_point_temperature_c":"quantity.dew_point",
-         "wet_bulb_temperature_c":"quantity.wet_bulb"}.get(column)
+         "wet_bulb_temperature_c":"quantity.wet_bulb",
+         "relative_humidity_pct":"quantity.relative_humidity","humidity_ratio_g_kg":"quantity.humidity_ratio",
+         "moist_air_enthalpy_kj_kg":"quantity.enthalpy","specific_volume_m3_kg":"quantity.specific_volume",
+         "moist_air_density_kg_m3":"quantity.moist_air_density","atmospheric_station_pressure_pa":"quantity.station_pressure"}.get(column)
     return tr(key,locale=locale) if key else column
 
 
@@ -36,6 +45,9 @@ def moisture_context(df,column,locale):
     if column==WB:
         paired=_coincident(df,T,WB)
         return tr("finding.moisture.wet_context",locale=locale,depression=number((paired[T]-paired[WB]).median(),locale)) if not paired.empty else tr("finding.moisture.wet_context_only",locale=locale)
+    if column in HUMIDITY_COLUMNS:
+        from .humidity import physical_context
+        return physical_context(df,column,locale)
     return ""
 
 

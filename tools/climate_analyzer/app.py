@@ -3641,7 +3641,10 @@ def _render_degree_days_fragment(df):
 
 def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metrics: bool = True) -> None:
     """Render humidity and psychrometric charts."""
-    st.header("Humidity and psychrometrics")
+    from epw_climate_analyzer.i18n import get_locale,tr
+    from epw_climate_analyzer.i18n.humidity import analysis_label
+    locale=get_locale(st.session_state)
+    st.header(tr("humidity.heading",locale=locale))
     chart_options = ["Humidity variable explorer", "Psychrometric chart", "Moisture thresholds", "Psychrometric scatter relationships"]
     if not interval_count_metrics:
         chart_options.remove("Moisture thresholds")
@@ -3652,7 +3655,8 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
         chart_options.append("Humidity persistence")
         from epw_climate_analyzer.sensitivity_ui import available
         if available(df,["surface"]):chart_options.append("Surface moisture sensitivity")
-    chart_group = st.selectbox("Analysis type", chart_options, key="humidity_analysis_type")
+    chart_group = st.selectbox(tr("common.analysis_type",locale=locale), chart_options, key="humidity_analysis_type",format_func=lambda v:analysis_label(v,locale))
+    if locale!="en":st.caption(tr("humidity.partial",locale=locale))
     if chart_group == "Humidity variable explorer":
         render_generic_variable_page(
             df,

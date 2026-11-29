@@ -409,5 +409,22 @@
   "ground.gif_observed": "Observed",
   "ground.error": "Difference [K]",
   "temperature.event.none_timeline": "No qualifying continuous events in the selected records. Observations and the selected threshold are shown below.",
-  "temperature.event.no_valid": "No valid observed states or qualifying events in the selected records."
+  "temperature.event.no_valid": "No valid observed states or qualifying events in the selected records.",
+  "humidity.heading": "Humidity and psychrometrics",
+  "humidity.analysis.explorer": "Humidity variable explorer",
+  "humidity.analysis.chart": "Psychrometric chart",
+  "humidity.analysis.threshold": "Moisture thresholds",
+  "humidity.analysis.scatter": "Psychrometric scatter relationships",
+  "humidity.analysis.condensation": "Condensation potential",
+  "humidity.analysis.persistence": "Humidity persistence",
+  "humidity.analysis.surface": "Surface moisture sensitivity",
+  "humidity.partial": "The variable explorer and selected psychrometric labels are localized. Other humidity analyses and some chart details remain in English.",
+  "finding.humidity.rh_joint": "{hours} h have RH ≥80% while humidity ratio is below 9 g/kg dry air. High relative humidity can coincide with modest water-vapour content.",
+  "finding.humidity.rh": "Relative humidity indicates proximity to saturation at the prevailing air temperature; humidity ratio quantifies water-vapour content.",
+  "finding.humidity.w": "{hours} h exceed 10 g/kg dry air. This identifies elevated outdoor water-vapour content relevant to ventilation-air moisture control.",
+  "finding.humidity.h": "{hours} h exceed the 55 kJ/kg dry-air reference. Comparing outdoor and return-air enthalpy with moisture limits can identify opportunities for air-side economizer operation.",
+  "finding.humidity.sv": "Specific volume is per kilogram of dry air; converting outdoor-air volume flow to dry-air mass flow requires the actual air state.",
+  "finding.humidity.rho": "Moist-air density is total moist-air mass per actual air volume. Its relation to dry-air specific volume includes the water-vapour contribution to total mass.",
+  "finding.humidity.p": "Station pressure supplies the local atmospheric reference for thermodynamic and psychrometric calculations.",
+  "finding.humidity.selected": "Selected {quantity}: mean {mean} {unit}, range {low}–{high} {unit}."
 }

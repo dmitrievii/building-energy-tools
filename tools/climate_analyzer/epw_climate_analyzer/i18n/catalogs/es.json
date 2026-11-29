@@ -409,5 +409,22 @@
   "ground.gif_observed": "Medido",
   "ground.error": "Diferencia [K]",
   "temperature.event.none_timeline": "No hay eventos continuos que cumplan el criterio. A continuación se muestran las observaciones y el umbral seleccionado.",
-  "temperature.event.no_valid": "No hay estados observados válidos ni eventos que cumplan el criterio en los registros seleccionados."
+  "temperature.event.no_valid": "No hay estados observados válidos ni eventos que cumplan el criterio en los registros seleccionados.",
+  "humidity.heading": "Humedad y psicrometría",
+  "humidity.analysis.explorer": "Explorador de variables de humedad",
+  "humidity.analysis.chart": "Diagrama psicrométrico",
+  "humidity.analysis.threshold": "Umbrales de humedad",
+  "humidity.analysis.scatter": "Relaciones psicrométricas de dispersión",
+  "humidity.analysis.condensation": "Potencial de condensación",
+  "humidity.analysis.persistence": "Persistencia de humedad",
+  "humidity.analysis.surface": "Sensibilidad de humedad superficial",
+  "humidity.partial": "El explorador de variables y algunas etiquetas psicrométricas están traducidos. Otros análisis y detalles permanecen en inglés.",
+  "finding.humidity.rh_joint": "Durante {hours} h la humedad relativa es ≥80 % con una razón de humedad inferior a 9 g/kg de aire seco. Una humedad relativa alta puede coexistir con un contenido moderado de vapor de agua.",
+  "finding.humidity.rh": "La humedad relativa indica la proximidad a la saturación a la temperatura del aire; la razón de humedad cuantifica el contenido de vapor de agua.",
+  "finding.humidity.w": "Durante {hours} h se superan 10 g/kg de aire seco. Estos períodos identifican un contenido elevado de vapor exterior relevante para el control de humedad del aire de ventilación.",
+  "finding.humidity.h": "Durante {hours} h se supera la referencia de 55 kJ/kg de aire seco. Comparar la entalpía del aire exterior y de retorno junto con los límites de humedad permite identificar oportunidades de enfriamiento gratuito con aire exterior.",
+  "finding.humidity.sv": "El volumen específico se refiere a un kilogramo de aire seco. Convertir el caudal volumétrico exterior en caudal másico de aire seco requiere el estado real del aire.",
+  "finding.humidity.rho": "La densidad del aire húmedo es la masa total de aire húmedo por volumen real. Su relación con el volumen específico del aire seco incluye la contribución del vapor de agua a la masa total.",
+  "finding.humidity.p": "La presión de estación proporciona la referencia atmosférica local para los cálculos termodinámicos y psicrométricos.",
+  "finding.humidity.selected": "Variable seleccionada ({quantity}): media {mean} {unit}, intervalo {low}–{high} {unit}."
 }

@@ -409,5 +409,22 @@
   "ground.gif_observed": "Gemessen",
   "ground.error": "Abweichung [K]",
   "temperature.event.none_timeline": "Keine zusammenhängenden Ereignisse gemäß dem Kriterium. Die Beobachtungen und die gewählte Schwelle werden unten gezeigt.",
-  "temperature.event.no_valid": "Keine gültigen Beobachtungszustände oder qualifizierenden Ereignisse in den gewählten Daten."
+  "temperature.event.no_valid": "Keine gültigen Beobachtungszustände oder qualifizierenden Ereignisse in den gewählten Daten.",
+  "humidity.heading": "Feuchte und Psychrometrie",
+  "humidity.analysis.explorer": "Feuchtekennwerte",
+  "humidity.analysis.chart": "Psychrometrisches Diagramm",
+  "humidity.analysis.threshold": "Feuchteschwellen",
+  "humidity.analysis.scatter": "Psychrometrische Streudiagramme",
+  "humidity.analysis.condensation": "Kondensationspotenzial",
+  "humidity.analysis.persistence": "Dauer von Feuchtezuständen",
+  "humidity.analysis.surface": "Sensitivität der Oberflächenfeuchte",
+  "humidity.partial": "Der Kennwert-Explorer und ausgewählte psychrometrische Beschriftungen sind übersetzt. Weitere Feuchteanalysen und einzelne Diagrammdetails bleiben auf Englisch.",
+  "finding.humidity.rh_joint": "Während {hours} h beträgt die relative Feuchte mindestens 80 % bei einem Feuchtegehalt unter 9 g/kg trockener Luft. Hohe relative Feuchte kann mit mäßigem Wasserdampfgehalt einhergehen.",
+  "finding.humidity.rh": "Die relative Feuchte beschreibt die Nähe zur Sättigung bei der jeweiligen Lufttemperatur; der Feuchtegehalt quantifiziert den Wasserdampfgehalt.",
+  "finding.humidity.w": "Während {hours} h liegt der Feuchtegehalt über 10 g/kg trockener Luft. Diese Zeiträume kennzeichnen erhöhten Wasserdampfgehalt der Außenluft, relevant für die Feuchteregelung der Zuluft.",
+  "finding.humidity.h": "Während {hours} h wird der Referenzwert von 55 kJ/kg trockener Luft überschritten. Der Vergleich von Außen- und Rückluftenthalpie unter Berücksichtigung der Feuchtegrenzen zeigt mögliche Zeiträume für freie Kühlung mit Außenluft.",
+  "finding.humidity.sv": "Das spezifische Volumen bezieht sich auf ein Kilogramm trockener Luft. Die Umrechnung des Außenluftvolumenstroms in den Trockenluftmassenstrom erfordert den tatsächlichen Luftzustand.",
+  "finding.humidity.rho": "Die Feuchtluftdichte ist die gesamte Feuchtluftmasse je tatsächlichem Luftvolumen. Ihr Zusammenhang mit dem spezifischen Volumen je kg trockener Luft berücksichtigt den Wasserdampfanteil an der Gesamtmasse.",
+  "finding.humidity.p": "Der Stationsdruck liefert den lokalen atmosphärischen Bezugszustand für thermodynamische und psychrometrische Berechnungen.",
+  "finding.humidity.selected": "Gewählte Größe ({quantity}): Mittelwert {mean} {unit}, Bereich {low}–{high} {unit}."
 }

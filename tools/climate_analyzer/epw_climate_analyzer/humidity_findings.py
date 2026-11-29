@@ -223,19 +223,21 @@ def humidity_figure_interpretation(
                 "The paired distribution reveals how temperature and moisture vary together through the selected period. "
                 +_physical_context(df,ycol))
 
+    from .i18n.scientific import HUMIDITY_COLUMNS,quantity_label
+    admitted_columns={DP,WB}|HUMIDITY_COLUMNS
     if not column:
         return "No physical quantity was selected for interpretation."
     v = numeric(df, column).dropna()
     if v.empty:
-        if locale!="en" and column in (DP,WB):
+        if locale!="en" and column in admitted_columns:
             from .i18n import tr
-            return tr("finding.moisture.no_data",locale=locale,quantity=tr("quantity.dew_point" if column==DP else "quantity.wet_bulb",locale=locale))
+            return tr("finding.moisture.no_data",locale=locale,quantity=quantity_label(column,locale))
         return f"No valid {LABELS.get(column, column)} observations support this plot."
     unit = UNITS.get(column, "")
     name = LABELS.get(column, column)
     context = _physical_context(df, column)
     hours = _duration_hours_from_count(df, len(v))
-    localized=locale!="en" and column in (DP,WB)
+    localized=locale!="en" and column in admitted_columns
     if localized:
         from .i18n import tr as translate_message
         from .i18n.scientific import quantity_label,moisture_context,number,when,hours as local_hours
@@ -282,15 +284,9 @@ def humidity_figure_interpretation(
         plotted, x = _plotted_series(fig, centre)
         if plotted.empty:
             plotted, x = _plotted_series(fig)
-        if locale!="en" and column in (DP,WB):
+        if localized:
             from .i18n import tr
-            from .i18n.scientific import number,when
             from .i18n.explorer import label as local_label
-            quantity=tr("quantity.dew_point" if column==DP else "quantity.wet_bulb",locale=locale)
-            if column==DP:context=tr("finding.moisture.dew_context",locale=locale)
-            else:
-                paired=_coincident(df,T,WB)
-                context=tr("finding.moisture.wet_context",locale=locale,depression=number((paired[T]-paired[WB]).median(),locale)) if not paired.empty else tr("finding.moisture.wet_context_only",locale=locale)
             if plotted.empty:return tr("finding.moisture.profile_empty",locale=locale,quantity=quantity)+" "+context
         if plotted.empty:
             return f"Selected {name} profile contains no numeric plotted ordinates. " + context
@@ -300,7 +296,7 @@ def humidity_figure_interpretation(
         band = ("P05–P95 shows the central 90% of observed values in each plotted period. "
                 if band_type=="percentile" else
                 "Min–max shows observed period extrema. " if band_type=="minmax" else "")
-        if locale!="en" and column in (DP,WB):
+        if localized:
             band=tr("finding.moisture.band_percentile",locale=locale) if band_type=="percentile" else tr("finding.moisture.band_minmax",locale=locale) if band_type=="minmax" else ""
             text=tr("finding.moisture.profile",locale=locale,quantity=quantity,metric=local_label(centre.capitalize(),locale),low_at=when(at(smallest),locale),high_at=when(at(largest),locale),low=number(plotted.iloc[smallest],locale),high=number(plotted.iloc[largest],locale),unit=unit)
             return " ".join(x for x in (text,band,context) if x)
@@ -436,6 +432,8 @@ def humidity_figure_interpretation(
                 detail+=" "+DEW_POINT_OCCURRENCE_NOTE
         return f"Most frequent displayed {name} class: {dominant}. {detail} " + context
 
+    if localized:
+        return translate_message("finding.humidity.selected",locale=locale,quantity=quantity,mean=n(v.mean()),low=n(v.min()),high=n(v.max()),unit=unit)+" "+context
     return (
         f"Selected {name}: mean {_fmt(v.mean())} {unit}, "
         f"range {_fmt(v.min())}–{_fmt(v.max())} {unit}. " + context

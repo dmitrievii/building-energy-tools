@@ -200,9 +200,9 @@ def generic_figure_interpretation(df,fig,kind,*,domain,column,title="",args=(),
     # description from controls rather than infer science from a page heading.
     semantic_title=label+" · "+route+" · "+" · ".join(map(str,args))
     if not args:semantic_title=actual_title
-    from .i18n.scientific import TEMPERATURE_COLUMNS,MOISTURE_TEMPERATURES
-    localized=locale!="en" and column in (TEMPERATURE_COLUMNS | MOISTURE_TEMPERATURES)
-    if localized and route=="occurrence":
+    from .i18n.scientific import TEMPERATURE_COLUMNS,MOISTURE_TEMPERATURES,HUMIDITY_COLUMNS
+    localized=locale!="en" and column in (TEMPERATURE_COLUMNS | MOISTURE_TEMPERATURES | HUMIDITY_COLUMNS)
+    if localized and route=="occurrence" and column not in HUMIDITY_COLUMNS:
         from .i18n.scientific import occurrence_finding
         return occurrence_finding(df,fig,column,args,locale,thresholds)
     if route=="diurnal":

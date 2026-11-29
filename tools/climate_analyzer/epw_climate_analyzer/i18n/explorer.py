@@ -48,6 +48,9 @@ LABELS = {
     "Dry-bulb temperature": "quantity.dry_bulb",
     "Dew-point temperature": "quantity.dew_point",
     "Wet-bulb temperature": "quantity.wet_bulb",
+    "Relative humidity":"quantity.relative_humidity","Humidity ratio":"quantity.humidity_ratio",
+    "Moist-air enthalpy":"quantity.enthalpy","Specific volume":"quantity.specific_volume",
+    "Moist-air density":"quantity.moist_air_density","Station pressure":"quantity.station_pressure",
     "Distribution grouping": "explorer.distribution_group",
     "Common distribution bins": "explorer.distribution_bins",
     "Show median and P05–P95": "explorer.quantiles",
@@ -93,7 +96,7 @@ CAPTURE_LOCALE = "ige_i18n_capture_locale"
 def explorer_locale(state):
     # First admitted consumer is Temperature. Other callers keep EN until
     # their quantity terminology and provider compatibility are qualified.
-    return get_locale(state) if state.get("climate_analyzer_navigation") == "Temperature" else "en"
+    return get_locale(state) if state.get("climate_analyzer_navigation") in ("Temperature","Humidity and Psychrometrics","Humidity & psychrometrics","Humidity & Psychrometrics","Humidity") else "en"
 
 
 def label(value, locale):

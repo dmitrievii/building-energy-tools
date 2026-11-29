@@ -2259,5 +2259,102 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "humidity.heading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.analysis.explorer": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.analysis.chart": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.analysis.threshold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.analysis.scatter": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.analysis.condensation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.analysis.persistence": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.analysis.surface": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.partial": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.humidity.rh_joint": {
+    "kind": "text",
+    "fields": {
+      "hours": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.humidity.rh": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.humidity.w": {
+    "kind": "text",
+    "fields": {
+      "hours": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.humidity.h": {
+    "kind": "text",
+    "fields": {
+      "hours": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.humidity.sv": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.humidity.rho": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.humidity.p": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.humidity.selected": {
+    "kind": "text",
+    "fields": {
+      "high": "text",
+      "low": "text",
+      "mean": "text",
+      "quantity": "text",
+      "unit": "text"
+    },
+    "status": "draft_review"
   }
 }
