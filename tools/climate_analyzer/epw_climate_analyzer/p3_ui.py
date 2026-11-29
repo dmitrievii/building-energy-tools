@@ -352,14 +352,18 @@ def moisture_panel(df,render):
 
 def illuminance_panel(df,render):
     columns={label:c for label,c in (("Global horizontal","global_horizontal_illuminance_lux"),("Diffuse horizontal","diffuse_horizontal_illuminance_lux"),("Direct normal","direct_normal_illuminance_lux")) if p.numeric(df,c).notna().any()}
-    if not columns:st.info("No source illuminance observations.");return
-    label=st.selectbox("Illuminance quantity",list(columns),key="p3_lux_quantity")
-    threshold=st.number_input("Availability threshold [lux]",0.,200000.,10000.,1000.,key="p3_lux_threshold")
-    aggregation=st.selectbox("Aggregation",["Monthly","Weekly","Daily","Seasonal","Annual"],key="p3_lux_period")
-    view=st.selectbox("Chart type",["Availability hours","Availability percentage"],key="p3_lux_view")
+    from .i18n import get_locale
+    from .i18n.sky import label as sky_label,msg
+    locale=get_locale(st.session_state)
+    def shown(value):return sky_label(value,locale)
+    if not columns:st.info(msg("empty",locale));return
+    label=st.selectbox(shown("Illuminance quantity"),list(columns),key="p3_lux_quantity",format_func=shown)
+    threshold=st.number_input(shown("Availability threshold [lux]"),0.,200000.,10000.,1000.,key="p3_lux_threshold")
+    aggregation=st.selectbox(shown("Aggregation"),["Monthly","Weekly","Daily","Seasonal","Annual"],key="p3_lux_period",format_func=shown)
+    view=st.selectbox(shown("Chart type"),["Availability hours","Availability percentage"],key="p3_lux_view",format_func=shown)
     from .sky_findings import illuminance_availability_figure
     render(*illuminance_availability_figure(df,columns[label],threshold_lux=threshold,
-                aggregation=aggregation,percentage=view.endswith("percentage")))
+                aggregation=aggregation,percentage=view.endswith("percentage"),locale=locale))
 
 
 def extensive_total_panel(df,render,*,columns):
@@ -368,9 +372,11 @@ def extensive_total_panel(df,render,*,columns):
     from .i18n import get_locale
     from .i18n.solar_final import label as solar_label,msg as solar_msg,error
     solar=set(columns)<= {"global_horizontal_radiation_wh_m2","diffuse_horizontal_radiation_wh_m2","direct_normal_radiation_wh_m2"}
-    locale=get_locale(st.session_state) if solar else "en"
-    def shown(value):return solar_label(value,locale) if solar else value
-    if not options:st.info(solar_msg("unavailable",locale) if solar else "No valid observations for the selected accumulation.");return
+    from .i18n.sky import label as sky_label,msg as sky_msg
+    sunshine=set(columns)=={"sunshine_duration_s"}
+    locale=get_locale(st.session_state) if solar or sunshine else "en"
+    def shown(value):return sky_label(value,locale) if sunshine else solar_label(value,locale) if solar else value
+    if not options:st.info(sky_msg("empty",locale) if sunshine else solar_msg("unavailable",locale) if solar else "No valid observations for the selected accumulation.");return
     label=next(iter(options)) if len(options)==1 else st.selectbox(shown("Quantity"),list(options),key="extensive_total_quantity",format_func=shown)
     representation=st.radio(shown("Representation"),["Period totals","Cumulative annual profile"],horizontal=True,key="r221_extensive_representation",format_func=shown)
     try:
@@ -380,7 +386,7 @@ def extensive_total_panel(df,render,*,columns):
         else:
             period=st.selectbox(shown("Aggregation"),list(PERIODS),key="extensive_total_period",format_func=shown)
             render(*extensive_total_figure(df,options[label],period,locale=locale))
-    except ValueError as exc:st.info(error(exc,locale) if solar else str(exc))
+    except ValueError as exc:st.info(error(exc,locale) if solar else sky_msg("empty",locale) if sunshine and locale!="en" else str(exc))
 
 
 def reference_eligibility_panel(df,render,*,reference_df=None,names=("nv","night","shade")):

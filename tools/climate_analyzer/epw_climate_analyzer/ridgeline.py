@@ -124,4 +124,6 @@ def ridgeline_figure(df, column, unit, label, *, grouping="Monthly",
         if quantiles:note+=" "+tr("finding.extended.ridge_quantiles",locale=locale)
         from .i18n.solar_explorer import SOLAR_COLUMNS,source_context
         if column in SOLAR_COLUMNS:note+=" "+source_context(df,column,locale)
+        from .i18n.sky import SKY_COLUMNS,context
+        if column in SKY_COLUMNS:note+=" "+context(df,column,locale)
     return f, note

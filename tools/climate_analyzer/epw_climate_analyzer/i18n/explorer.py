@@ -53,6 +53,14 @@ LABELS = {
     "Moist-air density":"quantity.moist_air_density","Station pressure":"quantity.station_pressure",
     "Wind speed":"quantity.wind_speed","Wind direction":"quantity.wind_direction",
     "Wind gust speed":"wind.gust_speed","Wind gust direction":"wind.gust_direction",
+    "Global horizontal illuminance":"quantity.illuminance",
+    "Direct normal illuminance":"sky.direct_lux",
+    "Diffuse horizontal illuminance":"sky.diffuse_lux",
+    "Total sky cover":"sky.total_cover",
+    "Opaque sky cover":"sky.opaque_cover",
+    "Sunshine duration":"sky.sunshine",
+    "Measured sunshine duration":"sky.sunshine",
+    "tenths":"sky.tenths",
     "Global horizontal radiation":"quantity.global_horizontal_irradiation",
     "Global horizontal irradiation":"quantity.global_horizontal_irradiation",
     "Direct normal radiation":"quantity.direct_normal_irradiation",
@@ -152,6 +160,7 @@ def calendar_label(value, locale):
 
 def class_label(value,locale):
     if locale=="en":return value
+    if value.startswith("No recorded illuminance (= 0)"):value=tr("sky.dark_class",locale=locale)+value[len("No recorded illuminance (= 0)"):]
     for source,key in (("No recorded radiation (= 0)","zero_class"),("No diffuse fraction (= 0)","fraction_class")):
         if value.startswith(source):value=tr("solar.explorer."+key,locale=locale)+value[len(source):]
     return re.sub(r"(?<=\d)\.(?=\d)",",",value)

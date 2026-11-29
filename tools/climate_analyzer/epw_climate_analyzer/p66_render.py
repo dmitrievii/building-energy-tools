@@ -66,7 +66,8 @@ def make_figure(d,df,context,reference_df=None,cache=None):
     k,c,u,a=d.kind,d.column,d.unit,d.args
     locale=context.get("ige_locale","en")
     from .i18n.solar_explorer import SOLAR_COLUMNS,mark_atlas
-    solar_locale=locale if c in SOLAR_COLUMNS else "en"
+    from .i18n.sky import SKY_COLUMNS
+    solar_locale=locale if c in SOLAR_COLUMNS | SKY_COLUMNS else "en"
     s=base.numeric(df,c) if c else None
     title=d.title
     dt=agg.native_interval_hours(df)
@@ -180,7 +181,7 @@ def make_figure(d,df,context,reference_df=None,cache=None):
         from .residual_findings import extensive_total_figure
         try:f,note=extensive_total_figure(df,c,a[0],locale=locale)
         except ValueError as exc:raise NotApplicable(str(exc)) from exc
-        if d.chapter==cat.SOL:
+        if d.chapter==cat.SOL or c=="sunshine_duration_s":
             from .figure_interpretation_contract import bind_figure_interpretation
             bind_figure_interpretation(f,note)
             return f,note
@@ -350,15 +351,22 @@ def make_figure(d,df,context,reference_df=None,cache=None):
         monthly=pd.DataFrame({"Observed complete sequences":pd.Series(1.,index=table.index),
                               "Antecedent wet sequences":table["Antecedent wet at freeze"]})
         f=_bars(monthly.resample("MS").sum(min_count=1),title,"Sequences")
-    elif k=="daylight":f=ex.daylight_envelope(df.index,float(context["latitude"]));note+=" Ideal horizon and apparent solar time."
-    elif k=="sunshine":f=ex.sunshine_hour_heatmap(df);note+=" Measured sunshine duration, complete clock hours."
-    elif k=="sky_conditions":
-        table=ex.sky_distribution(df,c);table.columns=["Clear","Intermediate","Overcast"]
-        f=ex.occurrence_figure(table,"","Hours")
-    elif k=="illumination":
+    elif k in ("daylight","sunshine","sky_conditions","illumination","relative_sunshine","sky_joint","sky_scatter","sky_threshold"):
+        from .sky_analysis_views import daylight_analysis,sunshine_analysis,conditions_analysis,relative_analysis,joint_analysis,scatter_analysis,threshold_analysis
         from .sky_findings import illuminance_availability_figure
-        try:f,note=illuminance_availability_figure(df,c,threshold_lux=300.,aggregation=a[0])
-        except ValueError as exc:raise NotApplicable(str(exc)) from exc
+        try:
+            if k=="daylight":f,note=daylight_analysis(df,float(context["latitude"]),a[0] if a else "Sunrise–sunset envelope",locale)
+            elif k=="sunshine":f,note=sunshine_analysis(df,locale)
+            elif k=="sky_conditions":f,note=conditions_analysis(df,c,locale)
+            elif k=="relative_sunshine":f,note=relative_analysis(df,float(context["latitude"]),locale)
+            elif k=="sky_joint":f,note=joint_analysis(df,float(a[0]),locale)
+            elif k=="sky_scatter":f,note=scatter_analysis(df,locale)
+            elif k=="sky_threshold":f,note=threshold_analysis(df,a[0],a[1],locale)
+            else:f,note=illuminance_availability_figure(df,c,threshold_lux=float(a[1]) if len(a)>1 else 300.,aggregation=a[0],percentage=bool(a[2]) if len(a)>2 else False,locale=locale)
+        except (ValueError,KeyError) as exc:raise NotApplicable(str(exc)) from exc
+        from .figure_interpretation_contract import bind_figure_interpretation
+        bind_figure_interpretation(f,note)
+        return f,note
     elif k=="shading_mask":
         from .shading_sketch import window_shading_sketch
         from .shading_findings import shading_mask_interpretation

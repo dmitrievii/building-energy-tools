@@ -6999,5 +6999,566 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "sky.heading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.explorer": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.clear_overcast": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.scatter": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.joint": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.availability": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.intro": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.unavailable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.daylight": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.sunshine": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.relative": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.total_cover": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.opaque_cover": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.direct_lux": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.diffuse_lux": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.view": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.daily": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.monthly": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.envelope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.sunrise": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.sunset": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.solar_time": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.daylight_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.daylight_series": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.sunshine_series": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.mean_duration": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.sunshine_chart": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.month_hour": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.ratio_missing": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.ratio_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.ratio_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.condition_chart": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.distribution": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.distribution_title": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text"
+    },
+    "status": "draft_review"
+  },
+  "sky.threshold_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.cover_quantity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.condition": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.clear_threshold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.overcast_threshold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.lux_threshold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.clear": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.intermediate": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.overcast": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.clear_class": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.intermediate_class": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.overcast_class": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.exterior_threshold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.joint_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.joint_axis": {
+    "kind": "text",
+    "fields": {
+      "threshold": "text"
+    },
+    "status": "draft_review"
+  },
+  "sky.scatter_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.tenths": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.cover_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.lux_quantity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.global_short": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.diffuse_short": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.direct_short": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.availability_threshold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.availability_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.availability_pct": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.below": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.above": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.availability_title": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "threshold": "text"
+    },
+    "status": "draft_review"
+  },
+  "sky.envelope_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.sunshine_heatmap": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.sunshine_cell": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.daylight_note": {
+    "kind": "text",
+    "fields": {
+      "low": "text",
+      "low_date": "text",
+      "high": "text",
+      "high_date": "text",
+      "span": "text"
+    },
+    "status": "draft_review"
+  },
+  "sky.daylight_large": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.daylight_small": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.sunshine_note": {
+    "kind": "text",
+    "fields": {
+      "total": "text",
+      "count": "text",
+      "positive": "text"
+    },
+    "status": "draft_review"
+  },
+  "sky.sunshine_peak": {
+    "kind": "text",
+    "fields": {
+      "month": "text",
+      "time": "text",
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "sky.ratio_note": {
+    "kind": "text",
+    "fields": {
+      "days": "text",
+      "share": "text",
+      "sun": "text",
+      "day": "text",
+      "high_month": "text",
+      "high": "text",
+      "low_month": "text",
+      "low": "text"
+    },
+    "status": "draft_review"
+  },
+  "sky.cover_note": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "clear": "text",
+      "cp": "text",
+      "middle": "text",
+      "mp": "text",
+      "overcast": "text",
+      "op": "text"
+    },
+    "status": "draft_review"
+  },
+  "sky.cover_peak": {
+    "kind": "text",
+    "fields": {
+      "month": "text",
+      "share": "text"
+    },
+    "status": "draft_review"
+  },
+  "sky.cover_conflict": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "share": "text"
+    },
+    "status": "draft_review"
+  },
+  "sky.lux_note": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "operator": "text",
+      "threshold": "text",
+      "duration": "text",
+      "share": "text",
+      "count": "text"
+    },
+    "status": "draft_review"
+  },
+  "sky.partition_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.partition_pct": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.joint_note": {
+    "kind": "text",
+    "fields": {
+      "threshold": "text",
+      "overcast": "text",
+      "clear": "text"
+    },
+    "status": "draft_review"
+  },
+  "sky.scatter_note": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "detail": "text"
+    },
+    "status": "draft_review"
+  },
+  "sky.scatter_class": {
+    "kind": "text",
+    "fields": {
+      "condition": "text",
+      "value": "text",
+      "count": "text"
+    },
+    "status": "draft_review"
+  },
+  "sky.generic_profile": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "stat": "text",
+      "low_at": "text",
+      "low": "text",
+      "unit": "text",
+      "high_at": "text",
+      "high": "text"
+    },
+    "status": "draft_review"
+  },
+  "sky.generic_distribution": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "p05": "text",
+      "median": "text",
+      "p95": "text",
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "sky.generic_heat": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "value": "text",
+      "unit": "text",
+      "at": "text"
+    },
+    "status": "draft_review"
+  },
+  "sky.threshold_note": {
+    "kind": "text",
+    "fields": {
+      "condition": "text",
+      "duration": "text",
+      "share": "text"
+    },
+    "status": "draft_review"
+  },
+  "sky.total_title": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "period": "text"
+    },
+    "status": "draft_review"
+  },
+  "sky.cumulative_title": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text"
+    },
+    "status": "draft_review"
+  },
+  "sky.total_note": {
+    "kind": "text",
+    "fields": {
+      "low": "text",
+      "low_at": "text",
+      "high": "text",
+      "high_at": "text",
+      "basis": "text"
+    },
+    "status": "draft_review"
+  },
+  "sky.cumulative_note": {
+    "kind": "text",
+    "fields": {
+      "low": "text",
+      "low_name": "text",
+      "high": "text",
+      "high_name": "text"
+    },
+    "status": "draft_review"
+  },
+  "sky.cumulative_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.cell_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.dark_class": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

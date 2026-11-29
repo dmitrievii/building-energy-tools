@@ -563,32 +563,14 @@ def standard_figure(entry,df,context,reference_df=None):
         from .directional_climate import directional_class_table,directional_class_figure,class_interpretation
         table=directional_class_table(df,radial="Percentage",quantity="Wind speed")
         fig=directional_class_figure(table,label);note=class_interpretation(table)
-    elif kind=="daylight":
-        from .extended_visualization import daylight_envelope
-        fig=daylight_envelope(df.index,float(context["latitude"]))
-        from .sky_findings import sky_figure_interpretation
-        note=sky_figure_interpretation(df,fig,"daylight",latitude=context.get("latitude"))
-    elif kind=="sky_conditions":
-        from .extended_visualization import sky_distribution,occurrence_figure
-        table=sky_distribution(df)
-        table.columns=["Clear","Intermediate","Overcast"]
-        fig=occurrence_figure(table,"","Hours")
-        fig.update_layout(title=label)
-        from .sky_findings import sky_figure_interpretation
-        note=sky_figure_interpretation(df,fig,"sky_conditions",column=column)
-    elif kind=="illumination":
+    elif kind in ("daylight","sky_conditions","illumination","relative_sunshine"):
+        from .sky_analysis_views import daylight_analysis,conditions_analysis,relative_analysis
         from .sky_findings import illuminance_availability_figure
-        fig,note=illuminance_availability_figure(df,column,threshold_lux=10000.,aggregation="Monthly")
-    elif kind=="relative_sunshine":
-        from .daylight import monthly_daylight_sunshine_summary
-        from .sky_findings import sunshine_interpretation
-        table=monthly_daylight_sunshine_summary(df,float(context["latitude"]))
-        if "relative_sunshine_pct" not in table or not table.relative_sunshine_pct.notna().any():
-            raise ValueError("Complete sunshine days and site latitude are required.")
-        fig=go.Figure(go.Bar(x=table["month"],y=table["relative_sunshine_pct"],marker_color=metric_color("relative_sunshine_pct")))
-        fig.update_layout(template="plotly_white",title=label,
-            xaxis_title="Month",yaxis_title="Measured sunshine / astronomical daylight [%]")
-        note=sunshine_interpretation(df,latitude=float(context["latitude"]),kind="relative_sunshine")
+        locale=context.get("ige_locale","en")
+        if kind=="daylight":fig,note=daylight_analysis(df,float(context["latitude"]),locale=locale)
+        elif kind=="sky_conditions":fig,note=conditions_analysis(df,column,locale)
+        elif kind=="illumination":fig,note=illuminance_availability_figure(df,column,threshold_lux=10000.,aggregation="Monthly",locale=locale)
+        else:fig,note=relative_analysis(df,float(context["latitude"]),locale)
     elif kind=="climograph":
         from .extended_visualization import climate_summary_table,climate_summary_figure,climate_summary_interpretation
         table=climate_summary_table(df)
@@ -663,7 +645,8 @@ def standard_figure(entry,df,context,reference_df=None):
         from .profile_interpretation import profile_interpretation
         from .calendar_heatmap_axes import apply_monthly_axes
         from .i18n.solar_explorer import SOLAR_COLUMNS,mark_atlas
-        solar_locale=context.get("ige_locale","en") if column in SOLAR_COLUMNS else "en"
+        from .i18n.sky import SKY_COLUMNS
+        solar_locale=context.get("ige_locale","en") if column in SOLAR_COLUMNS | SKY_COLUMNS else "en"
         statement=profile_interpretation(
             df,fig,kind,domain=page,column=column,title=label,
             thresholds=temperature_thresholds(context),
@@ -682,7 +665,8 @@ def standard_figure(entry,df,context,reference_df=None):
         from .calendar_heatmap_axes import apply_monthly_axes
         from .figure_interpretation_contract import bind_figure_interpretation
         from .i18n.solar_explorer import SOLAR_COLUMNS,mark_atlas
-        solar_locale=context.get("ige_locale","en") if column in SOLAR_COLUMNS else "en"
+        from .i18n.sky import SKY_COLUMNS
+        solar_locale=context.get("ige_locale","en") if column in SOLAR_COLUMNS | SKY_COLUMNS else "en"
         args=("all",False,"hours") if kind=="duration" else ("month","Hour of day","Mean")
         statement=generic_figure_interpretation(df,fig,kind,domain=page,
             column=column,args=args,thresholds=temperature_thresholds(context),

@@ -237,11 +237,20 @@ def sky_radiation_scatter_interpretation(df):
             "the available solar and daylight resource across the observed solar positions.")
 
 
-def sky_figure_interpretation(df,fig,kind,*,column="",title="",args=(),latitude=None):
+def sky_figure_interpretation(df,fig,kind,*,column="",title="",args=(),latitude=None,locale="en"):
     """One interpretation contract for interactive, atlas and standard-report figures."""
     kind=str(kind).lower()
     title=str(title or getattr(getattr(getattr(fig,"layout",None),"title",None),"text","") or "")
     kind=canonical_profile_kind(kind,title,args)
+    if locale!="en":
+        from .i18n.sky import context,finding,joint_note,scatter_note
+        if kind=="daylight":return context(df,TOTAL,locale,latitude=latitude,kind=kind)
+        if kind in ("sunshine","sunshine_heatmap","relative_sunshine"):return context(df,SUN,locale,latitude=latitude,kind=kind)
+        if kind=="sky_conditions":return context(df,column or TOTAL,locale)
+        if kind=="illumination":return context(df,column or GLOBAL,locale,limit=float(args[0]) if args and isinstance(args[0],(int,float)) else 300.)
+        if kind=="sky_scatter":return scatter_note(df,locale)
+        if kind=="sky_joint" or not column:return joint_note(df,float(args[0]) if args else 3000.,locale)
+        return finding(df,fig,kind,column,locale,title=title,args=args)
     if kind=="daylight":
         return daylight_interpretation(df,latitude) if latitude is not None else "Astronomical daylight is determined from the represented dates and site latitude."
     if kind in ("sunshine","sunshine_heatmap","relative_sunshine"):
@@ -305,7 +314,7 @@ def sky_figure_interpretation(df,fig,kind,*,column="",title="",args=(),latitude=
     return context
 
 
-def illuminance_availability_figure(df,column=GLOBAL,*,threshold_lux=10000.,aggregation="Monthly",percentage=False):
+def illuminance_availability_figure(df,column=GLOBAL,*,threshold_lux=10000.,aggregation="Monthly",percentage=False,locale="en"):
     """Exhaustive two-class partition of valid observed light intervals."""
     import plotly.graph_objects as go
     from .aggregations import period_total_series
@@ -324,6 +333,10 @@ def illuminance_availability_figure(df,column=GLOBAL,*,threshold_lux=10000.,aggr
         fig.add_bar(x=table.index,y=table[c],name=c,marker_color=color)
     fig.update_layout(template="plotly_white",title=f"{LABELS.get(column,column).capitalize()} availability · {threshold:g} lux",
                       barmode="stack",yaxis_title="%" if percentage else "Hours",xaxis_title="Period")
+    if locale!="en":
+        from .i18n.sky import display,context,msg,quantity,threshold as fmt
+        note=context(df,column,locale,limit=threshold)+" "+msg("partition_pct" if percentage else "partition_hours",locale)
+        return display(fig,locale,"availability_title",values={"quantity":quantity(column,locale),"threshold":fmt(threshold,locale)}),note
     note=illuminance_interpretation(df,column=column,threshold_lux=threshold)
     note+=(" The percentages partition all valid selected intervals, including dark hours, into the two displayed classes."
            if percentage else " The two classes partition the valid observed duration, including dark hours.")

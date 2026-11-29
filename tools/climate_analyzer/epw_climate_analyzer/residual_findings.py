@@ -50,6 +50,9 @@ def extensive_total_figure(df,column,aggregation,*,locale="en"):
     if column in (G,D,N):
         from .i18n.solar_final import total_display
         return total_display(f,df,column,aggregation,locale)
+    if column==S and locale!="en":
+        from .i18n.sky import total_sunshine_display
+        return total_sunshine_display(f,df,aggregation,locale)
     peak=x.idxmax();low=x.idxmin()
     basis="Each calendar-profile bar is the mean of equivalent per-year period totals." if time_basis(df)==CALENDAR_PROFILE else "Each bar sums valid observed intervals within its period."
     note=(f"{label}: the plotted {aggregation.lower()} total ranges from {x.min():,.2f} {unit} "

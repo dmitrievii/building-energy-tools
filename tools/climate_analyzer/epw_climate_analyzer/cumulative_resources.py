@@ -118,6 +118,9 @@ def extensive_profile(df,column,*,locale="en"):
     if column in ("global_horizontal_radiation_wh_m2","diffuse_horizontal_radiation_wh_m2","direct_normal_radiation_wh_m2"):
         from .i18n.solar_final import cumulative_display
         return cumulative_display(fig,column,locale)
+    if column=="sunshine_duration_s" and locale!="en":
+        from .i18n.sky import cumulative_sunshine_display
+        return cumulative_sunshine_display(fig,locale)
     return fig,note
 
 def degree_profile(df,*,heating_indoor_c=20.,heating_limit_c=12.,cooling_indoor_c=26.,cooling_limit_c=26.,locale="en"):

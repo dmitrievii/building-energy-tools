@@ -201,12 +201,24 @@ def catalogue(df,context,coverage=FULL):
     add(RAIN,"Cumulative precipitation","cumulative",P,"mm",ok=hourly and has(P))
     add(RAIN,"Freeze–thaw days","freeze_days",T,"days",ok=hourly and has(T))
     add(RAIN,"Monthly observed freeze–thaw sequences","freeze_cycles",T,"Sequences",ok=hourly and has(T))
-    add(SKY,"Daylight envelope","daylight",ok=site_ok)
+    latitude_ok=hourly and context.get("latitude") is not None
+    add(SKY,"Daylight envelope","daylight",ok=latitude_ok)
+    for view in ("Daily series","Monthly daylight and sunshine"):
+        add(SKY,view,"daylight",args=(view,),ok=latitude_ok)
+    add(SKY,"Relative sunshine duration","relative_sunshine",args=(),ok=latitude_ok and has("sunshine_duration_s"))
+    add(SKY,"Sky cover × exterior illuminance","sky_joint",args=(3000.,),ok=hourly and has("total_sky_cover_tenths",LUX))
+    add(SKY,"Sky cover vs global horizontal radiation","sky_scatter",ok=hourly and has("total_sky_cover_tenths",G) and "month_index" in df)
+    for mode,c in (("Clear sky cover <= 2","total_sky_cover_tenths"),("Overcast sky cover >= 8","total_sky_cover_tenths"),("Illuminance > 10000 lux",LUX)):
+        for period in (("Monthly",) if coverage==REP else ("Monthly","Weekly","Daily","Seasonal")):
+            add(SKY,mode+" · "+period,"sky_threshold",c,"h",(mode,period),ok=hourly and has(c))
     add(SKY,"Measured sunshine hour heatmap","sunshine",ok=hourly and has("sunshine_duration_s"))
     for c in ("total_sky_cover_tenths","opaque_sky_cover_tenths"):
         add(SKY,LABELS[c]+" · monthly sky conditions","sky_conditions",c,"h",ok=hourly and has(c))
     for period in (("Monthly",) if coverage==REP else TOTAL_PERIODS):
         add(SKY,f"Illuminance ≥ 300 lux · {period}","illumination",LUX,"h",(period,),ok=hourly and has(LUX))
+        for c in (LUX,"direct_normal_illuminance_lux","diffuse_horizontal_illuminance_lux"):
+            for pct in ((False,) if coverage==REP else (False,True)):
+                add(SKY,LABELS[c]+f" ≥ 10000 lux · {period}"+(" · %" if pct else " · h"),"illumination",c,"%" if pct else "h",(period,10000.,pct),ok=hourly and has(c))
     from .shading_temporal import ENERGY,REDUCTION,AREA
     from .solar_shading import DEVICES,TOTAL_DEVICE
     from .shading_calendar import OCCURRENCE,shading_statistics,DEFAULT_THRESHOLD

@@ -51,6 +51,9 @@ def profile_interpretation(
     if locale!="en" and name.startswith("solar"):
         from .i18n.solar_explorer import SOLAR_COLUMNS,finding
         if column in SOLAR_COLUMNS:return finding(df,fig,canonical,column,locale,title=actual_title,args=args)
+    if locale!="en" and name.startswith(("sky","illuminance")):
+        from .i18n.sky import SKY_COLUMNS,finding
+        if column in SKY_COLUMNS:return finding(df,fig,canonical,column,locale,title=actual_title,args=args)
     if locale!="en" and name.startswith("wind"):
         from .i18n.wind import wind_explorer_finding
         return wind_explorer_finding(df,fig,canonical,column,locale,args=args)
@@ -197,6 +200,11 @@ def generic_figure_interpretation(df,fig,kind,*,domain,column,title="",args=(),
     if locale!="en" and family.startswith("Solar"):
         from .i18n.solar_explorer import SOLAR_COLUMNS,finding
         if column in SOLAR_COLUMNS:return finding(df,fig,route,column,locale,title=title,args=args)
+    if locale!="en" and family.startswith(("Sky","Illuminance")):
+        from .i18n.sky import SKY_COLUMNS,finding
+        if column in SKY_COLUMNS:
+            actual_title=str(title or getattr(fig.layout.title,"text","") or "")
+            return finding(df,fig,route,column,locale,title=actual_title,args=args)
     if locale!="en" and family.startswith("Wind"):
         from .i18n.wind import wind_explorer_finding
         note=wind_explorer_finding(df,fig,route,column,locale,args=args)

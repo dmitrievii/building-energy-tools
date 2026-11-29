@@ -2372,8 +2372,9 @@ def render_generic_variable_page(
     def display(value):return option_label(value,locale)
     from epw_climate_analyzer.i18n.solar_explorer import ui_text
     solar=title_prefix in ("Solar radiation","Solar surface irradiation")
-    solar_locale=locale if solar else "en"
-    if locale!="en" and not solar:st.caption(tr("explorer.extended_partial",locale=locale))
+    sky=title_prefix in ("Sky cover","Illuminance")
+    solar_locale=locale if solar or sky else "en"
+    if locale!="en" and not solar and not sky:st.caption(tr("explorer.extended_partial",locale=locale))
     available_labels = [
         label
         for label in variable_labels
@@ -2478,7 +2479,7 @@ def render_generic_variable_page(
             statistic = st.selectbox(
                 display("Statistic"),statistic_options,key=statistic_key,
                 format_func=lambda value: display(statistic_labels.get(value,value)),
-                help=ui_text("cell_help",solar_locale,"The statistic reduces all source observations contributing to a cell. P05–P95 describes the middle 90% of observations. Extensive variables default to Total; state variables default to Mean."),
+                help=(tr("sky.cell_help",locale=locale) if sky and locale!="en" else ui_text("cell_help",solar_locale,"The statistic reduces all source observations contributing to a cell. P05–P95 describes the middle 90% of observations. Extensive variables default to Total; state variables default to Mean.")),
             )
         cell_label="Observed value" if single else statistic
         if compare_across == "Year":
@@ -4904,253 +4905,69 @@ def render_precipitation(df: pd.DataFrame, native_df: pd.DataFrame | None = None
         render_plot(fig,snow_summary(source_df)+" Seasonal classes group snow observations into July–June climate seasons.")
 
 def render_sky_daylight(df: pd.DataFrame, *, latitude: float | None = None) -> None:
-    """Render source-neutral sky, daylight and measured-sunshine diagnostics."""
-    from epw_climate_analyzer.daylight import daily_daylight_table, monthly_daylight_sunshine_summary
+    """Source-neutral sky and daylight with canonical widget values."""
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.sky import label,msg
     from epw_climate_analyzer.historical_capabilities import has_numeric_observations
-
-    st.header("Sky cover and daylight")
-    has_sky = any(
-        has_numeric_observations(df, column)
-        for column in ("total_sky_cover_tenths", "opaque_sky_cover_tenths")
-    )
-    has_illuminance = any(
-        has_numeric_observations(df, column)
-        for column in (
-            "global_horizontal_illuminance_lux",
-            "direct_normal_illuminance_lux",
-            "diffuse_horizontal_illuminance_lux",
-        )
-    )
-    has_sunshine = has_numeric_observations(df, "sunshine_duration_s")
-
-    quantities: list[str] = []
-    if latitude is not None:
-        quantities.append("Astronomical daylight duration")
-    if has_sunshine:
-        quantities.append("Measured sunshine duration")
-    if has_sunshine and latitude is not None:
-        quantities.append("Relative sunshine duration")
-    if has_numeric_observations(df, "total_sky_cover_tenths"):
-        quantities.append("Total sky cover")
-    if has_numeric_observations(df, "opaque_sky_cover_tenths"):
-        quantities.append("Opaque sky cover")
-    if has_numeric_observations(df, "global_horizontal_illuminance_lux"):
-        quantities.append("Global horizontal illuminance")
-    if has_numeric_observations(df, "direct_normal_illuminance_lux"):
-        quantities.append("Direct normal illuminance")
-    if has_numeric_observations(df, "diffuse_horizontal_illuminance_lux"):
-        quantities.append("Diffuse horizontal illuminance")
-
-    options: list[str] = []
-    if quantities:
-        options.append("Sky and daylight explorer")
-    if has_sky:
-        options.append("Clear and overcast hours")
-    if has_sky and has_numeric_observations(df, "global_horizontal_radiation_wh_m2"):
-        options.append("Daylight scatter")
-    if has_numeric_observations(df,"total_sky_cover_tenths") and has_numeric_observations(df,"global_horizontal_illuminance_lux"):
-        options.append("Sky cover × exterior illuminance")
-    if has_illuminance:
-        options.append("Outdoor illuminance availability")
-    if not options:
-        st.info("No sky/daylight analysis is supported by the active climate data.")
-        return
-
-    st.caption(
-        "Astronomical daylight follows date and latitude. Measured sunshine duration, sky cover and exterior illuminance "
-        "describe complementary observed conditions. Sunshine duration is summed; sky cover and illuminance use "
-        "the selected statistical aggregation."
-    )
-    chart_group = st.selectbox("Analysis type", options, key="sky_daylight_analysis")
-
-    if chart_group == "Outdoor illuminance availability":
+    from epw_climate_analyzer.extended_visualization import hourly_capable
+    from epw_climate_analyzer.sky_analysis_views import daylight_analysis,relative_analysis,sunshine_analysis,conditions_analysis,threshold_analysis,joint_analysis,scatter_analysis
+    locale=get_locale(st.session_state)
+    def shown(value):return label(value,locale)
+    def has(c):return has_numeric_observations(df,c)
+    covers={name:c for name,c in (("Total sky cover","total_sky_cover_tenths"),("Opaque sky cover","opaque_sky_cover_tenths")) if has(c)}
+    lux={name:c for name,c in (("Global horizontal illuminance","global_horizontal_illuminance_lux"),("Direct normal illuminance","direct_normal_illuminance_lux"),("Diffuse horizontal illuminance","diffuse_horizontal_illuminance_lux")) if has(c)}
+    has_sunshine=has("sunshine_duration_s")
+    quantities=[]
+    if latitude is not None:quantities.append("Astronomical daylight duration")
+    if has_sunshine:quantities.append("Measured sunshine duration")
+    if has_sunshine and latitude is not None:quantities.append("Relative sunshine duration")
+    quantities+=list(covers)+list(lux)
+    options=[]
+    if quantities:options.append("Sky and daylight explorer")
+    if covers:options.append("Clear and overcast hours")
+    if has("total_sky_cover_tenths") and has("global_horizontal_radiation_wh_m2"):options.append("Daylight scatter")
+    if has("total_sky_cover_tenths") and has("global_horizontal_illuminance_lux"):options.append("Sky cover × exterior illuminance")
+    if lux:options.append("Outdoor illuminance availability")
+    st.header(msg("heading",locale))
+    if not options:st.info(msg("unavailable",locale));return
+    st.caption(msg("intro",locale))
+    group=st.selectbox(shown("Analysis type"),options,key="sky_daylight_analysis",format_func=shown)
+    if group=="Outdoor illuminance availability":
         from epw_climate_analyzer.p3_ui import illuminance_panel
         illuminance_panel(df,render_plot)
-    elif chart_group == "Sky and daylight explorer":
-        quantity = st.selectbox("Quantity", quantities, key="sky_daylight_quantity")
-        if quantity == "Astronomical daylight duration":
-            view = st.radio(
-                "View",
-                ["Daily series", "Monthly daylight and sunshine", "Sunrise–sunset envelope"],
-                horizontal=True,
-                key="daylight_duration_view",
-            )
-            if view == "Sunrise–sunset envelope":
-                from epw_climate_analyzer.extended_visualization import daylight_envelope
-                from epw_climate_analyzer.sky_findings import sky_figure_interpretation
-                fig=daylight_envelope(df.index,float(latitude))
-                render_plot(fig,sky_figure_interpretation(df,fig,"daylight",latitude=latitude))
-            elif view == "Daily series":
-                table = daily_daylight_table(pd.DatetimeIndex(df.index), float(latitude))
-                fig = px.line(
-                    table.reset_index(),
-                    x="date",
-                    y="daylight_duration_h",
-                    title="Astronomical daylight duration",
-                    color_discrete_sequence=[metric_color("daylight_duration_h")],
-                )
-                fig.update_layout(
-                    template="plotly_white",
-                    xaxis_title="Date",
-                    yaxis_title="Daylight duration [h]",
-                )
-                from epw_climate_analyzer.sky_findings import sky_figure_interpretation
-                render_plot(fig,sky_figure_interpretation(df,fig,"daylight",latitude=latitude))
-            else:
-                summary = monthly_daylight_sunshine_summary(df, float(latitude))
-                columns = ["mean_daylight_h"] + (
-                    ["mean_sunshine_h"] if "mean_sunshine_h" in summary.columns else []
-                )
-                long = summary.melt(
-                    id_vars=["month"],
-                    value_vars=columns,
-                    var_name="series",
-                    value_name="hours",
-                )
-                labels = {
-                    "mean_daylight_h": "Astronomical daylight",
-                    "mean_sunshine_h": "Measured sunshine",
-                }
-                long["series"] = long["series"].map(labels)
-                fig = px.line(
-                    long,
-                    x="month",
-                    y="hours",
-                    color="series",
-                    markers=True,
-                    title="Monthly daylight and sunshine",
-                    color_discrete_map={"Astronomical daylight":metric_color("daylight_duration_h"),"Measured sunshine":metric_color("sunshine_duration_s")},
-                )
-                fig.update_layout(
-                    template="plotly_white",
-                    xaxis_title="Month",
-                    yaxis_title="Mean duration per represented day [h]",
-                    legend_title="",
-                )
-                from epw_climate_analyzer.sky_findings import sky_figure_interpretation
-                render_plot(fig,sky_figure_interpretation(df,fig,"daylight",latitude=latitude)
-                    +(" "+sky_figure_interpretation(df,fig,"relative_sunshine",latitude=latitude)
-                      if "mean_sunshine_h" in summary.columns else ""))
-        elif quantity == "Measured sunshine duration":
-            from epw_climate_analyzer.extended_visualization import hourly_capable, sunshine_hour_heatmap
+    elif group=="Sky and daylight explorer":
+        q=st.selectbox(shown("Quantity"),quantities,key="sky_daylight_quantity",format_func=shown)
+        if q=="Astronomical daylight duration":
+            view=st.radio(shown("View"),["Daily series","Monthly daylight and sunshine","Sunrise–sunset envelope"],horizontal=True,key="daylight_duration_view",format_func=shown)
+            render_plot(*daylight_analysis(df,latitude,view,locale))
+        elif q=="Measured sunshine duration":
             if hourly_capable(df):
-                sunshine_view=st.selectbox("Sunshine chart",["Period totals","Month-hour availability"],key="sunshine_view")
-                if sunshine_view=="Month-hour availability":
-                    from epw_climate_analyzer.sky_findings import sky_figure_interpretation
-                    fig=sunshine_hour_heatmap(df)
-                    render_plot(fig,sky_figure_interpretation(df,fig,"sunshine_heatmap",latitude=latitude))
-                    return
+                view=st.selectbox(shown("Sunshine chart"),["Period totals","Month-hour availability"],key="sunshine_view",format_func=shown)
+                if view=="Month-hour availability":render_plot(*sunshine_analysis(df,locale));return
             from epw_climate_analyzer.p3_ui import extensive_total_panel
             extensive_total_panel(df,render_plot,columns=("sunshine_duration_s",))
-        elif quantity == "Relative sunshine duration":
-            summary = monthly_daylight_sunshine_summary(df, float(latitude))
-            if "relative_sunshine_pct" not in summary.columns:
-                st.info(
-                    "Relative sunshine duration requires complete measured sunshine coverage for at least one full calendar day in the active Data filter."
-                )
-                return
-            data = summary.dropna(subset=["relative_sunshine_pct"])
-            if data.empty:
-                st.info(
-                    "Relative sunshine duration requires complete measured sunshine coverage for at least one full calendar day in the active Data filter."
-                )
-                return
-            fig = px.bar(
-                data,
-                x="month",
-                y="relative_sunshine_pct",
-                title="Measured sunshine as share of astronomical daylight",
-                color_discrete_sequence=[metric_color("relative_sunshine_pct")],
-            )
-            fig.update_layout(
-                template="plotly_white",
-                xaxis_title="Month",
-                yaxis_title="Relative sunshine duration [%]",
-            )
-            from epw_climate_analyzer.sky_findings import sky_figure_interpretation
-            render_plot(fig,sky_figure_interpretation(df,fig,"relative_sunshine",latitude=latitude))
-        elif quantity in {"Total sky cover", "Opaque sky cover"}:
-            render_generic_variable_page(
-                df,
-                [quantity],
-                quantity,
-                "Sky cover",
-                None,
-                fixed_variable_label=quantity,
-            )
+        elif q=="Relative sunshine duration":
+            try:render_plot(*relative_analysis(df,latitude,locale))
+            except ValueError:st.info(msg("ratio_missing",locale))
         else:
-            render_generic_variable_page(
-                df,
-                [quantity],
-                quantity,
-                "Illuminance",
-                None,
-                fixed_variable_label=quantity,
-            )
-    elif chart_group == "Clear and overcast hours":
-        from epw_climate_analyzer.extended_visualization import hourly_capable, sky_distribution, occurrence_figure
-        if has_sky and hourly_capable(df):
-            sky_view=st.selectbox("Sky condition chart",["Monthly sky-condition distribution","Threshold hours"],index=0,key="sky_condition_chart")
-            if sky_view=="Monthly sky-condition distribution":
-                covers={name:c for name,c in (("Total sky cover","total_sky_cover_tenths"),("Opaque sky cover","opaque_sky_cover_tenths")) if has_numeric_observations(df,c)}
-                selected=st.selectbox("Sky-cover quantity",list(covers),key="sky_condition_quantity")
-                table=sky_distribution(df,covers[selected])
-                table.columns=["Clear","Intermediate","Overcast"]
-                from epw_climate_analyzer.sky_findings import sky_figure_interpretation
-                fig=occurrence_figure(table,"","Hours")
-                render_plot(fig,sky_figure_interpretation(df,fig,"sky_conditions",column=covers[selected]))
-                return
-        aggregation = st.selectbox(
-            "Aggregation",
-            ["Monthly", "Weekly", "Daily", "Seasonal"],
-            index=0,
-            key="sky_condition_aggregation",
-        )
-        choices: list[str] = []
-        if has_numeric_observations(df, "total_sky_cover_tenths"):
-            choices.extend(["Clear sky cover <= 2", "Overcast sky cover >= 8"])
-        if has_numeric_observations(df, "global_horizontal_illuminance_lux"):
-            choices.append("Illuminance > 10000 lux")
-        mode = st.radio("Condition", choices, key="sky_condition")
-        if mode == "Clear sky cover <= 2":
-            condition = df["total_sky_cover_tenths"] <= 2
-        elif mode == "Overcast sky cover >= 8":
-            condition = df["total_sky_cover_tenths"] >= 8
-        else:
-            condition = df["global_horizontal_illuminance_lux"] > 10000
-        counts = threshold_count_by_period(df, condition, aggregation, label="hours")
-        fig = threshold_bar_chart(counts, mode)
-        from epw_climate_analyzer.sky_findings import sky_figure_interpretation
-        selected_col="global_horizontal_illuminance_lux" if mode=="Illuminance > 10000 lux" else "total_sky_cover_tenths"
-        note=(sky_figure_interpretation(df,fig,"illumination",column=selected_col,args=(10000.,))
-              if selected_col=="global_horizontal_illuminance_lux" else
-              sky_figure_interpretation(df,fig,"sky_conditions",column=selected_col))
-        render_plot(fig,note)
-    elif chart_group=="Sky cover × exterior illuminance":
-        from epw_climate_analyzer.sky_findings import sky_light_table,sky_joint_interpretation
-        threshold=st.number_input("Exterior horizontal illuminance [lux]",
-                    min_value=0.,max_value=200000.,value=3000.,step=500.,key="sky_joint_lux_threshold")
-        table=sky_light_table(df,threshold_lux=threshold)
-        fig=go.Figure()
-        for name in ("Clear 0–2 tenths","Intermediate >2–<8","Overcast 8–10 tenths"):
-            fig.add_bar(x=table.index,y=table[name],name=name,marker_color=semantic_color_from_text(name))
-        fig.update_layout(template="plotly_white",barmode="stack",
-            title="Exterior light availability by observed sky condition",
-            xaxis_title="Month",yaxis_title=f"Hours with horizontal illuminance ≥{threshold:,.0f} lux",
-            legend=dict(orientation="h",y=-.22))
-        render_plot(fig,sky_joint_interpretation(df,threshold_lux=threshold))
-    else:
-        fig = scatter_chart(
-            df,
-            "total_sky_cover_tenths",
-            "global_horizontal_radiation_wh_m2",
-            "month_index",
-            "Sky cover vs global horizontal radiation",
-            "Total sky cover [tenths]",
-            "GHI [Wh/m²]",
-        )
-        from epw_climate_analyzer.sky_findings import sky_figure_interpretation
-        render_plot(fig,sky_figure_interpretation(df,fig,"sky_scatter"))
+            render_generic_variable_page(df,[q],q,"Sky cover" if q in covers else "Illuminance",None,fixed_variable_label=q)
+    elif group=="Clear and overcast hours":
+        if hourly_capable(df):
+            view=st.selectbox(shown("Sky condition chart"),["Monthly sky-condition distribution","Threshold hours"],index=0,key="sky_condition_chart",format_func=shown)
+            if view=="Monthly sky-condition distribution":
+                selected=st.selectbox(shown("Sky-cover quantity"),list(covers),key="sky_condition_quantity",format_func=shown)
+                render_plot(*conditions_analysis(df,covers[selected],locale));return
+        period=st.selectbox(shown("Aggregation"),["Monthly","Weekly","Daily","Seasonal"],index=0,key="sky_condition_aggregation",format_func=shown)
+        choices=[]
+        if has("total_sky_cover_tenths"):choices+=["Clear sky cover <= 2","Overcast sky cover >= 8"]
+        if has("global_horizontal_illuminance_lux"):choices.append("Illuminance > 10000 lux")
+        if not choices:st.info(msg("unavailable",locale));return
+        mode=st.radio(shown("Condition"),choices,key="sky_condition",format_func=shown)
+        render_plot(*threshold_analysis(df,mode,period,locale))
+    elif group=="Sky cover × exterior illuminance":
+        limit=st.number_input(shown("Exterior horizontal illuminance [lux]"),min_value=0.,max_value=200000.,value=3000.,step=500.,key="sky_joint_lux_threshold")
+        render_plot(*joint_analysis(df,limit,locale))
+    else:render_plot(*scatter_analysis(df,locale))
 
 
 def render_outdoor_comfort(df):
