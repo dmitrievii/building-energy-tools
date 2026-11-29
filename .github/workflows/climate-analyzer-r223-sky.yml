@@ -16,6 +16,7 @@ on:
       - 'tools/climate_analyzer/epw_climate_analyzer/cumulative_resources.py'
       - 'tools/climate_analyzer/scripts/qualify_r223_sky.py'
       - 'tools/climate_analyzer/scripts/r223_sky_browser.mjs'
+      - 'tools/climate_analyzer/tests/test_i18n_explorer.py'
 permissions:
   contents: read
 jobs:

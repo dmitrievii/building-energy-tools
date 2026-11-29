@@ -184,8 +184,16 @@ const refs={};
 async function capture(p,lang,key){
   await unique(p,p.getByTestId('stPlotlyChart'),lang+' '+key);
   const prior=await inspect(p,lang+'-'+key);
-  assert.equal(prior.displayed.length,1);
-  const row=prior.displayed[0];
+  // The canonical Sky page can register an additional atmospheric-context
+  // chart in its collapsed expander. Require the exact primary capture key;
+  // never select a figure by array equality or by arbitrary list position.
+  const primaryKey='p6_capture_Sky and Daylight_1';
+  const secondaryKey='p6_capture_Sky and Daylight_2';
+  assert.ok(prior.displayed.length===1||prior.displayed.length===2,'Unexpected registry size '+lang+' '+key);
+  assert.ok(prior.displayed.every(row=>[primaryKey,secondaryKey].includes(row.key)),'Unexpected registered chart key');
+  const matches=prior.displayed.filter(row=>row.key===primaryKey);
+  assert.equal(matches.length,1,'Missing or ambiguous selected Sky chart');
+  const row=matches[0];
   if(lang==='en')refs[key]=row;
   else{
     assert.equal(row.arrays,refs[key].arrays,'Scientific arrays '+lang+' '+key);
@@ -194,11 +202,14 @@ async function capture(p,lang,key){
   await (await unique(p,p.getByTestId('stMain').getByRole('button',{name:captureNames[lang],exact:true}),'capture '+key)).click();
   await settle(p);
   const after=await inspect(p,lang+'-'+key+'-saved');
+  assert.equal(after.capture.key,primaryKey,'Capture selected a different chart');
   assert.deepEqual(after.capture.before,after.capture.saved);
+  assert.equal(after.capture.before.figure,row.figure);
+  assert.equal(after.capture.before.layout,row.layout);
   assert.equal(after.capture.before.arrays,row.arrays);
   assert.equal(after.capture.before.interpretation,row.interpretation);
   cases[lang+':'+key]={arrays:row.arrays,figure:row.figure,layout:row.layout,interpretation:row.interpretation};
-  console.log('PASS '+lang+' '+key);
+  console.log('PASS '+lang+' '+key+' registry='+prior.displayed.length+' captured='+after.capture.key);
 }
 try{
  const ca=await browser.newContext({acceptDownloads:true});
