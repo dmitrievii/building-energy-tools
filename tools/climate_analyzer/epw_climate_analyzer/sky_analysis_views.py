@@ -66,10 +66,11 @@ def threshold_analysis(df,mode,period,locale="en"):
     from .i18n.scientific import hours,number
     col=GLOBAL if mode=="Illuminance > 10000 lux" else TOTAL
     # Keep the existing condition operators and source chart calculation.
-    condition=df[col].gt(10000) if col==GLOBAL else df[col].le(2) if mode=="Clear sky cover <= 2" else df[col].ge(8)
+    values=_numeric(df,col)
+    condition=values.gt(10000) if col==GLOBAL else values.le(2) if mode=="Clear sky cover <= 2" else values.ge(8)
     counts=threshold_count_by_period(df,condition,period,label="hours")
     fig=threshold_bar_chart(counts,mode)
-    valid=_numeric(df,col).notna()
+    valid=values.notna()
     note=msg("threshold_note",locale,condition=label(mode,locale),duration=hours((condition&valid).sum()*native_interval_hours(df),locale),share=number(100*(condition&valid).sum()/valid.sum(),locale)) if valid.any() else msg("empty",locale)
     key={"Clear sky cover <= 2":"clear_threshold","Overcast sky cover >= 8":"overcast_threshold","Illuminance > 10000 lux":"lux_threshold"}[mode]
     return display(fig,locale,key),note

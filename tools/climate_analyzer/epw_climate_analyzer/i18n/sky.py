@@ -33,6 +33,7 @@ def valid_values(df,column):
     return _numeric(df,column)
 def context(df,column,locale,*,latitude=None,kind="",limit=10000.,strict=False):
     dt=native_interval_hours(df)
+    if str(df.attrs.get("canonical_native_resolution","")).lower()=="monthly" and kind not in ("daylight","relative_sunshine"):return msg("monthly_context",locale)
     if kind=="daylight":
         if latitude is None:return msg("empty",locale)
         t=daily_daylight_table(df.index,float(latitude))
@@ -91,6 +92,8 @@ def finding(df,fig,kind,column,locale,*,title="",args=()):
     v=valid_values(df,column).dropna()
     if v.empty:return msg("empty",locale)
     q=quantity(column,locale);unit=UNITS[column];unit=label(unit,locale)
+    if str(df.attrs.get("canonical_native_resolution","")).lower()=="monthly":
+        return tr("finding.temperature.monthly_native",locale=locale,quantity=q,count=str(len(v)),low=n(v.min(),locale),high=n(v.max(),locale),unit=unit,low_at=calendar_label(pd.Timestamp(v.idxmin()).strftime("%b %Y"),locale),high_at=calendar_label(pd.Timestamp(v.idxmax()).strftime("%b %Y"),locale))+" "+msg("monthly_context",locale)
     parts=[]
     if kind in ("profile","percentile","time_series","native"):
         centre=profile_centre(fig,kind,title)
@@ -129,6 +132,7 @@ def finding(df,fig,kind,column,locale,*,title="",args=()):
             if np.isfinite(y).any():rows.append((float(np.nanmean(y) if basis=="Percentage" else np.nansum(y)),str(t.name)))
         if rows:parts.append(tr("finding.extended.occurrence",locale=locale,quantity=q,dominant=class_label(max(rows,key=lambda a:a[0])[1],locale)))
         parts.append(tr("finding.extended.occurrence_days",locale=locale,stat=label(stat,locale)) if basis=="Days" else tr("finding.extended.occurrence_pct" if basis=="Percentage" else "finding.extended.occurrence_hours",locale=locale))
+        parts.append(msg("cover_classes" if column in (TOTAL,OPAQUE) else "sunshine_classes" if column==SUN else "illuminance_classes",locale))
     return " ".join(parts+[context(df,column,locale)])
 
 def display(fig,locale,key,*,values=None,extra_labels=None,extra_names=None):

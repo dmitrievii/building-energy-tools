@@ -1352,5 +1352,13 @@
   "sky.cumulative_note": "Beobachteter Sonnenschein kumuliert getrennt je Kalenderjahr. Beobachtete Endsummen reichen von {low} h ({low_name}) bis {high} h ({high_name}). Lücken zeigen fehlende Monate; offene Markierungen unvollständige Abdeckung.",
   "sky.cumulative_axis": "Kumulierter beobachteter Beitrag [h]",
   "sky.cell_help": "Die Statistik fasst die Beobachtungen einer Zelle zusammen. Zustandsgrößen verwenden standardmäßig den Mittelwert, Sonnenscheindauer die Summe.",
-  "sky.dark_class": "Keine gemessene Beleuchtungsstärke (= 0)"
+  "sky.dark_class": "Keine gemessene Beleuchtungsstärke (= 0)",
+  "sky.illuminance_boundaries": "Positive Beleuchtungsstärkegrenzen [lx] (kommagetrennt)",
+  "sky.illuminance_classes": "Nullbeleuchtungsstärke bildet eine eigene Klasse. Positive Grenzen klassifizieren die beobachtete Außenbeleuchtungsstärke.",
+  "sky.cover_classes": "Bewölkungsklassen beschreiben die beobachtete Bedeckung auf der physikalischen Skala 0–10 Zehntel.",
+  "sky.clear_zero": "Klar (= 0)",
+  "sky.opaque_zero": "Keine undurchsichtige Bewölkung (= 0)",
+  "sky.sun_zero": "Kein gemessener Sonnenschein (= 0)",
+  "sky.monthly_context": "Native Monatswerte beschreiben den beobachteten jahreszeitlichen Verlauf; monatliche Sonnenscheindauer ist eine Summengröße.",
+  "sky.sunshine_classes": "Sonnenscheindauerklassen quantifizieren die beobachtete Dauer hellen Sonnenscheins je Quellintervall oder vollständigem Tag."
 }

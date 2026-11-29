@@ -122,7 +122,7 @@ CAPTURE_LOCALE = "ige_i18n_capture_locale"
 def explorer_locale(state):
     # First admitted consumer is Temperature. Other callers keep EN until
     # their quantity terminology and provider compatibility are qualified.
-    return get_locale(state) if state.get("climate_analyzer_navigation") in ("Temperature","Humidity and Psychrometrics","Wind","Wind and Ventilation","Solar and Radiation") else "en"
+    return get_locale(state) if state.get("climate_analyzer_navigation") in ("Temperature","Humidity and Psychrometrics","Wind","Wind and Ventilation","Solar and Radiation","Sky and Daylight") else "en"
 
 
 def label(value, locale):
@@ -130,9 +130,11 @@ def label(value, locale):
     if key:return tr(key, locale=locale)
     if isinstance(value,str):
         for quantity in LABELS:
-            if not LABELS[quantity].startswith(("solar.explorer.","quantity.global_horizontal_irradiation","quantity.direct_normal_irradiation","quantity.diffuse_horizontal_irradiation","quantity.wind_","wind.gust_")):continue
+            if not LABELS[quantity].startswith(("solar.explorer.","quantity.global_horizontal_irradiation","quantity.direct_normal_irradiation","quantity.diffuse_horizontal_irradiation","quantity.wind_","wind.gust_","sky.","quantity.illuminance")):continue
             if value.startswith(quantity+" ["):
-                return tr(LABELS[quantity],locale=locale)+value[len(quantity):]
+                suffix=value[len(quantity):]
+                if LABELS[quantity].startswith("sky.") and suffix==" [tenths]":suffix=" ["+tr("sky.tenths",locale=locale)+"]"
+                return tr(LABELS[quantity],locale=locale)+suffix
     return value
 
 
@@ -160,7 +162,8 @@ def calendar_label(value, locale):
 
 def class_label(value,locale):
     if locale=="en":return value
-    if value.startswith("No recorded illuminance (= 0)"):value=tr("sky.dark_class",locale=locale)+value[len("No recorded illuminance (= 0)"):]
+    for source,key in (("No recorded illuminance (= 0)","dark_class"),("Clear (= 0)","clear_zero"),("No opaque cover (= 0)","opaque_zero"),("No recorded sunshine (= 0)","sun_zero")):
+        if value.startswith(source):value=tr("sky."+key,locale=locale)+value[len(source):]
     for source,key in (("No recorded radiation (= 0)","zero_class"),("No diffuse fraction (= 0)","fraction_class")):
         if value.startswith(source):value=tr("solar.explorer."+key,locale=locale)+value[len(source):]
     return re.sub(r"(?<=\d)\.(?=\d)",",",value)
@@ -188,7 +191,8 @@ def mark_explorer(fig, *, locale, quantity, chart_type, period=None, representat
     meta[PENDING] = {"locale": locale, "title": title,
                      "canonical_title": str(fig.layout.title.text or ""),
                      "chart_type": chart_type,
-                     "solar": LABELS.get(quantity,"").startswith(("solar.explorer.","quantity.global_horizontal_irradiation","quantity.direct_normal_irradiation","quantity.diffuse_horizontal_irradiation"))}
+                     "solar": LABELS.get(quantity,"").startswith(("solar.explorer.","quantity.global_horizontal_irradiation","quantity.direct_normal_irradiation","quantity.diffuse_horizontal_irradiation")),
+                     "sky": LABELS.get(quantity,"").startswith(("sky.","quantity.illuminance"))}
     fig.update_layout(meta=meta)
     return fig
 
@@ -219,7 +223,7 @@ def apply_explorer_display(fig, *, print_copy=False):
     if not spec:
         return fig
     locale = spec["locale"]
-    solar=bool(spec.get("solar"))
+    solar=bool(spec.get("solar") or spec.get("sky"))
     solar_labels={"Series":"series","Curve position":"curve_position","Equivalent hours":"equivalent_hours","Quantile":"quantile_value","Actual inclusive tail":"inclusive_tail","Exceedance frequency [%]":"exceedance","Cumulative frequency [%]":"cumulative","Sorted duration":"sorted_duration","Sum":"sum","Hour":"hour","Count":"count","Frequency":"frequency","Number of observations":"distribution_count"} if solar else {}
     def display(value):
         key=solar_labels.get(value)

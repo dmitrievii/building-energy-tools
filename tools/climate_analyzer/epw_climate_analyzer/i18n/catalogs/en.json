@@ -1352,5 +1352,13 @@
   "sky.cumulative_note": "Observed sunshine accumulates separately within each calendar year. Final observed totals range from {low} h ({low_name}) to {high} h ({high_name}). Missing months appear as gaps; open markers indicate incomplete coverage.",
   "sky.cumulative_axis": "Cumulative observed contribution [h]",
   "sky.cell_help": "The statistic reduces the observations contributing to each cell. State quantities use Mean by default; sunshine duration uses Total.",
-  "sky.dark_class": "No recorded illuminance (= 0)"
+  "sky.dark_class": "No recorded illuminance (= 0)",
+  "sky.illuminance_boundaries": "Positive illuminance boundaries [lx] (comma-separated)",
+  "sky.illuminance_classes": "Zero illuminance forms a separate class. Positive boundaries classify the observed outdoor illuminance statistic.",
+  "sky.cover_classes": "Sky-cover classes describe observed coverage on the physical 0–10 tenths scale.",
+  "sky.clear_zero": "Clear (= 0)",
+  "sky.opaque_zero": "No opaque cover (= 0)",
+  "sky.sun_zero": "No recorded sunshine (= 0)",
+  "sky.monthly_context": "Native monthly values describe the observed seasonal sequence; monthly sunshine duration is an accumulated quantity.",
+  "sky.sunshine_classes": "Sunshine-duration classes quantify observed bright-sunshine duration in each source interval or complete day."
 }

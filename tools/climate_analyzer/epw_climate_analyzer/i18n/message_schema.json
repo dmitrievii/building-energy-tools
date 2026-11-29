@@ -7560,5 +7560,45 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "sky.illuminance_boundaries": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.illuminance_classes": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.cover_classes": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.clear_zero": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.opaque_zero": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.sun_zero": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.monthly_context": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "sky.sunshine_classes": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

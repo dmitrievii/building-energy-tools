@@ -1352,5 +1352,13 @@
   "sky.cumulative_note": "La insolación observada se acumula por separado en cada año natural. Totales finales de {low} h ({low_name}) a {high} h ({high_name}). Los huecos indican meses ausentes; marcadores abiertos, cobertura incompleta.",
   "sky.cumulative_axis": "Contribución observada acumulada [h]",
   "sky.cell_help": "El estadístico resume las observaciones de cada celda. Las magnitudes de estado usan Media por defecto; la insolación usa Total.",
-  "sky.dark_class": "Iluminancia registrada nula (= 0)"
+  "sky.dark_class": "Iluminancia registrada nula (= 0)",
+  "sky.illuminance_boundaries": "Límites positivos de iluminancia [lx] (separados por comas)",
+  "sky.illuminance_classes": "La iluminancia nula forma una clase separada. Los límites positivos clasifican el estadístico de iluminancia exterior observado.",
+  "sky.cover_classes": "Las clases de nubosidad describen la cobertura observada en la escala física de 0–10 décimos.",
+  "sky.clear_zero": "Despejado (= 0)",
+  "sky.opaque_zero": "Nubosidad opaca nula (= 0)",
+  "sky.sun_zero": "Insolación registrada nula (= 0)",
+  "sky.monthly_context": "Los valores mensuales nativos describen la secuencia estacional observada; la duración mensual de insolación es una magnitud acumulada.",
+  "sky.sunshine_classes": "Las clases de insolación cuantifican la duración observada del sol brillante en cada intervalo de fuente o día completo."
 }
