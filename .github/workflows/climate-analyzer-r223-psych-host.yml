@@ -1,0 +1,81 @@
+name: Climate Analyzer R2.23 E2-Q6 independent-host psychrometric trace diagnosis
+on:
+  workflow_dispatch:
+  push:
+    branches: [climate-r223-i18n]
+    paths:
+      - '.github/workflows/climate-analyzer-r223-psych-host.yml'
+permissions:
+  contents: read
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        persistent: ['0','1']
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: pip install -r requirements.txt
+      - run: npm install --no-save playwright-core@1.55.0
+      - name: Record actual runner and psychrometric traces
+        env:
+          IGE_R143_PERSISTENT_APP: ${{ matrix.persistent }}
+          IGE_R143_PARITY: '1'
+          IGE_R14_BROWSER_QUALIFICATION: '1'
+          IGE_E2_PSYCH_ONLY: '1'
+          IGE_E2_PSYCH_TRACE_EVIDENCE: '1'
+        run: |
+          set -euo pipefail
+          root="$PWD/artifacts/i18n/psych-host"
+          mkdir -p "$root"
+          lscpu > "$root/cpu.txt"
+          python -c "import numpy as np; print(np.__version__); np.show_runtime()" > "$root/numpy-runtime.txt"
+          export IGE_E2_BROWSER_OUTPUT="$root"
+          cd ../..
+          STREAMLIT_SERVER_DISCONNECTED_SESSION_TTL=0 python tools/climate_analyzer/scripts/run_managed_climate.py --server.headless=true --server.port=8513 > "$root/server.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+          cd tools/climate_analyzer
+          node scripts/r223_wind_nv_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r223-psych-host-${{ matrix.persistent }}
+          path: tools/climate_analyzer/artifacts/i18n/psych-host/
+  compare:
+    needs: trace
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: pip install numpy==2.3.5
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r223-psych-host-*
+          path: qualification
+      - name: Compare exact trace arrays and record numerical environment
+        run: |
+          set -euo pipefail
+          mv qualification/r223-psych-host-0 qualification/0
+          mv qualification/r223-psych-host-1 qualification/1
+          for i in 0 1; do
+            echo "Runtime $i"
+            cat "qualification/$i/cpu.txt" "qualification/$i/numpy-runtime.txt"
+          done
+          python tools/climate_analyzer/scripts/compare_r223_psych_traces.py qualification
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r223-psych-host-comparison
+          path: qualification/trace-comparison.json
