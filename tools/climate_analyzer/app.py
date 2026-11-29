@@ -3642,8 +3642,10 @@ def _render_degree_days_fragment(df):
 def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metrics: bool = True) -> None:
     """Render humidity and psychrometric charts."""
     from epw_climate_analyzer.i18n import get_locale,tr
-    from epw_climate_analyzer.i18n.humidity import analysis_label
+    from epw_climate_analyzer.i18n.humidity import analysis_label,psych_option,psych_display
     locale=get_locale(st.session_state)
+    def msg(key):return tr(key,locale=locale)
+    def display(value):return psych_option(value,locale)
     st.header(tr("humidity.heading",locale=locale))
     chart_options = ["Humidity variable explorer", "Psychrometric chart", "Moisture thresholds", "Psychrometric scatter relationships"]
     if not interval_count_metrics:
@@ -3667,16 +3669,13 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
             variable_key="humidity_explorer_variable",
         )
     elif chart_group == "Psychrometric chart":
-        chart_type = st.radio("Psychrometric axes", ["T-d", "i-d"], horizontal=True)
+        chart_type = st.radio(msg("psych.axes"), ["T-d", "i-d"], horizontal=True,key="r223_psych_axes")
         representation = st.radio(
-            "Representation",
+            msg("common.representation"),
             ["Points", "Distribution grid", "Climate contour"],
             index=2,
             horizontal=True,
-            help=(
-                "Points shows individual observations. Distribution grid restores the original 1 °C × 5 %RH frequency/metric cells. "
-                "Climate contour adds a smooth duration-density zone without replacing either original representation."
-            ),
+            help=msg("psych.representation_help"),key="r223_psych_representation",format_func=display,
         )
 
         zone_coverage = 0.90
@@ -3685,35 +3684,29 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
         additional_contour_coverages: list[float] = []
         if representation == "Climate contour":
             z1, z2 = st.columns([1, 1.4])
-            coverage_pct = z1.slider("Outer contour coverage [%]", 50, 99, 90, 1, key="psych_zone_coverage")
+            coverage_pct = z1.slider(msg("psych.coverage"), 50, 99, 90, 1, key="psych_zone_coverage")
             zone_coverage = float(coverage_pct) / 100.0
             zone_interior_style = z2.selectbox(
-                "Zone interior",
+                msg("psych.interior"),
                 ["Density gradient", "Sparse points", "Solid fill", "Contour only"],
                 index=0,
-                key="psych_zone_interior",
+                key="psych_zone_interior",format_func=display,
             )
             contour_options = list(range(1, coverage_pct))
             contour_defaults: list[int] = []
             selected_levels = st.multiselect(
-                "Additional contour levels [%]",
+                msg("psych.additional"),
                 contour_options,
                 default=contour_defaults,
                 key="psych_zone_additional_contours",
-                help="Choose any number of nested duration contours below the outer coverage, for example 50%, 70%, or both.",
+                help=msg("psych.additional_help"),
             )
             additional_contour_coverages = [float(value) / 100.0 for value in selected_levels]
-            st.caption(
-                "Contours are calculated from a smooth two-dimensional duration density. Density outside the physical 0...100% RH domain is forced to zero before contour thresholds are calculated. "
-                "The density gradient shows where states occur most frequently inside the outer contour."
-            )
+            st.caption(msg("psych.contour_note"))
         elif representation == "Distribution grid":
-            st.caption(
-                "Original distribution-grid representation restored: 1 °C × 5 %RH cells on the real psychrometric geometry. "
-                "Zero/low-frequency cells remain pale and the most frequent cells are saturated blue."
-            )
+            st.caption(msg("psych.grid_note"))
 
-        with st.expander("Chart metrics", expanded=False):
+        with st.expander(msg("psych.metrics"), expanded=False):
             col_a, col_b, col_c = st.columns(3)
             t_min = float(df["dry_bulb_temperature_c"].min())
             t_max = float(df["dry_bulb_temperature_c"].max())
@@ -3721,32 +3714,32 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
             h_min = float(df["moist_air_enthalpy_kj_kg"].quantile(0.005))
             h_max = float(df["moist_air_enthalpy_kj_kg"].quantile(0.995))
             t_limits = col_a.slider(
-                "Dry-bulb temperature range [°C]",
+                msg("psych.t_range"),
                 -40.0,
                 60.0,
                 (float(max(-40, int(t_min // 5 * 5))), float(min(60, int(t_max // 5 * 5 + 10)))),
-                1.0,
+                1.0,key="r223_psych_t_range",
             )
-            d_limits = col_b.slider("Moisture content range [g/kg]", 0.0, 40.0, (0.0, float(min(40.0, d_max_default))), 0.5)
+            d_limits = col_b.slider(msg("psych.d_range"), 0.0, 40.0, (0.0, float(min(40.0, d_max_default))), 0.5,key="r223_psych_d_range")
             h_limits = col_c.slider(
-                "Enthalpy range [kJ/kg dry air]",
+                msg("psych.i_range"),
                 -30.0,
                 140.0,
                 (float(max(-30, int(h_min // 10 * 10))), float(min(140, int(h_max // 10 * 10 + 20)))),
-                1.0,
+                1.0,key="r223_psych_i_range",
             )
             metric_layers = st.multiselect(
-                "Metric lines",
+                msg("psych.lines"),
                 PSYCHROMETRIC_METRIC_LINES,
                 default=["Dry-bulb temperature", "Humidity ratio", "Relative humidity"],
-                help="Turn psychrometric metric lines on or off. Lines are intentionally grey and low-emphasis.",
+                help=msg("psych.lines_help"),key="r223_psych_lines",format_func=display,
             )
-            show_givoni = st.checkbox("Show Givoni-Milne bioclimatic overlay", value=True)
+            show_givoni = st.checkbox(msg("psych.givoni"), value=True,key="r223_psych_givoni")
             selected_zones: list[str] | None = None
-            show_heat_index = st.checkbox("Show heat-index overlay", value=False)
+            show_heat_index = st.checkbox(msg("psych.heat_index"), value=False,key="r223_psych_heat_index")
 
-        with st.expander("Data mapping", expanded=False):
-            months = st.multiselect("Displayed months", list(MONTHS.keys()), default=list(MONTHS.keys()), key="psych_month_filter")
+        with st.expander(msg("psych.mapping"), expanded=False):
+            months = st.multiselect(msg("psych.months"), list(MONTHS.keys()), default=list(MONTHS.keys()), key="psych_month_filter",format_func=display)
             selected_months = [MONTHS[m] for m in months]
             chronological_multiyear = time_basis(df) == CHRONOLOGICAL and is_multiyear(df)
             year_mode = "All years combined"
@@ -3757,32 +3750,32 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
                 if representation != "Distribution grid":
                     year_choices.append("Compare selected years")
                 year_mode = st.selectbox(
-                    "Year display",
+                    msg("psych.year_display"),
                     year_choices,
                     index=0,
-                    key="psych_year_mode",
+                    key="psych_year_mode",format_func=display,
                 )
                 if year_mode == "Single year":
-                    selected_years = [int(st.selectbox("Year", years, index=len(years) - 1, key="psych_single_year"))]
+                    selected_years = [int(st.selectbox(msg("explorer.year"), years, index=len(years) - 1, key="psych_single_year"))]
                 elif year_mode == "Compare selected years":
                     default_years = years if len(years) <= 5 else years[-5:]
-                    selected_years = [int(value) for value in st.multiselect("Years", years, default=default_years, key="psych_compare_years")]
+                    selected_years = [int(value) for value in st.multiselect(msg("psych.years"), years, default=default_years, key="psych_compare_years")]
                     if not selected_years:
-                        st.info("Select at least one real source year for the psychrometric comparison.")
+                        st.info(msg("psych.select_year"))
                         return
-                    st.caption("Each selected year is drawn independently on the same fixed psychrometric axes.")
+                    st.caption(msg("psych.year_note"))
 
             color_mode = "Month"
             color_metric_column, color_metric_label = PSYCHROMETRIC_COLOR_METRICS[color_mode]
             if representation == "Points" and year_mode != "Compare selected years":
                 metric_options = [name for name in PSYCHROMETRIC_COLOR_METRICS if name != "Frequency"]
-                color_mode = st.selectbox("Colour mapped metric", metric_options, index=metric_options.index("Month"))
+                color_mode = st.selectbox(msg("psych.colour_metric"), metric_options, index=metric_options.index("Month"),key="r223_psych_point_metric",format_func=display)
                 color_metric_column, color_metric_label = PSYCHROMETRIC_COLOR_METRICS[color_mode]
             elif representation == "Points" and year_mode == "Compare selected years":
-                st.caption("Point colours identify real source years; metric colouring is disabled while years are being compared.")
+                st.caption(msg("psych.year_colour"))
             elif representation == "Distribution grid":
                 metric_options = [name for name in PSYCHROMETRIC_COLOR_METRICS if name != "Month"]
-                color_mode = st.selectbox("Colour mapped metric", metric_options, index=metric_options.index("Frequency"))
+                color_mode = st.selectbox(msg("psych.colour_metric"), metric_options, index=metric_options.index("Frequency"),key="r223_psych_grid_metric",format_func=display)
                 color_metric_column, color_metric_label = PSYCHROMETRIC_COLOR_METRICS[color_mode]
 
         fig = psychrometric_chart(
@@ -3815,8 +3808,8 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
             report_df = report_df[pd.DatetimeIndex(report_df.index).year.isin(selected_years)].copy()
             report_df.attrs.update(df.attrs)
         from epw_climate_analyzer.humidity_findings import humidity_figure_interpretation
-        render_plot(fig,humidity_figure_interpretation(
-            report_df,fig,"psychrometric",title=f"Psychrometric · {chart_type} · {representation}"))
+        note=humidity_figure_interpretation(report_df,fig,"psychrometric",title=f"Psychrometric · {chart_type} · {representation}",locale=locale)
+        render_plot(psych_display(fig,locale,chart_type,representation),note)
         if show_givoni:
             render_bioclimatic_report(report_df)
     elif chart_group == "Humidity persistence":

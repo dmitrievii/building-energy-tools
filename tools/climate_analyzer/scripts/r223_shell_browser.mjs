@@ -256,6 +256,57 @@ async function specificCampaign(p,other){
  }
 }
 
+
+const humidityNames={"en":["Humidity and psychrometrics","Humidity variable explorer","Humidity ratio","Relative humidity","Psychrometric chart"],"de":["Feuchte und Psychrometrie","Feuchtekennwerte","Wassergehalt der Luft","Relative Luftfeuchte","Psychrometrisches Diagramm"],"es":["Humedad y psicrometría","Explorador de variables de humedad","Razón de humedad","Humedad relativa","Diagrama psicrométrico"],"ru":["Влажность и психрометрия","Анализ параметров влажности","Влагосодержание воздуха","Относительная влажность","Психрометрическая диаграмма"]};
+const humidityEvidence={};
+async function humidityCampaign(p,other){
+ await switchTo(p,'en');
+ const target=p.getByTestId('stSidebar').locator('.st-key-_r220_page_Humidity button');
+ // Route keys contain the canonical page name; use the full key with a
+ // CSS attribute selector instead of translated text or a partial match.
+ const full=p.getByTestId('stSidebar').locator('[class~="st-key-_r220_page_Humidity_and_Psychrometrics"] button');
+ // Streamlit sanitizes spaces in widget keys to hyphens; confirm exact
+ // canonical key using the sidebar's visible button label for this route.
+ const page=p.getByTestId('stSidebar').getByRole('button',{name:"Humidity & psychrometrics",exact:true});
+ await (await unique(p,page,'Humidity navigation')).click();
+ await settle(p);
+ const refs={};
+ for(const lang of ['en','de','es','ru']){
+   if(lang!=='en')await switchTo(p,lang);
+   const names=humidityNames[lang];
+   await unique(p,p.getByRole('heading',{name:names[0],exact:true}),'Humidity heading '+lang);
+   await chooseOption(p,'humidity_analysis_type',names[1]);
+   for(const [quantity,index] of [['ratio',2],['rh',3]]){
+     await chooseOption(p,'humidity_explorer_variable',names[index]);
+     for(const [kind,i] of [['profile',0],['heatmap',1],['histogram',2]]){
+       await chooseOption(p,'explorer_humidity_chart_type',chartNames[lang][i]);
+       await unique(p,p.getByTestId('stPlotlyChart'),'humidity '+lang+' '+quantity+' '+kind);
+       const prior=await inspect(p,'humidity-'+lang+'-'+quantity+'-'+kind);
+       assert.equal(prior.displayed.length,1);
+       const row=prior.displayed[0], key=quantity+':'+kind;
+       if(lang==='en')refs[key]=row;
+       else{
+         assert.equal(row.arrays,refs[key].arrays,'Humidity arrays '+lang+' '+key);
+         assert.notEqual(row.interpretation,refs[key].interpretation,'Humidity narrative '+lang+' '+key);
+       }
+       if(kind==='profile'){
+         await (await unique(p,p.getByTestId('stMain').getByRole('button',{name:captureNames[lang],exact:true}),'humidity capture')).click();
+         await settle(p);
+         const after=await inspect(p,'humidity-'+lang+'-'+quantity+'-saved');
+         assert.deepEqual(after.capture.before,after.capture.saved);
+         assert.equal(after.capture.before.arrays,row.arrays);
+         assert.equal(after.capture.before.interpretation,row.interpretation);
+         assert.ok(after.capture.sequence>(prior.capture?.sequence||0));
+         assert.deepEqual(after.saved.slice(0,prior.saved.length),prior.saved);
+       }
+       humidityEvidence[lang+':'+key]={arrays:row.arrays,figure:row.figure,layout:row.layout,interpretation:row.interpretation};
+       evidence.push('humidity '+lang+' '+key+' PASS');
+     }
+   }
+   await heading(other,'en');
+ }
+}
+
 try{
  const ca=await browser.newContext({acceptDownloads:true}),cb=await browser.newContext({acceptDownloads:true});
  const a=await ca.newPage(),b=await cb.newPage();
@@ -285,6 +336,7 @@ try{
  await degreeCampaign(a,b);
  await explorerCampaign(a,b);
  await specificCampaign(a,b);
+ await humidityCampaign(a,b);
  await switchTo(a,'ru');await source(a);await heading(a,'ru');
  await unique(a,a.locator('.st-key-_r223_choose_different_climate button'),'active climate retained');
  await a.reload();await heading(a,'en');
@@ -294,7 +346,7 @@ try{
  failed=true;console.error(e.stack||e);
  for(const [i,p] of browser.contexts().flatMap(c=>c.pages()).entries())await p.screenshot({path:out+'/failure-'+i+'.png',fullPage:true}).catch(()=>{});
 }finally{
- await fs.writeFile(out+'/summary.json',JSON.stringify({failed,evidence,degreeEvidence,explorerEvidence,specificEvidence},null,2));
+ await fs.writeFile(out+'/summary.json',JSON.stringify({failed,evidence,degreeEvidence,explorerEvidence,specificEvidence,humidityEvidence},null,2));
  await browser.close();
 }
 if(failed)process.exit(1);

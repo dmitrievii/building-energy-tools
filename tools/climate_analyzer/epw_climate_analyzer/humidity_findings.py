@@ -131,10 +131,16 @@ def humidity_figure_interpretation(
     if kind == "psychrometric":
         paired = _coincident(df, T, W, H)
         if paired.empty:
+            if locale!="en":
+                from .i18n import tr
+                return tr("finding.psych.empty",locale=locale)
             return "No coincident temperature, humidity-ratio and enthalpy states are available."
         n = len(paired)
         high_w = _duration_hours_from_count(df, int((paired[W] > 10.).sum()))
         high_h = _duration_hours_from_count(df, int((paired[H] > 55.).sum()))
+        if locale!="en":
+            from .i18n.humidity import psych_finding
+            return psych_finding(paired,high_w,high_h,caption,locale)
         axes = "moisture content versus enthalpy" if "i-d" in caption else "dry-bulb temperature versus moisture content"
         if "climate zone" in caption or "contour" in caption:
             view = ("The density contour encloses the selected fraction of a smoothed "

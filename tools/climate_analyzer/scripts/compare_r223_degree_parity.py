@@ -26,5 +26,11 @@ def main():
         assert a["specificEvidence"][key]==b["specificEvidence"][key],f"Temperature-specific runtime divergence: {key}"
         print(f"PASS temperature {key}")
     print("PASS: 16/16 matched temperature-specific observations")
+    required={f"{lang}:{q}:{kind}" for lang in ("en","de","es","ru") for q in ("ratio","rh") for kind in ("profile","heatmap","histogram")}
+    assert set(a["humidityEvidence"])==set(b["humidityEvidence"])==required
+    for key in sorted(required):
+        assert a["humidityEvidence"][key]==b["humidityEvidence"][key],f"Humidity runtime divergence: {key}"
+        print(f"PASS humidity {key}")
+    print("PASS: 24/24 matched humidity observations")
 if __name__=="__main__":
     main()

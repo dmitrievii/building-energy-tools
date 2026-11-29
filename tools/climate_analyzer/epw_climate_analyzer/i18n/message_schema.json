@@ -2356,5 +2356,275 @@
       "unit": "text"
     },
     "status": "draft_review"
+  },
+  "psych.axes": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.points": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.grid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.contour": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.representation_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.coverage": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.interior": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.gradient": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.sparse": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.solid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.outline": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.additional": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.additional_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.contour_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.grid_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.metrics": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.t_range": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.d_range": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.i_range": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.lines": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.lines_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.vapour": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.givoni": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.heat_index": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.mapping": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.months": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.year_display": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.all_years": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.single_year": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.compare_years": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.years": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.select_year": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.year_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.colour_metric": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.year_colour": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.frequency": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.frequency_h": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.axis_t": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.axis_d": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.axis_i": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.climate_data": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.distribution": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.zones": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.title": {
+    "kind": "text",
+    "fields": {
+      "axes": "text",
+      "representation": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.psych.empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.psych.axes_td": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.psych.axes_id": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.psych.summary": {
+    "kind": "text",
+    "fields": {
+      "axes": "text",
+      "count": "text",
+      "high": "text",
+      "high_h": "text",
+      "high_w": "text",
+      "low": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.psych.points": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.psych.grid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.psych.contour": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.psych.overlay": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }
