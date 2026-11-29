@@ -53,6 +53,9 @@ def extensive_total_figure(df,column,aggregation,*,locale="en"):
     if column==S and locale!="en":
         from .i18n.sky import total_sunshine_display
         return total_sunshine_display(f,df,aggregation,locale)
+    if column in (P,R) and locale!="en":
+        from .i18n.precipitation import total_display
+        return total_display(f,df,column,aggregation,x,locale)
     peak=x.idxmax();low=x.idxmin()
     basis="Each calendar-profile bar is the mean of equivalent per-year period totals." if time_basis(df)==CALENDAR_PROFILE else "Each bar sums valid observed intervals within its period."
     note=(f"{label}: the plotted {aggregation.lower()} total ranges from {x.min():,.2f} {unit} "
@@ -71,14 +74,17 @@ def extensive_total_figure(df,column,aggregation,*,locale="en"):
         note+=sunshine_interpretation(df)
     return f,note
 
-def snow_hours_figure(df,aggregation="Monthly"):
+def snow_hours_figure(df,aggregation="Monthly",*,locale="en"):
     from .precipitation_findings import snow_summary
     v=_numeric(df,SNOW);v=v.where(v.ge(0))
     x=_period(df,v.gt(0).astype(float).where(v.notna())*native_interval_hours(df),aggregation)
-    if x.empty:raise ValueError("No valid snow-depth observations.")
+    if x.empty or (locale!="en" and not x.notna().any()):raise ValueError("No valid snow-depth observations.")
     f=_bar(x,"Snow-cover duration","Observed snow-cover hours","Snow cover",metric_color(SNOW))
     from .calendar_heatmap_axes import set_period_axis_scope,apply_monthly_axes
     set_period_axis_scope(f,df,aggregation=aggregation);apply_monthly_axes(f)
+    if locale!="en":
+        from .i18n.precipitation import snow_hours_display
+        return snow_hours_display(f,df,x,locale)
     return (f,snow_summary(df)+f" Native snow observations use {native_interval_hours(df)*60:g}-minute intervals.")
 
 def temperature_threshold_figure(df,aggregation,*,low=18.,high=26.,mode="Heating and cooling thresholds",locale="en"):

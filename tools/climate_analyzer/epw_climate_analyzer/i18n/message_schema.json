@@ -7600,5 +7600,252 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "precip.heading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.totals": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.annual": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.severity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.rain_explorer": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.spells": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.accumulation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.idf": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.climate": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.wind_rain": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.records": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.duration": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.snow_explorer": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.snow_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.snow_indices": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.snow_calendar": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.freeze": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.unavailable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.analysis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.rain": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.snow": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.period_totals": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.cumulative": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.representation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.aggregation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.period": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.quantity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.snow_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.total_title": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "period": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.total_range": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "low": "text",
+      "unit": "text",
+      "low_period": "text",
+      "high": "text",
+      "high_period": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.calendar_basis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.observed_basis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.rain_note": {
+    "kind": "text",
+    "fields": {
+      "total": "text",
+      "count": "text",
+      "positive": "text",
+      "peak": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.daily_note": {
+    "kind": "text",
+    "fields": {
+      "days": "text",
+      "wet": "text",
+      "heavy": "text",
+      "very_heavy": "text",
+      "peak": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.duration_note": {
+    "kind": "text",
+    "fields": {
+      "total": "text",
+      "count": "text",
+      "positive": "text",
+      "peak": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.snow_note": {
+    "kind": "text",
+    "fields": {
+      "low": "text",
+      "high": "text",
+      "hours": "text",
+      "share": "text",
+      "cadence": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.snow_range": {
+    "kind": "text",
+    "fields": {
+      "low": "text",
+      "low_period": "text",
+      "high": "text",
+      "high_period": "text"
+    },
+    "status": "draft_review"
+  },
+  "precip.severity_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.complete_days": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.severity_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.severity_table": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

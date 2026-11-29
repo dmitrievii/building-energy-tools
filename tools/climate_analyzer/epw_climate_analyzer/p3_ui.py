@@ -374,9 +374,11 @@ def extensive_total_panel(df,render,*,columns):
     solar=set(columns)<= {"global_horizontal_radiation_wh_m2","diffuse_horizontal_radiation_wh_m2","direct_normal_radiation_wh_m2"}
     from .i18n.sky import label as sky_label,msg as sky_msg
     sunshine=set(columns)=={"sunshine_duration_s"}
-    locale=get_locale(st.session_state) if solar or sunshine else "en"
-    def shown(value):return sky_label(value,locale) if sunshine else solar_label(value,locale) if solar else value
-    if not options:st.info(sky_msg("empty",locale) if sunshine else solar_msg("unavailable",locale) if solar else "No valid observations for the selected accumulation.");return
+    from .i18n.precipitation import label as rain_label,msg as rain_msg
+    rain=bool(columns) and set(columns)<={"liquid_precipitation_depth_mm","precipitation_duration_min"}
+    locale=get_locale(st.session_state) if solar or sunshine or rain else "en"
+    def shown(value):return sky_label(value,locale) if sunshine else solar_label(value,locale) if solar else rain_label(value,locale) if rain else value
+    if not options:st.info(sky_msg("empty",locale) if sunshine else solar_msg("unavailable",locale) if solar else rain_msg("empty",locale) if rain else "No valid observations for the selected accumulation.");return
     label=next(iter(options)) if len(options)==1 else st.selectbox(shown("Quantity"),list(options),key="extensive_total_quantity",format_func=shown)
     representation=st.radio(shown("Representation"),["Period totals","Cumulative annual profile"],horizontal=True,key="r221_extensive_representation",format_func=shown)
     try:
@@ -386,7 +388,7 @@ def extensive_total_panel(df,render,*,columns):
         else:
             period=st.selectbox(shown("Aggregation"),list(PERIODS),key="extensive_total_period",format_func=shown)
             render(*extensive_total_figure(df,options[label],period,locale=locale))
-    except ValueError as exc:st.info(error(exc,locale) if solar else sky_msg("empty",locale) if sunshine and locale!="en" else str(exc))
+    except ValueError as exc:st.info(error(exc,locale) if solar else sky_msg("empty",locale) if sunshine and locale!="en" else rain_msg("empty",locale) if rain and representation=="Period totals" and locale!="en" else str(exc))
 
 
 def reference_eligibility_panel(df,render,*,reference_df=None,names=("nv","night","shade")):
@@ -424,9 +426,12 @@ def temperature_threshold_panel(df,render):
 
 def snow_hours_panel(df,render):
     from .residual_findings import snow_hours_figure,PERIODS
-    period=st.selectbox("Aggregation",list(PERIODS),key="snow_hours_period")
-    try:render(*snow_hours_figure(df,period))
-    except ValueError as exc:st.info(str(exc))
+    from .i18n import get_locale
+    from .i18n.precipitation import label,msg
+    locale=get_locale(st.session_state)
+    period=st.selectbox(label("Aggregation",locale),list(PERIODS),key="snow_hours_period",format_func=lambda value:label(value,locale))
+    try:render(*snow_hours_figure(df,period,locale=locale))
+    except ValueError as exc:st.info(msg("empty",locale) if locale!="en" else str(exc))
 
 
 def persistence_interpretation(threshold,*,night=False,counts=None):

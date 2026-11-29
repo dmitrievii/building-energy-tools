@@ -4710,7 +4710,10 @@ def render_precipitation(df: pd.DataFrame, native_df: pd.DataFrame | None = None
     occurrence, true native-interval extremes and thresholded snow-state
     duration use the provider-native frame when one is supplied.
     """
-    st.header("Precipitation and snow")
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.precipitation import label as rain_label,msg as rain_msg,severity_display
+    locale=get_locale(st.session_state)
+    st.header(rain_msg("heading",locale))
     source_df = native_df if native_df is not None else df
     liquid_available = (
         "liquid_precipitation_depth_mm" in df.columns
@@ -4755,10 +4758,10 @@ def render_precipitation(df: pd.DataFrame, native_df: pd.DataFrame | None = None
     if "dry_bulb_temperature_c" in df and pd.to_numeric(df["dry_bulb_temperature_c"],errors="coerce").notna().any():
         options.append("Freeze–thaw days")
     if not options:
-        st.info("The loaded climate interval does not contain usable liquid-precipitation or snow-depth observations.")
+        st.info(rain_msg("unavailable",locale))
         return
 
-    chart_group = st.selectbox("Analysis type", options)
+    chart_group = st.selectbox(rain_label("Analysis type",locale), options, key="precipitation_analysis", format_func=lambda value:rain_label(value,locale))
 
     if chart_group in ("Wet and dry spells","Precipitation accumulation","Empirical IDF","Snow-cover calendar","Freeze–thaw days"):
         from epw_climate_analyzer.p4_ui import precipitation_panel
@@ -4776,11 +4779,12 @@ def render_precipitation(df: pd.DataFrame, native_df: pd.DataFrame | None = None
         )
         table=rain_day_classes(df)
         if table.empty:
-            st.info("Daily severity requires complete calendar days of precipitation observations.")
+            st.info(rain_msg("severity_empty",locale))
             return
         fig=rain_day_classes_figure(table)
-        render_plot(fig,rainfall_summary(df))
-        with st.expander("Daily severity counts by month",expanded=False):
+        if locale!="en":render_plot(*severity_display(fig,df,locale))
+        else:render_plot(fig,rainfall_summary(df))
+        with st.expander(rain_msg("severity_table",locale),expanded=False):
             st.dataframe(table,use_container_width=True)
         return
     elif chart_group == "Annual precipitation indices":
