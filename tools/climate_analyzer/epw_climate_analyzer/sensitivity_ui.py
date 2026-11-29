@@ -19,15 +19,16 @@ def panel(df,render,kinds,*,key,fixed=None,references=None):
         return
     from .i18n import get_locale
     from .i18n.nv import ext,sensitivity_label
-    local=get_locale(st.session_state) if all(k.startswith(("nv_","night")) for k in kinds) else "en"
-    kind=kinds[0] if len(kinds)==1 else st.selectbox(ext("sensitivity",local),kinds,format_func=lambda k:ext(k,local) if k.startswith(("nv_","night")) else SPECS[k].title,key=key+"_kind")
+    from .i18n.screening import shown as screening_shown,msg as screening_msg
+    local=get_locale(st.session_state)
+    kind=kinds[0] if len(kinds)==1 else st.selectbox(ext("sensitivity",local),kinds,format_func=lambda k:ext(k,local) if k.startswith(("nv_","night")) else screening_shown(SPECS[k].title,local),key=key+"_kind")
     spec=SPECS[kind]
     from .i18n import get_locale,tr
     from .i18n.humidity import surface_label
     from .i18n.scientific import threshold
     locale=get_locale(st.session_state) if kind=="surface" else local
     def msg(key,**values):return tr("humidity.surface."+key,locale=locale,**values)
-    def display(value):return sensitivity_label(value,locale) if kind.startswith(("nv_","night")) else surface_label(value,locale)
+    def display(value):return sensitivity_label(value,locale) if kind.startswith(("nv_","night")) else screening_shown(value,locale)
     ref=tuple((references or {}).get(kind,spec.reference))
     p=dict(fixed or {})
     explanations={
@@ -41,7 +42,7 @@ def panel(df,render,kinds,*,key,fixed=None,references=None):
         "economizer":"Compare maximum outdoor temperature and return-air enthalpy reference to assess outdoor-air cooling opportunities.",
         "surface":"Compare surface temperature and surface RH threshold to assess exposure to elevated surface relative humidity.",
     }
-    st.caption(msg("explain") if kind=="surface" else ext("explain_"+kind,locale) if locale!="en" and kind.startswith(("nv_","night")) else explanations[kind])
+    st.caption(msg("explain") if kind=="surface" else ext("explain_"+kind,locale) if locale!="en" and kind.startswith(("nv_","night")) else screening_msg(kind+"_explain",locale) if kind in ("neutral","economizer","solar") else explanations[kind])
     if locale!="en":st.markdown(msg("reference",x=display(spec.x_label),y=display(spec.y_label),a=threshold(ref[0],locale),b=threshold(ref[1],locale)))
     else:st.markdown(f"**Reference:** {spec.x_label} = {ref[0]:g}; {spec.y_label} = {ref[1]:g}.")
     st.caption(msg("cells"))
@@ -83,7 +84,7 @@ def panel(df,render,kinds,*,key,fixed=None,references=None):
         return
     x=np.linspace(xmin,xmax,n);y=np.linspace(ymin,ymax,n)
     try:render(*figure(df,kind,x,y,fixed=p,reference=ref,percentage=percent,basis=basis,relative=relative,locale=locale))
-    except (ValueError,KeyError) as exc:st.info(str(exc))
+    except (ValueError,KeyError) as exc:st.info(screening_msg("invalid",locale) if kind in ("neutral","economizer","solar") and locale!="en" else str(exc))
 
 
 def geometry_panel(df,render,*,geometry,albedo,key):

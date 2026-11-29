@@ -281,3 +281,42 @@ def degree_legend_below(fig):
     fig.update_layout(legend_title_text="",legend=dict(orientation="h",xref="container",x=.5,xanchor="center",yref="container",y=.01,yanchor="bottom"))
     fig.layout.margin.b=max(int(fig.layout.margin.b or 0),85)
     return fig
+
+def degree_result(df,table,*,locale="en"):
+    """Build the same period-total chart and finding for all consumers.
+
+    The caller owns calculation parameters. Stored table attributes are
+    authoritative so no report-only default can replace an explicit input.
+    """
+    import plotly.express as px
+    from .chart_theme import metric_color
+    from .temporal_filtering import display_period_labels,time_basis
+    from .calendar_heatmap_axes import set_period_axis_scope,apply_monthly_axes
+    from .i18n.temperature import localize_degree_figure
+    from .i18n.explorer import localize_calendar_ticks
+    from .i18n.screening import msg
+    from .i18n import tr
+    if table.empty or not table.notna().any().any():
+        return None,tr("temperature.degree.empty",locale=locale)
+    a=table.attrs
+    metric=a["metric"];aggregation=a["aggregation"]
+    h,hl,c,cl=(a[k] for k in ("heating_indoor_c","heating_limit_c","cooling_indoor_c","cooling_limit_c"))
+    plot=table.reset_index()
+    plot=plot.rename(columns={plot.columns[0]:"Period"})
+    plot["Period"]=display_period_labels(table.index,aggregation,time_basis(df))
+    long=plot.melt(id_vars="Period",var_name="Series",value_name="Value")
+    fig=px.bar(long,x="Period",y="Value",color="Series",barmode="group",
+        title=f"{aggregation} heating and cooling {metric.lower()} (HGT {h:g}/{hl:g}; KGT {c:g}/{cl:g})",
+        color_discrete_map={str(k):metric_color(str(k)) for k in table.columns})
+    fig.update_layout(template="plotly_white",xaxis_title="Period",yaxis_title=a["unit"],legend_title_text="Indicator",margin=dict(l=40,r=20,t=70,b=45))
+    degree_legend_below(fig)
+    set_period_axis_scope(fig,df,aggregation=aggregation)
+    apply_monthly_axes(fig)
+    fig.update_yaxes(rangemode="tozero")
+    localize_degree_figure(fig,locale=locale,aggregation=aggregation,metric=metric,h=h,hl=hl,c=c,cl=cl)
+    if locale!="en":
+        fig.layout.legend.title.text=msg("indicator",locale)
+        localize_calendar_ticks(fig,locale)
+        meta=dict(fig.layout.meta or {});meta["ige_i18n_interpretation_locale"]=locale;fig.update_layout(meta=meta)
+    note=degree_metric_interpretation(table,heating_indoor_c=h,heating_limit_c=hl,cooling_indoor_c=c,cooling_limit_c=cl,metric=metric,locale=locale)
+    return fig,note+" "+msg("degree_boundary",locale)

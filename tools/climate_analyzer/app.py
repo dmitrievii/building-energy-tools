@@ -3601,54 +3601,11 @@ def _render_temperature_degree_days(df):
     if table.empty:
         st.info(msg("temperature.degree.empty"))
         return
-    unit = str(table.attrs.get("unit", "K·h" if metric == "Degree-hours" else "K·d"))
-
-    plot_data = table.reset_index()
-    plot_data = plot_data.rename(columns={plot_data.columns[0]: "Period"})
-    plot_data["Period"] = display_period_labels(table.index, aggregation, time_basis(df))
-
-    series_names = [str(column) for column in table.columns]
-    long = plot_data.melt(id_vars="Period", var_name="Series", value_name="Value")
-    fig = px.bar(
-        long,
-        x="Period",
-        y="Value",
-        color="Series",
-        barmode="group",
-        title=(
-            f"{aggregation} heating and cooling {metric.lower()} "
-            f"(HGT {heating_indoor:g}/{heating_limit:g}; KGT {cooling_indoor:g}/{cooling_limit:g})"
-        ),
-        color_discrete_map={name: metric_color(name) for name in series_names},
-    )
-    fig.update_layout(
-        template="plotly_white",
-        xaxis_title="Period",
-        yaxis_title=unit,
-        legend_title_text="Indicator",
-        margin=dict(l=40, r=20, t=70, b=45),
-    )
-    from epw_climate_analyzer.degree_metrics import degree_legend_below
-    degree_legend_below(fig)
-    from epw_climate_analyzer.calendar_heatmap_axes import set_period_axis_scope,apply_monthly_axes
-    set_period_axis_scope(fig,df,aggregation=aggregation)
-    apply_monthly_axes(fig)
-    fig.update_yaxes(rangemode="tozero")
-    localize_degree_figure(fig,locale=locale,aggregation=aggregation,metric=metric,
-        h=heating_indoor,hl=heating_limit,c=cooling_indoor,cl=cooling_limit)
+    from epw_climate_analyzer.degree_metrics import degree_result
+    fig,note=degree_result(df,table,locale=locale)
+    if fig is None:st.info(note);return
     st.caption(msg("temperature.degree.caption"))
-    render_plot(
-        fig,
-        degree_metric_interpretation(
-            table,
-            heating_indoor_c=heating_indoor,
-            heating_limit_c=heating_limit,
-            cooling_indoor_c=cooling_indoor,
-            cooling_limit_c=cooling_limit,
-            metric=metric,
-            locale=locale,
-        ),
-    )
+    render_plot(fig,note)
     return
 
 

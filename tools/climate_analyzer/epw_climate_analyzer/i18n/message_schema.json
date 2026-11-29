@@ -10271,5 +10271,173 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "screen.neutral_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "screen.economizer_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "screen.solar_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "screen.heat": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "screen.cool": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "screen.min_t": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "screen.max_t": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "screen.enthalpy": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "screen.ghi": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "screen.neutral_result": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "screen.economizer_result": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "screen.solar_result": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "screen.surface_result": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "screen.active": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "screen.total": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "screen.change": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "screen.neutral_explain": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "screen.economizer_explain": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "screen.solar_explain": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "screen.neutral_rule": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "screen.economizer_rule": {
+    "kind": "text",
+    "fields": {
+      "low": "text"
+    },
+    "status": "draft_review"
+  },
+  "screen.solar_rule": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "screen.base": {
+    "kind": "text",
+    "fields": {
+      "result": "text",
+      "valid": "text"
+    },
+    "status": "draft_review"
+  },
+  "screen.range": {
+    "kind": "text",
+    "fields": {
+      "low": "text",
+      "high": "text"
+    },
+    "status": "draft_review"
+  },
+  "screen.ref": {
+    "kind": "text",
+    "fields": {
+      "x": "text",
+      "y": "text",
+      "hours": "text",
+      "share": "text"
+    },
+    "status": "draft_review"
+  },
+  "screen.grey": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "screen.relative": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "screen.scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "screen.invalid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "screen.degree_boundary": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "screen.indicator": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

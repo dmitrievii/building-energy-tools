@@ -589,16 +589,14 @@ def standard_figure(entry,df,context,reference_df=None):
         from .residual_findings import eligibility_figure
         fig,note=eligibility_figure(df,kind,"Monthly",reference_df=reference_df,locale=context.get("ige_locale","en") if kind=="shade" else "en")
     elif kind=="degree":
-        from .degree_metrics import degree_metric_table,degree_metric_interpretation,degree_legend_below
+        from .degree_metrics import degree_metric_table,degree_result
         degree=degree_metric_table(df,metric="Degree-days",aggregation="Monthly",
             heating_indoor_c=20.,heating_limit_c=12.,cooling_indoor_c=26.,cooling_limit_c=26.,require_complete_days=True)
-        if degree.empty or not degree.notna().any().any():raise ValueError("No complete valid daily temperature observations.")
-        fig=go.Figure()
-        for key in degree:fig.add_bar(x=degree.index,y=degree[key],name=key,marker_color=semantic_color_from_text(key))
-        fig.update_layout(template="plotly_white",title=label,barmode="group",yaxis_title=unit)
-        degree_legend_below(fig)
-        note=degree_metric_interpretation(degree,metric="Degree-days",heating_indoor_c=20.,
-            heating_limit_c=12.,cooling_indoor_c=26.,cooling_limit_c=26.)
+        fig,note=degree_result(df,degree,locale=context.get("ige_locale","en"))
+        if fig is None:raise ValueError(note)
+        from .figure_interpretation_contract import bind_figure_interpretation
+        bind_figure_interpretation(fig,note)
+        return fig,note
     elif kind=="hvac_energy":
         from .p3_comfort import ventilation_loads
         from .hvac_findings import conditioning_monthly_figure,conditioning_interpretation

@@ -221,7 +221,12 @@ def figure(df,kind,x,y,*,fixed=None,reference=None,percentage=False,basis="hours
         return sensitivity_display(f,kind,hours,denom,ref,ref_hours,relative,percentage,basis,locale,fixed)
     if kind=="surface" and locale!="en":
         from .i18n.humidity import surface_display
-        return surface_display(f,hours,denom,ref,ref_hours,relative,locale)
+        from .i18n.screening import display_heatmap
+        f,note=surface_display(f,hours,denom,ref,ref_hours,relative,locale)
+        return display_heatmap(f,kind,locale,relative,percentage),note
+    if kind in ("neutral","economizer","solar") and locale!="en":
+        from .i18n.screening import sensitivity_display
+        return sensitivity_display(f,kind,hours,denom,ref,ref_hours,relative,percentage,locale,fixed)
     return f,note
 
 

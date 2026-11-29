@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 E7D HVAC and empirical design qualification
+name: Climate Analyzer R2.23 E7E HVAC and degree screening qualification
 on:
   workflow_dispatch:
   push:
@@ -16,6 +16,10 @@ on:
       - 'tools/climate_analyzer/tests/test_i18n_passive.py'
       - 'tools/climate_analyzer/tests/test_i18n_adaptive.py'
       - 'tools/climate_analyzer/tests/test_i18n_design.py'
+      - 'tools/climate_analyzer/tests/test_i18n_screening.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/threshold_sensitivity.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/sensitivity_ui.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/degree_metrics.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/p4_ui.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/p4_design_charts.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/p4_extremes.py'
@@ -50,3 +54,7 @@ jobs:
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_adaptive_extrapolation_r215.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_design.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_p4_extremes.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_screening.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_threshold_sensitivity_r221.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_degree_metrics_controls.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_temperature.py'

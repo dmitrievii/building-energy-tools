@@ -120,7 +120,7 @@ def make_figure(d,df,context,reference_df=None,cache=None):
         from .figure_interpretation_contract import bind_figure_interpretation
         try:
             if k=="cumulative_resource":f,note=extensive_profile(df,c,locale=locale)
-            elif k=="cumulative_degree":f,note=degree_profile(df)
+            elif k=="cumulative_degree":f,note=degree_profile(df,locale=locale)
             else:
                 f,note=ventilation_profile(df)
                 if locale!="en":
@@ -144,7 +144,7 @@ def make_figure(d,df,context,reference_df=None,cache=None):
         try:
             if k=="threshold_sensitivity":
                 spec=SPECS[a[0]]
-                f,note=figure(df,a[0],np.linspace(*spec.x_range,21),np.linspace(*spec.y_range,21),locale=locale if a[0].startswith(("nv_","night")) else "en")
+                f,note=figure(df,a[0],np.linspace(*spec.x_range,21),np.linspace(*spec.y_range,21),locale=locale)
             else:
                 f,note=shading_geometry_figure(df,np.linspace(0,2,11),np.linspace(0,2,11),geometry=cat.GEOMETRY,quantity="remaining")
         except ValueError as exc:raise NotApplicable(str(exc)) from exc
@@ -194,13 +194,13 @@ def make_figure(d,df,context,reference_df=None,cache=None):
             from .i18n.precipitation_final import climate_display
             f,note=climate_display(f,table,a[0],locale)
     elif k=="degree":
-        from .degree_metrics import degree_metric_table,degree_metric_interpretation,degree_legend_below
+        from .degree_metrics import degree_metric_table,degree_result
         result=degree_metric_table(df,metric=a[0],aggregation=a[1],heating_indoor_c=20.,heating_limit_c=12.,cooling_indoor_c=26.,cooling_limit_c=26.,require_complete_days=True)
-        if result.empty:raise NotApplicable("No complete valid degree-metric periods.")
-        note=degree_metric_interpretation(result,metric=a[0],heating_indoor_c=20.,heating_limit_c=12.,cooling_indoor_c=26.,cooling_limit_c=26.)
-        result=result.copy();result.index=display_period_labels(result.index,a[1],time_basis(df))
-        f=_bars(result,title,u)
-        degree_legend_below(f)
+        f,note=degree_result(df,result,locale=locale)
+        if f is None:raise NotApplicable(note)
+        from .figure_interpretation_contract import bind_figure_interpretation
+        bind_figure_interpretation(f,note)
+        return f,note
     elif k=="temp_threshold":
         from .residual_findings import temperature_threshold_figure
         low,high=base.temperature_thresholds(context)
