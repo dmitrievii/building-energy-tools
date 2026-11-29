@@ -15,11 +15,6 @@ NARRATIVE_LOCALE = "ige_i18n_interpretation_locale"
 def admitted_locale(df, column, route, locale, fig=None):
     if locale == "en" or column not in TEMPERATURE_COLUMNS | MOISTURE_TEMPERATURES | HUMIDITY_COLUMNS:
         return "en"
-    if column in HUMIDITY_COLUMNS:
-        # Occurrence-class and extended distribution wording is migrated separately.
-        if str(df.attrs.get("canonical_native_resolution","")).lower()=="monthly":
-            return "en"
-        return locale if route in ("Time series / Profile","Heat map","Duration curve","Histogram","Monthly boxplot","Monthly violin plot","Typical daily profile") else "en"
     if str(df.attrs.get("canonical_native_resolution","")).lower()=="monthly":
         return locale if route=="Time series / Profile" else "en"
     return locale if route in ("Time series / Profile","Heat map","Duration curve","Histogram",

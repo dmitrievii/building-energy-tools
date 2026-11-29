@@ -309,26 +309,37 @@ def adaptive_panel(df,render):
 
 
 def condensation_panel(df,render):
-    surface=st.number_input("Specified surface temperature [°C]",value=12.,step=.5,key="p3_cond_surface")
+    from .i18n import get_locale,tr
+    from .i18n.humidity import humidity_option,moisture_display
+    locale=get_locale(st.session_state)
+    def msg(key):return tr(key,locale=locale)
+    surface=st.number_input(msg("humidity.cond.surface"),value=12.,step=.5,key="p3_cond_surface")
     margin=p.condensation_margin(df,surface)
-    if not margin.notna().any():st.info("No dew-point data.");return
-    chart=st.selectbox("Chart type",["Monthly exposure hours","Dew-point margin duration"],key="p3_cond_chart")
+    if not margin.notna().any():st.info(msg("humidity.cond.empty"));return
+    chart=st.selectbox(msg("explorer.chart_type"),["Monthly exposure hours","Dew-point margin duration"],key="p3_cond_chart",format_func=lambda v:humidity_option(v,locale))
     from .humidity_findings import humidity_figure_interpretation
-    note=humidity_figure_interpretation(df,None,"condensation",surface_c=surface)
-    if chart=="Monthly exposure hours":_monthly(df,pd.DataFrame({"At or below dew point":margin.le(0).astype(float).where(margin.notna())*native_interval_hours(df)}),"Condensation potential","Hours",render,note)
-    else:_duration(df,pd.DataFrame({"Surface minus dew point":margin}),"Surface-temperature margin","K",render,note)
+    note=humidity_figure_interpretation(df,None,"condensation",surface_c=surface,locale=locale)
+    def capture(fig,text):render(moisture_display(fig,locale,"humidity.analysis.condensation" if chart=="Monthly exposure hours" else "humidity.cond.margin_title"),text)
+    if chart=="Monthly exposure hours":_monthly(df,pd.DataFrame({"At or below dew point":margin.le(0).astype(float).where(margin.notna())*native_interval_hours(df)}),"Condensation potential","Hours",capture,note)
+    else:_duration(df,pd.DataFrame({"Surface minus dew point":margin}),"Surface-temperature margin","K",capture,note)
 
 def moisture_panel(df,render):
-    flow=st.number_input("Outdoor airflow [m³/h]",0.,1000000.,1000.,100.,key="p3_moist_flow")
-    target=st.number_input("Target humidity ratio [g/kg]",0.,40.,9.,.5,key="p3_moist_target")
+    from .i18n import get_locale,tr
+    from .i18n.humidity import humidity_option,moisture_display
+    locale=get_locale(st.session_state)
+    def msg(key):return tr(key,locale=locale)
+    flow=st.number_input(msg("humidity.load.flow"),0.,1000000.,1000.,100.,key="p3_moist_flow")
+    target=st.number_input(msg("humidity.load.target"),0.,40.,9.,.5,key="p3_moist_target")
     q=p.moisture_loads(df,airflow=flow,target=target)
-    if not q.notna().any().any():st.info("Humidity ratio and dry-air specific volume are required.");return
+    if not q.notna().any().any():st.info(msg("humidity.load.empty"));return
     from .humidity_findings import humidity_figure_interpretation
     note=humidity_figure_interpretation(
-        df,None,"moisture",airflow_m3_h=flow,target_g_kg=target)
-    if st.selectbox("Chart type",["Monthly water mass","Moisture-load duration"],key="p3_moist_chart")=="Monthly water mass":
-        _monthly(df,q,"Outdoor-air moisture load","kg water",render,note)
-    else:_duration(df,q/native_interval_hours(df),"Outdoor-air moisture-load duration","kg water/h",render,note)
+        df,None,"moisture",airflow_m3_h=flow,target_g_kg=target,locale=locale)
+    chart=st.selectbox(msg("explorer.chart_type"),["Monthly water mass","Moisture-load duration"],key="p3_moist_chart",format_func=lambda v:humidity_option(v,locale))
+    def capture(fig,text):render(moisture_display(fig,locale,"humidity.load.title" if chart=="Monthly water mass" else "humidity.load.duration_title"),text)
+    if chart=="Monthly water mass":
+        _monthly(df,q,"Outdoor-air moisture load","kg water",capture,note)
+    else:_duration(df,q/native_interval_hours(df),"Outdoor-air moisture-load duration","kg water/h",capture,note)
 
 def illuminance_panel(df,render):
     columns={label:c for label,c in (("Global horizontal","global_horizontal_illuminance_lux"),("Diffuse horizontal","diffuse_horizontal_illuminance_lux"),("Direct normal","direct_normal_illuminance_lux")) if p.numeric(df,c).notna().any()}

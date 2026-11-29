@@ -55,8 +55,8 @@ def profile_interpretation(
         label=LABELS.get(column,column.replace("_"," ")).lower()
         unit=UNITS.get(column,"")
         values=pd.to_numeric(df[column],errors="coerce").dropna()
-        from .i18n.scientific import TEMPERATURE_COLUMNS,MOISTURE_TEMPERATURES,quantity_label,number
-        localized=locale!="en" and column in (TEMPERATURE_COLUMNS | MOISTURE_TEMPERATURES)
+        from .i18n.scientific import TEMPERATURE_COLUMNS,MOISTURE_TEMPERATURES,HUMIDITY_COLUMNS,quantity_label,number
+        localized=locale!="en" and column in (TEMPERATURE_COLUMNS | MOISTURE_TEMPERATURES | HUMIDITY_COLUMNS)
         if localized:
             from .i18n import tr
             from .i18n.explorer import calendar_label
@@ -202,6 +202,9 @@ def generic_figure_interpretation(df,fig,kind,*,domain,column,title="",args=(),
     if not args:semantic_title=actual_title
     from .i18n.scientific import TEMPERATURE_COLUMNS,MOISTURE_TEMPERATURES,HUMIDITY_COLUMNS
     localized=locale!="en" and column in (TEMPERATURE_COLUMNS | MOISTURE_TEMPERATURES | HUMIDITY_COLUMNS)
+    if localized and route=="occurrence" and column in HUMIDITY_COLUMNS:
+        from .i18n.humidity import humidity_occurrence
+        return humidity_occurrence(df,fig,column,args,locale)
     if localized and route=="occurrence" and column not in HUMIDITY_COLUMNS:
         from .i18n.scientific import occurrence_finding
         return occurrence_finding(df,fig,column,args,locale,thresholds)

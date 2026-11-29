@@ -2626,5 +2626,302 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "finding.humidity.w_classes": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.humidity.rh_classes": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.humidity.h_classes": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.humidity.daily_max": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.humidity.daily_min": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.humidity.daily_mean": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.threshold.hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.threshold.load": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.threshold.dry": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.threshold.humid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.threshold.rh": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.threshold.dry_input": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.threshold.humid_input": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.threshold.title": {
+    "kind": "text",
+    "fields": {
+      "mode": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.humidity.threshold": {
+    "kind": "text",
+    "fields": {
+      "comparator": "text",
+      "count": "text",
+      "hours": "text",
+      "quantity": "text",
+      "share": "text",
+      "threshold": "text",
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "humidity.cond.surface": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.cond.monthly": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.cond.duration": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.cond.at_dew": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.cond.margin": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.cond.margin_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.cond.empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.humidity.cond": {
+    "kind": "text",
+    "fields": {
+      "hours": "text",
+      "surface": "text"
+    },
+    "status": "draft_review"
+  },
+  "humidity.load.flow": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.load.target": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.load.monthly": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.load.duration": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.load.title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.load.duration_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.load.humidify": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.load.dehumidify": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.load.empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.load.kg": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.load.kgh": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.humidity.load": {
+    "kind": "text",
+    "fields": {
+      "addition": "text",
+      "flow": "text",
+      "removal": "text",
+      "target": "text"
+    },
+    "status": "draft_review"
+  },
+  "humidity.relation.scatter": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.relation.density": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.relation.x": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.relation.y": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.relation.title": {
+    "kind": "text",
+    "fields": {
+      "x": "text",
+      "y": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.humidity.scatter_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.humidity.scatter": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "r": "text",
+      "x": "text",
+      "y": "text"
+    },
+    "status": "draft_review"
+  },
+  "humidity.persistence.quantity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.persistence.above": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.persistence.below": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.persistence.threshold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.persistence.minimum": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.persistence.duration": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.persistence.summary": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "duration": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.humidity.persistence": {
+    "kind": "text",
+    "fields": {
+      "comparator": "text",
+      "hours": "text",
+      "threshold": "text",
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.humidity.bubble": {
+    "kind": "text",
+    "fields": {
+      "duration": "text",
+      "peak": "text",
+      "peak_start": "text",
+      "peak_unit": "text",
+      "severity": "text",
+      "start": "text",
+      "unit": "text"
+    },
+    "status": "draft_review"
   }
 }

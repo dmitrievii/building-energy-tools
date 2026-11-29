@@ -3823,16 +3823,18 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
         condensation_panel(df,render_plot)
     elif chart_group == "Moisture thresholds":
         from epw_climate_analyzer.p3_comfort import complete,W,SV
+        from epw_climate_analyzer.i18n.humidity import humidity_option,moisture_display
+        from epw_climate_analyzer.i18n.temperature import period_label
         views=["Threshold hours"]+(["Outdoor moisture load"] if complete(df,W,SV) else [])
-        view=st.selectbox("Chart type",views,key="p3_moist_view")
+        view=st.selectbox(tr("explorer.chart_type",locale=locale),views,key="p3_moist_view",format_func=lambda v:humidity_option(v,locale))
         if view=="Outdoor moisture load":
             from epw_climate_analyzer.p3_ui import moisture_panel
             moisture_panel(df,render_plot)
             return
-        d_low = st.slider("Dry-air threshold [g/kg]", 0.0, 8.0, 3.0, 0.25)
-        d_high = st.slider("Humid-air threshold [g/kg]", 5.0, 25.0, 10.0, 0.25)
-        aggregation = st.selectbox("Aggregation", ["Monthly", "Weekly", "Daily", "Seasonal"], index=0)
-        mode = st.radio("Condition", ["Below dry-air threshold", "Above humid-air threshold", "Relative humidity above 80%"])
+        d_low = st.slider(tr("humidity.threshold.dry_input",locale=locale), 0.0, 8.0, 3.0, 0.25,key="r223_moist_low")
+        d_high = st.slider(tr("humidity.threshold.humid_input",locale=locale), 5.0, 25.0, 10.0, 0.25,key="r223_moist_high")
+        aggregation = st.selectbox(tr("common.aggregation",locale=locale), ["Monthly", "Weekly", "Daily", "Seasonal"], index=0,key="r223_moist_aggregation",format_func=lambda v:period_label(v,locale))
+        mode = st.radio(tr("temperature.threshold.condition",locale=locale), ["Below dry-air threshold", "Above humid-air threshold", "Relative humidity above 80%"],key="r223_moist_condition",format_func=lambda v:humidity_option(v,locale))
         if mode == "Below dry-air threshold":
             condition = df["humidity_ratio_g_kg"] < d_low
         elif mode == "Above humid-air threshold":
@@ -3846,22 +3848,27 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
         threshold=(80. if mode=="Relative humidity above 80%" else
                    d_low if mode=="Below dry-air threshold" else d_high)
         comparator="<" if mode=="Below dry-air threshold" else ">"
-        render_plot(fig,humidity_figure_interpretation(
-            df,fig,"threshold",column=quantity,args=(threshold,comparator)))
+        note=humidity_figure_interpretation(df,fig,"threshold",column=quantity,args=(threshold,comparator),locale=locale)
+        render_plot(moisture_display(fig,locale,"humidity.threshold.title",mode=humidity_option(mode,locale)),note)
     else:
-        view=st.selectbox("Representation",["Scatter","Joint probability density"],key="p4_humidity_relation")
+        from epw_climate_analyzer.i18n.humidity import humidity_option
+        from epw_climate_analyzer.i18n.temperature_specific import mark_specific
+        from epw_climate_analyzer.i18n.explorer import label
+        view=st.selectbox(tr("common.representation",locale=locale),["Scatter","Joint probability density"],key="p4_humidity_relation",format_func=lambda v:humidity_option(v,locale))
         if view=="Joint probability density":
             from epw_climate_analyzer.p4_ui import multivariate_panel
             multivariate_panel(df,render_plot,density_only=True)
             return
-        x_label = st.selectbox("X variable", ["Dry-bulb temperature", "Dew-point temperature", "Humidity ratio", "Moist-air enthalpy"])
-        y_label = st.selectbox("Y variable", ["Humidity ratio", "Relative humidity", "Moist-air enthalpy", "Wet-bulb temperature"])
+        x_label = st.selectbox(tr("humidity.relation.x",locale=locale), ["Dry-bulb temperature", "Dew-point temperature", "Humidity ratio", "Moist-air enthalpy"],key="r223_humidity_x",format_func=lambda v:label(v,locale))
+        y_label = st.selectbox(tr("humidity.relation.y",locale=locale), ["Humidity ratio", "Relative humidity", "Moist-air enthalpy", "Wet-bulb temperature"],key="r223_humidity_y",format_func=lambda v:label(v,locale))
         x, x_unit = VARIABLES[x_label]
         y, y_unit = VARIABLES[y_label]
         fig = scatter_chart(df, x, y, "month_index", f"{x_label} vs {y_label}", f"{x_label} [{x_unit}]", f"{y_label} [{y_unit}]")
         from epw_climate_analyzer.humidity_findings import humidity_figure_interpretation
-        render_plot(fig,humidity_figure_interpretation(
-            df,fig,"scatter",args=(x,y)))
+        note=humidity_figure_interpretation(df,fig,"scatter",args=(x,y),locale=locale)
+        from epw_climate_analyzer.i18n.explorer import calendar_label
+        mark_specific(fig,locale=locale,title_key="humidity.relation.title",title_values={"x":label(x_label,locale),"y":label(y_label,locale)},names={str(t.name):calendar_label(str(t.name),locale) for t in fig.data if t.name},labels={f"{x_label} [{x_unit}]":f"{label(x_label,locale)} [{x_unit}]",f"{y_label} [{y_unit}]":f"{label(y_label,locale)} [{y_unit}]"})
+        render_plot(fig,note)
 
 
 def _active_solar_ground_albedo(df: pd.DataFrame) -> float | pd.Series | None:

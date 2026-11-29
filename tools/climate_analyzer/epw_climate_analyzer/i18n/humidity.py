@@ -72,3 +72,90 @@ def psych_finding(paired,high_w,high_h,caption,locale):
         low=number(paired[W].min(),locale),high=number(paired[W].max(),locale),
         high_w=hours(high_w,locale),high_h=hours(high_h,locale)),
         tr("finding.psych."+view,locale=locale),tr("finding.psych.overlay",locale=locale)))
+
+
+HUMIDITY_OPTIONS={
+    "Threshold hours":"humidity.threshold.hours","Outdoor moisture load":"humidity.threshold.load",
+    "Below dry-air threshold":"humidity.threshold.dry","Above humid-air threshold":"humidity.threshold.humid",
+    "Relative humidity above 80%":"humidity.threshold.rh",
+    "Monthly exposure hours":"humidity.cond.monthly","Dew-point margin duration":"humidity.cond.duration",
+    "Monthly water mass":"humidity.load.monthly","Moisture-load duration":"humidity.load.duration",
+    "Scatter":"humidity.relation.scatter","Joint probability density":"humidity.relation.density",
+    "At or above threshold":"humidity.persistence.above","At or below threshold":"humidity.persistence.below",
+}
+def humidity_option(value,locale):
+    from .explorer import option_label
+    return tr(HUMIDITY_OPTIONS[value],locale=locale) if value in HUMIDITY_OPTIONS else option_label(value,locale)
+
+def quantity_with_unit(value,locale):
+    from ..relationship_findings import VARS
+    from .scientific import quantity_label
+    if locale=="en":return value
+    column=VARS.get(value)
+    if not column:return value
+    q=quantity_label(column,locale)
+    if q==column:return value
+    return q+(" ["+value.split("[",1)[1] if "[" in value else "")
+
+def humidity_occurrence(df,fig,column,args,locale):
+    import pandas as pd
+    from ..extended_visualization import W_OCCURRENCE_EDGES,RH_OCCURRENCE_EDGES
+    from ..occurrence_reference import REFERENCES,reference_edges
+    from ..aggregations import native_interval_hours
+    from .scientific import quantity_label
+    from .explorer import class_label,label
+    basis=args[0] if args else "Hours"
+    stat=args[1] if len(args)>1 else "Mean"
+    counts=[]
+    for trace in fig.data:
+        v=pd.to_numeric(pd.Series(list(trace.y)),errors="coerce").dropna()
+        if len(v):counts.append((float(v.mean() if basis=="Percentage" else v.sum()),str(trace.name or "")))
+    dominant=class_label(max(counts,key=lambda x:x[0])[1],locale) if counts else tr("finding.extended.unknown_class",locale=locale)
+    parts=[tr("finding.extended.occurrence",locale=locale,quantity=quantity_label(column,locale),dominant=dominant)]
+    parts.append(tr("finding.extended.occurrence_days",locale=locale,stat=label(stat,locale)) if basis=="Days" else tr("finding.extended.occurrence_pct" if basis=="Percentage" else "finding.extended.occurrence_hours",locale=locale))
+    if basis=="Days":parts.append(tr("finding.humidity.daily_"+{"Maximum":"max","Minimum":"min"}.get(stat,"mean"),locale=locale))
+    edges=tuple((fig.layout.meta or {}).get("occurrence_edges",()))
+    if column=="relative_humidity_pct" and edges==RH_OCCURRENCE_EDGES:parts.append(tr("finding.humidity.rh_classes",locale=locale))
+    elif column=="humidity_ratio_g_kg" and edges==W_OCCURRENCE_EDGES:parts.append(tr("finding.humidity.w_classes",locale=locale))
+    elif column in REFERENCES:
+        fixed=edges==reference_edges(column,basis=basis,daily_stat=stat,interval_hours=native_interval_hours(df))
+        parts.append(tr("finding.extended.reference_fixed" if fixed else "finding.extended.reference_selected",locale=locale))
+        if fixed and column=="moist_air_enthalpy_kj_kg":parts.append(tr("finding.humidity.h_classes",locale=locale))
+    parts.append(physical_context(df,column,locale))
+    return " ".join(x for x in parts if x)
+
+def moisture_display(fig,locale,title_key,**values):
+    from .temperature_specific import mark_specific
+    labels={k:tr(v,locale=locale) for k,v in {
+        "At or below dew point":"humidity.cond.at_dew","Surface minus dew point":"humidity.cond.margin",
+        "Humidification":"humidity.load.humidify","Dehumidification":"humidity.load.dehumidify",
+        "kg water":"humidity.load.kg","kg water/h":"humidity.load.kgh",
+        "hours":"explorer.hours","Hours":"explorer.hours",
+    }.items()}
+    return mark_specific(fig,locale=locale,title_key=title_key,title_values=values,names=labels,labels=labels)
+
+def persistence_summary(table,locale):
+    from .scientific import hours
+    if table.empty:return tr("temperature.event.none",locale=locale)
+    return tr("humidity.persistence.summary",locale=locale,count=hours(len(table),locale),duration=hours(table.duration.max(),locale))
+
+def persistence_display(fig,table,style,quantity,threshold_value,above,locale,extra):
+    import re
+    from .temperature_specific import mark_specific
+    from .scientific import threshold,number,hours,when
+    from ..event_severity import severity_unit
+    from .formatting import format_number
+    shown=quantity_with_unit(quantity,locale)
+    names={quantity:shown,f"Threshold: {threshold_value:g}":tr("temperature.event.trace_threshold",locale=locale,value=threshold(threshold_value,locale)),
+           "Number of events":tr("temperature.event.count",locale=locale),"Zero excess":tr("temperature.event.zero",locale=locale),
+           "Area = cumulative threshold excess":tr("temperature.event.area",locale=locale)}
+    labels={**names,"Duration [hours]":tr("humidity.persistence.duration",locale=locale),"Duration [h]":tr("humidity.persistence.duration",locale=locale)}
+    note=persistence_summary(table,locale)+" "+tr("temperature.event.method",locale=locale)+" "+extra
+    if style=="Duration and intensity":
+        worst=table.loc[table.excess.idxmax()];extreme=table.loc[table.peak.idxmax() if above else table.peak.idxmin()]
+        unit=severity_unit(quantity,"hours");match=re.search(r"\[([^]]+)\]",quantity)
+        note+=" "+tr("finding.humidity.bubble",locale=locale,unit=unit,severity=format_number(float(worst.excess),locale=locale,decimals=2,grouping=True),
+            start=when(worst.start.strftime("%d.%m.%Y at %H:%M"),locale),duration=hours(worst.duration,locale),peak=number(extreme.peak,locale),
+            peak_unit=match.group(1) if match else "",peak_start=when(extreme.start.strftime("%d.%m.%Y at %H:%M"),locale))
+    keys={"Event timeline":"timeline","Duration and intensity":"intensity","Duration distribution":"distribution"}
+    return mark_specific(fig,locale=locale,title_key="temperature.event.title_"+keys[style],names=names,labels=labels),note.strip()

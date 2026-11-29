@@ -74,7 +74,10 @@ def _events(table,render,*,key,unit,threshold,series=None,above=True,quantity="T
             st.info(tr("temperature.event.no_valid",locale=locale))
         if series is None or series.empty:return
     else:
-        st.caption(event_summary(table,locale) if locale!="en" else f"{len(table)} events · longest {table.duration.max():g} {unit}.")
+        if locale!="en" and key=="humidity":
+            from .i18n.humidity import persistence_summary
+            st.caption(persistence_summary(table,locale))
+        else:st.caption(event_summary(table,locale) if locale!="en" else f"{len(table)} events · longest {table.duration.max():g} {unit}.")
     choices=(["Event timeline"] if series is not None else [])
     if not table.empty:choices+=["Duration and intensity","Duration distribution"]
     chart_key="p4_event_chart_"+key
@@ -87,13 +90,17 @@ def _events(table,render,*,key,unit,threshold,series=None,above=True,quantity="T
     elif style=="Duration and intensity":
         from .event_severity import bubble_figure,bubble_note
         fig=bubble_figure(table,unit=unit,threshold=threshold,above=above,quantity=quantity)
-        extra_note=(extra_note+" "+bubble_note(table,unit=unit,above=above,quantity=quantity)).strip()
+        if not (locale!="en" and key=="humidity"):
+            extra_note=(extra_note+" "+bubble_note(table,unit=unit,above=above,quantity=quantity)).strip()
     else:
         d=table.duration.value_counts().sort_index()
         fig.add_bar(x=d.index,y=d,name="Number of events",marker_color=event_color(quantity,above))
         fig.update_layout(title="Event duration distribution",xaxis_title="Duration ["+unit+"]",yaxis_title="Number of events")
     fig.update_layout(template="plotly_white")
-    if locale!="en":render(*event_display(fig,table,style,quantity,threshold,above,locale))
+    if locale!="en" and key=="humidity":
+        from .i18n.humidity import persistence_display
+        render(*persistence_display(fig,table,style,quantity,threshold,above,locale,extra_note))
+    elif locale!="en":render(*event_display(fig,table,style,quantity,threshold,above,locale))
     else:render(fig,event_interpretation(table,unit=unit,extra_note=extra_note))
     _show_table(table,key,locale=locale)
 
@@ -124,13 +131,17 @@ def temperature_panel(df,render):
     except ValueError as exc:st.warning(str(exc))
 
 def persistence_panel(df,render,*,wind=False):
+    from .i18n import get_locale,tr
+    from .i18n.humidity import humidity_option,quantity_with_unit
+    locale="en" if wind else get_locale(st.session_state)
+    def msg(key):return tr(key,locale=locale)
     options={"Wind speed [m/s]":p.V} if wind else {k:v for k,v in _available(df).items() if v in (p.RH,p.W)}
     if not options:st.info("No supported coincident observations.");return
-    label=st.selectbox("Quantity",list(options),key="p4_persist_quantity_"+str(wind));column=options[label]
-    above=st.radio("Condition",["At or above threshold","At or below threshold"],index=1 if wind else 0,horizontal=True,key="p4_persist_condition_"+str(wind))=="At or above threshold"
+    label=st.selectbox(msg("humidity.persistence.quantity"),list(options),key="p4_persist_quantity_"+str(wind),format_func=lambda v:quantity_with_unit(v,locale));column=options[label]
+    above=st.radio(msg("temperature.threshold.condition"),["At or above threshold","At or below threshold"],index=1 if wind else 0,horizontal=True,key="p4_persist_condition_"+str(wind),format_func=lambda v:humidity_option(v,locale))=="At or above threshold"
     default=.5 if wind else (80. if column==p.RH else 10.)
-    threshold=st.number_input("Threshold",min_value=0.,value=default,step=.5,key="p4_persist_threshold_"+str(wind)+column)
-    minimum=st.number_input("Minimum continuous duration [h]",min_value=.1,value=3.,step=.5,key="p4_persist_duration_"+str(wind))
+    threshold=st.number_input(msg("humidity.persistence.threshold"),min_value=0.,value=default,step=.5,key="p4_persist_threshold_"+str(wind)+column)
+    minimum=st.number_input(msg("humidity.persistence.minimum"),min_value=.1,value=3.,step=.5,key="p4_persist_duration_"+str(wind))
     try:
         s=p.valid_values(df,column,True)
         a=p.events(s,threshold=threshold,above=above,minimum=minimum,step=p.cadence(df))
@@ -141,8 +152,8 @@ def persistence_panel(df,render,*,wind=False):
         else:
             from .humidity_findings import humidity_figure_interpretation
             extra=humidity_figure_interpretation(
-                df,None,"persistence",column=column,args=(threshold,above,""))
-        _events(a,render,key="wind" if wind else "humidity",unit="hours",threshold=threshold,series=s,above=above,quantity=label,step=p.cadence(df),extra_note=extra)
+                df,None,"persistence",column=column,args=(threshold,above,""),locale=locale)
+        _events(a,render,key="wind" if wind else "humidity",unit="hours",threshold=threshold,series=s,above=above,quantity=label,step=p.cadence(df),extra_note=extra,locale=locale)
     except ValueError as exc:st.warning(str(exc))
 
 def precipitation_panel(df,native,view,render):

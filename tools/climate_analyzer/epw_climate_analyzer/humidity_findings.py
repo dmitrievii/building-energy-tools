@@ -161,8 +161,15 @@ def humidity_figure_interpretation(
     if kind == "condensation":
         dew = numeric(df, DP).dropna()
         if dew.empty:
+            if locale!="en":
+                from .i18n import tr
+                return tr("humidity.cond.empty",locale=locale)
             return "No valid outdoor dew-point values for the selected interval."
         n = _duration_hours_from_count(df, int((dew >= float(surface_c)).sum()))
+        if locale!="en":
+            from .i18n import tr
+            from .i18n.scientific import hours,threshold
+            return tr("finding.humidity.cond",locale=locale,surface=threshold(surface_c,locale),hours=hours(n,locale))
         return (
             f"For the reference surface temperature of {surface_c:g} °C, "
             f"the outdoor dew point reaches or exceeds the surface temperature "
@@ -175,11 +182,18 @@ def humidity_figure_interpretation(
         paired = _coincident(df, W, SV)
         paired = paired.loc[paired[SV].gt(0) & paired[W].ge(0)]
         if paired.empty:
+            if locale!="en":
+                from .i18n import tr
+                return tr("humidity.load.empty",locale=locale)
             return "Valid humidity ratio and dry-air specific volume are required."
         dt = native_interval_hours(df)
         m_dry = (float(airflow_m3_h) / paired[SV]) * dt
         high = float((m_dry * ((paired[W] - float(target_g_kg)).clip(lower=0)) / 1000.).sum())
         low = float((m_dry * ((float(target_g_kg) - paired[W]).clip(lower=0)) / 1000.).sum())
+        if locale!="en":
+            from .i18n import tr,format_number
+            from .i18n.scientific import number,threshold
+            return tr("finding.humidity.load",locale=locale,flow=format_number(airflow_m3_h,locale=locale,decimals=0,grouping=True),target=threshold(target_g_kg,locale),removal=number(high,locale),addition=number(low,locale))
         return (
             f"For an outdoor volume flow of {airflow_m3_h:,.0f} m³/h and target "
             f"{target_g_kg:g} g/kg dry air, the weather-only water-mass differences are "
@@ -193,6 +207,10 @@ def humidity_figure_interpretation(
         v = numeric(df, column).dropna()
         n = _duration_hours_from_count(
             df, int((v >= float(threshold) if above else v <= float(threshold)).sum()))
+        if locale!="en":
+            from .i18n import tr
+            from .i18n.scientific import hours,threshold as fmt_threshold,moisture_context
+            return tr("finding.humidity.persistence",locale=locale,hours=hours(n,locale),comparator="≥" if above else "≤",threshold=fmt_threshold(threshold,locale),unit=UNITS.get(column,""))+" "+moisture_context(df,column,locale)
         return (
             f"{_fmt_hours(n)} observed hours meet the selected "
             f"{'≥' if above else '≤'} {threshold:g} {UNITS.get(column, '')} condition. "
@@ -205,6 +223,10 @@ def humidity_figure_interpretation(
         comparator = str(args[1]) if len(args) > 1 else ">"
         v = numeric(df,column).dropna()
         if v.empty:
+            if locale!="en":
+                from .i18n import tr
+                from .i18n.scientific import quantity_label
+                return tr("finding.moisture.no_data",locale=locale,quantity=quantity_label(column,locale))
             return "No valid observations for the selected moisture threshold."
         if comparator == ">=": match = v >= threshold
         elif comparator == "<": match = v < threshold
@@ -212,6 +234,10 @@ def humidity_figure_interpretation(
         else: match = v > threshold
         n = int(match.sum())
         hours = _duration_hours_from_count(df,n)
+        if locale!="en":
+            from .i18n import tr,format_number
+            from .i18n.scientific import quantity_label,number,hours as fmt_hours,threshold as fmt_threshold,moisture_context
+            return tr("finding.humidity.threshold",locale=locale,quantity=quantity_label(column,locale),comparator=comparator,threshold=fmt_threshold(threshold,locale),unit=UNITS.get(column,""),hours=fmt_hours(hours,locale),share=number(100*n/len(v),locale),count=format_number(len(v),locale=locale,decimals=0,grouping=True))+" "+moisture_context(df,column,locale)
         return (f"Selected outdoor {LABELS.get(column,column)} "
                 f"{comparator} {threshold:g} {UNITS.get(column,'')}: "
                 f"{_fmt_hours(hours)} h ({100*n/len(v):.1f}% of {len(v):,} valid records). "
@@ -221,8 +247,15 @@ def humidity_figure_interpretation(
         xcol, ycol = (str(args[0]),str(args[1])) if len(args)>1 else (T,W)
         pair = _coincident(df,xcol,ycol)
         if len(pair)<3:
+            if locale!="en":
+                from .i18n import tr
+                return tr("finding.humidity.scatter_empty",locale=locale)
             return "Insufficient coincident observations for the selected relationship."
         corr = pair[xcol].corr(pair[ycol]) if xcol != ycol else 1.
+        if locale!="en":
+            from .i18n import tr,format_number
+            from .i18n.scientific import quantity_label,moisture_context
+            return (tr("finding.humidity.scatter",locale=locale,count=format_number(len(pair),locale=locale,decimals=0,grouping=True),x=quantity_label(xcol,locale),y=quantity_label(ycol,locale),r=format_number(float(corr),locale=locale,decimals=2))+" "+moisture_context(df,ycol,locale)).strip()
         return (f"{len(pair):,} paired outdoor observations: "
                 f"{LABELS.get(xcol,xcol)} versus {LABELS.get(ycol,ycol)}, "
                 f"sample Pearson r = {_fmt(corr,2)}. "
