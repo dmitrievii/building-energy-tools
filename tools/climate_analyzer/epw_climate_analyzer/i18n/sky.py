@@ -136,6 +136,8 @@ def finding(df,fig,kind,column,locale,*,title="",args=()):
     return " ".join(parts+[context(df,column,locale)])
 
 def display(fig,locale,key,*,values=None,extra_labels=None,extra_names=None):
+    from .chart_identity import freeze_chart_identity
+    freeze_chart_identity(fig)
     if locale=="en":
         fig.update_layout(title=msg(key,locale,**(values or {})))
         return fig

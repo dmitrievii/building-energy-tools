@@ -682,6 +682,8 @@ def install_global_chart_presentation(st: Any | None = None) -> None:
         st.session_state["_mem_r5_capture_index"]=capture_index
         settings = settings_from_state(st.session_state)
         from .chart_overrides import chart_identity,render_chart_editor
+        from .i18n.chart_identity import freeze_chart_identity
+        freeze_chart_identity(fig)
         edit_key=chart_identity(fig,st.session_state)
         from .calendar_heatmap_axes import set_period_axis_scope
         set_period_axis_scope(fig,context=st.session_state.get("_p6_report_context"))

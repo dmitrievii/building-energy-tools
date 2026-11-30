@@ -34,6 +34,8 @@ def option(value, mapping, locale):
     return tr(mapping[value],locale=locale)
 
 def mark_specific(fig, *, locale, title_key, title_values=None, names=None, labels=None):
+    from .chart_identity import freeze_chart_identity
+    freeze_chart_identity(fig)
     if locale=="en":return fig
     meta=dict(fig.layout.meta or {})
     meta[PENDING]={"locale":locale,"canonical_title":str(fig.layout.title.text or ""),

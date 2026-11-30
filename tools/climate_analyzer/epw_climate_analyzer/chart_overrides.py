@@ -6,6 +6,8 @@ remain owned by canonical chart builders. Unsupported scales stay canonical.
 """
 from __future__ import annotations
 from .i18n.settings import setting_text, setting_message
+from .i18n.chart_identity import identity_metadata, canonical_axis_title, freeze_chart_identity, indexed_label
+from .i18n.widgets import localized_selectbox
 from hashlib import sha256
 from itertools import islice
 from numbers import Real
@@ -26,12 +28,11 @@ def _meta(fig):
     return fig.layout.meta if isinstance(fig.layout.meta,dict) else {}
 
 def chart_identity(fig,state):
-    canonical=_meta(fig).get("ige_i18n_chart_identity",{})
-    names=canonical.get("trace_names",())
-    traces=[(t.type,names[i] if i<len(names) else str(t.name or ""),str(getattr(t,"xaxis",None) or ""),
+    canonical=identity_metadata(fig)
+    traces=[(t.type,indexed_label(canonical,"trace_names",i,str(t.name or "")),str(getattr(t,"xaxis",None) or ""),
              str(getattr(t,"yaxis",None) or ""),str(getattr(t,"subplot",None) or ""),
-             str(getattr(t,"legendgroup",None) or "")) for i,t in enumerate(fig.data)]
-    axes=[(k,canonical.get("axis_titles",{}).get(k,str(getattr(fig.layout,k).title.text or "")))
+             indexed_label(canonical,"legendgroups",i,str(getattr(t,"legendgroup",None) or ""))) for i,t in enumerate(fig.data)]
+    axes=[(k,canonical_axis_title(fig,k))
           for k in sorted((getattr(fig.layout,"_props",{}) or {})) if AXIS_RE.fullmatch(k)]
     identity=(state.get("climate_analyzer_navigation","source"),canonical.get("title",str(fig.layout.title.text or "")),
               str(_meta(fig).get("layout_kind","")),traces,axes)
@@ -60,7 +61,7 @@ def range_allowed(fig,key):
     axis=getattr(fig.layout,key)
     if axis.type not in (None,"linear") or axis.scaleanchor or axis.matches or axis.autorange=="reversed":return False
     if axis.tickmode=="array" or re.search(r"\b(month|year|day|hour of day|week|date|calendar|season)\b",
-                    str(axis.title.text or ""),re.I):return False
+                    canonical_axis_title(fig,key),re.I):return False
     ref=key.replace("axis","")
     for k in cartesian_axes(fig):
         other=getattr(fig.layout,k)
@@ -105,6 +106,7 @@ def apply_chart_overrides(fig,prefs,*,include_title=True):
 def bind_chart_overrides(fig,prefs):
     """Freeze original text for subsequent canonical report reflow."""
     if not prefs:return fig
+    freeze_chart_identity(fig)
     original={"title":fig.layout.title.text,"legend_title":fig.layout.legend.title.text,
               "axes":{key:getattr(fig.layout,key).title.text for key in prefs.get("axes",{})
                       if key in cartesian_axes(fig)}}
@@ -164,7 +166,7 @@ def render_chart_editor(st,fig,key):
             edits=dict(prefs.get("axes",{}))
             axes=cartesian_axes(fig)
             if axes:
-                chosen=st.selectbox(setting_text(st.session_state,"Axis"),axes,format_func=lambda k:f"{k.upper()} · {getattr(fig.layout,k).title.text or setting_text(state,'Untitled')}",
+                chosen=localized_selectbox(st,state,setting_text(st.session_state,"Axis"),axes,format_func=lambda k:f"{k.upper()} · {getattr(fig.layout,k).title.text or setting_text(state,'Untitled')}",
                                     key=prefix+"axis")
                 current=dict(edits.get(chosen,{}))
                 suffix=prefix+chosen+"_"

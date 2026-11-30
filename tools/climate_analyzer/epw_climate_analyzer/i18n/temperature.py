@@ -59,18 +59,13 @@ def localized_degree_finding(table, *, heating, cooling, metric, locale, h, hl, 
 
 
 def localize_degree_figure(fig, *, locale, aggregation, metric, h, hl, c, cl):
+    from .chart_identity import freeze_chart_identity
+    freeze_chart_identity(fig)
     if locale == "en":
         return fig
     meta = dict(fig.layout.meta or {})
     if LOCALE_META in meta:
         raise ValueError("Degree figure already localized")
-    # Keep the canonical chart editor key (same title/trace/axes tuple as EN).
-    meta[IDENTITY_META] = {
-        "title": str(fig.layout.title.text or ""),
-        "trace_names": [str(t.name or "") for t in fig.data],
-        "axis_titles": {k: str(getattr(fig.layout, k).title.text or "")
-                        for k in fig.layout._props if k in ("xaxis", "yaxis")},
-    }
     meta[LOCALE_META] = locale
     fig.update_layout(meta=meta, title_text=tr("temperature.degree.title", locale=locale,
         aggregation=period_label(aggregation, locale), metric=metric_label(metric, locale),

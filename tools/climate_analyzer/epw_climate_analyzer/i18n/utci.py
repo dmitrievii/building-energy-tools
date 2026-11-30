@@ -132,6 +132,8 @@ def sensitivity_note(axis,locale,*,temperature=30.,rh=50.,wind=1.,offset=0.):
     key,value={"t_offset":("fixed_wind",wind),"v_offset":("fixed_t",temperature),"t_v":("fixed_offset",offset)}[LABELS[axis]]
     return msg("sens_note",locale,rh=threshold(rh,locale),fixed=msg(key,locale,value=threshold(value,locale)))+" "+msg("stress_note",locale)
 def presentation(fig,locale,view,*,exposure=None,axis=None):
+    from .chart_identity import freeze_chart_identity
+    freeze_chart_identity(fig)
     if locale=="en":return fig
     names={c:shown(c,locale) for c in (*CLASSES,"Open sun","Direct-beam shade","Uniform radiant offset","Mean UTCI reduction","95th-percentile hourly reduction")}
     labels={k:shown(k,locale) for k in ("UTCI stress [°C]","Air temperature [°C]","10 m wind [m/s]","Radiant offset [K]","Equivalent MRT [°C]","Open sun minus shade [K]","UTCI threshold","Duration [h]","Date","Hour of day","Month","Hours","Observed hours")}

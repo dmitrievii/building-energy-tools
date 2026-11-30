@@ -184,6 +184,8 @@ def option_label(value, locale):
 
 def mark_explorer(fig, *, locale, quantity, chart_type, period=None, representation=None,
                   comparison=None, statistic=None):
+    from .chart_identity import freeze_chart_identity
+    freeze_chart_identity(fig)
     if locale == "en":
         return fig
     if chart_type == "Time series / Profile" and period and representation:
@@ -232,6 +234,9 @@ def apply_explorer_display(fig, *, print_copy=False):
     spec = meta.get(PENDING)
     if not spec:
         return fig
+    from .chart_identity import freeze_chart_identity
+    freeze_chart_identity(fig)
+    meta = dict(fig.layout.meta or {})
     locale = spec["locale"]
     solar=bool(spec.get("solar") or spec.get("sky") or spec.get("precip"))
     solar_labels={"Series":"series","Curve position":"curve_position","Equivalent hours":"equivalent_hours","Quantile":"quantile_value","Actual inclusive tail":"inclusive_tail","Exceedance frequency [%]":"exceedance","Cumulative frequency [%]":"cumulative","Sorted duration":"sorted_duration","Sum":"sum","Hour":"hour","Count":"count","Frequency":"frequency","Number of observations":"distribution_count"} if solar else {}

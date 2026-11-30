@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F5B HF1 locale widget state qualification
+name: Climate Analyzer R2.23 F5C canonical chart identity qualification
 on:
   workflow_dispatch:
   push:
@@ -12,6 +12,8 @@ on:
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/filters.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/runtime.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/widgets.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/i18n/chart_identity.py'
+      - 'tools/climate_analyzer/tests/test_i18n_chart_identity.py'
       - 'tools/climate_analyzer/tests/test_i18n_widgets.py'
       - 'tools/climate_analyzer/tests/test_i18n_runtime.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/sidebar_layout.py'
@@ -52,6 +54,7 @@ jobs:
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n*.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_chart_presentation_global.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_r219_sidebar_chart_state.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_r220_chart_overrides.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_memory_sidebar_compact.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_geosphere_unified_request_form.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_geosphere_monthly_request_surface.py'

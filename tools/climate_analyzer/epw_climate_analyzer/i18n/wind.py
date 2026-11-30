@@ -302,6 +302,8 @@ def orientation_text(key,locale,**values):
 
 
 def orientation_display(fig,summary,sectors,locale,*,limit,rain_limit=None,temp_range=None,humidity_limit=None):
+    from .chart_identity import freeze_chart_identity
+    freeze_chart_identity(fig)
     """Localize the view using the already calculated monthly and sector ledgers."""
     from .temperature_specific import mark_specific
     from .scientific import hours,number,threshold,mark_narrative

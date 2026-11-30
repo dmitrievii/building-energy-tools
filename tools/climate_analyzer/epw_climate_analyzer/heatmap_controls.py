@@ -5,6 +5,8 @@ Semantic chart keys are independent of data values and filter selections.
 """
 from __future__ import annotations
 from .i18n.settings import setting_text, setting_message
+from .i18n.chart_identity import identity_metadata, canonical_axis_title, indexed_label
+from .i18n.widgets import localized_selectbox
 from hashlib import sha256
 import json
 from .heatmap_presentation import (
@@ -22,7 +24,7 @@ DEFAULT={"mode":CONTOURS,"interval":0.,"labels":True,"width":CONTOUR_DEFAULT_WID
 def semantic_key(fig,page):
     # Include chart family, physical quantity and axes, not variable dates,
     # source values, font sizes or global styles. Distinguish duplicate slots.
-    canonical=(fig.layout.meta or {}).get("ige_i18n_chart_identity",{}) if isinstance(fig.layout.meta,dict) else {}
+    canonical=identity_metadata(fig)
     traces=[]
     for i,t in enumerate(fig.data):
         if t.type!="heatmap":continue
@@ -30,10 +32,10 @@ def semantic_key(fig,page):
         if meta.get("presentation_only_trace"):continue
         ref=t.coloraxis
         color=getattr(fig.layout,ref,None) if ref else t
-        traces.append((str(canonical.get("trace_names",())[i] if i<len(canonical.get("trace_names",())) else t.name or ""),str(meta.get("heatmap_quantity","")),
-                       str(meta.get("heatmap_semantics","")),str(color.colorbar.title.text or ""),
+        traces.append((str(indexed_label(canonical,"trace_names",i,t.name or "")),str(meta.get("heatmap_quantity","")),
+                       str(meta.get("heatmap_semantics","")),str(indexed_label(canonical,"colorbar_titles",i,color.colorbar.title.text or "")),
                        str(t.xaxis or "x"),str(t.yaxis or "y")))
-    axes=[(str(k),str(canonical.get("axis_titles",{}).get(k,getattr(fig.layout,k).title.text or "")))
+    axes=[(str(k),canonical_axis_title(fig,k))
           for k in fig.layout if str(k).startswith(("xaxis","yaxis"))]
     identity=(str(page),str(canonical.get("title",fig.layout.title.text or "")),traces,axes)
     return sha256(json.dumps(identity,ensure_ascii=False,sort_keys=True).encode()).hexdigest()[:20]
@@ -98,6 +100,6 @@ def local_heatmap_settings(st,fig):
                 values["interval"]=st.number_input(setting_text(st.session_state,"Contour interval (0 = automatic)"),min_value=0.,step=.5,key=prefix+"interval")
                 values["width"]=st.slider(setting_text(st.session_state,"Contour line thickness [px]"), min_value=CONTOUR_MIN_WIDTH,
                                           max_value=CONTOUR_MAX_WIDTH, step=.25, key=prefix+"width")
-                values["contrast"]=st.selectbox(setting_text(st.session_state,"Contour line contrast"),["Auto","Dark","Light"],key=prefix+"contrast",format_func=lambda value:setting_text(state,value))
+                values["contrast"]=localized_selectbox(st,state,setting_text(st.session_state,"Contour line contrast"),["Auto","Dark","Light"],key=prefix+"contrast",format_func=lambda value:setting_text(state,value))
     save_preferences(state,key,values)
     return values
