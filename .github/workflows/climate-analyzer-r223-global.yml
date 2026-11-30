@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F5C canonical chart identity qualification
+name: Climate Analyzer R2.23 F5D coverage and identity reconciliation
 on:
   workflow_dispatch:
   push:
@@ -30,6 +30,9 @@ on:
       - 'tools/climate_analyzer/app.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/p6_report_structure.py'
       - 'tools/climate_analyzer/scripts/audit_r223_global.py'
+      - 'tools/climate_analyzer/scripts/r223_coverage_inventory.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/i18n/**'
+      - 'tools/climate_analyzer/tests/test_i18n_coverage_inventory.py'
       - 'tools/climate_analyzer/scripts/r223_global_browser.mjs'
       - 'tools/climate_analyzer/scripts/r223_provider_browser.mjs'
       - 'tools/climate_analyzer/scripts/r223_provider_fixture.py'

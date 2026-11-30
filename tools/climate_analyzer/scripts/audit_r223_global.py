@@ -3,6 +3,7 @@ import ast,json,re
 from collections import Counter
 from pathlib import Path
 from epw_climate_analyzer.i18n import SUPPORTED_LOCALES,get_translator
+from scripts.r223_coverage_inventory import coverage_inventory
 ROOT=Path(__file__).resolve().parents[1]
 UI={"caption","info","warning","error","success","selectbox","radio","checkbox","slider","date_input","time_input","text_input","text_area","multiselect","number_input","expander","markdown","header","subheader","button","download_button","write","spinner","tabs","toggle","metric","set_page_config"}
 def audit():
@@ -25,10 +26,13 @@ def audit():
             fn=max(scopes,key=lambda f:f.lineno).name if scopes else "<module>"
             candidates.append({"file":str(path.relative_to(ROOT)),"function":fn,"line":n.lineno,"call":n.func.attr,"literal":value})
     identical={loc:[k for k,v in t.catalog.items() if v==translations["en"].catalog[k]] for loc,t in translations.items() if loc!="en"}
-    return {"catalog_keys":len(schema),"review_status":dict(Counter(v["status"] for v in schema.values())),"identical_to_english_review":identical,"candidate_counts":dict(Counter(c["file"] for c in candidates)),"candidates":candidates,"scope":"Static literal candidates, including diagnostics and canonical identifiers; dynamic text, table contents, chart presentation and runtime overrides need separate browser review. No completeness percentage is inferred."}
+    return {"coverage_inventory":coverage_inventory(ROOT,schema),"catalog_keys":len(schema),"review_status":dict(Counter(v["status"] for v in schema.values())),"identical_to_english_review":identical,"candidate_counts":dict(Counter(c["file"] for c in candidates)),"candidates":candidates,"scope":"Static literal candidates, including diagnostics and canonical identifiers; dynamic text, table contents, chart presentation and runtime overrides need separate browser review. No completeness percentage is inferred."}
 if __name__=="__main__":
     result=audit()
     out=ROOT/"artifacts/i18n/global";out.mkdir(parents=True,exist_ok=True)
     (out/"residual-ui-audit.json").write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
     print("PASS catalog structural parity",result["catalog_keys"],"keys")
     print("REVIEW",len(result["candidates"]),"direct literal candidates")
+    coverage=result["coverage_inventory"]
+    print("REVIEW",coverage["files_scanned"],"files; UI",coverage["ui_counts"],"; widgets",coverage["widget_counts"])
+    print("REVIEW",len(coverage["figure_label_sites"]),"figure label sites;",len(coverage["unknown_literal_message_keys"]),"unknown literal message key candidates")

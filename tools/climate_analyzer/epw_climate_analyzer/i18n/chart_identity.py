@@ -29,7 +29,7 @@ def freeze_chart_identity(fig):
         # Existing metadata may already have been localized; never fill its
         # missing fields from a potentially translated figure.
         return fig
-    pending=meta.get("ige_i18n_explorer_pending",{})
+    pending=meta.get("ige_i18n_explorer_presentation",{})
     canonical_title=pending.get("canonical_title") if isinstance(pending,dict) else None
     meta[IDENTITY_META]={
         "title":str(canonical_title if canonical_title is not None else fig.layout.title.text or ""),
