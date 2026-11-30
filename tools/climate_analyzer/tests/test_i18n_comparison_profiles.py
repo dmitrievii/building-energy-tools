@@ -44,10 +44,10 @@ class TestComparisonProfiles(unittest.TestCase):
     def test_psychrometric_projection(self):
         originals=[c.data.copy(deep=True) for c in self.c]
         for axes in ("T-d","i-d"):
-            for rep in ("Points","Distribution grid"):
-                f,n=psych_result(self.c,chart_type=axes,data_display=rep,reference_pressure_pa=95000.)
+            for rep in ("Points","Distribution grid","Climate contour"):
+                f,n=psych_result(self.c,chart_type=axes,data_display=rep,reference_pressure_pa=95000.,show_givoni_overlay=rep=="Climate contour")
                 for loc in ("de","es","ru"):
-                    g,note=psych_result(self.c,chart_type=axes,data_display=rep,reference_pressure_pa=95000.,locale=loc)
+                    g,note=psych_result(self.c,chart_type=axes,data_display=rep,reference_pressure_pa=95000.,show_givoni_overlay=rep=="Climate contour",locale=loc)
                     self.assertEqual(physical(f),physical(g))
                     self.assertNotEqual(n,note)
         for c,d in zip(self.c,originals):pd.testing.assert_frame_equal(c.data,d)

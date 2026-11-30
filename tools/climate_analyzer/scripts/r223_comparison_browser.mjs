@@ -184,7 +184,7 @@ async function captureComparison(p,loc,key,caseKey=key,choice=null){
  assert.ok(rows.length>=1,'Comparison capture unavailable '+key);
  const row=rows[0];
  if(loc==='en')refs[caseKey]=row;
- else {assert.equal(row.arrays,refs[caseKey].arrays,loc+' '+key+' physical arrays');assert.notEqual(row.interpretation,refs[caseKey].interpretation);}
+ else {assert.ok(refs[caseKey],'English reference evidence missing for '+caseKey);assert.equal(row.arrays,refs[caseKey].arrays,loc+' '+key+' physical arrays');assert.notEqual(row.interpretation,refs[caseKey].interpretation);}
  const buttons=p.getByTestId('stMain').getByRole('button',{name:captureNames[loc],exact:true}).filter({visible:true});
  assert.equal(await buttons.count(),rows.length);
  await buttons.first().click();await settle(p);
@@ -193,27 +193,45 @@ async function captureComparison(p,loc,key,caseKey=key,choice=null){
  for(const field of ['figure','layout','arrays','interpretation'])assert.equal(after.capture.before[field],row[field]);
  cases[loc+':'+caseKey]={arrays:row.arrays,interpretation:row.interpretation};
  await p.screenshot({path:out+'/'+loc+'-'+caseKey+'.png',fullPage:true});
- console.log('PASS '+loc+' '+key);
+ console.log('PASS '+loc+' '+caseKey);
 }
+// Continue independent configurations after a failed route. Reopen a fresh
+// real session only after a failure; do not suppress any assertion or error.
+const plan=[
+ ...['summary','temperature','humidity','solar','wind','nv','passive','quality','difference'].map(key=>[key,key,null,null]),
+ ['temperature','temperature-duration','compare_temp_chart','compare.temp_duration'],
+ ['humidity','humidity-duration','compare_moist_chart','compare.moist_duration'],
+ ['humidity','psychrometric','compare_moist_chart','compare.psych'],
+ ['solar','solar-duration','compare_solar_chart','compare.radiation_duration'],
+ ['wind','wind-rose','compare_wind_chart','compare.rose'],
+ ['nv','nv-ranking','e9d_nv_view','compare.d9_rank'],
+ ['passive','passive-ranking','r223_passive_compare_chart','passive_compare.ranking']
+];
+const failures={};
 try{
  for(const loc of Object.keys(langs)){
-   const ctx=await browser.newContext({acceptDownloads:true});const p=await ctx.newPage();
-   try{
+   let ctx=null,p=null;
+   async function open(){
+     ctx=await browser.newContext({acceptDownloads:true});p=await ctx.newPage();
      await p.goto(url);await heading(p,'en');await switchTo(p,loc);await heading(p,loc);await upload(p);
      await comparison(p,loc);await basket(p,loc);
-     for(const key of ['summary','temperature','humidity','solar','wind','nv','passive','quality'])await captureComparison(p,loc,key);
-     await captureComparison(p,loc,'difference');
-     for(const [tabKey,caseKey,widget,msgKey] of [
-       ['temperature','temperature-duration','compare_temp_chart','compare.temp_duration'],
-       ['humidity','humidity-duration','compare_moist_chart','compare.moist_duration'],
-       ['humidity','psychrometric','compare_moist_chart','compare.psych'],
-       ['solar','solar-duration','compare_solar_chart','compare.radiation_duration'],
-       ['wind','wind-rose','compare_wind_chart','compare.rose'],
-       ['nv','nv-ranking','e9d_nv_view','compare.d9_rank'],
-       ['passive','passive-ranking','r223_passive_compare_chart','passive_compare.ranking']
-     ])await captureComparison(p,loc,tabKey,caseKey,[widget,msgKey]);
-   }catch(e){failed=true;console.error(loc,e);const diagnostic={url:p.url(),headings:await p.getByRole('heading').allTextContents().catch(()=>[]),tabs:await p.getByRole('tab').allTextContents().catch(()=>[]),main:await p.getByTestId('stMain').innerText().catch(()=>'' )};await fs.writeFile(out+'/'+loc+'-diagnostic.json',JSON.stringify(diagnostic,null,2));await p.screenshot({path:out+'/'+loc+'-failure.png',fullPage:true}).catch(()=>{});}
-   finally{await ctx.close();}
+   }
+   for(const [tabKey,caseKey,widget,msgKey] of plan){
+     try{
+       if(!ctx)await open();
+       await captureComparison(p,loc,tabKey,caseKey,widget?[widget,msgKey]:null);
+     }catch(e){
+       failed=true;failures[loc+':'+caseKey]=String(e);console.error(loc,caseKey,e);
+       if(p){
+         const diagnostic={url:p.url(),headings:await p.getByRole('heading').allTextContents().catch(()=>[]),tabs:await p.getByRole('tab').allTextContents().catch(()=>[]),main:await p.getByTestId('stMain').innerText().catch(()=>'' )};
+         await fs.writeFile(out+'/'+loc+'-'+caseKey+'-diagnostic.json',JSON.stringify(diagnostic,null,2));
+         await p.screenshot({path:out+'/'+loc+'-'+caseKey+'-failure.png',fullPage:true}).catch(()=>{});
+       }
+       if(ctx)await ctx.close();
+       ctx=null;p=null;
+     }
+   }
+   if(ctx)await ctx.close();
  }
-}finally{await browser.close();await fs.writeFile(out+'/summary.json',JSON.stringify({failed,cases},null,2));}
+}finally{await browser.close();await fs.writeFile(out+'/summary.json',JSON.stringify({failed,cases,failures},null,2));}
 if(failed)process.exit(1);

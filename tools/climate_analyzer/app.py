@@ -2915,6 +2915,7 @@ def render_compare_temperature(climates: list[ClimateDataset], reference_name: s
 
 def render_compare_humidity(climates: list[ClimateDataset], reference_name: str, display_mode: str) -> None:
     """Render humidity and psychrometric comparison charts."""
+    import numpy as np
     from epw_climate_analyzer.i18n import get_locale,tr
     from epw_climate_analyzer.i18n.comparison import shown,msg,number
     from epw_climate_analyzer.i18n.humidity import psych_option

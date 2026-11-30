@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 E9-Q2 integrated comparison qualification
+name: Climate Analyzer R2.23 E9-Q3 HF1 integrated comparison qualification
 on:
   workflow_dispatch:
   push:
