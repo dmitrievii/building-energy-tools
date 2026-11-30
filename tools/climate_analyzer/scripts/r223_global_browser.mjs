@@ -95,53 +95,100 @@ async function inspect(p,name){
 
 const catalogs={};
 for(const loc of Object.keys(langs))catalogs[loc]=JSON.parse(await fs.readFile('epw_climate_analyzer/i18n/catalogs/'+loc+'.json','utf8'));
-// F4 HF1: use the actual BaseWeb select surface and visible menu text, not
-// a role/name assumption for the option. Selection and persistence remain mandatory.
+// F4 HF2: reuse the proven E9 selectbox interaction contract in the sidebar.
+// The keyed widget may expose its selected value as input.value or
+// aria-valuetext rather than as an element with visible text.
+function backgroundWidget(p){
+ return p.getByTestId('stSidebar').locator('.st-key-chart_presentation_background');
+}
 async function openAppearance(p,loc){
  const title=await unique(p,p.getByTestId('stSidebar').getByText(catalogs[loc]['settings.appearance'],{exact:true}),'appearance '+loc);
  const details=title.locator('xpath=ancestor::details[1]');
  if(await details.count()===1){
-   if(!(await details.evaluate(e=>e.open))){await title.click();await settle(p);}
- }else if(!(await p.locator('.st-key-chart_presentation_background').getByRole('combobox').filter({visible:true}).count())){
-   await title.click();await settle(p);
+   if(!(await details.evaluate(e=>e.open))){
+     const summary=await unique(p,details.locator(':scope > summary'),'appearance summary '+loc,10000);
+     await summary.click();await settle(p);
+   }
+ }else{
+   const combo=backgroundWidget(p).getByRole('combobox');
+   if(!(await combo.filter({visible:true}).count())){await title.click();await settle(p);}
  }
+ const combo=await unique(p,backgroundWidget(p).getByRole('combobox'),'background combobox '+loc,20000);
+ await combo.scrollIntoViewIfNeeded();
+ return combo;
 }
-function backgroundWidget(p){return p.locator('.st-key-chart_presentation_background');}
-async function backgroundValue(p,loc,key){
- await openAppearance(p,loc);
- await unique(p,backgroundWidget(p).getByText(catalogs[loc]['settings.'+key],{exact:true}),'background value '+loc+' '+key,20000);
+async function backgroundSelected(p,loc,key){
+ const bg=backgroundWidget(p),label=catalogs[loc]['settings.'+key];
+ const combo=bg.getByRole('combobox').filter({visible:true});
+ if(await combo.count()!==1)return false;
+ if(await combo.getAttribute('aria-expanded')==='true')return false;
+ // Exact label on the selected control, never a hidden or open-menu option.
+ if(await bg.getByText(label,{exact:true}).filter({visible:true}).count()===1)return true;
+ return combo.evaluate((e,v)=>e.value===v || e.getAttribute('aria-valuetext')===v,label).catch(()=>false);
 }
-async function backgroundDiagnostics(p,loc){
+let backgroundStage=0;
+async function backgroundDiagnostics(p,loc,stage){
+ const id=String(++backgroundStage)+'-'+loc+'-'+stage;
  try{
-   await p.screenshot({path:out+'/background-failure-'+loc+'.png',fullPage:true});
    const state=await p.evaluate(()=>({
      widget:document.querySelector('.st-key-chart_presentation_background')?.outerHTML||null,
-     menus:Array.from(document.querySelectorAll('[role="listbox"],[data-baseweb="popover"],[data-testid="stSelectboxVirtualDropdown"]')).map(e=>e.outerHTML),
-     active:document.activeElement?.outerHTML||null
+     expanders:Array.from(document.querySelectorAll('[data-testid="stSidebar"] details')).map(e=>({open:e.open,summary:e.querySelector('summary')?.innerText})),
+     menus:Array.from(document.querySelectorAll('[role="listbox"],[role="menu"],[data-baseweb="menu"],[data-testid="stSelectboxVirtualDropdown"],[role="option"]')).slice(0,30).map(e=>e.outerHTML.slice(0,6000)),
+     active:document.activeElement?.outerHTML.slice(0,3000)||null
    }));
-   await fs.writeFile(out+'/background-failure-'+loc+'.json',JSON.stringify(state,null,2));
- }catch(e){console.error('Background diagnostic capture failed:',e.message);}
+   await fs.writeFile(out+'/background-'+id+'.json',JSON.stringify(state,null,2));
+   console.log('BACKGROUND DOM '+id+' '+JSON.stringify(state).slice(0,18000));
+ }catch(e){console.error('Background DOM diagnostic failed:',e.message);}
+ try{await p.screenshot({path:out+'/background-'+id+'.png',fullPage:true});}
+ catch(e){console.error('Background screenshot failed:',e.message);}
+}
+async function backgroundValue(p,loc,key){
+ try{
+   await openAppearance(p,loc);
+   const deadline=Date.now()+20000;
+   while(Date.now()<deadline){
+     if(await p.locator('[data-testid="stException"]').filter({visible:true}).count())throw Error('Application exception during background verification');
+     if(await backgroundSelected(p,loc,key)){
+       console.log('PASS selected background '+loc+' '+key);
+       return;
+     }
+     await p.waitForTimeout(150);
+   }
+   throw Error('Background selection not retained '+loc+' '+key);
+ }catch(e){await backgroundDiagnostics(p,loc,'value-'+key);throw e;}
 }
 async function chooseBackground(p,loc,key){
  try{
-   await openAppearance(p,loc);
-   const bg=backgroundWidget(p),label=catalogs[loc]['settings.'+key];
-   const input=await unique(p,bg.getByRole('combobox'),'background combobox '+loc,20000);
-   const surface=bg.locator('[data-baseweb="select"]').filter({visible:true});
-   if(await surface.count()===1)await surface.click();else await input.click();
-   // Streamlit's BaseWeb menu may be rendered in a portal and its item
-   // accessibility name may differ from the displayed label.
-   const menus=p.locator('[role="listbox"],[data-baseweb="popover"],[data-testid="stSelectboxVirtualDropdown"]');
-   const option=menus.getByText(label,{exact:true}).filter({visible:true});
-   if(!(await option.count())){
-     try{await option.waitFor({state:'visible',timeout:1500});}
-     catch{await input.press('ArrowDown');}
+   const combo=await openAppearance(p,loc),label=catalogs[loc]['settings.'+key];
+   // Require an actual user interaction for every requested change.
+   assert.ok(!(await backgroundSelected(p,loc,key)),'background already selected before change '+loc+' '+key);
+   await combo.click();
+   const option=p.getByRole('option',{name:label,exact:true}).filter({visible:true});
+   const entry=p.locator('[role="listbox"],[role="menu"],[data-baseweb="menu"],[data-testid="stSelectboxVirtualDropdown"]').getByText(label,{exact:true}).filter({visible:true});
+   async function clickExact(){
+     if(await option.count()===1){await option.click();return true;}
+     if(await option.count()===0&&await entry.count()===1){await entry.click();return true;}
+     return false;
    }
-   await (await unique(p,option,'background menu text '+loc+' '+key,15000)).click();
+   await p.waitForTimeout(350);
+   let clicked=await clickExact();
+   if(!clicked){
+     if(await combo.getAttribute('aria-expanded')!=='true')await combo.press('ArrowDown');
+     await p.waitForTimeout(350);
+     clicked=await clickExact();
+   }
+   if(!clicked&&await combo.isEditable()&&await combo.evaluate(e=>e.tagName==='INPUT')){
+     await combo.fill(label);await p.waitForTimeout(400);
+     clicked=await clickExact();
+     if(!clicked){await combo.fill('');await p.waitForTimeout(200);}
+   }
+   const deadline=Date.now()+15000;
+   while(!clicked&&Date.now()<deadline){clicked=await clickExact();if(!clicked)await p.waitForTimeout(200);}
+   assert.ok(clicked,'Exact background menu option not available '+loc+' '+key);
    await settle(p);
    await backgroundValue(p,loc,key);
    console.log('PASS background selection '+loc+' '+key);
- }catch(e){await backgroundDiagnostics(p,loc);throw e;}
+ }catch(e){await backgroundDiagnostics(p,loc,'select-'+key);throw e;}
 }
 async function assertTransparentPlot(p,loc){
  // A real Plotly graph on the Temperature route, not merely a widget label.
@@ -239,4 +286,10 @@ try{
  await chooseBackground(a,'en','white');
  await chooseBackground(a,'en','transparent');
  await ca.close();await cb.close();
+}catch(e){
+ console.error(e.stack||e);
+ for(const [i,p] of browser.contexts().flatMap(c=>c.pages()).entries()){
+   try{await p.screenshot({path:out+'/failure-'+i+'.png',fullPage:true});}catch{}
+ }
+ throw e;
 }finally{await browser.close();await fs.writeFile(out+'/summary.json',JSON.stringify(rows,null,2));}

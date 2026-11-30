@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F4 HF1 global presentation qualification
+name: Climate Analyzer R2.23 F4 HF2 global presentation qualification
 on:
   workflow_dispatch:
   push:
