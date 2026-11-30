@@ -12658,5 +12658,282 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "compare.solar_heading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.wind_heading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.solar_chart": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.wind_chart": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.monthly_radiation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.radiation_duration": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.sun_path": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.facade": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.tilt": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.orientation_tilt": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.solar_rank": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.wind_profile": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.wind_duration": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.rose": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.wind_rank": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.radiation_variable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.sun_dates": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.dec21": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.mar21": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.jun21": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.solar_metric": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.wind_metric": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.monthly_energy": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.energy_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.irradiance_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.irradiance_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.radiation_duration_title": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.sun_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.sun_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.sun_range": {
+    "kind": "text",
+    "fields": {
+      "days": "text",
+      "elevation": "text",
+      "name": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.select_dates": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.facade_title": {
+    "kind": "text",
+    "fields": {
+      "tilt": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.tilt_title": {
+    "kind": "text",
+    "fields": {
+      "azimuth": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.matrix_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.poa_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.poa_peak": {
+    "kind": "text",
+    "fields": {
+      "name": "text",
+      "positions": "text",
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.poa_position": {
+    "kind": "text",
+    "fields": {
+      "azimuth": "text",
+      "tilt": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.poa_ties": {
+    "kind": "text",
+    "fields": {
+      "count": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.rose_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.rose_basis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.rose_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.rose_pct": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.rose_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.rose_coverage": {
+    "kind": "text",
+    "fields": {
+      "calm": "text",
+      "directional": "text",
+      "missing": "text",
+      "name": "text",
+      "selected": "text",
+      "unknown": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.rose_peak": {
+    "kind": "text",
+    "fields": {
+      "name": "text",
+      "sectors": "text",
+      "share": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.rose_empty": {
+    "kind": "text",
+    "fields": {
+      "name": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.ranked_period": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "stat": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.season_pool": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

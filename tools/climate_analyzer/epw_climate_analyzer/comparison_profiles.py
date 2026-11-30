@@ -16,7 +16,8 @@ from .i18n.explorer import apply_explorer_display,calendar_label,localize_calend
 from .i18n.shading_geometry import mark
 from .figure_interpretation_contract import bind_figure_interpretation
 T="dry_bulb_temperature_c";W="humidity_ratio_g_kg";H="moist_air_enthalpy_kj_kg"
-QUANTITIES={T:"psych.axis_t",W:"psych.axis_d",H:"psych.axis_i"}
+V="wind_speed_m_s"
+QUANTITIES={T:"psych.axis_t",W:"psych.axis_d",H:"psych.axis_i",V:"compare.wind_mean"}
 def quantity(column,locale):
     return tr(QUANTITIES[column],locale=locale)
 
@@ -30,13 +31,13 @@ def series_note(name,values,locale):
     return msg("series_range",locale,name=name,count=number(len(v),locale,0),low=number(v.min(),locale,2),high=number(v.max(),locale,2))
 
 def coverage_note(c,column,locale):
-    dt=native_interval_hours(c.data);selected=len(c.data)*dt;valid=finite(c.data,column,column==W).notna().sum()*dt
+    dt=native_interval_hours(c.data);selected=len(c.data)*dt;valid=finite(c.data,column,column in (W,V)).notna().sum()*dt
     return msg("coverage_note",locale,climate=c.display_name,valid=number(valid,locale),selected=number(selected,locale),share=number(100*valid/selected,locale) if selected else msg("unavailable",locale))
 
 def profile_table(climates,column,statistic="mean"):
     out=pd.DataFrame(index=range(1,13))
     for c in climates:
-        s=finite(c.data,column,column==W);g=s.groupby(s.index.month)
+        s=finite(c.data,column,column in (W,V));g=s.groupby(s.index.month)
         out[c.display_name]=g.quantile(.05 if statistic=="p05" else .95) if statistic in ("p05","p95") else g.agg(statistic)
     out.index.name="Month"
     return out
@@ -48,12 +49,13 @@ def profile_result(climates,column,statistic,mode,reference,*,locale="en"):
     if mode=="Ranked summary":
         # Rank the selected statistic over all admitted observations, rather than silently reverting to annual mean.
         rows=[];cov=[]
-        key="Annual mean T [°C]" if column==T else "Mean humidity ratio [g/kg]"
+        key={T:"Annual mean T [°C]",W:"Mean humidity ratio [g/kg]",V:"Mean wind speed [m/s]"}[column]
         for c in climates:
-            s=finite(c.data,column,column==W);v=s.dropna();dt=native_interval_hours(c.data)
+            s=finite(c.data,column,column in (W,V));v=s.dropna();dt=native_interval_hours(c.data)
             value=(v.quantile(.05 if statistic=="p05" else .95) if statistic in ("p05","p95") else v.agg(statistic)) if len(v) else np.nan
             rows.append({"Climate":c.display_name,key:value});cov.append({"Climate":c.display_name,"selected_hours":len(s)*dt,key:len(v)*dt})
         # Use a metric-specific localized heading and interpretation rather than an annual-mean label.
+        title=msg("ranked_period",locale,quantity=quantity(column,locale),stat=shown(statistic,locale))
         data=pd.DataFrame(rows);data[title]=data.pop(key)
         coverage=pd.DataFrame(cov);coverage[title]=coverage.pop(key)
         fig,note,_=ranking_result(data,title,reference,coverage=coverage,locale=locale)
@@ -74,22 +76,22 @@ def duration_result(climates,column,ascending=False,*,locale="en"):
     fig=go.Figure();colors=climate_color_map([c.display_name for c in climates])
     notes=[msg("duration_note",locale)]
     for c in climates:
-        s=finite(c.data,column,column==W).dropna().sort_values(ascending=ascending);dt=native_interval_hours(c.data)
+        s=finite(c.data,column,column in (W,V)).dropna().sort_values(ascending=ascending);dt=native_interval_hours(c.data)
         fig.add_scatter(x=np.arange(1,len(s)+1)*dt,y=s.to_numpy(),name=c.display_name,mode="lines",line=dict(color=colors[c.display_name]))
         notes.extend([series_note(c.display_name,s,locale),coverage_note(c,column,locale)])
-    fig.update_layout(template="plotly_white",title=msg({T:"temp_duration",W:"moist_duration",H:"enthalpy_duration"}[column],locale),xaxis_title=msg("duration_axis",locale),yaxis_title=quantity(column,locale),hovermode="x unified")
+    fig.update_layout(template="plotly_white",title=msg({T:"temp_duration",W:"moist_duration",H:"enthalpy_duration",V:"wind_duration"}[column],locale),xaxis_title=msg("duration_axis",locale),yaxis_title=quantity(column,locale),hovermode="x unified")
     return finish(fig," ".join(notes),locale)
 
 def box_result(climates,column,mode,month,selected,*,locale="en"):
     fig=go.Figure();notes=[msg("distribution",locale)]
     colors=climate_color_map([c.display_name for c in climates])
     if mode=="Compare climates for selected month":
-        groups=[(c.display_name,finite(c.data,column,column==W).loc[c.data.index.month==month],colors[c.display_name]) for c in climates]
+        groups=[(c.display_name,finite(c.data,column,column in (W,V)).loc[c.data.index.month==month],colors[c.display_name]) for c in climates]
         title=msg("temp_box",locale)+" · "+tr(f"calendar.month_{month}_long",locale=locale)
         axis=msg("climate",locale)
     else:
         c=next(c for c in climates if c.display_name==selected)
-        groups=[(MONTH_ORDER[m-1],finite(c.data,column,column==W).loc[c.data.index.month==m],colors[c.display_name]) for m in range(1,13)]
+        groups=[(MONTH_ORDER[m-1],finite(c.data,column,column in (W,V)).loc[c.data.index.month==m],colors[c.display_name]) for m in range(1,13)]
         title=msg("temp_box",locale)+" · "+selected;axis=tr("explorer.month",locale=locale)
     for name,s,color in groups:
         s=s.dropna()
@@ -103,7 +105,7 @@ def box_result(climates,column,mode,month,selected,*,locale="en"):
 def heatmap_result(climates,column,period,*,thresholds=(18.,26.),reference=None,target=None,locale="en"):
     prepared=[]
     for c in climates:
-        d=c.data.copy();d[column]=finite(d,column,column==W);prepared.append(replace(c,data=d))
+        d=c.data.copy();d[column]=finite(d,column,column in (W,V));prepared.append(replace(c,data=d))
     if target is not None:
         a=next(c for c in prepared if c.display_name==reference);b=next(c for c in prepared if c.display_name==target)
         fig=difference_heatmap_chart(a,b,column,period,msg("diff_pair",locale,quantity=quantity(column,locale),target=target,reference=reference),"Δ K" if column==T else "Δ "+quantity(column,locale))
@@ -129,7 +131,7 @@ def degree_result(climates,reference,*,locale="en"):
 
 def season_result(climates,heat,cool,*,locale="en"):
     if heat>cool:raise ValueError("Heating base exceeds cooling base")
-    matrix=[];notes=[msg("season_note",locale,heat=number(heat,locale),cool=number(cool,locale))]
+    matrix=[];notes=[msg("season_note",locale,heat=number(heat,locale),cool=number(cool,locale)),msg("season_pool",locale)]
     # Month-day coordinates preserve calendar alignment even for leap years.
     slots=pd.date_range("2000-01-01","2000-12-31").strftime("%m-%d")
     for c in climates:

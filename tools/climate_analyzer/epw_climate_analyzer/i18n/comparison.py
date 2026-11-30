@@ -118,6 +118,30 @@ LABELS.update({
   "Reference pressure [Pa]": "pressure_pa"
 })
 
+LABELS.update({
+  "Solar and radiation comparison": "solar_heading",
+  "Wind comparison": "wind_heading",
+  "Solar chart": "solar_chart",
+  "Wind chart": "wind_chart",
+  "Monthly GHI/DNI/DHI comparison": "monthly_radiation",
+  "Radiation duration curve": "radiation_duration",
+  "Sun path": "sun_path",
+  "Façade radiation by orientation": "facade",
+  "Tilt sensitivity": "tilt",
+  "Orientation-tilt heatmap": "orientation_tilt",
+  "Solar and shading ranking": "solar_rank",
+  "Wind speed monthly profile": "wind_profile",
+  "Wind speed duration curve": "wind_duration",
+  "Wind rose": "rose",
+  "Wind ranking": "wind_rank",
+  "Radiation variable": "radiation_variable",
+  "Selected sun-path dates": "sun_dates",
+  "Solar metric": "solar_metric",
+  "Wind metric": "wind_metric",
+  "Hours": "rose_hours",
+  "Percentage": "rose_pct"
+})
+
 def msg(key,locale="en",**values):
     return tr("compare."+key,locale=locale,**values)
 

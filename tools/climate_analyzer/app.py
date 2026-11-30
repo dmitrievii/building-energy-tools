@@ -3037,84 +3037,62 @@ def render_compare_humidity(climates: list[ClimateDataset], reference_name: str,
 
 
 def render_compare_solar(climates: list[ClimateDataset], reference_name: str, display_mode: str) -> None:
-    """Render solar and radiation comparison charts."""
-    st.subheader("Solar and radiation comparison")
-    chart = st.selectbox(
-        "Solar chart",
-        [
-            "Monthly GHI/DNI/DHI comparison",
-            "Radiation duration curve",
-            "Sun path",
-            "Façade radiation by orientation",
-            "Tilt sensitivity",
-            "Orientation-tilt heatmap",
-            "Solar and shading ranking",
-        ],
-    )
-    mode = choose_display_mode(chart, display_mode, len(climates))
-    if chart == "Monthly GHI/DNI/DHI comparison":
-        radiation_label = st.selectbox("Radiation variable", ["GHI", "DNI", "DHI"], index=0)
-        column = {"GHI": "global_horizontal_radiation_wh_m2", "DNI": "direct_normal_radiation_wh_m2", "DHI": "diffuse_horizontal_radiation_wh_m2"}[radiation_label]
-        table = solar_monthly_comparison(climates, column)
-        if mode == "Difference to reference":
-            fig = monthly_difference_chart(table, reference_name, f"Monthly {radiation_label} irradiation", "Irradiation [kWh/m²]")
-        elif mode == "Small multiples":
-            fig = small_multiple_monthly_chart(table, f"Monthly {radiation_label} irradiation", "Irradiation [kWh/m²]")
-        else:
-            fig = overlay_monthly_chart(table, f"Monthly {radiation_label} irradiation", "Irradiation [kWh/m²]")
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
-    elif chart == "Radiation duration curve":
-        variable = st.selectbox("Radiation variable", ["Global horizontal radiation", "Direct normal radiation", "Diffuse horizontal radiation"])
-        column = VARIABLES[variable][0]
-        fig = duration_comparison_chart(climates, column, f"{variable} duration curves", "Radiation [Wh/m²]", ascending=False)
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
-    elif chart == "Sun path":
-        date_options = {"Winter solstice": "12-21", "Equinox": "03-21", "Summer solstice": "06-21"}
-        selected = st.multiselect("Selected sun-path dates", list(date_options.keys()), default=list(date_options.keys()))
-        dates = [date_options[item] for item in selected]
-        fig = sun_path_comparison_chart(climates, mode=mode, selected_dates=dates)
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
-    elif chart == "Façade radiation by orientation":
-        tilt = st.slider("Surface tilt [deg]", 0.0, 90.0, 90.0, 5.0)
-        fig = facade_radiation_comparison_chart(climates, tilt)
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
-    elif chart == "Tilt sensitivity":
-        azimuth = st.slider("Surface azimuth [deg]", 0.0, 359.0, 180.0, 5.0)
-        fig = tilt_radiation_comparison_chart(climates, azimuth)
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
-    elif chart == "Orientation-tilt heatmap":
-        fig = orientation_tilt_small_multiples(climates)
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
+    """Shared selected-period solar comparison results."""
+    from epw_climate_analyzer.i18n import get_locale,tr
+    from epw_climate_analyzer.i18n.comparison import shown,msg
+    from epw_climate_analyzer.comparison_solar_wind import energy_result,irradiance_duration_result,sun_result,poa_result,G,D,F
+    from epw_climate_analyzer.comparison_summary import summary_ledger,ranking_result
+    locale=get_locale(st.session_state)
+    def label(v):return shown(v,locale)
+    def m(k):return msg(k,locale)
+    st.subheader(m("solar_heading"))
+    chart=st.selectbox(m("solar_chart"),["Monthly GHI/DNI/DHI comparison","Radiation duration curve","Sun path","Façade radiation by orientation","Tilt sensitivity","Orientation-tilt heatmap","Solar and shading ranking"],key="compare_solar_chart",format_func=label)
+    mode=choose_display_mode(chart,display_mode,len(climates))
+    if chart in ("Monthly GHI/DNI/DHI comparison","Radiation duration curve"):
+        variable=st.selectbox(m("radiation_variable"),["GHI","DNI","DHI"],key="compare_solar_variable")
+        column={"GHI":G,"DNI":D,"DHI":F}[variable]
+        result=energy_result(climates,column,mode,reference_name,locale=locale) if chart=="Monthly GHI/DNI/DHI comparison" else irradiance_duration_result(climates,column,locale=locale)
+    elif chart=="Sun path":
+        dates={"12-21":"dec21","03-21":"mar21","06-21":"jun21"}
+        selected=st.multiselect(m("sun_dates"),list(dates),default=list(dates),key="compare_sun_dates",format_func=lambda v:m(dates[v]))
+        if not selected:st.info(m("select_dates"));return
+        result=sun_result(climates,mode,selected,locale=locale)
+    elif chart=="Façade radiation by orientation":
+        tilt=st.slider(tr("solar.tilt",locale=locale),0.,90.,90.,5.,key="compare_solar_tilt")
+        result=poa_result(climates,"facade",tilt=tilt,locale=locale)
+    elif chart=="Tilt sensitivity":
+        azimuth=st.slider(tr("solar.azimuth",locale=locale),0.,359.,180.,5.,key="compare_solar_azimuth")
+        result=poa_result(climates,"tilt",azimuth=azimuth,locale=locale)
+    elif chart=="Orientation-tilt heatmap":
+        result=poa_result(climates,"matrix",locale=locale)
     else:
-        metric = st.selectbox("Solar metric", ["Annual GHI [kWh/m²]", "Annual DNI [kWh/m²]", "Annual DHI [kWh/m²]", "Diffuse share [%]", "Shading indicator hours [h]"])
-        fig = ranked_metric_chart(climate_summary_metrics(climates), metric)
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
+        metric=st.selectbox(m("solar_metric"),["Annual GHI [kWh/m²]","Annual DNI [kWh/m²]","Annual DHI [kWh/m²]","Diffuse share [%]","Shading indicator hours [h]"],key="compare_solar_metric",format_func=label)
+        tab,cov=summary_ledger(climates);result=ranking_result(tab,metric,reference_name,coverage=cov,locale=locale)
+    render_plot(result[0],result[1])
 
 
 def render_compare_wind(climates: list[ClimateDataset], reference_name: str, display_mode: str) -> None:
-    """Render wind comparison charts."""
-    st.subheader("Wind comparison")
-    chart = st.selectbox("Wind chart", ["Wind speed monthly profile", "Wind speed duration curve", "Wind rose", "Wind ranking"])
-    mode = choose_display_mode(chart, display_mode, len(climates))
-    if chart == "Wind speed monthly profile":
-        table = monthly_profile_table(climates, "wind_speed_m_s", statistic="mean")
-        if mode == "Difference to reference":
-            fig = monthly_difference_chart(table, reference_name, "Monthly mean wind speed", "Wind speed [m/s]")
-        elif mode == "Small multiples":
-            fig = small_multiple_monthly_chart(table, "Monthly mean wind speed", "Wind speed [m/s]")
-        else:
-            fig = overlay_monthly_chart(table, "Monthly mean wind speed", "Wind speed [m/s]")
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
-    elif chart == "Wind speed duration curve":
-        fig = duration_comparison_chart(climates, "wind_speed_m_s", "Wind speed duration curves", "Wind speed [m/s]", ascending=False)
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
-    elif chart == "Wind rose":
-        fig = wind_rose_small_multiples(climates)
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
+    """Shared wind profile, duration, direction and ranking results."""
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.comparison import shown,msg
+    from epw_climate_analyzer.comparison_profiles import profile_result,duration_result,V
+    from epw_climate_analyzer.comparison_solar_wind import wind_rose_result
+    from epw_climate_analyzer.comparison_summary import summary_ledger,ranking_result
+    locale=get_locale(st.session_state)
+    def label(v):return shown(v,locale)
+    def m(k):return msg(k,locale)
+    st.subheader(m("wind_heading"))
+    chart=st.selectbox(m("wind_chart"),["Wind speed monthly profile","Wind speed duration curve","Wind rose","Wind ranking"],key="compare_wind_chart",format_func=label)
+    mode=choose_display_mode(chart,display_mode,len(climates))
+    if chart=="Wind speed monthly profile":result=profile_result(climates,V,"mean",mode,reference_name,locale=locale)
+    elif chart=="Wind speed duration curve":result=duration_result(climates,V,locale=locale)
+    elif chart=="Wind rose":
+        radial=st.radio(m("rose_basis"),["Hours","Percentage"],horizontal=True,key="compare_wind_radial",format_func=label)
+        result=wind_rose_result(climates,radial,locale=locale)
     else:
-        metric = st.selectbox("Wind metric", ["Mean wind speed [m/s]", "Wind speed P95 [m/s]", "Calm hours <1 m/s [h]", "Strong wind hours >8 m/s [h]"])
-        fig = ranked_metric_chart(climate_summary_metrics(climates), metric)
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
+        metric=st.selectbox(m("wind_metric"),["Mean wind speed [m/s]","Wind speed P95 [m/s]","Calm hours <1 m/s [h]","Strong wind hours >8 m/s [h]"],key="compare_wind_metric",format_func=label)
+        tab,cov=summary_ledger(climates);result=ranking_result(tab,metric,reference_name,coverage=cov,locale=locale)
+    render_plot(result[0],result[1])
 
 
 def render_compare_natural_ventilation(climates: list[ClimateDataset], reference_name: str, display_mode: str) -> None:
