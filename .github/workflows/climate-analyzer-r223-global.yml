@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F-Q2 month selection and integrated admission
+name: Climate Analyzer R2.23 F-Q2 HF1 English serialization and integrated admission
 on:
   workflow_dispatch:
   push:

@@ -24,7 +24,12 @@ def canonical_axis_title(fig,key):
 def freeze_chart_identity(fig):
     if fig is None or not hasattr(fig,"layout") or not hasattr(fig,"data"):
         return fig
-    meta=dict(fig.layout.meta) if isinstance(fig.layout.meta,dict) else {}
+    raw_meta=fig.layout.meta
+    # Plotly permits opaque non-mapping metadata. Never replace such user or
+    # scientific metadata merely to attach presentation identity.
+    if raw_meta is not None and not isinstance(raw_meta,dict):
+        return fig
+    meta=dict(raw_meta or {})
     if IDENTITY_META in meta:
         # Existing metadata may already have been localized; never fill its
         # missing fields from a potentially translated figure.

@@ -184,10 +184,12 @@ def option_label(value, locale):
 
 def mark_explorer(fig, *, locale, quantity, chart_type, period=None, representation=None,
                   comparison=None, statistic=None):
-    from .chart_identity import freeze_chart_identity
-    freeze_chart_identity(fig)
+    # The English localization boundary is an exact serialization no-op.
+    # Canonical identity is captured separately by the shared renderer.
     if locale == "en":
         return fig
+    from .chart_identity import freeze_chart_identity
+    freeze_chart_identity(fig)
     if chart_type == "Time series / Profile" and period and representation:
         title = tr("explorer.profile_title", locale=locale, quantity=label(quantity, locale),
                    period=label(period, locale), representation=label(representation, locale))

@@ -2,6 +2,9 @@
 import unittest
 from copy import deepcopy
 import plotly.graph_objects as go
+import plotly.io as pio
+import json
+from epw_climate_analyzer.i18n.explorer import mark_explorer,apply_explorer_display
 from epw_climate_analyzer.i18n.chart_identity import freeze_chart_identity,identity_metadata
 from epw_climate_analyzer.chart_overrides import chart_identity,range_allowed,bind_chart_overrides,COUNTERS
 from epw_climate_analyzer.heatmap_controls import semantic_key
@@ -51,7 +54,44 @@ class ChartIdentity(unittest.TestCase):
         state={COUNTERS:{}}
         self.assertNotEqual(chart_identity(f,state),chart_identity(f,state))
     def test_mark_specific_captures_before_display(self):
+        original=chart()
         for loc in ("en","de","es","ru"):
-            f=chart()
+            f=deepcopy(original)
+            before=json.loads(pio.to_json(f))
             mark_specific(f,locale=loc,title_key="ground.mode.heatmap")
+            if loc=="en":
+                self.assertEqual(json.loads(pio.to_json(f)),before)
+                self.assertEqual(identity_metadata(f),{})
+                # Same explicit capture as the global renderer, not the
+                # localization adapter. Compare old identity before/after.
+                freeze_chart_identity(f)
             self.assertEqual(identity_metadata(f)["title"],"Temperature")
+            self.assertEqual(key(original),key(f))
+            self.assertEqual(semantic_key(original,"Temperature"),semantic_key(f,"Temperature"))
+            self.assertEqual(f.layout.meta["scientific_contract"],original.layout.meta["scientific_contract"])
+
+    def test_english_serialization_and_renderer_metadata_boundary(self):
+        original=chart()
+        before=json.loads(pio.to_json(original))
+        mark_explorer(original,locale="en",quantity="Dry-bulb temperature",chart_type="Heat map",
+                      period="Month",comparison="Hour of day",statistic="Mean")
+        apply_explorer_display(original)
+        self.assertEqual(json.loads(pio.to_json(original)),before)
+        old_key=key(original)
+        old_heatmap_key=semantic_key(original,"Temperature")
+        freeze_chart_identity(original)
+        after=json.loads(pio.to_json(original))
+        captured=after["layout"]["meta"].pop("ige_i18n_chart_identity")
+        self.assertEqual(captured["title"],"Temperature")
+        self.assertEqual(after,before)
+        self.assertEqual(key(original),old_key)
+        self.assertEqual(semantic_key(original,"Temperature"),old_heatmap_key)
+        self.assertEqual(identity_metadata(original)["axis_titles"]["xaxis"],"Month")
+
+    def test_opaque_plotly_metadata_not_replaced(self):
+        for raw in ("provider metadata",["source","native"],7):
+            f=go.Figure(go.Scatter(x=[1,2],y=[3,4]),layout={"meta":raw})
+            before=json.loads(pio.to_json(f))
+            freeze_chart_identity(f)
+            self.assertEqual(json.loads(pio.to_json(f)),before)
+            self.assertEqual(identity_metadata(f),{})

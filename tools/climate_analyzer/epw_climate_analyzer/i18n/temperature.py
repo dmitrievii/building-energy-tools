@@ -59,10 +59,12 @@ def localized_degree_finding(table, *, heating, cooling, metric, locale, h, hl, 
 
 
 def localize_degree_figure(fig, *, locale, aggregation, metric, h, hl, c, cl):
-    from .chart_identity import freeze_chart_identity
-    freeze_chart_identity(fig)
+    # The English localization boundary is an exact serialization no-op.
+    # Canonical identity is captured separately by the shared renderer.
     if locale == "en":
         return fig
+    from .chart_identity import freeze_chart_identity
+    freeze_chart_identity(fig)
     meta = dict(fig.layout.meta or {})
     if LOCALE_META in meta:
         raise ValueError("Degree figure already localized")
