@@ -112,6 +112,11 @@ async function chooseOption(p,key,value){
  throw Error('Option not uniquely available '+key+' '+value);
 }
 const customTitle='F-Q5 chart title · Ö · ñ · Т';
+function allowedTitleModels(title){return [title,'<b>'+title+'</b>','<b><b>'+title+'</b></b>'];}
+const titleModels=allowedTitleModels(customTitle);
+assert.ok(titleModels.includes('<b><b>'+customTitle+'</b></b>'));
+for(const wrong of ['<i>'+customTitle+'</i>','<b>'+customTitle,'<b class="x">'+customTitle+'</b>',customTitle+' ',customTitle.replace('Т','T'),'<b>Other '+customTitle+'</b>'])
+  assert.ok(!titleModels.includes(wrong),'Unexpectedly admitted title mutation');
 const rows={};
 async function widgetKey(p,prefix,suffix=''){
  const match=p.getByTestId('stMain').locator('[class*="st-key-'+prefix+'"]');
@@ -178,16 +183,24 @@ async function editTitle(p,loc,toggle,change=false){
  const actual=fields['chart presentation overrides'];
  console.log('TITLE TRACE '+loc+' '+JSON.stringify({expected,actual,graph:await observed()}));
  assert.equal(actual,expected,'Backend title override did not reach the registered chart '+loc);
+ // HF1 proved that Plotly wraps the exact title in nested bold markup.
+ // Admit only the plain string or one/two balanced, attribute-free <b> wrappers.
+ // Do not strip arbitrary HTML, normalize Unicode, or relax the backend digest.
+ const models=allowedTitleModels(customTitle);
  try{
-   await p.waitForFunction(title=>Array.from(document.querySelectorAll('[data-testid="stMain"] .js-plotly-plot')).some(g=>{
+   await p.waitForFunction(({title,models})=>Array.from(document.querySelectorAll('[data-testid="stMain"] .js-plotly-plot')).some(g=>{
       const layout=typeof g.layout?.title==='string'?g.layout.title:g.layout?.title?.text;
       const full=typeof g._fullLayout?.title==='string'?g._fullLayout.title:g._fullLayout?.title?.text;
-      return (layout===title||full===title)&&Array.from(g.querySelectorAll('.gtitle')).some(e=>e.textContent===title);
-   }),customTitle,{timeout:20000});
+      return models.includes(layout)&&models.includes(full)&&
+        g.layout?.meta?.r220_chart_overrides?.title===title&&
+        Array.from(g.querySelectorAll('.gtitle')).some(e=>e.textContent===title&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0);
+   }),{title:customTitle,models},{timeout:20000});
  }catch(e){console.error('TITLE RENDER FAILURE '+loc+' '+JSON.stringify(await observed()));throw e;}
  const rendered=await observed();
- assert.ok(rendered.layout===customTitle||rendered.full===customTitle,'Plotly title model '+loc);
- assert.ok(rendered.svg.includes(customTitle),'Visible SVG title '+loc);
+ assert.ok(models.includes(rendered.layout)&&models.includes(rendered.full),'Plotly title model '+loc);
+ assert.equal(rendered.meta?.title,customTitle,'Exact raw override metadata '+loc);
+ assert.deepEqual(rendered.svg,[customTitle],'Exact visible SVG title '+loc);
+ console.log('PASS title model, exact backend override and visible SVG '+loc);
 }
 async function temperature(p,loc){
  const key='_r220_page_Temperature';

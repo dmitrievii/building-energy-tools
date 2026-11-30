@@ -74,6 +74,37 @@ def shadow(st):
             self.assertEqual(sum(remaining.values()),3)
 
 
+    def test_composed_labels_require_all_text_and_branches_proven(self):
+        source="""
+from epw_climate_analyzer.i18n import get_locale,tr
+def render(st,flag,raw):
+    locale=get_locale(st.session_state)
+    st.markdown('#### '+tr('a',locale=locale))
+    st.markdown(f"**{tr('a',locale=locale)}**")
+    st.caption(tr('a',locale=locale)+' · '+tr('b',locale=locale))
+    st.caption(tr('a' if flag else 'b',locale=locale))
+    st.caption(tr('a',locale=locale) if flag else tr('b',locale=locale))
+    st.caption(tr('a',locale=locale)+' English')
+    st.caption(tr('a',locale=locale) if flag else raw)
+    st.caption(tr('a' if flag else 'unknown',locale=locale))
+    st.caption(tr('a',locale=locale)+tr('dynamic',locale=locale,name=raw))
+    st.caption(f"{tr('a',locale=locale)} {raw}")
+    st.caption(f"{tr('a',locale=locale)!r}")
+    st.caption('**')
+    st.caption(tr('a',locale='en')+' · '+tr('b',locale=locale))
+"""
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);p=root/"app.py";p.write_text(source)
+            rows,_,_,_=inspect_tree(ast.parse(source),p,root)
+            schema={"a":{"fields":{}},"b":{"fields":{}},"dynamic":{"fields":{"name":"text"}}}
+            catalogs={l:{k:l+":"+k for k in schema} for l in ("en","de","es","ru")}
+            verified,remaining=verified_adapter_sites(root,{"ui_sites":rows},catalogs,schema)
+            self.assertEqual(len(verified),5)
+            self.assertEqual([v["keys"] for v in verified],[["a"],["a"],["a","b"],["a","b"],["a","b"]])
+            self.assertTrue(all("all text branches proven" in v["evidence"] for v in verified))
+            self.assertEqual(sum(remaining.values()),7) # structural-only literal not a candidate in this pass
+
+
 class ChartPresentationOrdering(unittest.TestCase):
     def test_global_renderer_and_capture_own_the_same_user_override(self):
         from copy import deepcopy

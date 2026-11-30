@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F-Q5 HF1 chart title recovery and extended adapter review
+name: Climate Analyzer R2.23 F-Q5 HF2 Plotly title markup and composed label qualification
 on:
   workflow_dispatch:
   push:

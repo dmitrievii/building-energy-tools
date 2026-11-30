@@ -6,6 +6,8 @@ placeholders, state not provably tied to the session, and all unproven sites
 stay in the review queue. Never use this as a runtime or linguistic assertion.
 """
 import ast
+import copy
+import re
 import hashlib
 import importlib.util
 from collections import Counter, defaultdict
@@ -235,11 +237,57 @@ def resolve(node,scope,index,contracts,override=None,depth=0):
     if any(k.arg is None for k in node.keywords) and override is None:return None
     return key,[".".join(value)],typ
 
+# Only literal structural punctuation is allowed around translated text.
+# No unreviewed words, numbers, units, arbitrary HTML or formatted data.
+STRUCTURE=re.compile(r"^[\s#*·:—–/|()…+\-.,;!?]*$")
+
+def prove_expression(node,scope,index,contracts,depth=0):
+    """Prove every visible text branch, not merely the presence of a tr call."""
+    if depth>8:return None
+    if isinstance(node,ast.Constant) and isinstance(node.value,str):
+        return [] if STRUCTURE.fullmatch(node.value) else None
+    def prove(child):
+        return prove_expression(child,index.at.get(child,scope),index,contracts,depth+1)
+    if isinstance(node,ast.IfExp):
+        a,b=prove(node.body),prove(node.orelse)
+        return a+b if a and b else None
+    if isinstance(node,ast.BinOp) and isinstance(node.op,ast.Add):
+        a,b=prove(node.left),prove(node.right)
+        return a+b if a is not None and b is not None else None
+    if isinstance(node,ast.JoinedStr):
+        out=[]
+        for part in node.values:
+            if isinstance(part,ast.FormattedValue):
+                if part.conversion!=-1 or part.format_spec is not None:return None
+                part=part.value
+            p=prove(part)
+            if p is None:return None
+            out.extend(p)
+        return out
+    if isinstance(node,ast.Call):
+        # A finite conditional key or mapped label: prove both alternatives
+        # through the original exact lexical binding and same session locale.
+        for i,arg in enumerate(node.args):
+            if isinstance(arg,ast.IfExp):
+                if literal(arg.body) is None or literal(arg.orelse) is None:return None
+                branches=[]
+                for branch in (arg.body,arg.orelse):
+                    call=copy.copy(node)
+                    call.args=[*node.args];call.args[i]=branch
+                    evidence=prove_expression(call,scope,index,contracts,depth+1)
+                    if not evidence:return None
+                    branches.extend(evidence)
+                return branches
+        result=resolve(node,scope,index,contracts)
+        return [result] if result is not None else None
+    return None
+
 def verified_adapter_sites(root,inventory,catalogs,schema):
     contracts=Contracts(root)
     cache={};verified=[];unresolved=Counter()
     for site in inventory["ui_sites"]:
-        if site["classification"]!="localization_adapter_candidate":continue
+        category=site["classification"]
+        if category not in ("localization_adapter_candidate","computed_or_user_content_review","dynamic_template_review"):continue
         path=site["file"]
         if path not in cache:
             tree=ast.parse((root/path).read_text(encoding="utf-8"))
@@ -254,13 +302,15 @@ def verified_adapter_sites(root,inventory,catalogs,schema):
         nodes=calls.get((site["line"],site["call"],site["expression"]),[])
         if len(nodes)!=1:
             unresolved["ambiguous_site"]+=1;continue
-        n=nodes[0];result=resolve(n,index.at[n],index,contracts)
-        if result is None:
-            unresolved["unproven_binding_or_dynamic_value"]+=1;continue
-        key,chain,typ=result
-        if key not in schema or schema[key]["fields"] or any(not isinstance(c.get(key),str) or not c[key].strip() for c in catalogs.values()):
+        n=nodes[0];proof=prove_expression(n,index.at[n],index,contracts)
+        if not proof:
+            reason="unproven_binding_or_dynamic_value" if category=="localization_adapter_candidate" else "unproven_composite_or_dynamic_text"
+            unresolved[reason]+=1;continue
+        keys=list(dict.fromkeys(key for key,chain,typ in proof))
+        if any(key not in schema or schema[key]["fields"] or any(not isinstance(c.get(key),str) or not c[key].strip() for c in catalogs.values()) for key in keys):
             unresolved["schema_or_dynamic_fields"]+=1;continue
-        values={loc:c[key] for loc,c in catalogs.items()}
-        digest=hashlib.sha256(repr(sorted(values.items())).encode()).hexdigest()
-        verified.append({"site":site,"disposition":"localized_verified","evidence":f"Static wiring only: exact lexical binding {' -> '.join(chain)}; session locale, literal {key}, zero dynamic fields, four catalogues ({digest}). Linguistic and runtime verification remain independent.","key":key,"adapter":chain,"catalogue_values":values})
+        values={key:{loc:c[key] for loc,c in catalogs.items()} for key in keys}
+        chain=list(dict.fromkeys(step for key,steps,typ in proof for step in steps))
+        digest=hashlib.sha256(repr(sorted((key,sorted(v.items())) for key,v in values.items())).encode()).hexdigest()
+        verified.append({"site":site,"disposition":"localized_verified","evidence":f"Static wiring only: exact lexical binding {' -> '.join(chain)}; all text branches proven, session locale, literal keys {', '.join(keys)}, zero dynamic fields, four catalogues ({digest}). Linguistic and runtime verification remain independent.","key":keys[0] if len(keys)==1 else keys,"keys":keys,"adapter":chain,"catalogue_values":values[keys[0]] if len(keys)==1 else values})
     return verified,dict(unresolved)
