@@ -202,8 +202,8 @@ async function assertTransparentPlot(p,loc){
  })));
  assert.ok(state.length,'no initialized temperature plot '+loc);
  for(const graph of state){
-   assert.equal(graph.paper,'rgba(0,0,0,0)','paper transparency '+loc);
-   assert.equal(graph.plot,'rgba(0,0,0,0)','plot transparency '+loc);
+   assert.equal(String(graph.paper).replace(/\s+/g,''),'rgba(0,0,0,0)','paper transparency '+loc);
+   assert.equal(String(graph.plot).replace(/\s+/g,''),'rgba(0,0,0,0)','plot transparency '+loc);
    if(graph.exportFormat!==null)assert.ok(['png','svg'].includes(graph.exportFormat),'transparent export format '+loc);
  }
  console.log('PASS rendered transparent plot '+loc+' graphs='+state.length);
