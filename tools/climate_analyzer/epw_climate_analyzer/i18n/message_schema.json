@@ -15542,5 +15542,105 @@
       "error": "text"
     },
     "status": "draft_review"
+  },
+  "filters.available": {
+    "kind": "text",
+    "fields": {
+      "start": "text",
+      "end": "text"
+    },
+    "status": "draft_review"
+  },
+  "filters.range": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "filters.all": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "filters.year": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "filters.custom": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "filters.from_date": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "filters.to_date": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "filters.from_time": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "filters.to_time": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "filters.invalid_range": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "filters.basis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "filters.chronological": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "filters.calendar": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "filters.overlay": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "filters.basis_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "filters.months": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "filters.hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "filters.all_months": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "filters.month_count": {
+    "kind": "text",
+    "fields": {
+      "count": "text"
+    },
+    "status": "draft_review"
   }
 }
