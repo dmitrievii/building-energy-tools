@@ -19,7 +19,10 @@ from html import escape
 import pandas as pd
 import plotly.io as pio
 from .p66_catalogue import LEVELS
-from .i18n.shading_integration import chapter_display,msg as shading_msg,atlas_title
+from .i18n.shading_integration import msg as shading_msg,atlas_title
+from .i18n.report_global import chapter_label,msg as report_msg
+from .i18n.report_statistics import m as stats_msg
+from .p6_report_structure import statistics,GROUPS,OVERVIEW
 from .p66_render import make_figure,NotApplicable
 from .p6_report_structure import CHAPTERS,concise_context,site_details,locator_figure,capture_statistics,report_figure,zone_legend_entries,complex_figure
 
@@ -77,7 +80,7 @@ class PdfWriter:
     def footer(self):
         self.canvas.setFont(self.regular_font,8.5)
         self.canvas.setFillColorRGB(.28,.33,.38)
-        self.canvas.drawString(self.margin,15,"IGE Climate Analyzer · Diagram Atlas")
+        self.canvas.drawString(self.margin,15,"IGE Climate Analyzer · "+report_msg("atlas",self.locale))
         self.canvas.drawRightString(self.size[0]-self.margin,15,str(self.page+1))
         self.canvas.setFillColorRGB(0,0,0)
     def end(self):
@@ -117,8 +120,8 @@ class PdfWriter:
     def cover(self):
         y=self.text(self.title,self.margin,self.size[1]-self.margin,self.width,self.header_style)-8
         y=self.text(self.msg("station_overview"),self.margin,y,self.width,self.header_style)-6
-        y=self.text(concise_context(self.context),self.margin,y,self.width)-5
-        details=site_details(self.context)
+        y=self.text(concise_context(self.context,self.locale),self.margin,y,self.width)-5
+        details=site_details(self.context,self.locale)
         if details:y=self.text(" · ".join(f"{a}: {v}" for a,v,_ in details),self.margin,y,self.width)-5
         from .p6_osm_map import export_locator
         loc,attribution=export_locator(self.context,use_osm=bool(self.context.get("_report_osm",False)))
@@ -127,16 +130,16 @@ class PdfWriter:
             try:self.img(loc,self.margin,y,self.width,h)
             except MemoryError:raise
             except Exception as exc:
-                y=self.text("Station map rendering unavailable; coordinates above are retained.",self.margin,y,self.width)-5
+                y=self.text(stats_msg("map_unavailable",self.locale),self.margin,y,self.width)-5
             else:y-=h+4;y=self.text(attribution,self.margin,y,self.width,self.small_style)-5
-        y=self.stats(capture_statistics(self.df,"Overview")["overview"],y-4)-6
-        self.text("Diagram atlas · selected source data and documented reference configurations. Coverage and omitted charts are listed in the separate manifest.",self.margin,y,self.width,self.small_style)
+        y=self.stats(statistics(self.df,OVERVIEW,self.locale),y-4)-6
+        self.text(stats_msg("atlas_cover",self.locale),self.margin,y,self.width,self.small_style)
         self.end()
     def begin_chapter(self,chapter):
         if self.n:self.end()
         self.chapter=chapter
-        y=self.text(chapter_display(chapter,self.locale,CHAPTERS.get(chapter,chapter)),self.margin,self.size[1]-self.margin,self.width,self.header_style)-8
-        self.stats(capture_statistics(self.df,chapter)["chapter"],y)
+        y=self.text(chapter_label(CHAPTERS.get(chapter,chapter),self.locale),self.margin,self.size[1]-self.margin,self.width,self.header_style)-8
+        self.stats(statistics(self.df,GROUPS.get(chapter,OVERVIEW),self.locale),y)
         self.end()
     def add(self,d,fig,note):
         """Readability overrides panel density; full interpretations retained."""
@@ -180,7 +183,7 @@ class PdfWriter:
         y=top-th-5-image_h-4
         if zone_rows:
             from reportlab.lib.colors import HexColor
-            y=self.text("Bioclimatic zones",x,y,w,self.body_style)-3
+            y=self.text(report_msg("zones",self.locale),x,y,w,self.body_style)-3
             for cells,rh in zone_rows:
                 for col,(para,hh,color) in enumerate(cells):
                     xx=x+col*w/2
@@ -190,11 +193,11 @@ class PdfWriter:
                     self.canvas.rect(xx,y-10,11,7,stroke=1,fill=0)
                     para.drawOn(self.canvas,xx+16,y-hh)
                 y-=rh
-        if self.n==0:self.text(CHAPTERS.get(self.chapter,self.chapter),self.margin,self.size[1]-self.margin,self.width,self.small_style)
+        if self.n==0:self.text(chapter_label(CHAPTERS.get(self.chapter,self.chapter),self.locale),self.margin,self.size[1]-self.margin,self.width,self.small_style)
         self.n+=1
         if continued:
             self.end()
-            y=self.text(d.title+" — "+(shading_msg("interpretation",self.locale) if d.chapter=="Shading analysis" else "Interpretation"),self.margin,self.size[1]-self.margin,self.width,self.header_style)-10
+            y=self.text(d.title+" — "+(shading_msg("interpretation",self.locale) if d.chapter=="Shading analysis" else report_msg("interpretation",self.locale)),self.margin,self.size[1]-self.margin,self.width,self.header_style)-10
             # Long explanatory text may continue on further pages; no truncation.
             remaining=Paragraph(escape(note).replace("\n","<br/>"),self.body_style)
             while remaining:
@@ -217,10 +220,10 @@ class PdfWriter:
         self.canvas.save();return self.out.getvalue()
 
 def _html_header(title,context,chapter,df):
-    stats=capture_statistics(df,chapter)["chapter"]
+    stats=statistics(df,GROUPS.get(chapter,OVERVIEW),context.get("ige_locale","en"))
     table="<table>"+ "".join("<tr>"+"".join("<td>"+escape(str(v))+"</td>" for v in row)+"</tr>" for row in stats)+"</table>"
-    return ("<!doctype html><html lang='"+escape(context.get("ige_locale","en"),quote=True)+"'><head><meta charset='utf-8'><title>"+escape(title)+"</title><style>body{font:11pt Arial,sans-serif;margin:28px;color:#202830} h1,h2,h3{margin:10px 0} table{border-collapse:collapse;width:100%}td{padding:5px;border-bottom:1px solid #ddd}.panel{break-inside:avoid;margin:24px 0}.plot{width:100%;min-height:400px} @media print{button{display:none}} </style><script src='plotly.min.js'></script></head><body><h1>"+escape(title)+"</h1><h2>"+escape(chapter_display(chapter,context.get("ige_locale","en"),CHAPTERS.get(chapter,chapter)))+"</h2><p>"+escape(concise_context(context))+"</p>"+table)
-def _html_panel(d,fig,note,seq):
+    return ("<!doctype html><html lang='"+escape(context.get("ige_locale","en"),quote=True)+"'><head><meta charset='utf-8'><title>"+escape(title)+"</title><style>body{font:11pt Arial,sans-serif;margin:28px;color:#202830} h1,h2,h3{margin:10px 0} table{border-collapse:collapse;width:100%}td{padding:5px;border-bottom:1px solid #ddd}.panel{break-inside:avoid;margin:24px 0}.plot{width:100%;min-height:400px} @media print{button{display:none}} </style><script src='plotly.min.js'></script></head><body><h1>"+escape(title)+"</h1><h2>"+escape(chapter_label(CHAPTERS.get(chapter,chapter),context.get("ige_locale","en")))+"</h2><p>"+escape(concise_context(context,context.get("ige_locale","en")))+"</p>"+table)
+def _html_panel(d,fig,note,seq,locale="en"):
     zones=zone_legend_entries(fig)
     from .extended_visualization import diurnal_panel_rows
     rows=diurnal_panel_rows(fig)
@@ -234,7 +237,7 @@ def _html_panel(d,fig,note,seq):
         raw=pio.to_json(f,pretty=False).replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
     del f
     key=""
-    if zones:key='<p><b>Bioclimatic zones</b></p><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">'+ "".join('<div><span style="display:inline-block;width:12px;height:9px;border:1px dashed #39447d;background:'+escape(color,quote=True)+'"></span> '+escape(name)+'</div>' for _,name,color in zones)+'</div>'
+    if zones:key='<p><b>'+escape(report_msg("zones",locale))+'</b></p><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">'+ "".join('<div><span style="display:inline-block;width:12px;height:9px;border:1px dashed #39447d;background:'+escape(color,quote=True)+'"></span> '+escape(name)+'</div>' for _,name,color in zones)+'</div>'
     return f'<section class="panel"><h3>{escape(d.title)}</h3><div class="plot" id="chart{seq}"></div>'+key+f'<p style="white-space:pre-wrap">{escape(note)}</p></section><script>const f{seq}={raw};Plotly.newPlot("chart{seq}",f{seq}.data,f{seq}.layout,{{responsive:true}});</script>'
 
 def catalogue_batches(diagrams,batch_size=20):
@@ -310,7 +313,7 @@ def _generate_atlas(diagrams,df,context,*,reference_df=None,title="Comprehensive
                 finally:
                     html_output.close();html_output=None
                 name=f"{slug(chapter)}-{part_no:03d}.html"
-                html_files.append((name,chapter_display(chapter,context.get("ige_locale","en"),CHAPTERS.get(chapter,chapter)),part_no,part_count))
+                html_files.append((name,chapter_label(CHAPTERS.get(chapter,chapter),context.get("ige_locale","en")),part_no,part_count))
                 part_size=0;part_count=0;part_no+=1
                 check_archive()
             def write_panel(panel):
@@ -360,7 +363,7 @@ def _generate_atlas(diagrams,df,context,*,reference_df=None,title="Comprehensive
                     else:
                         seq+=1
                         with phase("html_panel"):
-                            panel=_html_panel(shown,fig,note,seq).encode("utf-8")
+                            panel=_html_panel(shown,fig,note,seq,context.get("ige_locale","en")).encode("utf-8")
                         # Fail the whole archive on I/O errors rather than
                         # return a partial HTML member as a generated diagram.
                         try:

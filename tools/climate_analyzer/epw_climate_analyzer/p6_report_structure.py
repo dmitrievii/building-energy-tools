@@ -36,24 +36,40 @@ def numeric(df,c):
     if c==RH:s=s.where(s.between(0,100))
     return s
 
-def statistics(df,keys=OVERVIEW):
+def statistics_records(df,keys=OVERVIEW):
+    from .i18n.report_statistics import record
     rows=[]
     if df is None or not len(df):return rows
     monthly=str(df.attrs.get("canonical_native_resolution","")).lower()=="monthly"
     for key in keys:
         c,label,u,total=VARIABLES[key];s=numeric(df,c).dropna()
         if s.empty:continue
-        coverage=f"{len(s):,} / {len(df):,}"
         if total:
             factor=1/1000 if key in ("ghi","dhi","dni") else 1/3600 if key=="sunshine" else 1
-            rows.append([label,f"{s.sum()*factor:,.1f} {u} (total)",coverage])
+            rows.append(record(key,"total",{"value":[float(s.sum()*factor),1],"unit":u},len(s),len(df)))
         else:
-            mean="Mean of monthly values" if monthly else "Mean"
-            rows.append([label,f"{mean} {s.mean():,.1f} {u}; range {s.min():,.1f} to {s.max():,.1f} {u}",coverage])
+            rows.append(record(key,"monthly_range" if monthly else "range",{"mean":[float(s.mean()),1],"low":[float(s.min()),1],"high":[float(s.max()),1],"unit":u},len(s),len(df)))
     return rows
 
+def statistics(df,keys=OVERVIEW,locale="en"):
+    from .i18n.report_statistics import display_records
+    return display_records(statistics_records(df,keys),locale)
+
 def capture_statistics(df,page):
-    return {"overview":statistics(df),"chapter":statistics(df,GROUPS.get(page,OVERVIEW))}
+    from .i18n.report_statistics import display_records
+    records={k:statistics_records(df,keys) for k,keys in (("overview",OVERVIEW),("chapter",GROUPS.get(page,OVERVIEW)))}
+    return {**{k:display_records(v,"en") for k,v in records.items()},"records":records}
+
+def statistics_for(context,field,locale="en"):
+    from .i18n.report_statistics import display_records
+    stats=context.get("statistics",{})
+    records=stats.get("records",{})
+    if field in records:
+        translated=display_records(records[field],locale)
+        canonical={r[0] for r in display_records(records[field],"en")}
+        return translated+[r for r in stats.get(field,[]) if r[0] not in canonical]
+    return stats.get(field,[])
+
 
 def chapter_name(item):
     p=item["context"].get("page","Overview")
@@ -80,7 +96,7 @@ def contexts(items):
     for item in items:
         c=item["context"];key=scope_key(c)
         if key not in unique:
-            unique[key]={**c,"statistics":{"overview":[],"chapter":[]},
+            unique[key]={**c,"statistics":{"overview":[],"chapter":[],"records":{"overview":[],"chapter":[]}},
                          "cross-chapter synthesis":c.get("cross-chapter synthesis",{})}
         entry=unique[key]
         if not entry.get("cross-chapter synthesis") and c.get("cross-chapter synthesis"):
@@ -90,9 +106,13 @@ def contexts(items):
         for field in ("overview","chapter"):
             seen={row[0] for row in entry["statistics"][field]}
             entry["statistics"][field].extend(row for row in c.get("statistics",{}).get(field,[]) if row[0] not in seen)
+            target=entry["statistics"]["records"][field]
+            known={r["label"] for r in target}
+            target.extend(r for r in c.get("statistics",{}).get("records",{}).get(field,[]) if r["label"] not in known)
     return list(unique.values())
 
-def concise_context(c):
+def concise_context(c,locale="en"):
+    from .i18n.report_statistics import m
     if c.get("page")=="Compare Climates" and c.get("compared sources"):
         try: sources=json.loads(c["compared sources"])
         except (TypeError,ValueError): sources=[]
@@ -106,17 +126,18 @@ def concise_context(c):
     except (TypeError,ValueError):spec={}
     restrictions=[]
     months=spec.get("months")
-    if isinstance(months,list) and sorted(months)!=list(range(1,13)):restrictions.append("Months "+", ".join(map(str,months)))
+    if isinstance(months,list) and sorted(months)!=list(range(1,13)):restrictions.append(m("months",locale)+" "+", ".join(map(str,months)))
     hours=spec.get("hours")
-    if isinstance(hours,list) and hours and sorted(hours)!=list(range(24)):restrictions.append(f"Hours {min(hours):02d}:00–{max(hours):02d}:59" if sorted(hours)==list(range(min(hours),max(hours)+1)) else "Hours "+", ".join(map(str,hours)))
+    if isinstance(hours,list) and hours and sorted(hours)!=list(range(24)):restrictions.append(f"{m('hours',locale)} {min(hours):02d}:00–{max(hours):02d}:59" if sorted(hours)==list(range(min(hours),max(hours)+1)) else m("hours",locale)+" "+", ".join(map(str,hours)))
     return " · ".join(x for x in (str(c.get("location","")),str(c.get("source","")),period,*restrictions) if x)
 
-def site_details(c):
+def site_details(c,locale="en"):
+    from .i18n.report_statistics import m,n
     rows=[]
     for k,label,unit in (("latitude","Latitude","°"),("longitude","Longitude","°"),("elevation_m","Elevation"," m")):
         try:v=float(c.get(k));assert math.isfinite(v)
         except (TypeError,ValueError,AssertionError):continue
-        rows.append([label,f"{v:.3f}{unit}" if unit=="°" else f"{v:.0f}{unit}",""])
+        rows.append([m(label.lower(),locale),n(v,locale,3 if unit=="°" else 0,False)+unit,""])
     return rows
 
 def locator_figure(c):

@@ -13465,5 +13465,281 @@
       "title": "text"
     },
     "status": "draft_review"
+  },
+  "report.stats.temperature": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.humidity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.humidity_ratio": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.dew": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.enthalpy": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.wind": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.gust": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.ghi": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.dhi": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.dni": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.rain": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.snow": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.sky": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.sunshine": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.outdoor_t": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.temperature_screen": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.outdoor_w": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.moisture_screen": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.observed_wind": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.nv_screen": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.economizer_screen": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.months": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.latitude": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.longitude": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.elevation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.tenths": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.map_unavailable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.atlas_cover": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.total": {
+    "kind": "text",
+    "fields": {
+      "value": "text",
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "report.stats.range": {
+    "kind": "text",
+    "fields": {
+      "mean": "text",
+      "unit": "text",
+      "low": "text",
+      "high": "text"
+    },
+    "status": "draft_review"
+  },
+  "report.stats.monthly_range": {
+    "kind": "text",
+    "fields": {
+      "mean": "text",
+      "unit": "text",
+      "low": "text",
+      "high": "text"
+    },
+    "status": "draft_review"
+  },
+  "report.stats.outdoor_range": {
+    "kind": "text",
+    "fields": {
+      "mean": "text",
+      "low": "text",
+      "high": "text"
+    },
+    "status": "draft_review"
+  },
+  "report.stats.screen_hours": {
+    "kind": "text",
+    "fields": {
+      "cold": "text",
+      "warm": "text"
+    },
+    "status": "draft_review"
+  },
+  "report.stats.moist_mean": {
+    "kind": "text",
+    "fields": {
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "report.stats.wind_mean": {
+    "kind": "text",
+    "fields": {
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "report.stats.damp": {
+    "kind": "text",
+    "fields": {
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "report.stats.selected_total": {
+    "kind": "text",
+    "fields": {
+      "value": "text",
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "report.stats.nv_hours": {
+    "kind": "text",
+    "fields": {
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "report.stats.eco_hours": {
+    "kind": "text",
+    "fields": {
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "report.stats.cold_note": {
+    "kind": "text",
+    "fields": {
+      "cold": "text",
+      "warm": "text"
+    },
+    "status": "draft_review"
+  },
+  "report.stats.warm_note": {
+    "kind": "text",
+    "fields": {
+      "warm": "text",
+      "cold": "text"
+    },
+    "status": "draft_review"
+  },
+  "report.stats.equal_note": {
+    "kind": "text",
+    "fields": {
+      "cold": "text",
+      "warm": "text"
+    },
+    "status": "draft_review"
+  },
+  "report.stats.damp_note": {
+    "kind": "text",
+    "fields": {
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "report.stats.nv_note": {
+    "kind": "text",
+    "fields": {
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "report.stats.solar_rain_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F global integration qualification
+name: Climate Analyzer R2.23 F2 global report integration qualification
 on:
   workflow_dispatch:
   push:
@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/climate-analyzer-r223-global.yml'
       - 'tools/climate_analyzer/epw_climate_analyzer/p6_report.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/report_synthesis.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/p6_report_structure.py'
       - 'tools/climate_analyzer/scripts/audit_r223_global.py'
       - 'tools/climate_analyzer/scripts/r223_global_browser.mjs'
 permissions:

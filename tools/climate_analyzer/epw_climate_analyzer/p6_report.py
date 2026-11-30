@@ -145,7 +145,7 @@ def capture_control(st,fig,key):
     if notice.get("key")==button_key:
         if notice.get("ok"):st.success(notice["message"])
         else:st.warning(notice["message"])
-    st.caption(f"Report: {len(st.session_state.get(REPORT_KEY,[]))} saved diagram(s).")
+    st.caption(tr("report.global.count_size",locale=capture_locale,count=str(len(st.session_state.get(REPORT_KEY,[]))),size=f"{sum(len(x['figure'].encode()) for x in st.session_state.get(REPORT_KEY,[]))/1024**2:.2f}"))
 
 def save_all_displayed(state):
     previous=state.get(REPORT_KEY,[])
@@ -184,7 +184,7 @@ def printable_html(items,title,paper,orientation,*,use_osm=False,locale="en"):
     from .figure_interpretation_contract import validate_snapshot_content
     for item in items:validate_snapshot_content(item)
     from plotly.offline import get_plotlyjs
-    from .p6_report_structure import contexts,ordered_groups,concise_context,site_details,locator_figure,report_figure,zone_legend_entries,figure_height,complex_figure
+    from .p6_report_structure import contexts,ordered_groups,concise_context,site_details,statistics_for,locator_figure,report_figure,zone_legend_entries,figure_height,complex_figure
     from .report_synthesis import synthesis_rows,synthesis_interpretation
     from reportlab.lib.pagesizes import A4,A3,landscape
     page=A4 if paper=="A4" else A3
@@ -209,24 +209,24 @@ def printable_html(items,title,paper,orientation,*,use_osm=False,locale="en"):
     pages=[]
     for idx,context in enumerate(contexts(items)):
         section="<h1>"+_safe(title)+"</h1><h2>"+_safe(m("station_overview"))+"</h2>" if idx==0 else '<section class="sheet"><h2>'+_safe(m("additional"))+'</h2>'
-        section+="<p>"+_safe(concise_context(context))+"</p>"
+        section+="<p>"+_safe(concise_context(context,locale))+"</p>"
         from .p6_osm_map import export_locator
         loc,attribution=export_locator(context,use_osm=use_osm)
         if loc is not None:section+=plot(loc,min(height*.40,240))+"<p>"+_safe(attribution)+"</p>"
-        if site_details(context):section+="<p>"+_safe(" · ".join(f"{a}: {v}" for a,v,_ in site_details(context)))+"</p>"
-        section+=table(context.get("statistics",{}).get("overview",[]))
-        if synthesis_rows(context):
+        if site_details(context,locale):section+="<p>"+_safe(" · ".join(f"{a}: {v}" for a,v,_ in site_details(context,locale)))+"</p>"
+        section+=table(statistics_for(context,"overview",locale))
+        if synthesis_rows(context,locale):
             section+="<h3>"+_safe(m("findings"))+"</h3>"
-            section+=table(synthesis_rows(context))
-            if synthesis_interpretation(context):
-                section+="<p>"+_safe(synthesis_interpretation(context))+"</p>"
+            section+=table(synthesis_rows(context,locale))
+            if synthesis_interpretation(context,locale):
+                section+="<p>"+_safe(synthesis_interpretation(context,locale))+"</p>"
         if idx==0:section+="<p><b>"+_safe(m("chapters"))+"</b> "+_safe(" · ".join(chapter_label(name,locale) for name,_ in groups))+"</p>"
         if idx>0:section+="</section>"
         pages.append(section)
     for chapter_no,(chapter,entries) in enumerate(groups,1):
         pages.append(f'<section class="sheet"><h2>{chapter_no:02d} · {_safe(chapter_label(chapter,locale))}</h2>')
         for c in contexts(entries):
-            pages.append("<p>"+_safe(concise_context(c))+"</p>"+table(c.get("statistics",{}).get("chapter",[])))
+            pages.append("<p>"+_safe(concise_context(c,locale))+"</p>"+table(statistics_for(c,"chapter",locale)))
         pages.append("</section>")
         for k,item in enumerate(entries,1):
             fig=pio.from_json(item["figure"])
@@ -234,7 +234,7 @@ def printable_html(items,title,paper,orientation,*,use_osm=False,locale="en"):
             validate_figure_interpretation(fig,item["interpretation"])
             from .calendar_heatmap_axes import set_period_axis_scope
             set_period_axis_scope(fig,context=item.get("context"))
-            scope_line="<p>"+_safe(concise_context(item["context"]))+"</p>" if len(contexts(entries))>1 else ""
+            scope_line="<p>"+_safe(concise_context(item["context"],locale))+"</p>" if len(contexts(entries))>1 else ""
             if (fig.layout.meta or {}).get("comparison_reference_matrix") is not None:
                 trace=fig.data[0]
                 header="<tr>"+"".join("<th>"+_safe(v)+"</th>" for v in trace.header.values)+"</tr>"
@@ -277,7 +277,7 @@ def _pdf_report(items,title,paper,orientation,*,image_renderer=None,use_osm=Fals
     from pathlib import Path
     from .p6_static_render import render_png,export_headroom
     import gc
-    from .p6_report_structure import contexts,ordered_groups,concise_context,site_details,locator_figure,report_figure,zone_legend_entries,figure_height,complex_figure
+    from .p6_report_structure import contexts,ordered_groups,concise_context,site_details,statistics_for,locator_figure,report_figure,zone_legend_entries,figure_height,complex_figure
     from .report_synthesis import synthesis_rows,synthesis_interpretation
     if paper not in ("A4","A3") or orientation not in ("Portrait","Landscape"):raise ValueError("Invalid paper settings.")
     if not items:raise ValueError("Add at least one chart.")
@@ -353,29 +353,29 @@ def _pdf_report(items,title,paper,orientation,*,image_renderer=None,use_osm=Fals
         if idx:body.append(PageBreak())
         if not idx:body.append(para(title,"ReportTitle"))
         body.extend([para(m("station_overview" if idx==0 else "additional"),"ReportChapter"),
-                     para(concise_context(context))])
+                     para(concise_context(context,locale))])
         from .p6_osm_map import export_locator
         loc,attribution=export_locator(context,use_osm=use_osm)
         if loc is not None:
             body.extend([image(loc,min(doc.height*.37,220),"station location"),para(attribution)])
-        site=site_details(context)
+        site=site_details(context,locale)
         # Compact location row rather than another table.
         if site:body.append(para(" · ".join(f"{a}: {v}" for a,v,_ in site)))
-        body.extend([stats_table(context.get("statistics",{}).get("overview",[])),Spacer(1,7)])
-        if synthesis_rows(context):
+        body.extend([stats_table(statistics_for(context,"overview",locale)),Spacer(1,7)])
+        if synthesis_rows(context,locale):
             body.extend([para(m("findings"),"ReportFigure"),
-                         stats_table(synthesis_rows(context)),Spacer(1,7)])
-            if synthesis_interpretation(context):
-                body.append(para(synthesis_interpretation(context)))
+                         stats_table(synthesis_rows(context,locale)),Spacer(1,7)])
+            if synthesis_interpretation(context,locale):
+                body.append(para(synthesis_interpretation(context,locale)))
         if not idx:body.append(para(m("chapters")+" "+" · ".join(chapter_label(n,locale) for n,_ in groups)))
     for chapter_no,(chapter,entries) in enumerate(groups,1):
         body.extend([PageBreak(),para(f"{chapter_no:02d} · {chapter_label(chapter,locale)}","ReportChapter")])
         for c in contexts(entries):
-            body.extend([para(concise_context(c)),stats_table(c.get("statistics",{}).get("chapter",[])),Spacer(1,7)])
+            body.extend([para(concise_context(c,locale)),stats_table(statistics_for(c,"chapter",locale)),Spacer(1,7)])
         for k,item in enumerate(entries,1):
             heading=f"{chapter_no}.{k} · {item['title']}"
             before=[para(heading,"ReportFigure")]
-            if len(contexts(entries))>1:before.append(para(concise_context(item["context"])))
+            if len(contexts(entries))>1:before.append(para(concise_context(item["context"],locale)))
             export_headroom(f"load saved chart {chapter_no}.{k}: {item['title']}")
             fig=pio.from_json(item["figure"])
             from .calendar_heatmap_axes import set_period_axis_scope
@@ -575,7 +575,7 @@ def render_report(df=None,reference_df=None):
     for i,item in enumerate(items):
         sid=item["id"]
         with st.expander(f"{i+1:02d} · {chapter_label(chapter_name(item),locale)} — {item['title']}",expanded=False):
-            st.caption(concise_context(item["context"]))
+            st.caption(concise_context(item["context"],locale))
             st.text_area(m("note"),value=item.get("note",""),key="p6_note_"+sid,max_chars=3000)
             item["note"]=st.session_state.get("p6_note_"+sid,"")
             if item["interpretation"]:st.write(item["interpretation"])

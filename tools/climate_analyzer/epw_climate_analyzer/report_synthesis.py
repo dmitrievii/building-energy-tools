@@ -38,64 +38,62 @@ def cross_chapter_synthesis(df):
     dt=native_interval_hours(df)
     n=len(df)
     monthly=str(df.attrs.get("canonical_native_resolution","")).lower()=="monthly"
+    from .i18n.report_statistics import record,display_records,finding,findings_text
     rows=[]
     findings=[]
-    def add(name,value,valid):
-        rows.append([str(name),str(value),f"{int(valid):,} / {n:,}"])
+    def add(label,key,valid,**fields):
+        rows.append(record(label,key,fields,valid,n))
     t=_numeric(df,T)
     if t.notna().any():
-        add("Outdoor temperature",f"Mean {t.mean():.1f} °C; {t.min():.1f} to {t.max():.1f} °C",t.count())
+        add("outdoor_t","outdoor_range",t.count(),mean=[float(t.mean()),1,False],low=[float(t.min()),1,False],high=[float(t.max()),1,False])
         if not monthly:
             cold=int(t.lt(18).sum())*dt
             warm=int(t.gt(26).sum())*dt
-            add("Temperature screening","Below 18 °C: "+f"{cold:,.1f} h; above 26 °C: {warm:,.1f} h",t.count())
-            if cold>warm:
-                findings.append(f"{cold:,.0f} observed hours have outdoor air below 18 °C, compared with {warm:,.0f} above 26 °C. The climatic frequency favours evaluating supply-air heat recovery and seasonal heating control.")
-            elif warm>cold:
-                findings.append(f"{warm:,.0f} observed hours have outdoor air above 26 °C, compared with {cold:,.0f} below 18 °C. The climatic frequency favours evaluating solar protection, cooling operation and summer air movement.")
-            else:
-                findings.append(f"Outdoor conditions spend {cold:,.0f} hours below 18 °C and {warm:,.0f} hours above 26 °C across the selected records.")
+            add("temperature_screen","screen_hours",t.count(),cold=[cold,1],warm=[warm,1])
+            findings.append(finding("cold_note" if cold>warm else "warm_note" if warm>cold else "equal_note",cold=[cold,0],warm=[warm,0]))
     w=_numeric(df,W)
     if w.ge(0).any():
         valid=w.where(w.ge(0))
-        add("Outdoor humidity ratio",f"Mean {valid.mean():.1f} g/kg dry air",valid.count())
+        add("outdoor_w","moist_mean",valid.count(),value=[float(valid.mean()),1,False])
         if not monthly:
             damp=float(valid.gt(10).sum())*dt
-            add("Moisture screening",f"Above 10 g/kg: {damp:,.1f} h",valid.count())
-            if damp:
-                findings.append(f"Outdoor humidity ratio exceeds 10 g/kg for {damp:,.0f} observed hours. This identifies periods relevant to supply-air moisture treatment and condensation control.")
+            add("moisture_screen","damp",valid.count(),value=[damp,1])
+            if damp:findings.append(finding("damp_note",value=[damp,0]))
     v=_numeric(df,V).where(lambda x:x.ge(0))
     if v.notna().any():
-        add("Observed wind speed",f"Mean {v.mean():.2f} m/s",v.count())
+        add("observed_wind","wind_mean",v.count(),value=[float(v.mean()),2,False])
     g=_numeric(df,G).where(lambda x:x.ge(0))
     if g.notna().any():
-        add("Horizontal irradiation",f"{g.sum()/1000:,.1f} kWh/m² selected-period total",g.count())
+        add("ghi","selected_total",g.count(),value=[float(g.sum()/1000),1],unit="kWh/m²")
     p=_numeric(df,P).where(lambda x:x.ge(0))
     if p.notna().any():
-        add("Precipitation",f"{p.sum():,.1f} mm selected-period total",p.count())
+        add("rain","selected_total",p.count(),value=[float(p.sum()),1],unit="mm")
     if not monthly and t.notna().any() and w.ge(0).any():
         valid=t.notna()&w.ge(0)
         eligible=t.between(16,26)&w.between(0,9)
         hours=float(eligible.sum())*dt
-        add("Outdoor-air ventilation screen",f"{hours:,.1f} h (16–26 °C, ≤9 g/kg)",valid.sum())
-        findings.append(f"The reference outdoor-air ventilation screen admits {hours:,.0f} hours under the stated temperature and moisture conditions. Operable-opening schedules can be compared against this seasonal window.")
+        add("nv_screen","nv_hours",valid.sum(),value=[hours,1])
+        findings.append(finding("nv_note",value=[hours,0]))
     h=_numeric(df,H)
     if not monthly and t.notna().any() and h.notna().any():
         valid=t.notna()&h.notna()
         eligible=t.between(5,24)&h.lt(50)
         hours=float(eligible.sum())*dt
-        add("Economizer weather screen",f"{hours:,.1f} h (5–24 °C, enthalpy <50 kJ/kg)",valid.sum())
+        add("economizer_screen","eco_hours",valid.sum(),value=[hours,1])
     if g.notna().any() and p.notna().any():
-        findings.append("Solar irradiation and precipitation provide complementary evidence for façade shading, exposed circulation, drainage and weather-protected outdoor space.")
-    return {"rows":rows,"interpretation":"\n\n".join(findings[:5]),
-            "observed_records":n,"interval_hours":dt,"basis":"Monthly" if monthly else "Source subdaily"}
+        findings.append(finding("solar_rain_note"))
+    findings=findings[:5]
+    return {"rows":display_records(rows,"en"),"interpretation":findings_text(findings,"en"),
+            "records":rows,"findings":findings,"observed_records":n,"interval_hours":dt,"basis":"Monthly" if monthly else "Source subdaily"}
 
-
-def synthesis_rows(context):
+def synthesis_rows(context,locale="en"):
+    from .i18n.report_statistics import display_records
     synth=context.get("cross-chapter synthesis",{})
-    return synth.get("rows",[]) if isinstance(synth,dict) else []
+    if not isinstance(synth,dict):return []
+    return display_records(synth["records"],locale) if "records" in synth else synth.get("rows",[])
 
-
-def synthesis_interpretation(context):
+def synthesis_interpretation(context,locale="en"):
+    from .i18n.report_statistics import findings_text
     synth=context.get("cross-chapter synthesis",{})
-    return str(synth.get("interpretation","")) if isinstance(synth,dict) else ""
+    if not isinstance(synth,dict):return ""
+    return findings_text(synth["findings"],locale) if "findings" in synth else str(synth.get("interpretation",""))
