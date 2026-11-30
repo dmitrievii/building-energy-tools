@@ -5584,11 +5584,15 @@ def render_canonical_data_quality(dataset, df: pd.DataFrame) -> None:
     """Render diagnostics/provenance for a provider-neutral historical dataset."""
     from epw_climate_analyzer.historical_capabilities import historical_coverage_summary, historical_variable_coverage
 
-    st.header("Data quality and source metadata")
+    from epw_climate_analyzer.i18n.runtime import historical_text, historical_message, historical_table
+    state=st.session_state
+    def ht(value):return historical_text(state,value)
+    def hm(key,**values):return historical_message(state,key,**values)
+    st.header(ht("Data quality and source metadata"))
     location = dataset.location
-    st.subheader("Station")
+    st.subheader(ht("Station"))
     st.dataframe(
-        pd.DataFrame(
+        historical_table(state,pd.DataFrame(
             {
                 "Field": ["Station", "Station ID", "Region", "Country", "Latitude", "Longitude", "Elevation"],
                 "Value": [
@@ -5596,15 +5600,15 @@ def render_canonical_data_quality(dataset, df: pd.DataFrame) -> None:
                     location.latitude, location.longitude, location.elevation_m,
                 ],
             }
-        ),
+        ),label_columns=("Field",)),
         hide_index=True,
         use_container_width=True,
     )
-    st.subheader("Temporal/source contract")
+    st.subheader(ht("Temporal/source contract"))
     source_interval = float(dataset.temporal.native_interval_minutes)
     analysis_interval = float(df.attrs.get("canonical_analysis_interval_minutes", 60.0))
     st.dataframe(
-        pd.DataFrame(
+        historical_table(state,pd.DataFrame(
             {
                 "Field": [
                     "Provider", "Dataset", "Calendar mode", "Source cadence", "Canonical analysis cadence",
@@ -5616,16 +5620,13 @@ def render_canonical_data_quality(dataset, df: pd.DataFrame) -> None:
                     str(dataset.start), str(dataset.end), len(df),
                 ],
             }
-        ),
+        ),label_columns=("Field",)),
         hide_index=True,
         use_container_width=True,
     )
     st.caption(
-        "This page is calculated from the complete loaded provider-native source interval. Ordinary Climate Analyzer "
-        "pages use the canonical hourly analysis series. The global analysis Data filter is intentionally not applied "
-        "here, so user-selected months and hours define the period of the displayed data."
-    )
-    st.subheader("Native timeline coverage and gaps")
+        ht("This page is calculated from the complete loaded provider-native source interval. Ordinary Climate Analyzer pages use the canonical hourly analysis series. The global analysis Data filter is intentionally not applied here, so user-selected months and hours define the period of the displayed data."))
+    st.subheader(ht("Native timeline coverage and gaps"))
     coverage = historical_coverage_summary(df)
     coverage_table = pd.DataFrame(
         {
@@ -5645,18 +5646,16 @@ def render_canonical_data_quality(dataset, df: pd.DataFrame) -> None:
             ],
         }
     )
-    st.dataframe(coverage_table, hide_index=True, use_container_width=True)
+    st.dataframe(historical_table(state,coverage_table,label_columns=('Metric',)), hide_index=True, use_container_width=True)
     st.caption(
-        "Coverage is measured against the requested source interval at the provider-native cadence. Missing source "
-        "timestamps are not interpolated. Ordinary hourly analyses omit physically incomplete source hours."
-    )
+        ht("Coverage is measured against the requested source interval at the provider-native cadence. Missing source timestamps are not interpolated. Ordinary hourly analyses omit physically incomplete source hours."))
 
     per_variable = historical_variable_coverage(df, list(dataset.available_canonical_variables))
     if not per_variable.empty:
         per_variable["coverage_pct"] = per_variable["coverage_pct"].round(2)
         per_variable["observed_hours"] = per_variable["observed_hours"].round(2)
-        st.subheader("Native per-variable measured coverage")
-        st.dataframe(per_variable, hide_index=True, use_container_width=True)
+        st.subheader(ht("Native per-variable measured coverage"))
+        st.dataframe(historical_table(state,per_variable), hide_index=True, use_container_width=True)
 
     flag_columns = [column for column in df.columns if str(column).startswith("quality_flag__")]
     if flag_columns:
@@ -5670,24 +5669,23 @@ def render_canonical_data_quality(dataset, df: pd.DataFrame) -> None:
                     "Provider parameter": str(column).split("__", 1)[1],
                     "Flag records": int(values.notna().sum()),
                     "Missing flags": int(values.isna().sum()),
-                    "Observed provider codes": code_summary or "none",
+                    "Observed provider codes": code_summary or ht("none"),
                 }
             )
-        st.subheader("Provider quality-flag diagnostics")
-        st.dataframe(pd.DataFrame(flag_rows), hide_index=True, use_container_width=True)
+        st.subheader(ht("Provider quality-flag diagnostics"))
+        st.dataframe(historical_table(state,pd.DataFrame(flag_rows)), hide_index=True, use_container_width=True)
         st.caption(
-            "GeoSphere quality codes are retained verbatim at native source cadence. Climate Analyzer reports their observed distributions and shows the observed frequency of each native quality code."
-        )
+            ht("GeoSphere quality codes are retained verbatim at native source cadence. Climate Analyzer reports their observed distributions and shows the observed frequency of each native quality code."))
 
-    st.subheader("Native missing values by measured field")
+    st.subheader(ht("Native missing values by measured field"))
     missing = df[list(dataset.available_canonical_variables)].isna().sum().reset_index()
     missing.columns = ["field", "missing_count"]
     missing = missing[missing["missing_count"] > 0].sort_values("missing_count", ascending=False)
     if missing.empty:
-        st.success("No missing values occur in the native measured variables in the loaded source interval.")
+        st.success(ht("No missing values occur in the native measured variables in the loaded source interval."))
     else:
-        st.dataframe(missing, hide_index=True, use_container_width=True)
-    with st.expander("Provider provenance", expanded=False):
+        st.dataframe(historical_table(state,missing), hide_index=True, use_container_width=True)
+    with st.expander(ht("Provider provenance"), expanded=False):
         st.write(dataset.provenance.source_name)
         st.code(dataset.provenance.source_reference)
         for note in dataset.provenance.notes:
@@ -5706,27 +5704,24 @@ def render_historical_overview(
         historical_variable_coverage,
     )
 
-    st.header("Hourly climate overview")
+    from epw_climate_analyzer.i18n.runtime import historical_text, historical_message, historical_table
+    state=st.session_state
+    def ht(value):return historical_text(state,value)
+    def hm(key,**values):return historical_message(state,key,**values)
+    st.header(ht("Hourly climate overview"))
     st.caption(
-        "This overview uses the canonical hourly analysis series derived from provider-native observations. "
-        "Physically incomplete source hours are omitted and variable-local missing values remain missing; native-resolution "
-        "coverage and gaps are reported on Data Quality."
-    )
+        ht("This overview uses the canonical hourly analysis series derived from provider-native observations. Physically incomplete source hours are omitted and variable-local missing values remain missing; native-resolution coverage and gaps are reported on Data Quality."))
     quality_frame = coverage_df if coverage_df is not None else df
     coverage = historical_coverage_summary(quality_frame)
     st.caption(
-        "Coverage indicators describe the complete loaded canonical hourly frame; climate metrics and charts below "
-        "respect the active global Data filter."
-    )
+        ht("Coverage indicators describe the complete loaded canonical hourly frame; climate metrics and charts below respect the active global Data filter."))
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Hourly timeline coverage", f"{float(coverage['timeline_coverage_pct']):.2f}%")
-    m2.metric("Hourly analysis records", f"{int(coverage['observed_records']):,}")
-    m3.metric("Missing analysis hours", f"{int(coverage['missing_timestamp_intervals']):,}")
-    m4.metric("Longest analysis gap", f"{float(coverage['longest_missing_gap_minutes']):g} min")
+    m1.metric(ht("Hourly timeline coverage"), f"{float(coverage['timeline_coverage_pct']):.2f}%")
+    m2.metric(ht("Hourly analysis records"), f"{int(coverage['observed_records']):,}")
+    m3.metric(ht("Missing analysis hours"), f"{int(coverage['missing_timestamp_intervals']):,}")
+    m4.metric(ht("Longest analysis gap"), f"{float(coverage['longest_missing_gap_minutes']):g} min")
     st.caption(
-        f"Requested/covered timeline: {coverage['requested_start']} → {coverage['requested_end']} · "
-        f"analysis cadence {float(coverage['native_interval_minutes']):g} min · "
-        f"{int(coverage['gap_count'])} detected gap segment(s)."
+        hm("timeline",start=coverage["requested_start"],end=coverage["requested_end"],cadence=f"{float(coverage['native_interval_minutes']):g}",gaps=int(coverage["gap_count"]))
     )
 
     reverse_labels = {column: label for label, (column, _unit) in VARIABLES.items()}
@@ -5737,8 +5732,8 @@ def render_historical_overview(
         variable_coverage = variable_coverage.drop(columns=["variable"])
         variable_coverage["coverage_pct"] = variable_coverage["coverage_pct"].round(2)
         variable_coverage["observed_hours"] = variable_coverage["observed_hours"].round(2)
-        st.subheader("Hourly-variable availability")
-        st.dataframe(variable_coverage, hide_index=True, use_container_width=True)
+        st.subheader(ht("Hourly-variable availability"))
+        st.dataframe(historical_table(state,variable_coverage), hide_index=True, use_container_width=True)
 
     metric_values: list[tuple[str, str]] = []
     if has_numeric_observations(df, "dry_bulb_temperature_c"):
@@ -5758,11 +5753,11 @@ def render_historical_overview(
         ghi = pd.to_numeric(df["global_horizontal_radiation_wh_m2"], errors="coerce").clip(lower=0)
         metric_values.append(("Measured GHI total", f"{ghi.sum(min_count=1) / 1000.0:.1f} kWh/m²"))
     if metric_values:
-        st.subheader("Quick measured-climate metrics")
+        st.subheader(ht("Quick measured-climate metrics"))
         for start in range(0, len(metric_values), 4):
             cols = st.columns(min(4, len(metric_values) - start))
             for col, (label, value) in zip(cols, metric_values[start:start + 4]):
-                col.metric(label, value)
+                col.metric(ht(label), value)
     
 
 
@@ -5929,7 +5924,11 @@ def render_historical_solar(df: pd.DataFrame) -> None:
     """Render measured horizontal solar analyses without fabricating DNI."""
     from epw_climate_analyzer.historical_capabilities import has_numeric_observations, horizontal_irradiance_frame
 
-    st.header("Measured horizontal solar radiation")
+    from epw_climate_analyzer.i18n.runtime import historical_text, historical_message, historical_table
+    state=st.session_state
+    def ht(value):return historical_text(state,value)
+    def hm(key,**values):return historical_message(state,key,**values)
+    st.header(ht("Measured horizontal solar radiation"))
     solar = horizontal_irradiance_frame(df)
     specs: list[tuple[str, str, str]] = []
     if has_numeric_observations(df, "global_horizontal_radiation_wh_m2"):
@@ -5937,15 +5936,11 @@ def render_historical_solar(df: pd.DataFrame) -> None:
     if has_numeric_observations(df, "diffuse_horizontal_radiation_wh_m2"):
         specs.append(("Diffuse horizontal irradiance", "diffuse_horizontal_irradiance_w_m2", "diffuse_horizontal_radiation_wh_m2"))
     if not specs:
-        st.info("No measured horizontal radiation observations are available in the selected interval.")
+        st.info(ht("No measured horizontal radiation observations are available in the selected interval."))
         return
 
     st.caption(
-        "GeoSphere cglo/chim originate as measured 10-minute mean horizontal irradiances. The adapter first stores "
-        "interval irradiation [Wh/m²], and the canonical hourly layer sums those interval energies without changing the "
-        "energy total. This page converts the hourly Wh/m² value to hourly mean irradiance [W/m²]. DNI and plane-of-array "
-        "routes remain intentionally unavailable in measured historical mode."
-    )
+        ht("GeoSphere cglo/chim originate as measured 10-minute mean horizontal irradiances. The adapter first stores interval irradiation [Wh/m²], and the canonical hourly layer sums those interval energies without changing the energy total. This page converts the hourly Wh/m² value to hourly mean irradiance [W/m²]. DNI and plane-of-array routes remain intentionally unavailable in measured historical mode."))
     options: list[str] = ["Horizontal irradiance explorer", "Monthly radiation", "Radiation totals"]
     if "solar_geometry_site" in df.attrs:
         options.append("Sun path")
@@ -5956,7 +5951,7 @@ def render_historical_solar(df: pd.DataFrame) -> None:
     has_temperature = has_numeric_observations(df, "dry_bulb_temperature_c")
     if has_ghi and has_temperature:
         options.extend(["Cooling-risk solar hours", "Reference solar protection screening", "Temperature vs GHI"])
-    chart_group = st.selectbox("Analysis type", options, key="historical_solar_analysis")
+    chart_group = st.selectbox(ht("Analysis type"), options, key="historical_solar_analysis",format_func=ht)
 
     if chart_group == "Horizontal irradiance explorer":
         from epw_climate_analyzer.surface_radiation_views import with_diffuse_fraction,FRACTION
@@ -5964,25 +5959,25 @@ def render_historical_solar(df: pd.DataFrame) -> None:
         labels = [label for label, _, _ in specs]
         if FRACTION in fraction and fraction[FRACTION].notna().any():
             labels.append("Diffuse radiation fraction")
-        selected = st.selectbox("Variable", labels, key="historical_solar_variable")
+        selected = st.selectbox(ht("Variable"), labels, key="historical_solar_variable",format_func=ht)
         if selected=="Diffuse radiation fraction":
             render_generic_variable_page(fraction,[selected],selected,"Solar diffuse fraction",None,fixed_variable_label=selected)
             return
         column = next(column for label, column, _ in specs if label == selected)
         from epw_climate_analyzer.extended_visualization import compatible_types, probability_figure
-        chart_type = st.selectbox("Chart type", ["Profile", "Duration curve", "Month-hour heat map", "Histogram"]+compatible_types(solar,column), key="historical_solar_chart")
+        chart_type = st.selectbox(ht("Chart type"), ["Profile", "Duration curve", "Month-hour heat map", "Histogram"]+compatible_types(solar,column), key="historical_solar_chart",format_func=ht)
         if chart_type in ("Typical daily profile","Monthly occurrence classes","Ridgeline plot"):
             render_extended_variable_chart(solar,column,"W/m²",chart_type,key_prefix="historical_irradiance")
             return
         if chart_type == "Profile":
             fig=render_profile_controls(solar,column,"W/m²",selected,"historical_solar",default="Hourly")
         elif chart_type == "Duration curve":
-            axis_representation=st.selectbox("Axis representation",["Physical hours","Probability [%]"],key="historical_solar_duration_axis")
+            axis_representation=st.selectbox(ht("Axis representation"),["Physical hours","Probability [%]"],key="historical_solar_duration_axis",format_func=ht)
             fig=probability_figure(solar,column,"W/m²") if axis_representation=="Probability [%]" else duration_chart(solar, column, f"{selected} duration curve", "W/m²", ascending=False)
         elif chart_type == "Month-hour heat map":
             fig = month_hour_heatmap(solar, column, f"{selected} month-hour heat map", "W/m²")
         else:
-            bins = st.slider("Histogram bins", 10, 120, 40, key="historical_solar_bins")
+            bins = st.slider(ht("Histogram bins"), 10, 120, 40, key="historical_solar_bins")
             fig = histogram_chart(solar, column, f"{selected} histogram", "W/m²", bins=bins)
         render_plot(
             fig,
@@ -6001,9 +5996,9 @@ def render_historical_solar(df: pd.DataFrame) -> None:
         from epw_climate_analyzer.p3_ui import reference_eligibility_panel
         reference_eligibility_panel(df,render_plot,names=("shade",))
     elif chart_group == "Cooling-risk solar hours":
-        t_threshold = st.slider("Temperature threshold [°C]", 15.0, 35.0, 24.0, 0.5, key="historical_solar_t_threshold")
-        ghi_threshold = st.slider("Mean GHI threshold [W/m²]", 50.0, 1000.0, 300.0, 25.0, key="historical_solar_ghi_threshold")
-        aggregation = st.selectbox("Aggregation", ["Monthly", "Weekly", "Daily", "Seasonal"], index=0, key="historical_solar_threshold_aggregation")
+        t_threshold = st.slider(ht("Temperature threshold [°C]"), 15.0, 35.0, 24.0, 0.5, key="historical_solar_t_threshold")
+        ghi_threshold = st.slider(ht("Mean GHI threshold [W/m²]"), 50.0, 1000.0, 300.0, 25.0, key="historical_solar_ghi_threshold")
+        aggregation = st.selectbox(ht("Aggregation"), ["Monthly", "Weekly", "Daily", "Seasonal"], index=0, key="historical_solar_threshold_aggregation",format_func=ht)
         condition = (solar["dry_bulb_temperature_c"] > t_threshold) & (solar["global_horizontal_irradiance_w_m2"] > ghi_threshold)
         counts = threshold_count_by_period(solar, condition, aggregation, label="hours")
         fig = threshold_bar_chart(counts, "Measured cooling-risk solar hours")
@@ -6028,6 +6023,10 @@ def render_canonical_climate_analysis(dataset) -> None:
     """Run existing source-agnostic analyses on a real historical canonical dataset."""
     from epw_climate_analyzer.historical_capabilities import available_historical_pages, has_numeric_observations
 
+    from epw_climate_analyzer.i18n.runtime import historical_text, historical_message, historical_table
+    state=st.session_state
+    def ht(value):return historical_text(state,value)
+    def hm(key,**values):return historical_message(state,key,**values)
     historical_pages = available_historical_pages(dataset.data)
     if NAVIGATION_KEY not in st.session_state or st.session_state[NAVIGATION_KEY] not in historical_pages:
         preferred = "Overview" if "Overview" in historical_pages else "Time Series and Overlay"
@@ -6101,7 +6100,7 @@ def render_canonical_climate_analysis(dataset) -> None:
                 pressure_override_pa=pressure_override,
             )
     except Exception as exc:
-        st.error(f"Historical climate data could not be prepared for this analysis: {exc}")
+        st.error(hm("prepare_error",error=exc))
         return
 
     active_pressure = fallback_pressure if pressure_mode != "Measured station pressure with fallback median" else measured_median
@@ -6117,7 +6116,7 @@ def render_canonical_climate_analysis(dataset) -> None:
             full_df=attach_adaptive(full_df)
         filtered_df = sidebar_filters(full_df)
     if filtered_df.empty and page!="Report":
-        st.warning("The current filters remove all data. Adjust the date, month or hour filter.")
+        st.warning(ht("The current filters remove all data. Adjust the date, month or hour filter."))
         return
 
     source_interval = float(dataset.temporal.native_interval_minutes)
@@ -6126,24 +6125,24 @@ def render_canonical_climate_analysis(dataset) -> None:
     climate_area=globals().get("_r219_climate_area",st.sidebar)
     climate_area.write(f"**{dataset.location.city}, {dataset.location.country}**")
     if frame_role == "native-diagnostics":
-        climate_area.caption(f"GeoSphere Austria · native source diagnostics · {source_interval:g} min")
-        if page=="Data Quality":st.caption(f"Source rows loaded: {len(filtered_df):,}")
+        climate_area.caption(hm("source_native",cadence=f"{source_interval:g}"))
+        if page=="Data Quality":st.caption(hm("rows_native",count=f"{len(filtered_df):,}"))
     else:
         climate_area.caption(
-            f"GeoSphere Austria · source {source_interval:g} min → canonical analysis {analysis_interval:g} min"
+            hm("source_analysis",source=f"{source_interval:g}",analysis=f"{analysis_interval:g}")
         )
-        if page=="Data Quality":st.caption(f"Hourly analysis rows: {len(filtered_df):,}")
+        if page=="Data Quality":st.caption(hm("rows_hourly",count=f"{len(filtered_df):,}"))
     if page=="Data Quality":
-        with st.expander("Data provenance", expanded=False):
+        with st.expander(ht("Data provenance"), expanded=False):
             st.caption(dataset.provenance.dataset)
-            st.caption(f"Source cadence: {source_interval:g} min")
-            st.caption(f"Canonical analysis cadence: {analysis_interval:g} min")
-            st.caption(f"Active frame: {'native source diagnostics' if frame_role == 'native-diagnostics' else 'canonical hourly analysis'}")
-            st.caption(f"Calendar: real historical UTC · {dataset.temporal.calendar_mode}")
+            st.caption(hm("cadence_source",value=f"{source_interval:g}"))
+            st.caption(hm("cadence_analysis",value=f"{analysis_interval:g}"))
+            st.caption(hm("active_frame",role=ht("native source diagnostics" if frame_role == "native-diagnostics" else "canonical hourly analysis")))
+            st.caption(hm("calendar",mode=dataset.temporal.calendar_mode))
             if pressure_mode == "Measured station pressure with fallback median":
-                st.caption(f"Pressure: measured station values; fallback median {active_pressure:,.0f} Pa")
+                st.caption(hm("pressure_measured",value=f"{active_pressure:,.0f}"))
             else:
-                st.caption(f"Calculation pressure: {active_pressure:,.0f} Pa")
+                st.caption(hm("pressure_calc",value=f"{active_pressure:,.0f}"))
 
     from epw_climate_analyzer.p6_report import set_context
     set_context(st.session_state,page=page,source=dataset.display_name,location=f"{dataset.location.city}, {dataset.location.country}",df=filtered_df,extra={"pressure mode":pressure_mode,"custom pressure":custom_pressure},site=dataset.location,source_id=dataset.climate_id)
@@ -6156,7 +6155,7 @@ def render_canonical_climate_analysis(dataset) -> None:
         if not select_overview(filtered_df,render_plot,location=f"{dataset.location.city}, {dataset.location.country}",source=dataset.display_name,reference_df=full_df):
             render_historical_overview(dataset, filtered_df, full_df)
     elif page == "Temperature":
-        st.caption("Threshold conditions are evaluated on the canonical hourly analysis series. Physically incomplete source hours are absent and contribute no duration.")
+        st.caption(ht("Threshold conditions are evaluated on the canonical hourly analysis series. Physically incomplete source hours are absent and contribute no duration."))
         native_ground_df = apply_active_global_filter(prepare_historical_native_diagnostic_frame(dataset))
         render_temperature(
             filtered_df,
@@ -6164,7 +6163,7 @@ def render_canonical_climate_analysis(dataset) -> None:
             ground_native_df=native_ground_df,
         )
     elif page == "Humidity and Psychrometrics":
-        st.caption("Moisture-threshold hours are evaluated on the canonical hourly analysis series. Physically incomplete source hours are absent and contribute no duration.")
+        st.caption(ht("Moisture-threshold hours are evaluated on the canonical hourly analysis series. Physically incomplete source hours are absent and contribute no duration."))
         render_humidity(filtered_df, pressure_pa=active_pressure)
     elif page == "Solar and Radiation":
         render_historical_solar(filtered_df)
@@ -6178,22 +6177,16 @@ def render_canonical_climate_analysis(dataset) -> None:
         render_wind(filtered_df)
     elif page == "Natural Ventilation":
         st.caption(
-            "GeoSphere natural-ventilation suitability uses canonical hourly T/RH-derived psychrometrics and, when available, measured hourly wind speed. "
-            "No EPW-only field is required for this route."
-        )
+            ht("GeoSphere natural-ventilation suitability uses canonical hourly T/RH-derived psychrometrics and, when available, measured hourly wind speed. No EPW-only field is required for this route."))
         render_natural_ventilation(filtered_df, pressure_pa=active_pressure,reference_df=full_df)
     elif page == "HVAC and Passive Design":
         st.caption(
-            "Historical HVAC/passive-design indicators use canonical hourly temperature and psychrometrics. "
-            "Solar-shading indicators are included only when measured GHI exists in the selected GeoSphere interval."
-        )
+            ht("Historical HVAC/passive-design indicators use canonical hourly temperature and psychrometrics. Solar-shading indicators are included only when measured GHI exists in the selected GeoSphere interval."))
         render_hvac_passive(filtered_df)
     elif page == "Precipitation and Snow":
         native_precipitation_df = apply_active_global_filter(prepare_historical_native_diagnostic_frame(dataset))
         st.caption(
-            "Dual-resolution semantics: conserved liquid-precipitation totals and measured duration use the canonical hourly analysis frame; "
-            "source-record occurrence, true native-interval precipitation extremes and snow-state duration/season indices use provider-native observations under the same global Data filter."
-        )
+            ht("Dual-resolution semantics: conserved liquid-precipitation totals and measured duration use the canonical hourly analysis frame; source-record occurrence, true native-interval precipitation extremes and snow-state duration/season indices use provider-native observations under the same global Data filter."))
         render_precipitation(filtered_df, native_df=native_precipitation_df)
     elif page == "Time Series and Overlay":
         render_time_series_overlay(filtered_df)

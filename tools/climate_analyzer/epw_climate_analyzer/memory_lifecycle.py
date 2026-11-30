@@ -390,6 +390,7 @@ def render_service_memory(st):
 
 def _render_sidebar(st,area=None):
     """Compact summary, with detailed diagnostics explicitly opt-in."""
+    from .i18n.runtime import diagnostics_text
     state=st.session_state
     area=st.sidebar if area is None else area
     with area.expander(setting_text(st.session_state,"Memory & caches"),expanded=area is st):
@@ -424,7 +425,7 @@ def _render_sidebar(st,area=None):
             st.caption(setting_message(state,"snapshot",date=inspected["captured_at_utc"]))
             candidates=inspected.get("cloud_memory_ownership",{}).get("processes",{}).get("other_matching_targets",[])
             if candidates:
-                st.warning(f"{len(candidates)} other Climate Analyzer process(es) found; platform ownership unresolved.")
+                st.warning(diagnostics_text(state,"other_processes",count=len(candidates)))
             payload=state.get(INVENTORY_BYTES_KEY)
             if isinstance(payload,bytes):
                 st.download_button(setting_text(st.session_state,"Download memory inventory JSON"),data=payload,
@@ -435,7 +436,7 @@ def _render_sidebar(st,area=None):
         result=state.get(LAST_KEY)
         if result:
             b,a=result["before"].get("used"),result["after"].get("used")
-            delta=f"; container {_mib(b)} → {_mib(a)}" if b is not None and a is not None else ""
+            delta=diagnostics_text(state,"delta",before=_mib(b),after=_mib(a)) if b is not None and a is not None else ""
             st.caption(setting_message(state,"cleanup_result",reason=result["reason"],delta=delta))
 
         advanced=st.checkbox(setting_text(st.session_state,"Advanced diagnostics"),key="mem_r6_detail_tables",value=False,
@@ -446,14 +447,17 @@ def _render_sidebar(st,area=None):
 
 def _render_memory_diagnostics(st,snapshot,state,inspected):
     """On-demand UI only; all raw diagnostic evidence remains in the JSON."""
+    from .i18n.runtime import diagnostics_text, diagnostic_value
+    def dt(key,**values):return diagnostics_text(state,key,**values)
+    def dv(value):return diagnostic_value(state,value)
     used,limit=snapshot.get("used"),snapshot.get("limit")
     if used is not None and limit:
-        st.caption(f"Raw headroom: {_mib(max(0,limit-used))}; usage excluding inactive file cache: {_mib(used-min(used,snapshot.get('inactive_file',0)))} (diagnostic).")
-    for key,label in (("anonymous","Container anonymous"),("file","File-backed"),
-                      ("inactive_file","Inactive file cache"),("process_rss","Application RSS"),
-                      ("process_file","Application file RSS"),("process_hwm","Peak application RSS")):
+        st.caption(dt("headroom",free=_mib(max(0,limit-used)),used=_mib(used-min(used,snapshot.get("inactive_file",0)))))
+    for key,label in (("anonymous","container_anon"),("file","file_backed"),
+                      ("inactive_file","inactive_file"),("process_rss","rss"),
+                      ("process_file","file_rss"),("process_hwm","peak_rss")):
         if key in snapshot:
-            st.caption(f"{label}: {_mib(snapshot[key])}")
+            st.caption(f"{dt(label)}: {_mib(snapshot[key])}")
     inventory=cache_inventory()
     private=session_cache_inventory(state)
     st.caption(setting_message(state,"cache",private=_mib(sum(x["estimated_bytes"] for x in private)),shared=_mib(sum(x["estimated_bytes"] for x in inventory))))
@@ -464,33 +468,33 @@ def _render_memory_diagnostics(st,snapshot,state,inspected):
     from .startup_runtime import runtime_status
     runtime=runtime_status()
     persistent=runtime.get("persistent_runtime",{})
-    st.caption(f"Library stages: {sum(row['status'] in ('ready','already loaded') for row in runtime['startup'])}/{len(runtime['startup'])}; reruns: {runtime['event_counts'].get('script rerun',0)}; compositions: {persistent.get('wrapper_compositions',0)}.")
-    st.text("\n".join(f"{row['stage']}: {row['status']} · {row['seconds']:.3f} s · RSS delta {_mib(row['rss_delta'])}" for row in runtime["startup"]))
+    st.caption(dt("stages",ready=sum(row["status"] in ("ready","already loaded") for row in runtime["startup"]),total=len(runtime["startup"]),reruns=runtime["event_counts"].get("script rerun",0),compositions=persistent.get("wrapper_compositions",0)))
+    st.text("\n".join(dt("stage",stage=row["stage"],status=dv(row["status"]),seconds=f"{row['seconds']:.3f}",rss=_mib(row["rss_delta"])) for row in runtime["startup"]))
     from .session_reaper import reaper_summary
     reaper=reaper_summary()
-    st.caption(f"Sessions: {reaper.get('active_sessions','Unavailable')}; native closes: {reaper.get('native_closes',0)}; closed references alive: {reaper.get('closed_session_refs_alive',0)}.")
+    st.caption(dt("sessions",active=dv(reaper.get("active_sessions","Unavailable")),closed=reaper.get("native_closes",0),refs=reaper.get("closed_session_refs_alive",0)))
     from .memory_recovery import recovery_summary
     recovery=recovery_summary().get("last")
     if recovery:
-        st.caption(f"Last allocator recovery: {recovery.get('status','unknown')} · {recovery.get('reason','unknown')}")
+        st.caption(dt("recovery",status=dv(recovery.get("status","unknown")),reason=dv(recovery.get("reason","unknown"))))
     if inspected:
         processes=inspected.get("container_processes",{})
-        st.caption(f"Snapshot process count: {processes.get('sampled','Unavailable')}; sampled anonymous RSS: {_mib(processes.get('rss_anon_sum'))}.")
+        st.caption(dt("processes",count=dv(processes.get("sampled","Unavailable")),rss=_mib(processes.get("rss_anon_sum"))))
         for p in processes.get("processes",[])[:15]:
-            st.caption(f"PID {p['pid']}: {p.get('role_hint','unclassified')} · anon {_mib(p.get('rss_anon'))}.")
+            st.caption(dt("pid",pid=p["pid"],role=p.get("role_hint","unclassified"),rss=_mib(p.get("rss_anon"))))
         ownership=inspected.get("cloud_memory_ownership",{})
         a=ownership.get("allocator",{})
         if a:
-            st.caption(f"Allocator admission: {a.get('classification','Unavailable')}; free arena: {_mib(a.get('free_arena_bytes'))} (not guaranteed reclaimable).")
+            st.caption(dt("allocator_admission",classification=dv(a.get("classification","Unavailable")),free=_mib(a.get("free_arena_bytes"))))
         charts=inspected.get("chart_lifecycle",{})
         if charts:
-            st.caption(f"Displayed figures: {charts.get('current_page_figures','Unavailable')}; retired still alive: {charts.get('retired_alive','Unavailable')}.")
-        st.caption(f"Python blocks: {inspected.get('python_allocated_blocks','Unavailable')}. More details in JSON.")
+            st.caption(dt("figures",count=dv(charts.get("current_page_figures","Unavailable")),retired=dv(charts.get("retired_alive","Unavailable"))))
+        st.caption(dt("blocks",count=dv(inspected.get("python_allocated_blocks","Unavailable"))))
     launch=state.get("_mem_perf_r4_launch_cleanup")
     if launch:
-        st.caption(f"Pre-export cache cleanup: {_mib(launch['before'].get('used'))} → {_mib(launch['after'].get('used'))}.")
+        st.caption(dt("pre_export",before=_mib(launch["before"].get("used")),after=_mib(launch["after"].get("used"))))
     pre,post=state.get(EXPORT_PRE_KEY),state.get(EXPORT_POST_KEY)
     if pre:
-        for label,record,phase in (("Before cleanup",pre,"before"),("After cleanup",pre,"after"),("After export",post,"after")):
+        for label,record,phase in (("before",pre,"before"),("after",pre,"after"),("export",post,"after")):
             if record:
-                st.caption(f"{label}: {_mib(record[phase].get('used'))}")
+                st.caption(f"{dt(label)}: {_mib(record[phase].get('used'))}")

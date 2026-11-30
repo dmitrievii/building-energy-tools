@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F5A temporal filters and F4 HF3 qualification
+name: Climate Analyzer R2.23 F5B historical runtime and diagnostics qualification
 on:
   workflow_dispatch:
   push:
@@ -10,6 +10,8 @@ on:
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/provider.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/settings.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/filters.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/i18n/runtime.py'
+      - 'tools/climate_analyzer/tests/test_i18n_runtime.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/sidebar_layout.py'
       - 'tools/climate_analyzer/tests/test_i18n_filters.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/chart_presentation.py'
