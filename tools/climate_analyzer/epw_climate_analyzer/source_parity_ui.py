@@ -7,6 +7,7 @@ modules, while this file only performs Streamlit routing/state management.
 """
 
 from __future__ import annotations
+from .i18n.provider import provider_text
 
 from dataclasses import replace
 from typing import Any, Callable
@@ -120,7 +121,7 @@ def _analysis_clock_contract(dataset: CanonicalClimateDataset, area=None) -> tup
         standard_offset = None
     if local_timezone:
         mode = area.selectbox(
-            "Analysis clock",
+            provider_text(st.session_state, "Analysis clock"),
             [LOCAL_CIVIL_TIME, LOCAL_STANDARD_TIME, UTC_TIME],
             index=0,
             format_func=lambda value: {
@@ -162,7 +163,7 @@ def _quality_policy_control(dataset: CanonicalClimateDataset, area=None) -> str:
     if not flag_columns:
         return QUALITY_POLICY_ALL
     return area.selectbox(
-        "Observation quality",
+        provider_text(st.session_state, "Observation quality"),
         [QUALITY_POLICY_ALL, QUALITY_POLICY_CHECKED, QUALITY_POLICY_MANUAL],
         index=0,
         format_func=quality_policy_label,
@@ -741,7 +742,7 @@ def _render_geosphere_resource_selector(legacy: Any, original: Callable) -> None
         (index for index, item in enumerate(specs) if item.resource_id == preferred_id), 0
     )
     selected = st.selectbox(
-        "GeoSphere dataset",
+        provider_text(st.session_state, "GeoSphere dataset"),
         [spec.resource_id for spec in specs],
         index=preferred_index,
         format_func=lambda resource_id: resource_spec(resource_id).label,

@@ -1,5 +1,6 @@
 """One explicit station/year request; rerenders never acquire measurements."""
 from __future__ import annotations
+from .i18n.provider import provider_text
 
 import pandas as pd
 
@@ -30,8 +31,8 @@ CONSTRAINTS = {
 
 def render_station_year(st, station, metadata):
     st.divider()
-    st.subheader("Full station year and EPW admission")
-    st.write("Load the available hourly observations for a selected year and check every required EPW field. Incomplete or incompatible sources produce a report with missing fields and hours.")
+    st.subheader(provider_text(st.session_state, "Full station year and EPW admission"))
+    st.write(provider_text(st.session_state, "Load the available hourly observations for a selected year and check every required EPW field. Incomplete or incompatible sources produce a report with missing fields and hours."))
     today = pd.Timestamp.now(tz="UTC")
     stop = pd.to_datetime(station.valid_to, utc=True, errors="coerce")
     try:
@@ -42,7 +43,7 @@ def render_station_year(st, station, metadata):
     minimum, maximum = first_date.year, last_date.year
     default_year = min(maximum, today.year - 1, int(stop.year) if pd.notna(stop) else maximum)
     key = "ige_h1_year_" + station.station_id
-    year = st.number_input("Station calendar year", minimum, maximum,
+    year = st.number_input(provider_text(st.session_state, "Station calendar year"), minimum, maximum,
                            max(minimum, default_year), step=1, key=key)
     warning = hourly_station_validity_warning(
         station, pd.Timestamp(year=int(year), month=1, day=1).date(),
@@ -55,7 +56,7 @@ def render_station_year(st, station, metadata):
     st.info("This first admission profile does not fill gaps, estimate missing radiation or dew point, infer rain phase, or turn hourly-mean wind into instantaneous wind. An EPW is offered only if the complete strict input contract passes.")
     label = station.name.replace(",", ";").replace("\n", " ").replace("\r", " ")[:120]
     request = StationYearRequest(station.station_id, int(year), 60, label)
-    if st.button("Load station year and check EPW", type="primary", key="ige_h1_load_year"):
+    if st.button(provider_text(st.session_state, "Load station year and check EPW"), type="primary", key="ige_h1_load_year"):
         st.session_state.pop(ERROR_KEY, None)
         st.session_state.pop(ERROR_REQUEST_KEY, None)
         try:
@@ -77,14 +78,14 @@ def render_station_year(st, station, metadata):
     if product is None:
         return
     current = product.request.to_dict() == request.to_dict()
-    st.markdown("#### Station-year result" if current else "#### Previous station-year result")
+    st.markdown(provider_text(st.session_state,"#### Station-year result" if current else "#### Previous station-year result"))
     if not current:
         st.warning("These files belong to the previous station/year selection. Run the current request to obtain its coverage report.")
     report = product.report
     st.write(f"Station {product.request.station_id} · {product.request.year} · {report['expected_hours']:,} expected hours")
     if "climate.epw" in product.files:
         st.success("The complete strict EPW input contract passed. Independent accuracy and production readiness remain unqualified.")
-        st.download_button("Download station-year EPW", product.files["climate.epw"],
+        st.download_button(provider_text(st.session_state, "Download station-year EPW"), product.files["climate.epw"],
             file_name=f"IGE_station_{product.request.station_id}_{product.request.year}_RESEARCH.epw",
             mime="application/octet-stream", key="ige_h1_download_epw")
     else:
@@ -105,14 +106,14 @@ def render_station_year(st, station, metadata):
         st.write("Additional blockers:")
         for blocker in report["global_blockers"]: st.write("• " + blocker)
     st.caption("A numeric value can still fail EPW admission because of QC, units, pressure semantics or temporal support. The gap download lists every affected hour as contiguous ranges. Reasons can overlap; use the per-field counts rather than summing different reasons.")
-    st.download_button("Download station-year data and admission ZIP", product.archive,
+    st.download_button(provider_text(st.session_state, "Download station-year data and admission ZIP"), product.archive,
         file_name=f"IGE_station_{product.request.station_id}_{product.request.year}_ADMISSION.zip",
         mime="application/zip", key="ige_h1_download_zip")
-    st.download_button("Download station-year admission JSON", product.files["admission.json"],
+    st.download_button(provider_text(st.session_state, "Download station-year admission JSON"), product.files["admission.json"],
         file_name=f"IGE_station_{product.request.station_id}_{product.request.year}_admission.json",
         mime="application/json", key="ige_h1_download_report")
-    st.download_button("Download missing-hour ledger (CSV gzip)", product.files["missing_hours.csv.gz"],
+    st.download_button(provider_text(st.session_state, "Download missing-hour ledger (CSV gzip)"), product.files["missing_hours.csv.gz"],
         file_name=f"IGE_station_{product.request.station_id}_{product.request.year}_gaps.csv.gz",
         mime="application/gzip", key="ige_h1_download_gaps")
-    with st.expander("Station-year source definitions and scientific status", expanded=False):
+    with st.expander(provider_text(st.session_state, "Station-year source definitions and scientific status"), expanded=False):
         st.json({key: report[key] for key in ("source_metadata", "qc_policy", "quality", "additional_source_fields")})

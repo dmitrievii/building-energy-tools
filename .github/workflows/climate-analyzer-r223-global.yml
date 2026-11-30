@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F2 complete report integration qualification
+name: Climate Analyzer R2.23 F3 provider internationalization qualification
 on:
   workflow_dispatch:
   push:
@@ -7,6 +7,11 @@ on:
       - '.github/workflows/climate-analyzer-r223-global.yml'
       - 'tools/climate_analyzer/epw_climate_analyzer/p6_report.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/report_synthesis.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/i18n/provider.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/engine_ui.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/future_selected_ui.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/point_interpolation_ui.py'
+      - 'tools/climate_analyzer/app.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/p6_report_structure.py'
       - 'tools/climate_analyzer/scripts/audit_r223_global.py'
       - 'tools/climate_analyzer/scripts/r223_global_browser.mjs'
@@ -29,6 +34,9 @@ jobs:
       - run: python -m compileall -q app.py epw_climate_analyzer scripts/audit_r223_global.py
       - run: PYTHONPATH=. python scripts/audit_r223_global.py
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n*.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_geosphere_unified_request_form.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_geosphere_monthly_request_surface.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_geosphere_date_fragment_isolation.py'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

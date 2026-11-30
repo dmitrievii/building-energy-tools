@@ -4,6 +4,7 @@ The layout and Leaflet/OSM stack follow the GeoSphere source panel. A supplied
 height describes user intent only; it is not a qualified weather correction.
 """
 from __future__ import annotations
+from .i18n.provider import provider_text
 
 import math
 import html
@@ -146,18 +147,18 @@ def render_point_picker(st, *, purpose: str = "background", sources: tuple | lis
     # Render the widgets before the component, so map callbacks can update their
     # state before the subsequent script run. Layout still places the map left.
     with right:
-        st.markdown("#### Selected point")
-        st.number_input("Latitude [°]", -90.0, 90.0, format="%.5f", key=LATITUDE,
+        st.markdown(provider_text(st.session_state, "#### Selected point"))
+        st.number_input(provider_text(st.session_state, "Latitude [°]"), -90.0, 90.0, format="%.5f", key=LATITUDE,
                         on_change=lambda: coordinates_edited(st.session_state))
-        st.number_input("Longitude [°]", -180.0, 180.0, format="%.5f", key=LONGITUDE,
+        st.number_input(provider_text(st.session_state, "Longitude [°]"), -180.0, 180.0, format="%.5f", key=LONGITUDE,
                         on_change=lambda: coordinates_edited(st.session_state))
-        st.number_input("Site elevation [m]", -500.0, 9000.0, value=None,
-                        placeholder="Automatic, or enter a known elevation", key=HEIGHT,
+        st.number_input(provider_text(st.session_state, "Site elevation [m]"), -500.0, 9000.0, value=None,
+                        placeholder=provider_text(st.session_state,"Automatic, or enter a known elevation"), key=HEIGHT,
                         on_change=lambda: elevation_edited(st.session_state))
-        st.caption("Elevation is filled automatically from Copernicus GLO-90 via Open-Meteo. You can overwrite it.")
+        st.caption(provider_text(st.session_state, "Elevation is filled automatically from Copernicus GLO-90 via Open-Meteo. You can overwrite it."))
         if st.session_state.get("ige_point_elevation_lookup", {}).get("error"):
-            st.caption("Automatic elevation is unavailable. Enter the height manually; no height has been assumed.")
-        st.button("Restore automatic elevation", key="ige_point_auto_elevation",
+            st.caption(provider_text(st.session_state, "Automatic elevation is unavailable. Enter the height manually; no height has been assumed."))
+        st.button(provider_text(st.session_state, "Restore automatic elevation"), key="ige_point_auto_elevation",
                   on_click=lambda: reset_elevation(st.session_state))
         if purpose == "interpolation":
             st.info("This elevation is used in temperature, moisture and pressure corrections. Terrain-model and sensor-height differences remain uncertain; local inversions are not resolved.")
@@ -165,7 +166,7 @@ def render_point_picker(st, *, purpose: str = "background", sources: tuple | lis
             st.info("Site elevation is recorded with the request. This background route does not apply a local height correction; the EPW keeps the source grid location and height.")
     with left:
         st.caption("Click the map or edit coordinates to choose a point. Violet markers show selected sources; grey markers show other candidates. Moving the point refreshes terrain elevation, without requesting weather.")
-        if st.button("Reset map", key="ige_point_reset_map"):
+        if st.button(provider_text(st.session_state, "Reset map"), key="ige_point_reset_map"):
             st.session_state[EPOCH] += 1
         if not sources and purpose == "background":
             render_location_map(st.session_state)

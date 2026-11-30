@@ -1,6 +1,7 @@
 """Streamlit browser app for interactive EPW climate analysis."""
 
 from __future__ import annotations
+from epw_climate_analyzer.i18n.provider import provider_text
 
 from io import BytesIO
 from typing import Callable
@@ -1232,7 +1233,7 @@ def filter_groups_to_bounds(
 def render_geosphere_source() -> None:
     """Render GeoSphere Austria historical station selection and bounded loading."""
     _ensure_geosphere_dependencies()
-    st.subheader("GeoSphere Austria — measured historical station data")
+    st.subheader(provider_text(st.session_state, "GeoSphere Austria — measured historical station data"))
     st.caption(
         "Quality-checked `klima-v2-10min` observations are loaded directly from the official GeoSphere Austria Dataset API. "
         "Timestamps remain real UTC historical timestamps; the data are not converted to an EPW typical year."
@@ -1244,9 +1245,9 @@ def render_geosphere_source() -> None:
         return
 
     col_filter1, col_filter2 = st.columns([2, 1])
-    search = col_filter1.text_input("Search GeoSphere station", value="", key="geosphere_station_search")
+    search = col_filter1.text_input(provider_text(st.session_state, "Search GeoSphere station"), value="", key="geosphere_station_search")
     states = sorted(value for value in catalog["state"].dropna().astype(str).unique().tolist() if value.strip())
-    selected_states = col_filter2.multiselect("Federal states / regions", states, default=[], key="geosphere_station_states")
+    selected_states = col_filter2.multiselect(provider_text(st.session_state, "Federal states / regions"), states, default=[], key="geosphere_station_states")
     filtered = catalog.copy()
     if search.strip():
         needle = search.strip().lower()
@@ -1260,7 +1261,7 @@ def render_geosphere_source() -> None:
         filtered = filtered[filtered["state"].isin(selected_states)]
     st.caption(f"Visible GeoSphere stations after filters: {len(filtered):,} of {len(catalog):,}")
     if filtered.empty:
-        st.warning("No GeoSphere stations match the current filter.")
+        st.warning(provider_text(st.session_state, "No GeoSphere stations match the current filter."))
         return
 
     station_by_id = {station.station_id: station for station in stations}
@@ -1315,14 +1316,14 @@ def render_geosphere_source() -> None:
     with left:
         map_reset_col, map_note_col = st.columns([1, 3])
         with map_reset_col:
-            if st.button("Reset map", key="geosphere_reset_map"):
+            if st.button(provider_text(st.session_state, "Reset map"), key="geosphere_reset_map"):
                 st.session_state["geosphere_map_view_epoch"] = int(st.session_state.get("geosphere_map_view_epoch", 0)) + 1
                 st.rerun()
         with map_note_col:
             st.caption("Clustered GeoSphere station map · click a station bubble to select it.")
-        with st.expander("Advanced map settings", expanded=False):
+        with st.expander(provider_text(st.session_state, "Advanced map settings"), expanded=False):
             detail_zoom_threshold = st.slider(
-                "Show individual stations from zoom level",
+                provider_text(st.session_state, "Show individual stations from zoom level"),
                 min_value=6,
                 max_value=12,
                 value=int(st.session_state.get("geosphere_detail_zoom_threshold", 9)),
@@ -1364,7 +1365,7 @@ def render_geosphere_source() -> None:
 
     station = station_by_id[selected_id]
     with right:
-        st.markdown("#### Selected station")
+        st.markdown(provider_text(st.session_state, "#### Selected station"))
         def yes_no_unknown(value: bool | None) -> str:
             return "Yes" if value is True else ("No" if value is False else "Unknown")
 
@@ -1406,7 +1407,7 @@ def render_geosphere_source() -> None:
                     "Availability": availability,
                 }
             )
-        with st.expander("Measured-variable metadata", expanded=False):
+        with st.expander(provider_text(st.session_state, "Measured-variable metadata"), expanded=False):
             st.dataframe(pd.DataFrame(preview_rows), hide_index=True, use_container_width=True)
             st.caption(
                 "GeoSphere publishes an explicit station-level global-radiation flag. Other listed variables are supported "
@@ -1414,15 +1415,15 @@ def render_geosphere_source() -> None:
                 "No per-parameter validity dates are inferred."
             )
 
-        st.markdown("#### Manual station selection")
+        st.markdown(provider_text(st.session_state, "#### Manual station selection"))
         manual_id = st.selectbox(
-            "Search-result stations",
+            provider_text(st.session_state, "Search-result stations"),
             option_ids,
             index=option_ids.index(selected_id),
             format_func=station_label,
             key="geosphere_manual_station_choice",
         )
-        if st.button("Use station from list", key="geosphere_use_station_from_list"):
+        if st.button(provider_text(st.session_state, "Use station from list"), key="geosphere_use_station_from_list"):
             st.session_state["geosphere_selected_station_id"] = manual_id
             st.rerun()
 
@@ -1475,7 +1476,7 @@ def render_geosphere_source() -> None:
             st.warning(warning)
     selected_days = (pd.Timestamp(end_date) - pd.Timestamp(start_date)).days + 1
 
-    st.markdown("#### Measured variables to load")
+    st.markdown(provider_text(st.session_state, "#### Measured variables to load"))
     st.caption(
         "Select the measured GeoSphere fields required for this load. The checkbox is the single source of selection state; "
         "analysis pages are still enabled only when the returned interval contains actual numeric observations."
@@ -1497,7 +1498,7 @@ def render_geosphere_source() -> None:
             + "."
         )
     if not selectable_supported:
-        st.warning("No supported GeoSphere variables are selectable for this station according to metadata.")
+        st.warning(provider_text(st.session_state, "No supported GeoSphere variables are selectable for this station according to metadata."))
         return
 
     variable_rows = pd.DataFrame(
@@ -1528,12 +1529,12 @@ def render_geosphere_source() -> None:
         num_rows="fixed",
         disabled=["Measured variable", "Provider", "Unit", "Availability", "Canonical field"],
         column_config={
-            "Selected": st.column_config.CheckboxColumn("Load", width="small"),
-            "Measured variable": st.column_config.TextColumn("Measured variable", width="medium"),
-            "Provider": st.column_config.TextColumn("Provider parameter", width="small"),
-            "Unit": st.column_config.TextColumn("Unit", width="small"),
-            "Availability": st.column_config.TextColumn("Metadata availability", width="medium"),
-            "Canonical field": st.column_config.TextColumn("Canonical field", width="large"),
+            "Selected": st.column_config.CheckboxColumn(provider_text(st.session_state, "Load"), width="small"),
+            "Measured variable": st.column_config.TextColumn(provider_text(st.session_state, "Measured variable"), width="medium"),
+            "Provider": st.column_config.TextColumn(provider_text(st.session_state, "Provider parameter"), width="small"),
+            "Unit": st.column_config.TextColumn(provider_text(st.session_state, "Unit"), width="small"),
+            "Availability": st.column_config.TextColumn(provider_text(st.session_state, "Metadata availability"), width="medium"),
+            "Canonical field": st.column_config.TextColumn(provider_text(st.session_state, "Canonical field"), width="large"),
         },
         key="geosphere_variable_editor",
     )
@@ -1697,7 +1698,7 @@ def render_climate_file_source() -> None:
         return
 
     _ensure_map_dependencies()
-    st.subheader("Find a climate from Climate.OneBuilding")
+    st.subheader(provider_text(st.session_state, "Find a climate from Climate.OneBuilding"))
     st.caption(
         "Search or zoom to a station, choose one of its available climate datasets, then load the EPW for analysis."
     )
@@ -1712,13 +1713,13 @@ def render_climate_file_source() -> None:
         return
 
     col_filter1, col_filter2, col_filter3 = st.columns([2, 1, 1])
-    search_text = col_filter1.text_input("Search station, country, region, dataset or ID", value="")
+    search_text = col_filter1.text_input(provider_text(st.session_state, "Search station, country, region, dataset or ID"), value="")
     catalog_version = str(catalog["catalog_version"].iloc[0])
     catalog_sha256 = str(catalog["catalog_sha256"].iloc[0])
     catalog_identity = f"{catalog_version}:{catalog_sha256}"
     countries, datasets = _cached_catalog_filter_options(catalog_identity, catalog)
-    selected_countries = col_filter2.multiselect("Countries", countries, default=[])
-    selected_datasets = col_filter3.multiselect("Datasets", datasets, default=[])
+    selected_countries = col_filter2.multiselect(provider_text(st.session_state, "Countries"), countries, default=[])
+    selected_datasets = col_filter3.multiselect(provider_text(st.session_state, "Datasets"), datasets, default=[])
     map_cache_key = _onebuilding_map_cache_key(catalog_identity, search_text, selected_countries, selected_datasets)
     uses_full_catalog_snapshot = not search_text.strip() and not selected_countries and not selected_datasets
     if uses_full_catalog_snapshot:
@@ -1735,7 +1736,7 @@ def render_climate_file_source() -> None:
 
     st.caption(f"Visible catalog records after filters: {len(filtered_catalog):,} of {len(catalog):,}")
     if filtered_catalog.empty:
-        st.warning("No stations match the current filters.")
+        st.warning(provider_text(st.session_state, "No stations match the current filters."))
         return
 
     if uses_full_catalog_snapshot:
@@ -1759,13 +1760,13 @@ def render_climate_file_source() -> None:
     if "station_map_view_epoch" not in st.session_state:
         st.session_state["station_map_view_epoch"] = 0
 
-    if st.button("Reset map view to filtered stations"):
+    if st.button(provider_text(st.session_state, "Reset map view to filtered stations")):
         st.session_state["station_map_view_epoch"] = int(st.session_state.get("station_map_view_epoch", 0)) + 1
         st.rerun()
 
-    with st.expander("Advanced map settings", expanded=False):
+    with st.expander(provider_text(st.session_state, "Advanced map settings"), expanded=False):
         detail_zoom_threshold = st.slider(
-            "Show individual stations from zoom level",
+            provider_text(st.session_state, "Show individual stations from zoom level"),
             min_value=5,
             max_value=12,
             value=int(st.session_state.get("station_detail_zoom_threshold", 8)),
@@ -1850,7 +1851,7 @@ def render_climate_file_source() -> None:
         selected_climates = filtered_catalog.head(1).copy()
 
     with right:
-        st.markdown("#### Selected station")
+        st.markdown(provider_text(st.session_state, "#### Selected station"))
         st.dataframe(
             pd.DataFrame(
                 {
@@ -1871,14 +1872,14 @@ def render_climate_file_source() -> None:
             use_container_width=True,
         )
 
-        st.markdown("#### Available climates at this station")
+        st.markdown(provider_text(st.session_state, "#### Available climates at this station"))
         climate_labels = [climate_option_label(row) for _, row in selected_climates.iterrows()]
         if not climate_labels:
             st.warning("No downloadable climates were found for this station.")
             selected = filtered_catalog.iloc[0]
         else:
             climate_index = st.selectbox(
-                "Choose climate file",
+                provider_text(st.session_state, "Choose climate file"),
                 list(range(len(climate_labels))),
                 format_func=lambda i: climate_labels[i],
                 key=f"station_climate_choice_{selected_group['station_group_id']}",
@@ -1918,7 +1919,7 @@ def render_climate_file_source() -> None:
             except Exception as exc:
                 st.error(f"Station download failed: {exc}")
 
-        st.markdown("#### Manual station selection")
+        st.markdown(provider_text(st.session_state, "#### Manual station selection"))
         station_group_options = _cached_station_group_options(map_cache_key, 10000, station_groups_all)
         if station_group_options:
             selected_label = st.selectbox("Search-result station groups", list(station_group_options.keys()))

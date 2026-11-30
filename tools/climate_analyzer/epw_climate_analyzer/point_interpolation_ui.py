@@ -1,5 +1,6 @@
 """Map-based S1 request. Edits do not fetch data or relabel previous results."""
 from __future__ import annotations
+from .i18n.provider import provider_text
 
 import gzip
 from hashlib import sha256
@@ -19,11 +20,11 @@ ERROR_REQUEST_KEY = "ige_s1_failed_identity"
 
 
 def render_point_interpolation(st):
-    st.subheader("Interpolate a climate year to a point")
+    st.subheader(provider_text(st.session_state, "Interpolate a climate year to a point"))
     st.write("Select a point and its elevation. Four nearest complete eligible donor years provide temperature, pressure and moisture, with the frozen P8.2F height equations.")
-    source = st.selectbox("Interpolation inputs", ["GeoSphere Austria — real station years", "Upload synchronous actual-year EPWs"], key="ige_s1_source")
+    source = st.selectbox(provider_text(st.session_state, "Interpolation inputs"), ["GeoSphere Austria — real station years", "Upload synchronous actual-year EPWs"], key="ige_s1_source", format_func=lambda value: provider_text(st.session_state,value))
     from .climate_maps import donor_markers, epw_markers, station_location_markers
-    preview_uploads = st.file_uploader("Donor EPWs — same actual year and fixed UTC offset", type=["epw"], accept_multiple_files=True, key="ige_s1_epws") if source.startswith("Upload") else []
+    preview_uploads = st.file_uploader(provider_text(st.session_state, "Donor EPWs — same actual year and fixed UTC offset"), type=["epw"], accept_multiple_files=True, key="ige_s1_epws") if source.startswith("Upload") else []
     entries = [(file.name, file.getvalue()) for file in (preview_uploads or [])]
     if source.startswith("GeoSphere"):
         # Try once on entry. Rerenders and map edits must not repeatedly call a
@@ -38,7 +39,7 @@ def render_point_interpolation(st):
                 st.session_state["ige_s1_map_error"] = str(exc)
         if st.session_state.get("ige_s1_map_error"):
             st.warning("Station locations could not be loaded. You can retry; donor-year checks remain available.")
-            st.button("Retry station locations", key="ige_s1_retry_stations",
+            st.button(provider_text(st.session_state, "Retry station locations"), key="ige_s1_retry_stations",
                       on_click=lambda: st.session_state.pop("ige_s1_map_stations", None))
     sources = epw_markers(entries) if source.startswith("Upload") else st.session_state.get("ige_s1_map_stations", [])
     prior = st.session_state.get(PRODUCT_KEY)
@@ -56,17 +57,17 @@ def render_point_interpolation(st):
             sources = checked + [r for r in sources if (r["latitude"], r["longitude"]) not in checked_points]
     lat, lon, height, reference = render_point_picker(st, purpose="interpolation", sources=sources)
     cols = st.columns(2)
-    year = cols[0].number_input("Source year", 1901, 2025, 2023, step=1, key="ige_s1_year")
-    offset = cols[1].selectbox("Standard UTC offset [hours]", list(range(-12, 13)), index=13, key="ige_s1_offset")
-    label = st.text_input("Point label", "Selected point", max_chars=120, key="ige_s1_label")
+    year = cols[0].number_input(provider_text(st.session_state, "Source year"), 1901, 2025, 2023, step=1, key="ige_s1_year")
+    offset = cols[1].selectbox(provider_text(st.session_state, "Standard UTC offset [hours]"), list(range(-12, 13)), index=13, key="ige_s1_offset")
+    label = st.text_input(provider_text(st.session_state, "Point label"), "Selected point", max_chars=120, key="ige_s1_label")
     uploads, confirmed = [], False
     if source.startswith("Upload"):
         uploads = preview_uploads or []
         confirmed = st.checkbox("These are synchronous actual-year weather files, with known chronology; they are not TMY / TRY files", key="ige_s1_actual_year")
         st.caption("Up to 20 files; 12 MiB each and 128 MiB in total. The four nearest eligible years are selected after full annual checks. Missing values are not filled.")
     st.caption("Temperature, pressure and moisture are interpolated to your elevation. Wind, radiation, cloud and rain use the gridded background to complete the EPW. All sources and corrections are included in the download.")
-    with st.expander("Method and output details"):
-        core_only = st.checkbox("Calculate temperature, pressure and moisture only (skip EPW export)", key="ige_s1_core_only")
+    with st.expander(provider_text(st.session_state, "Method and output details")):
+        core_only = st.checkbox(provider_text(st.session_state, "Calculate temperature, pressure and moisture only (skip EPW export)"), key="ige_s1_core_only")
         st.write("The interpolation uses the established Buck liquid-water humidity formula at all temperatures. Published station / EPW elevations are used where individual sensor heights are unknown. These are method assumptions, not confirmed sensor metadata.")
         st.write("Height corrections use the existing regional temperature and moisture gradients and pressure transfer. Local inversions and sensor-datum differences remain uncertain. No automatic R1 correction is used.")
         st.write("For a complete mixed-source research EPW, wind, radiation, cloud and liquid rain retain the ERA5-derived / NASA POWER background geometry and hourly pattern; they are not station-interpolated or height-corrected.")
@@ -90,7 +91,7 @@ def render_point_interpolation(st):
     if source.startswith("Upload") and not ready:
         st.caption("To enable Build, supply a site elevation, at least four donor EPWs and confirmation that they represent the same actual year.")
     st.caption("Station locations and terrain height load automatically. Build requests the weather and checks donor-year completeness. Independent local accuracy and production readiness are not qualified.")
-    if st.button("Check donors and interpolate year", type="primary", key="ige_s1_build", disabled=not ready):
+    if st.button(provider_text(st.session_state, "Check donors and interpolate year"), type="primary", key="ige_s1_build", disabled=not ready):
         st.session_state.pop(ERROR_KEY, None); st.session_state.pop(ERROR_REQUEST_KEY, None)
         try:
             with st.status("Checking donor years and applying height corrections", expanded=True) as status:
@@ -113,7 +114,7 @@ def render_point_interpolation(st):
     if not isinstance(product, PointProduct): return
     current = st.session_state.get(REQUEST_KEY) == identity
     st.divider()
-    st.subheader("Point-year result" if current else "Previous point-year result")
+    st.subheader(provider_text(st.session_state,"Point-year result" if current else "Previous point-year result"))
     if not current: st.warning("The downloads below belong to the previous completed point, year and source selection.")
     r, report = product.request, product.report
     st.write(f"{r.label} · {r.latitude:.5f}°, {r.longitude:.5f}° · {r.elevation_m:g} m · {r.year}")
@@ -133,7 +134,7 @@ def render_point_interpolation(st):
         admitted = sum(bool(row["eligible"]) for row in report["donor_admission"])
         st.warning(f"A complete point year cannot be reconstructed from this donor set. {admitted} of {len(report['donor_admission'])} checked donor years passed; four complete eligible years are required. The report lists every admission failure.")
         st.caption("Try another source year or upload synchronous donor EPWs. Grid background remains available as a separate method.")
-        with st.expander("Why this donor set was not admitted"):
+        with st.expander(provider_text(st.session_state, "Why this donor set was not admitted")):
             st.write(report["global_blockers"])
     rows = report["donor_admission"]
     if rows:
@@ -145,7 +146,7 @@ def render_point_interpolation(st):
         st.caption("The report includes complete per-variable hour counts. For station inputs the ZIP also contains the H1 source admission and exact missing-hour ranges for every checked station.")
     coverage = report.get("station_core_coverage", [])
     if coverage:
-        st.subheader("Station-year coverage")
+        st.subheader(provider_text(st.session_state, "Station-year coverage"))
         st.caption("Counts below are hours admitted for temperature, humidity and absolute pressure. A station can supply these three variables even when it cannot supply a complete station-only EPW. Missing observations, rejected QC and incompatible definitions remain separate in the report.")
         columns = {"station_name": "Station", "year": "Year", "expected_hours": "Expected hours",
                    "T_admitted_hours": "Temperature hours", "RH_admitted_hours": "Humidity hours",
@@ -157,11 +158,11 @@ def render_point_interpolation(st):
     stem = f"IGE_point_{r.year}_RESEARCH"
     if "climate.epw" in product.files:
         st.success("Complete mixed-source research EPW passed the existing format and bounds screen.")
-        st.download_button("Download interpolated research EPW", product.files["climate.epw"], file_name=stem+".epw", key="ige_s1_download_epw")
+        st.download_button(provider_text(st.session_state, "Download interpolated research EPW"), product.files["climate.epw"], file_name=stem+".epw", key="ige_s1_download_epw")
     else:
         st.warning("EPW is not available: "+"; ".join(report["EPW_blockers"]))
-    st.download_button("Download point year, sources and correction ledgers", product.archive, file_name=stem+".zip", mime="application/zip", key="ige_s1_download_zip")
-    st.download_button("Download point-year report", product.files["report.json"], file_name=stem+"_report.json", mime="application/json", key="ige_s1_download_report")
-    st.download_button("Download point hourly data (CSV gzip)", product.files["hourly.csv.gz"], file_name=stem+".csv.gz", mime="application/gzip", key="ige_s1_download_csv")
-    with st.expander("Method, source assumptions and quality status"):
+    st.download_button(provider_text(st.session_state, "Download point year, sources and correction ledgers"), product.archive, file_name=stem+".zip", mime="application/zip", key="ige_s1_download_zip")
+    st.download_button(provider_text(st.session_state, "Download point-year report"), product.files["report.json"], file_name=stem+"_report.json", mime="application/json", key="ige_s1_download_report")
+    st.download_button(provider_text(st.session_state, "Download point hourly data (CSV gzip)"), product.files["hourly.csv.gz"], file_name=stem+".csv.gz", mime="application/gzip", key="ige_s1_download_csv")
+    with st.expander(provider_text(st.session_state, "Method, source assumptions and quality status")):
         st.json({key: report[key] for key in ("method", "quality", "limitations", "selected_base_sha256", "future_base_status")})

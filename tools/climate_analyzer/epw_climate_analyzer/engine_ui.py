@@ -4,6 +4,7 @@ The public app uses its established analysis panels with a source-phase adapter.
 The older experimental viewer below is retained for reproducible old examples.
 """
 from __future__ import annotations
+from .i18n.provider import provider_text
 
 from .engine_application import (EngineProduct, pilot_historical_request,
     run_historical_product, run_future_pilot_product)
@@ -91,7 +92,7 @@ def _scope(st, product: EngineProduct) -> None:
 
 
 def _station_provenance(st, product: EngineProduct) -> None:
-    with st.expander("Field sources and adjustment ledgers", expanded=False):
+    with st.expander(provider_text(st.session_state, "Field sources and adjustment ledgers"), expanded=False):
         st.dataframe(product.report["field_provenance"], hide_index=True, width="stretch")
         st.caption("The ZIP contains the original A1.4 station snapshot, donor admission, mean-inverse and humidity/pressure ledgers. "
             "Original provider bodies remain in the linked SHA-pinned source packets.")
@@ -99,15 +100,15 @@ def _station_provenance(st, product: EngineProduct) -> None:
 
 
 def _downloads(st, product: EngineProduct) -> None:
-    st.caption("Downloads always contain the complete generated year. View filters do not change the EPW or source data.")
+    st.caption(provider_text(st.session_state, "Downloads always contain the complete generated year. View filters do not change the EPW or source data."))
     left, right = st.columns(2)
-    left.download_button("Download EPW", data=product.files["climate.epw"],
+    left.download_button(provider_text(st.session_state, "Download EPW"), data=product.files["climate.epw"],
         file_name=product.download_stem + ".epw", mime="application/octet-stream", key="ige_download_epw")
-    right.download_button("Download data and report ZIP", data=product.archive,
+    right.download_button(provider_text(st.session_state, "Download data and report ZIP"), data=product.archive,
         file_name=product.download_stem + ".zip", mime="application/zip", key="ige_download_zip")
-    st.download_button("Download hourly CSV (gzip)", data=product.files["hourly.csv.gz"],
+    st.download_button(provider_text(st.session_state, "Download hourly CSV (gzip)"), data=product.files["hourly.csv.gz"],
         file_name=product.download_stem + ".csv.gz", mime="application/gzip", key="ige_download_csv")
-    st.download_button("Download quality report", data=product.files["ui_report.json"],
+    st.download_button(provider_text(st.session_state, "Download quality report"), data=product.files["ui_report.json"],
         file_name=product.download_stem + "_quality.json", mime="application/json", key="ige_download_quality")
 
 
@@ -116,21 +117,21 @@ def render_engine_source(activate) -> None:
     import streamlit as st
     from .location_picker import render_point_picker
 
-    task = st.radio("Climate task", ["Historical climate", "Future climate from selected base"],
-                    horizontal=True, key="ige_climate_task")
+    task = st.radio(provider_text(st.session_state, "Climate task"), ["Historical climate", "Future climate from selected base"],
+                    horizontal=True, key="ige_climate_task", format_func=lambda value: provider_text(st.session_state,value))
     if task == "Future climate from selected base":
         from .future_selected_ui import render_future_source
         render_future_source(st, activate)
         return
-    method = st.radio("Historical method", ["Grid background", "Station / EPW interpolation"],
-                      horizontal=True, key="ige_historical_method")
+    method = st.radio(provider_text(st.session_state, "Historical method"), ["Grid background", "Station / EPW interpolation"],
+                      horizontal=True, key="ige_historical_method", format_func=lambda value: provider_text(st.session_state,value))
     if method == "Station / EPW interpolation":
         from .point_interpolation_ui import render_point_interpolation
         render_point_interpolation(st)
         return
-    st.subheader("Generate a climate year")
-    st.write("Select a point to request a historical gridded background and check whether a complete EPW can be assembled.")
-    st.info("Source: ERA5-derived grid data via Open-Meteo, with NASA POWER longwave radiation. This is not station interpolation or a measured station year. For observations, select GeoSphere Austria.")
+    st.subheader(provider_text(st.session_state, "Generate a climate year"))
+    st.write(provider_text(st.session_state, "Select a point to request a historical gridded background and check whether a complete EPW can be assembled."))
+    st.info(provider_text(st.session_state, "Source: ERA5-derived grid data via Open-Meteo, with NASA POWER longwave radiation. This is not station interpolation or a measured station year. For observations, select GeoSphere Austria."))
     from .climate_maps import grid_markers
     previous = st.session_state.get(PRODUCT_KEY)
     from .location_picker import LATITUDE, LONGITUDE
@@ -138,9 +139,9 @@ def render_engine_source(activate) -> None:
     sources = grid_markers(previous.report) if same_point and previous.report.get("calendar_mode") == "historical" else []
     lat, lon, height, height_reference = render_point_picker(st, sources=sources)
     left, right = st.columns(2)
-    year = left.number_input("Historical year", 2002, 2025, 2023, step=1, key="ige_year")
-    offset = right.selectbox("Standard UTC offset [hours]", list(range(-12, 13)), index=13, key="ige_offset")
-    label = st.text_input("Location label", "Selected point", max_chars=120, key="ige_point_label")
+    year = left.number_input(provider_text(st.session_state, "Historical year"), 2002, 2025, 2023, step=1, key="ige_year")
+    offset = right.selectbox(provider_text(st.session_state, "Standard UTC offset [hours]"), list(range(-12, 13)), index=13, key="ige_offset")
+    label = st.text_input(provider_text(st.session_state, "Location label"), "Selected point", max_chars=120, key="ige_point_label")
     st.caption("Historical year selects a real calendar year of ERA5 reanalysis delivered by Open-Meteo. ERA5 is a gridded reconstruction combining observations and a weather model, not a station measurement. NASA POWER supplies hourly downwelling longwave radiation. The EPW uses the returned ERA5 grid point and height.")
     st.caption("2002–2025 is the current source-request window, not a guarantee of a complete year at every point. The fixed standard UTC offset has no daylight-saving changes; only whole-hour offsets are supported. Missing required weather data block export.")
     height_ready = height is None or bool(height_reference)
@@ -152,7 +153,7 @@ def render_engine_source(activate) -> None:
     except ValueError as exc:
         st.warning(str(exc))
     st.caption("Build sends the selected coordinates and year to Open-Meteo and NASA POWER. Site elevation is retained locally in the request record.")
-    if st.button("Check data and build EPW", type="primary", key="ige_build_background", disabled=request is None):
+    if st.button(provider_text(st.session_state, "Check data and build EPW"), type="primary", key="ige_build_background", disabled=request is None):
         st.session_state.pop(ERROR_KEY, None)
         st.session_state.pop(ERROR_REQUEST_KEY, None)
         try:
@@ -182,7 +183,7 @@ def render_engine_source(activate) -> None:
         st.write(product.dataset.display_name)
         st.success(f"{len(product.dataset.data):,} hourly records · complete year verified")
         _scope(st, product)
-        with st.expander("What is this grid?", expanded=True):
+        with st.expander(provider_text(st.session_state, "What is this grid?"), expanded=True):
             st.write("Violet: the grid point actually returned by Open-Meteo. The selected site and this grid point may differ. ERA5 is delivered on an approximately 0.25° grid (about 28 km north–south); the map marker is a model location, not a weather station or a verified native model-cell boundary.")
             st.write("Temperature, dew point, RH, pressure, wind, cloud, precipitation and shortwave radiation come from the ERA5-derived response. NASA POWER longwave uses a separate processing grid; its returned point metadata do not identify native cell boundaries.")
             st.json(product.report["source_geometry"])
@@ -191,10 +192,10 @@ def render_engine_source(activate) -> None:
         if requested_height is not None:
             st.caption(f"Requested site elevation: {requested_height:g} m. No weather or EPW-location height correction was applied.")
         _downloads(st, product)
-        if st.button("Explore this generated climate", type="primary", key="ige_explore"):
+        if st.button(provider_text(st.session_state, "Explore this generated climate"), type="primary", key="ige_explore"):
             activate(product.dataset)
             st.rerun()
-    with st.expander("Station interpolation and future climate", expanded=False):
+    with st.expander(provider_text(st.session_state, "Station interpolation and future climate"), expanded=False):
         st.write("Station / EPW interpolation is available under Historical method. To use an admitted annual base or uploaded EPW, select Future climate from selected base above. A declared local climate reference and model-source admission are required.")
 
 
@@ -202,7 +203,7 @@ def render_engine_research_examples(activate) -> None:
     """Explicit offline regression harness; the public app does not call it."""
     import streamlit as st
 
-    st.subheader("Generate a climate year")
+    st.subheader(provider_text(st.session_state, "Generate a climate year"))
     st.write("Build a historical background year, load an admitted station-temperature research year, or generate the future-climate pilot; then explore and download the complete year.")
     mode = st.radio("Generation mode", ["Historical climate", "Future climate"], horizontal=True, key="ige_generation_mode")
     request = pilot_historical_request()
@@ -231,11 +232,11 @@ def render_engine_research_examples(activate) -> None:
                 "No automatic local height correction. Source completeness is checked before export.")
             with st.form("ige_historical_request"):
                 left, right = st.columns(2)
-                lat = left.number_input("Latitude [°]", -90.0, 90.0, 47.0707, format="%.4f", disabled=saved, key="ige_latitude")
-                lon = right.number_input("Longitude [°]", -180.0, 180.0, 15.4395, format="%.4f", disabled=saved, key="ige_longitude")
-                year = left.number_input("Historical year", 2002, 2025, 2023, step=1, disabled=saved, key="ige_year")
-                offset = right.selectbox("Standard UTC offset [hours]", list(range(-12, 13)), index=13, disabled=saved, key="ige_offset")
-                label = st.text_input("Location label", "Graz", max_chars=120, disabled=saved, key="ige_location_label")
+                lat = left.number_input(provider_text(st.session_state, "Latitude [°]"), -90.0, 90.0, 47.0707, format="%.4f", disabled=saved, key="ige_latitude")
+                lon = right.number_input(provider_text(st.session_state, "Longitude [°]"), -180.0, 180.0, 15.4395, format="%.4f", disabled=saved, key="ige_longitude")
+                year = left.number_input(provider_text(st.session_state, "Historical year"), 2002, 2025, 2023, step=1, disabled=saved, key="ige_year")
+                offset = right.selectbox(provider_text(st.session_state, "Standard UTC offset [hours]"), list(range(-12, 13)), index=13, disabled=saved, key="ige_offset")
+                label = st.text_input(provider_text(st.session_state, "Location label"), "Graz", max_chars=120, disabled=saved, key="ige_location_label")
                 if saved:
                     st.caption("Saved pilot: Graz 47.0707° N, 15.4395° E; 2023; UTC+1. No provider request.")
                 else:
@@ -288,7 +289,7 @@ def render_engine_research_examples(activate) -> None:
         if product.report.get("product_kind") == "SAVED_STATION_T_RECONSTRUCTION":
             _station_provenance(st, product)
         _downloads(st, product)
-        if st.button("Explore this generated climate", type="primary", key="ige_explore"):
+        if st.button(provider_text(st.session_state, "Explore this generated climate"), type="primary", key="ige_explore"):
             activate(product.dataset)
             st.rerun()
 

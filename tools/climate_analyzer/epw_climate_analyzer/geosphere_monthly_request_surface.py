@@ -10,6 +10,7 @@ the already validated mature request path while the higher-cost native-monthly
 route is migrated without fragmenting station search/map state.
 """
 from __future__ import annotations
+from .i18n.provider import provider_text
 
 from datetime import date
 from hashlib import sha1
@@ -299,11 +300,12 @@ def install_monthly_request_surface(parity: Any) -> None:
             st.session_state[_PARAMETER_SET_KEY] = current_view
 
         chosen_view = st.radio(
-            "Parameter set",
+            provider_text(st.session_state, "Parameter set"),
             list(_PARAMETER_SET_OPTIONS),
             index=list(_PARAMETER_SET_OPTIONS).index(current_view),
             horizontal=True,
             key=_PARAMETER_SET_KEY,
+            format_func=lambda value: provider_text(st.session_state,value),
             help=_PARAMETER_SET_HELP,
             on_change=lambda: reset_monthly_parameter_set_state(st),
         )
@@ -312,7 +314,7 @@ def install_monthly_request_surface(parity: Any) -> None:
 
         base = _base_variable_table(supported, capability_index, parameter_metadata, station_id)
         if base.empty:
-            st.warning("No supported GeoSphere variables are selectable for this station according to metadata.")
+            st.warning(provider_text(st.session_state, "No supported GeoSphere variables are selectable for this station according to metadata."))
             return
 
         visible = _visible_catalogue(parity, base, chosen_view).reset_index(drop=True)
@@ -333,7 +335,7 @@ def install_monthly_request_surface(parity: Any) -> None:
         form_signature = sha1(f"{MONTHLY_RESOURCE_ID}\0{station_id}\0{epoch}".encode("utf-8")).hexdigest()[:12]
         form_key = f"geosphere_monthly_request_form::{form_signature}"
 
-        with st.expander("About this GeoSphere monthly dataset", expanded=False):
+        with st.expander(provider_text(st.session_state, "About this GeoSphere monthly dataset"), expanded=False):
             st.write(MONTHLY_OFFICIAL_CONTEXT_EN)
             st.caption(
                 f"Official source: GeoSphere Austria Station Data-v2 (1 m) · {MONTHLY_DOI} · {MONTHLY_DATASET_PAGE}"
@@ -352,26 +354,26 @@ def install_monthly_request_surface(parity: Any) -> None:
             end_date = c2.date_input(
                 "Through date (UTC)", value=end_existing, min_value=minimum, max_value=maximum, key=_END_KEY
             )
-            st.markdown("#### Measured variables to load")
+            st.markdown(provider_text(st.session_state, "#### Measured variables to load"))
             st.caption(
                 "Select the measured GeoSphere fields required for this load. Analysis pages are enabled only when the "
                 "returned interval contains actual numeric observations."
             )
 
             config: dict[str, Any] = {
-                "Selected": st.column_config.CheckboxColumn("Load", width="small"),
+                "Selected": st.column_config.CheckboxColumn(provider_text(st.session_state, "Load"), width="small"),
                 "Quality flag": st.column_config.CheckboxColumn(
-                    "Flag",
+                    provider_text(st.session_state, "Flag"),
                     width="small",
                     help="Load the matching GeoSphere provider quality flag. Off by default.",
                 ),
-                "Measured variable": st.column_config.TextColumn("Variable", width="large"),
-                "Unit": st.column_config.TextColumn("Unit", width="small"),
-                "Availability": st.column_config.TextColumn("Metadata availability", width="medium"),
-                "Category": st.column_config.TextColumn("Category", width="medium"),
-                "Statistic": st.column_config.TextColumn("Statistic", width="medium"),
-                "Notes": st.column_config.TextColumn("Interpretation", width="large"),
-                "Role": st.column_config.TextColumn("Role", width="medium"),
+                "Measured variable": st.column_config.TextColumn(provider_text(st.session_state, "Variable"), width="large"),
+                "Unit": st.column_config.TextColumn(provider_text(st.session_state, "Unit"), width="small"),
+                "Availability": st.column_config.TextColumn(provider_text(st.session_state, "Metadata availability"), width="medium"),
+                "Category": st.column_config.TextColumn(provider_text(st.session_state, "Category"), width="medium"),
+                "Statistic": st.column_config.TextColumn(provider_text(st.session_state, "Statistic"), width="medium"),
+                "Notes": st.column_config.TextColumn(provider_text(st.session_state, "Interpretation"), width="large"),
+                "Role": st.column_config.TextColumn(provider_text(st.session_state, "Role"), width="medium"),
                 "Canonical field": None,
             }
             if chosen_view != "All provider parameters":
@@ -379,7 +381,7 @@ def install_monthly_request_surface(parity: Any) -> None:
                 config["Original GeoSphere name"] = None
             else:
                 config["Original GeoSphere name"] = st.column_config.TextColumn(
-                    "Original GeoSphere name", width="large"
+                    provider_text(st.session_state, "Original GeoSphere name"), width="large"
                 )
 
             disabled = [
