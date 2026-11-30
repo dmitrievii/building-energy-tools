@@ -2,6 +2,7 @@
 import {chromium} from 'playwright-core';
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 const out='artifacts/i18n/fq5-chart-local';
 await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
@@ -146,11 +147,47 @@ async function editTitle(p,loc,toggle,change=false){
  }
  const input=await unique(p,host.getByRole('textbox'),'chart title input '+loc);
  await unique(p,host.getByText(catalogs[loc]['settings.chart_title'],{exact:true}),'chart title label '+loc);
- if(change){await input.fill(customTitle);await input.press('Enter');await settle(p);}
+ if(change){
+   // Use real keyboard input and commit both Enter and focus departure.
+   // The previous fill/Enter proved only the local DOM input, not a server rerun.
+   await input.click();
+   await input.press('ControlOrMeta+A');
+   await input.press('Backspace');
+   await input.pressSequentially(customTitle,{delay:25});
+   await input.press('Enter');
+   await settle(p);
+   await (await unique(p,host.getByText(catalogs[loc]['settings.chart_title'],{exact:true}),'title label')).click();
+   await p.getByTestId('stMain').getByRole('heading',{name:temperatureHeading[loc],exact:true}).click();
+   await settle(p);
+ }
  assert.equal(await (await unique(p,host.getByRole('textbox'),'retained chart title')).inputValue(),customTitle);
- const graph=await unique(p,p.getByTestId('stPlotlyChart').locator('.js-plotly-plot'),'actual chart');
- await p.waitForFunction(title=>Array.from(document.querySelectorAll('[data-testid="stPlotlyChart"] .js-plotly-plot')).some(g=>g.layout?.title?.text===title),customTitle,{timeout:20000});
- assert.equal(await graph.evaluate(g=>g.layout.title.text),customTitle);
+ const graph=await unique(p,p.getByTestId('stMain').locator('.js-plotly-plot').filter({visible:true}),'actual chart');
+ const observed=async()=>graph.evaluate(g=>({
+   layout:typeof g.layout?.title==='string'?g.layout.title:g.layout?.title?.text??null,
+   full:typeof g._fullLayout?.title==='string'?g._fullLayout.title:g._fullLayout?.title?.text??null,
+   svg:Array.from(g.querySelectorAll('.gtitle')).map(e=>e.textContent),
+   meta:g.layout?.meta?.r220_chart_overrides??null,
+   canonical:g.layout?.meta?.r220_canonical_labels??null
+ }));
+ // The backend snapshot is independent of the Plotly JS DOM. It proves that
+ // the title preference made it into the actual registered report context.
+ const backend=await inspect(p,'title-backend-'+loc+(change?'-changed':'-retained'));
+ assert.equal(backend.displayed.length,1);
+ const fields=backend.displayed[0].context_fields||{};
+ const expected=createHash('sha256').update(JSON.stringify({title:customTitle}),'utf8').digest('hex');
+ const actual=fields['chart presentation overrides'];
+ console.log('TITLE TRACE '+loc+' '+JSON.stringify({expected,actual,graph:await observed()}));
+ assert.equal(actual,expected,'Backend title override did not reach the registered chart '+loc);
+ try{
+   await p.waitForFunction(title=>Array.from(document.querySelectorAll('[data-testid="stMain"] .js-plotly-plot')).some(g=>{
+      const layout=typeof g.layout?.title==='string'?g.layout.title:g.layout?.title?.text;
+      const full=typeof g._fullLayout?.title==='string'?g._fullLayout.title:g._fullLayout?.title?.text;
+      return (layout===title||full===title)&&Array.from(g.querySelectorAll('.gtitle')).some(e=>e.textContent===title);
+   }),customTitle,{timeout:20000});
+ }catch(e){console.error('TITLE RENDER FAILURE '+loc+' '+JSON.stringify(await observed()));throw e;}
+ const rendered=await observed();
+ assert.ok(rendered.layout===customTitle||rendered.full===customTitle,'Plotly title model '+loc);
+ assert.ok(rendered.svg.includes(customTitle),'Visible SVG title '+loc);
 }
 async function temperature(p,loc){
  const key='_r220_page_Temperature';
@@ -171,7 +208,7 @@ try{
  await editTitle(p,'en',editKey,true);
  const changed=await inspect(p,'custom-title');
  assert.equal(changed.displayed[0].arrays,initial.displayed[0].arrays,'Chart title edit changed arrays');
- await (await unique(p,p.getByTestId('stMain').getByRole('button',{name:catalogs.en['report.capture.add']||'Add to report',exact:true}),'capture chart')).click();
+ await (await unique(p,p.getByTestId('stMain').getByRole('button',{name:catalogs.en['common.add_to_report'],exact:true}),'capture chart')).click();
  await settle(p);
  const saved=await inspect(p,'saved');
  assert.deepEqual(saved.capture.before,saved.capture.saved);

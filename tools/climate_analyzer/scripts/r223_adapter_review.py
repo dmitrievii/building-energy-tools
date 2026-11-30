@@ -38,6 +38,10 @@ class Scope:
             if len(values)==1:return values[0],self
             # Repeated identical imports are safe; ambiguous bindings are not.
             if all(x[0]=="import" and x==values[0] for x in values):return values[0],self
+            # Repeated identical explicit assignment, e.g. get_locale(st.session_state)
+            # in the report renderer. No other assignment/binding may coexist.
+            if all(x[0]=="assignment" and unparse(x[1])==unparse(values[0][1]) for x in values) and values[0][0]=="assignment":
+                return values[0],self
             return ("unknown",None),self
         return self.parent.lookup(name) if self.parent else (("unknown",None),self)
 
@@ -191,6 +195,11 @@ def resolve(node,scope,index,contracts,override=None,depth=0):
     (kind,value),owner=scope.lookup(node.func.id)
     def get_literal(arg):
         if override is not None and isinstance(arg,ast.Name) and arg.id==override[0]:return override[1]
+        # Lexically proven prefix wrapper such as tr("atlas."+key,...).
+        # Both operands must resolve to literal text; no dynamic guessing.
+        if isinstance(arg,ast.BinOp) and isinstance(arg.op,ast.Add):
+            left,right=get_literal(arg.left),get_literal(arg.right)
+            return left+right if isinstance(left,str) and isinstance(right,str) else None
         return literal(arg)
     if kind=="function":
         # Simple local wrapper m(k, **values): return msg(k, locale, **values).

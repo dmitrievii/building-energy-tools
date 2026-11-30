@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F-Q5 systematic residual and chart-local qualification
+name: Climate Analyzer R2.23 F-Q5 HF1 chart title recovery and extended adapter review
 on:
   workflow_dispatch:
   push:
@@ -41,6 +41,7 @@ jobs:
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_final_admission.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_chart_identity.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_widgets.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_r220_chart_overrides.py'
       - run: PYTHONPATH=. python scripts/r223_fq5_audit.py collect --out artifacts/i18n/fq5-audit
       - uses: actions/upload-artifact@v4
         if: always()
