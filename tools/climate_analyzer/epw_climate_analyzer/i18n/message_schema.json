@@ -13125,5 +13125,345 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "report.global.title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.mode": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.assessment": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.atlas": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.frozen": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.presets": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.preset": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.custom": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.architectural": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.overview_preset": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.passive_preset": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.hvac_preset": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.all_preset": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.select_standard": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.clear_standard": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.available": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.custom_name": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.save_preset": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.different_name": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.preset_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.add_standard": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.preparing": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.old_stats": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.report_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.paper": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.orientation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.landscape": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.portrait": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.select_saved": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.deselect": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.included": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.order": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.preview": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.no_preview": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.up": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.down": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.remove": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.clear": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.select_one": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.download_html": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.generate_html": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.metadata": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.download_pdf": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.generate_pdf": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.html_fallback": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.memory": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.memory_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.release": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.station_overview": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.additional": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.findings": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.chapters": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.zones": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.no_stats": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.indicator": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.period_stats": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.valid_records": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.interpretation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.print": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.capture_notice": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.global.count_size": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "size": "text"
+    },
+    "status": "draft_review"
+  },
+  "report.global.added": {
+    "kind": "text",
+    "fields": {
+      "count": "text"
+    },
+    "status": "draft_review"
+  },
+  "report.global.not_added": {
+    "kind": "text",
+    "fields": {
+      "reason": "text"
+    },
+    "status": "draft_review"
+  },
+  "report.global.rendering": {
+    "kind": "text",
+    "fields": {
+      "index": "text",
+      "title": "text"
+    },
+    "status": "draft_review"
   }
 }

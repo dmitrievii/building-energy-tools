@@ -1,0 +1,40 @@
+{
+  "baseline": "R2.23 E9-Q3 HF1",
+  "record_date": "2026-11-30",
+  "status": "SCIENTIFIC_BASELINE_LOCKED",
+  "qualified_commit": "439cd215a3d1ef6f9c2504806156c34cb7290e2e",
+  "qualified_tree": "029e01a6ab12a1f511dd9d7f0ee26c0e4ee54e18",
+  "branch": "climate-r223-i18n",
+  "scope": "EPW comparison tested configurations only",
+  "locales": [
+    "en",
+    "de",
+    "es",
+    "ru"
+  ],
+  "qualification": {
+    "run_id": 46400473707,
+    "report_cases": 48,
+    "browser_standard": 64,
+    "browser_persistent": 64,
+    "cross_runtime": 64,
+    "scientific_regression_run": 46400473280,
+    "scientific_tests": 37,
+    "passive_run": 46400473382,
+    "conclusion": "success"
+  },
+  "artifacts": [
+    15369783567,
+    15371540255,
+    15371655478
+  ],
+  "residual": [
+    "Mixed EPW/GeoSphere historical comparison not qualified",
+    "Independent linguistic review pending",
+    "Arbitrary widget combinations not exhaustively tested"
+  ],
+  "production": {
+    "merged": false,
+    "deployed": false
+  }
+}

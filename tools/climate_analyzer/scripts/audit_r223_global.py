@@ -1,0 +1,34 @@
+"""Repository-wide residual UI literal inventory; candidates are not a completeness score."""
+import ast,json,re
+from collections import Counter
+from pathlib import Path
+from epw_climate_analyzer.i18n import SUPPORTED_LOCALES,get_translator
+ROOT=Path(__file__).resolve().parents[1]
+UI={"caption","info","warning","error","success","selectbox","radio","checkbox","slider","text_input","text_area","multiselect","number_input","expander","markdown","header","subheader","button","download_button","write","spinner","tabs","toggle","metric","set_page_config"}
+def audit():
+    translations={loc:get_translator(loc) for loc in SUPPORTED_LOCALES}
+    schema=translations["en"].schema
+    assert all(not t.missing_keys and set(t.catalog)==set(schema) for t in translations.values())
+    candidates=[]
+    for path in [ROOT/"app.py",*sorted((ROOT/"epw_climate_analyzer").rglob("*.py"))]:
+        tree=ast.parse(path.read_text(encoding="utf-8"),filename=str(path))
+        functions=[n for n in ast.walk(tree) if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))]
+        for n in ast.walk(tree):
+            if not isinstance(n,ast.Call) or not isinstance(n.func,ast.Attribute) or n.func.attr not in UI:continue
+            arg=n.args[0] if n.args else next((k.value for k in n.keywords if k.arg in ("label","page_title","body")),None)
+            if arg is None:continue
+            if isinstance(arg,ast.Constant) and isinstance(arg.value,str):value=arg.value
+            elif isinstance(arg,ast.JoinedStr):value=ast.unparse(arg)
+            else:continue
+            if not re.search(r"[A-Za-z]{2,}",value):continue
+            scopes=[f for f in functions if f.lineno<=n.lineno<=f.end_lineno]
+            fn=max(scopes,key=lambda f:f.lineno).name if scopes else "<module>"
+            candidates.append({"file":str(path.relative_to(ROOT)),"function":fn,"line":n.lineno,"call":n.func.attr,"literal":value})
+    identical={loc:[k for k,v in t.catalog.items() if v==translations["en"].catalog[k]] for loc,t in translations.items() if loc!="en"}
+    return {"catalog_keys":len(schema),"review_status":dict(Counter(v["status"] for v in schema.values())),"identical_to_english_review":identical,"candidate_counts":dict(Counter(c["file"] for c in candidates)),"candidates":candidates,"scope":"Static literal candidates, including diagnostics and canonical identifiers; dynamic text, table contents, chart presentation and runtime overrides need separate browser review. No completeness percentage is inferred."}
+if __name__=="__main__":
+    result=audit()
+    out=ROOT/"artifacts/i18n/global";out.mkdir(parents=True,exist_ok=True)
+    (out/"residual-ui-audit.json").write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
+    print("PASS catalog structural parity",result["catalog_keys"],"keys")
+    print("REVIEW",len(result["candidates"]),"direct literal candidates")

@@ -177,7 +177,9 @@ def _safe(value):
     return html.escape(str(value or ""),quote=True)
 def _script_json(value):
     return json.dumps(value,ensure_ascii=True).replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
-def printable_html(items,title,paper,orientation,*,use_osm=False):
+def printable_html(items,title,paper,orientation,*,use_osm=False,locale="en"):
+    from .i18n.report_global import msg,chapter_label
+    def m(key):return msg(key,locale)
     if paper not in ("A4","A3") or orientation not in ("Portrait","Landscape"):raise ValueError("Invalid paper settings.")
     from .figure_interpretation_contract import validate_snapshot_content
     for item in items:validate_snapshot_content(item)
@@ -198,15 +200,15 @@ def printable_html(items,title,paper,orientation,*,use_osm=False):
         raw=json.loads(pio.to_json(f))
         key=""
         if zones:
-            key='<div class="zone-key"><b>Bioclimatic zones</b><div class="zone-grid">'+ "".join('<div><span class="zone-swatch" style="background:'+_safe(colour)+'"></span>'+_safe(name)+'</div>' for _,name,colour in zones)+'</div></div>'
+            key='<div class="zone-key"><b>'+_safe(m("zones"))+'</b><div class="zone-grid">'+ "".join('<div><span class="zone-swatch" style="background:'+_safe(colour)+'"></span>'+_safe(name)+'</div>' for _,name,colour in zones)+'</div></div>'
         return f'<div class="plot" id="figure{seq}"></div><script>const f{seq}={_script_json(raw)};Plotly.newPlot("figure{seq}",f{seq}.data,f{seq}.layout,{{responsive:false,displayModeBar:false}});</script>'+key
     def table(rows):
-        if not rows:return "<p>Statistics unavailable for this saved scope.</p>"
-        return "<table><thead><tr><th>Indicator</th><th>Selected-period statistics</th><th>Valid records</th></tr></thead><tbody>"+"".join("<tr>"+"".join("<td>"+_safe(cell)+"</td>" for cell in row)+"</tr>" for row in rows)+"</tbody></table>"
+        if not rows:return "<p>"+_safe(m("no_stats"))+"</p>"
+        return "<table><thead><tr><th>"+_safe(m("indicator"))+"</th><th>"+_safe(m("period_stats"))+"</th><th>"+_safe(m("valid_records"))+"</th></tr></thead><tbody>"+"".join("<tr>"+"".join("<td>"+_safe(cell)+"</td>" for cell in row)+"</tr>" for row in rows)+"</tbody></table>"
     groups=ordered_groups(items)
     pages=[]
     for idx,context in enumerate(contexts(items)):
-        section="<h1>"+_safe(title)+"</h1><h2>Climate and station overview</h2>" if idx==0 else '<section class="sheet"><h2>Additional climate / analysis period</h2>'
+        section="<h1>"+_safe(title)+"</h1><h2>"+_safe(m("station_overview"))+"</h2>" if idx==0 else '<section class="sheet"><h2>'+_safe(m("additional"))+'</h2>'
         section+="<p>"+_safe(concise_context(context))+"</p>"
         from .p6_osm_map import export_locator
         loc,attribution=export_locator(context,use_osm=use_osm)
@@ -214,15 +216,15 @@ def printable_html(items,title,paper,orientation,*,use_osm=False):
         if site_details(context):section+="<p>"+_safe(" · ".join(f"{a}: {v}" for a,v,_ in site_details(context)))+"</p>"
         section+=table(context.get("statistics",{}).get("overview",[]))
         if synthesis_rows(context):
-            section+="<h3>Cross-chapter climatic findings</h3>"
+            section+="<h3>"+_safe(m("findings"))+"</h3>"
             section+=table(synthesis_rows(context))
             if synthesis_interpretation(context):
                 section+="<p>"+_safe(synthesis_interpretation(context))+"</p>"
-        if idx==0:section+="<p><b>Report chapters:</b> "+_safe(" · ".join(name for name,_ in groups))+"</p>"
+        if idx==0:section+="<p><b>"+_safe(m("chapters"))+"</b> "+_safe(" · ".join(chapter_label(name,locale) for name,_ in groups))+"</p>"
         if idx>0:section+="</section>"
         pages.append(section)
     for chapter_no,(chapter,entries) in enumerate(groups,1):
-        pages.append(f'<section class="sheet"><h2>{chapter_no:02d} · {_safe(chapter)}</h2>')
+        pages.append(f'<section class="sheet"><h2>{chapter_no:02d} · {_safe(chapter_label(chapter,locale))}</h2>')
         for c in contexts(entries):
             pages.append("<p>"+_safe(concise_context(c))+"</p>"+table(c.get("statistics",{}).get("chapter",[])))
         pages.append("</section>")
@@ -244,9 +246,9 @@ def printable_html(items,title,paper,orientation,*,use_osm=False):
             if zones:h=min(h,height*.60)
             pages.append(f'<section class="sheet"><h3>{chapter_no}.{k} · {_safe(item["title"])}</h3>'+scope_line+plot(fig,h)+"<p>"+_safe(item["interpretation"])+"</p><p>"+_safe(item.get("note",""))+"</p></section>")
     css=f"""@page {{size:{paper} {orientation.lower()};margin:11.3mm}} *{{box-sizing:border-box}} body{{font:11pt Arial,sans-serif;color:#202830;margin:12px;width:{width}pt}} h1{{font-size:23pt;margin:0 0 9pt}} h2{{font-size:17pt;margin:0 0 8pt}} h3{{font-size:13pt;margin:0 0 6pt}} p{{white-space:pre-wrap;overflow-wrap:anywhere;margin:5pt 0;line-height:1.25}} table{{width:100%;border-collapse:collapse;font:inherit;margin:5pt 0}} td,th{{padding:4pt 5pt;text-align:left;border-bottom:1px solid #D7DDE1}} th{{color:#314652;background:#EEF2F4}} .sheet{{break-before:page;page-break-before:always}} .plot{{width:100%;break-inside:avoid}} .zone-key{{break-inside:avoid;margin:4pt 0}} .zone-grid{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3pt 10pt}} .zone-swatch{{display:inline-block;width:12pt;height:7pt;border:1px dashed #39447d;margin-right:5pt}} button{{padding:8px 16px}} @media print{{button{{display:none}} body{{margin:0}}}}"""
-    return ("<!doctype html><html><head><meta charset='utf-8'><title>"+_safe(title)+"</title><style>"+css+"</style><script>"+get_plotlyjs()+"</script></head><body><button onclick='window.print()'>Print / Save as PDF</button>"+"".join(pages)+"</body></html>").encode("utf-8")
+    return ("<!doctype html><html lang='"+_safe(locale)+"'><head><meta charset='utf-8'><title>"+_safe(title)+"</title><style>"+css+"</style><script>"+get_plotlyjs()+"</script></head><body><button onclick='window.print()'>"+_safe(m("print"))+"</button>"+"".join(pages)+"</body></html>").encode("utf-8")
 
-def pdf_report(items,title,paper,orientation,*,image_renderer=None,use_osm=False,progress=None,render_cache_dir=None):
+def pdf_report(items,title,paper,orientation,*,image_renderer=None,use_osm=False,progress=None,render_cache_dir=None,locale="en"):
     """Disk-staged static report export with one shared export owner."""
     from .figure_interpretation_contract import validate_snapshot_content
     for item in items:validate_snapshot_content(item)
@@ -258,13 +260,15 @@ def pdf_report(items,title,paper,orientation,*,image_renderer=None,use_osm=False
         require_headroom()
         from .p6_static_render import render_session
         with render_session(cache_dir=render_cache_dir), tempfile.TemporaryDirectory(prefix="ige-report-") as staging:
-            return _pdf_report(items,title,paper,orientation,image_renderer=image_renderer,use_osm=use_osm,staging=staging,progress=progress)
+            return _pdf_report(items,title,paper,orientation,image_renderer=image_renderer,use_osm=use_osm,staging=staging,progress=progress,locale=locale)
     finally:
         gc.collect()
         EXPORT_LOCK.release()
 
-def _pdf_report(items,title,paper,orientation,*,image_renderer=None,use_osm=False,staging,progress=None):
+def _pdf_report(items,title,paper,orientation,*,image_renderer=None,use_osm=False,staging,progress=None,locale="en"):
     """Professional chapter-organized PDF; no raw widget/diagnostic dumps."""
+    from .i18n.report_global import msg,chapter_label
+    def m(key):return msg(key,locale)
     from reportlab.lib.pagesizes import A4,A3,landscape
     from reportlab.lib.styles import getSampleStyleSheet,ParagraphStyle
     from reportlab.lib import colors
@@ -282,7 +286,7 @@ def _pdf_report(items,title,paper,orientation,*,image_renderer=None,use_osm=Fals
     out=Path(staging)/"report.pdf"
     doc=SimpleDocTemplate(str(out),pagesize=page,rightMargin=32,leftMargin=32,topMargin=30,bottomMargin=34,title=title,author="IGE Climate Analyzer")
     from .i18n.report_fonts import report_fonts
-    regular_font,bold_font=report_fonts(items,title)
+    regular_font,bold_font=report_fonts([*items,{"context":{"capture locale":locale}}],title)
     styles=getSampleStyleSheet()
     styles.add(ParagraphStyle(name="ReportBody",fontName=regular_font,fontSize=11,leading=13.5,spaceAfter=6,splitLongWords=True))
     styles.add(ParagraphStyle(name="ReportTitle",fontName=bold_font,fontSize=23,leading=26,spaceAfter=9))
@@ -292,8 +296,8 @@ def _pdf_report(items,title,paper,orientation,*,image_renderer=None,use_osm=Fals
         return Paragraph(_safe(value).replace("\n","<br/>"),styles[style])
     width=doc.width-12
     def stats_table(rows):
-        if not rows:return para("Statistics unavailable for this saved scope.")
-        data=[[para("Indicator"),para("Selected-period statistics"),para("Valid records")]]+[[para(v) for v in row] for row in rows]
+        if not rows:return para(m("no_stats"))
+        data=[[para(m("indicator")),para(m("period_stats")),para(m("valid_records"))]]+[[para(v) for v in row] for row in rows]
         t=Table(data,colWidths=[width*.28,width*.52,width*.20],repeatRows=1,hAlign="LEFT")
         t.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#EEF2F4")),("VALIGN",(0,0),(-1,-1),"TOP"),
                                 ("LINEBELOW",(0,0),(-1,-1),.4,colors.HexColor("#D7DDE1")),("TOPPADDING",(0,0),(-1,-1),3),("BOTTOMPADDING",(0,0),(-1,-1),3)]))
@@ -348,7 +352,7 @@ def _pdf_report(items,title,paper,orientation,*,image_renderer=None,use_osm=Fals
     for idx,context in enumerate(contexts(items)):
         if idx:body.append(PageBreak())
         if not idx:body.append(para(title,"ReportTitle"))
-        body.extend([para("Climate and station overview" if idx==0 else "Additional climate / analysis period","ReportChapter"),
+        body.extend([para(m("station_overview" if idx==0 else "additional"),"ReportChapter"),
                      para(concise_context(context))])
         from .p6_osm_map import export_locator
         loc,attribution=export_locator(context,use_osm=use_osm)
@@ -359,13 +363,13 @@ def _pdf_report(items,title,paper,orientation,*,image_renderer=None,use_osm=Fals
         if site:body.append(para(" · ".join(f"{a}: {v}" for a,v,_ in site)))
         body.extend([stats_table(context.get("statistics",{}).get("overview",[])),Spacer(1,7)])
         if synthesis_rows(context):
-            body.extend([para("Cross-chapter climatic findings","ReportFigure"),
+            body.extend([para(m("findings"),"ReportFigure"),
                          stats_table(synthesis_rows(context)),Spacer(1,7)])
             if synthesis_interpretation(context):
                 body.append(para(synthesis_interpretation(context)))
-        if not idx:body.append(para("Report chapters: "+" · ".join(n for n,_ in groups)))
+        if not idx:body.append(para(m("chapters")+" "+" · ".join(chapter_label(n,locale) for n,_ in groups)))
     for chapter_no,(chapter,entries) in enumerate(groups,1):
-        body.extend([PageBreak(),para(f"{chapter_no:02d} · {chapter}","ReportChapter")])
+        body.extend([PageBreak(),para(f"{chapter_no:02d} · {chapter_label(chapter,locale)}","ReportChapter")])
         for c in contexts(entries):
             body.extend([para(concise_context(c)),stats_table(c.get("statistics",{}).get("chapter",[])),Spacer(1,7)])
         for k,item in enumerate(entries,1):
@@ -377,11 +381,11 @@ def _pdf_report(items,title,paper,orientation,*,image_renderer=None,use_osm=Fals
             from .calendar_heatmap_axes import set_period_axis_scope
             set_period_axis_scope(fig,context=item.get("context"))
             zones=zone_legend_entries(fig)
-            legend=[para("Bioclimatic zones"),zone_table(zones),Spacer(1,6)] if zones else []
+            legend=[para(m("zones")),zone_table(zones),Spacer(1,6)] if zones else []
             explanation=[]
             from .figure_interpretation_contract import validate_figure_interpretation
             validate_figure_interpretation(fig,item["interpretation"])
-            if item["interpretation"]:explanation.extend([para("Interpretation","ReportFigure"),para(item["interpretation"])])
+            if item["interpretation"]:explanation.extend([para(m("interpretation"),"ReportFigure"),para(item["interpretation"])])
             if item.get("note"):explanation.append(para(item["note"]))
             if (fig.layout.meta or {}).get("comparison_reference_matrix") is not None:
                 trace=fig.data[0]
@@ -437,7 +441,7 @@ def _pdf_report(items,title,paper,orientation,*,image_renderer=None,use_osm=Fals
             body.extend([PageBreak(),*before,image(fig,h,item["title"]),Spacer(1,5),*legend])
             del fig
             if continued:
-                body.extend([PageBreak(),para(heading+" — Interpretation","ReportFigure")])
+                body.extend([PageBreak(),para(heading+" — "+m("interpretation"),"ReportFigure")])
                 if item["interpretation"]:body.append(para(item["interpretation"]))
                 if item.get("note"):body.append(para(item["note"]))
             else:body.extend(explanation)
@@ -458,20 +462,24 @@ def _pdf_report(items,title,paper,orientation,*,image_renderer=None,use_osm=Fals
 def render_report(df=None,reference_df=None):
     from .p6_report_structure import (PRESETS,available_catalog,standard_figure,capture_statistics,
                                       concise_context,chapter_name,scope_key,CHAPTERS)
-    st.header("Climate report")
-    mode=st.radio("Report mode",["Climate assessment","Comprehensive Diagram Atlas"],horizontal=True,key="p66_report_mode")
+    from .i18n import get_locale
+    from .i18n.report_global import msg,chapter_label,preset_label
+    locale=get_locale(st.session_state)
+    def m(key,**values):return msg(key,locale,**values)
+    st.header(m("title"))
+    mode=st.radio(m("mode"),["Climate assessment","Comprehensive Diagram Atlas"],horizontal=True,key="p66_report_mode",format_func=lambda v:m("assessment" if v=="Climate assessment" else "atlas"))
     if mode=="Comprehensive Diagram Atlas":
         from .p66_ui import render_atlas
         render_atlas(df,st.session_state.get(CONTEXT_KEY,{}),reference_df)
         return
-    st.caption("Captured charts, their interpretations and cross-chapter climatic findings are frozen to each source and filter scope. Chapters follow the scientific report sequence.")
+    st.caption(m("frozen"))
     from .i18n import get_locale
     from .i18n.shading_integration import chapter_display,standard_title
     locale=get_locale(st.session_state)
     context={**st.session_state.get(CONTEXT_KEY,{}),"ige_locale":locale}
     available=available_catalog(df,context)
     if available:
-        with st.expander("Add standard diagrams / presets",expanded=True):
+        with st.expander(m("presets"),expanded=True):
             keys={entry[0]:entry for entry in available}
             user_presets=st.session_state.get("_p6_custom_presets",{})
             presets={**PRESETS,**user_presets}
@@ -479,7 +487,7 @@ def render_report(df=None,reference_df=None):
             if st.session_state.get("p6_catalog_preset") not in options:
                 prior=st.session_state.get("_p6_last_preset","Custom selection")
                 st.session_state["p6_catalog_preset"]=prior if prior in options else "Custom selection"
-            preset=st.selectbox("Report preset",options,key="p6_catalog_preset")
+            preset=st.selectbox(m("preset"),options,key="p6_catalog_preset",format_func=lambda v:preset_label(v,locale))
             chosen_key="p6_catalog_selection"
             current=st.session_state.get(chosen_key,st.session_state.get("_p6_catalog_saved",[]))
             if st.session_state.get("_p6_last_preset")!=preset:
@@ -487,24 +495,24 @@ def render_report(df=None,reference_df=None):
                 st.session_state["_p6_last_preset"]=preset
             st.session_state[chosen_key]=[k for k in current if k in keys]
             a,b=st.columns(2)
-            if a.button("Select all standard diagrams",key="p6_all_standard"):
+            if a.button(m("select_standard"),key="p6_all_standard"):
                 st.session_state[chosen_key]=list(keys)
-            if b.button("Clear standard selection",key="p6_clear_standard"):
+            if b.button(m("clear_standard"),key="p6_clear_standard"):
                 st.session_state[chosen_key]=[]
-            chosen=st.multiselect("Available standard diagrams",list(keys),
-                        format_func=lambda k:chapter_display(keys[k][1],locale,CHAPTERS.get(keys[k][1],keys[k][1]))+" — "+standard_title(keys[k],locale),key=chosen_key)
+            chosen=st.multiselect(m("available"),list(keys),
+                        format_func=lambda k:chapter_label(CHAPTERS.get(keys[k][1],keys[k][1]),locale)+" — "+standard_title(keys[k],locale),key=chosen_key)
             st.session_state["_p6_catalog_saved"]=chosen
-            custom_name=st.text_input("Save custom preset as",key="p6_custom_preset_name",max_chars=60)
-            if st.button("Save preset",disabled=not chosen or not custom_name.strip(),key="p6_save_custom_preset"):
+            custom_name=st.text_input(m("custom_name"),key="p6_custom_preset_name",max_chars=60)
+            if st.button(m("save_preset"),disabled=not chosen or not custom_name.strip(),key="p6_save_custom_preset"):
                 name=custom_name.strip()
-                if name in PRESETS or name=="Custom selection":st.warning("Choose a different preset name.")
+                if name in PRESETS or name=="Custom selection":st.warning(m("different_name"))
                 else:
                     st.session_state["_p6_custom_presets"]={**user_presets,name:tuple(chosen)}
                     st.rerun()
-            st.caption("One standard configuration per diagram. Custom variants can be added from the analysis pages. Unavailable quantities are omitted; selected-period totals are not annualized. Custom presets are session-local.")
-            if st.button("Add selected standard diagrams",disabled=not chosen,key="p6_add_standard"):
+            st.caption(m("preset_note"))
+            if st.button(m("add_standard"),disabled=not chosen,key="p6_add_standard"):
                 entries=st.session_state.get(REPORT_KEY,[]);before=len(entries);failures=[]
-                with st.spinner("Preparing selected diagrams…"):
+                with st.spinner(m("preparing")):
                     for id in chosen:
                         entry=keys[id]
                         try:
@@ -516,8 +524,8 @@ def render_report(df=None,reference_df=None):
                             entries,_=add_snapshot(entries,item)
                         except Exception as exc:failures.append(f"{entry[2]}: {exc}")
                     st.session_state[REPORT_KEY]=entries
-                st.success(f"{len(entries)-before} new diagrams added.")
-                if failures:st.warning("Diagrams not added: "+"; ".join(failures))
+                st.success(m("added",count=str(len(entries)-before)))
+                if failures:st.warning(m("not_added",reason="; ".join(failures)))
     items=st.session_state.get(REPORT_KEY,[])
     # Earlier snapshots lack a source fingerprint. Do not silently attribute
     # new statistics to a potentially different uploaded file with same name.
@@ -540,13 +548,14 @@ def render_report(df=None,reference_df=None):
                     from .report_synthesis import cross_chapter_synthesis
                     c["cross-chapter synthesis"]=cross_chapter_synthesis(df)
     if any(not item["context"].get("statistics") for item in items):
-        st.caption("Some older saved charts have no verified captured statistics. Re-add them to include their station and chapter overview.")
-    if not items:st.info("Your report is empty. Add a diagram from any analysis page or select a standard preset above.");return
-    title=st.text_input("Report title",value="Climate assessment",key="p6_report_title",max_chars=160)
+        st.caption(m("old_stats"))
+    if not items:st.info(m("empty"));return
+    title=st.text_input(m("report_title"),value="",placeholder=m("assessment"),key="p6_report_title",max_chars=160) or m("assessment")
     a,b=st.columns(2)
-    paper=a.radio("Paper format",["A4","A3"],horizontal=True,key="p6_report_paper")
-    orientation=b.radio("Orientation",["Landscape","Portrait"],horizontal=True,key="p6_report_orientation")
-    st.caption(f"{len(items)} captured diagrams · {sum(len(x['figure'].encode()) for x in items)/1024**2:.2f} MiB")
+    paper=a.radio(m("paper"),["A4","A3"],horizontal=True,key="p6_report_paper")
+    orientation=b.radio(m("orientation"),["Landscape","Portrait"],horizontal=True,key="p6_report_orientation",format_func=lambda v:m(v.lower()))
+    st.caption(m("count_size",count=str(len(items)),size=f"{sum(len(x['figure'].encode()) for x in items)/1024**2:.2f}"))
+    st.caption(m("capture_notice"))
     ids=[item["id"] for item in items];by_id={item["id"]:item for item in items}
     selected_key="p6_report_selected"
     previous_ids=st.session_state.get("_p6_previous_ids",[])
@@ -554,20 +563,20 @@ def render_report(df=None,reference_df=None):
     st.session_state[selected_key]=[id for id in ids if id in current or id not in previous_ids]
     st.session_state["_p6_previous_ids"]=ids
     a,b=st.columns(2)
-    if a.button("Select all saved diagrams",key="p6_select_all_saved"):st.session_state[selected_key]=ids
-    if b.button("Deselect all",key="p6_deselect_saved"):st.session_state[selected_key]=[]
-    selected=st.multiselect("Diagrams included in report",ids,format_func=lambda id:f"{chapter_name(by_id[id])} — {by_id[id]['title']}",key=selected_key)
+    if a.button(m("select_saved"),key="p6_select_all_saved"):st.session_state[selected_key]=ids
+    if b.button(m("deselect"),key="p6_deselect_saved"):st.session_state[selected_key]=[]
+    selected=st.multiselect(m("included"),ids,format_func=lambda id:f"{chapter_label(chapter_name(by_id[id]),locale)} — {by_id[id]['title']}",key=selected_key)
     st.session_state["_p6_saved_selection"]=selected
-    st.caption("Report chapters follow the scientific climate sequence; diagrams within each chapter retain their saved order.")
+    st.caption(m("order"))
     preview_options=["No preview",*ids]
     if st.session_state.get("p6_preview_choice") not in preview_options:
         st.session_state["p6_preview_choice"]="No preview"
-    preview=st.selectbox("Preview diagram",preview_options,format_func=lambda id:id if id=="No preview" else by_id[id]["title"],key="p6_preview_choice")
+    preview=st.selectbox(m("preview"),preview_options,format_func=lambda id:m("no_preview") if id=="No preview" else by_id[id]["title"],key="p6_preview_choice")
     for i,item in enumerate(items):
         sid=item["id"]
-        with st.expander(f"{i+1:02d} · {chapter_name(item)} — {item['title']}",expanded=False):
+        with st.expander(f"{i+1:02d} · {chapter_label(chapter_name(item),locale)} — {item['title']}",expanded=False):
             st.caption(concise_context(item["context"]))
-            st.text_area("Additional report note",value=item.get("note",""),key="p6_note_"+sid,max_chars=3000)
+            st.text_area(m("note"),value=item.get("note",""),key="p6_note_"+sid,max_chars=3000)
             item["note"]=st.session_state.get("p6_note_"+sid,"")
             if item["interpretation"]:st.write(item["interpretation"])
             if preview==sid:
@@ -585,13 +594,13 @@ def render_report(df=None,reference_df=None):
                 replay_chart_overrides(preview_fig)
                 original(preview_fig,use_container_width=True,config={"displaylogo":False},key="p6_preview_"+sid)
             a,b,c=st.columns(3)
-            if a.button("Move up",disabled=i==0,key="p6_up_"+sid):
+            if a.button(m("up"),disabled=i==0,key="p6_up_"+sid):
                 items[i-1],items[i]=items[i],items[i-1];st.rerun()
-            if b.button("Move down",disabled=i==len(items)-1,key="p6_down_"+sid):
+            if b.button(m("down"),disabled=i==len(items)-1,key="p6_down_"+sid):
                 items[i+1],items[i]=items[i],items[i+1];st.rerun()
-            if c.button("Remove",key="p6_remove_"+sid):
+            if c.button(m("remove"),key="p6_remove_"+sid):
                 items.pop(i);st.session_state.pop(CAPTURE_MESSAGE_KEY,None);st.rerun()
-    if st.button("Clear report",key="p6_clear_report"):
+    if st.button(m("clear"),key="p6_clear_report"):
         st.session_state[REPORT_KEY]=[]
         st.session_state.pop(CAPTURE_MESSAGE_KEY,None)
         st.session_state.pop("_p6_previous_ids",None)
@@ -599,14 +608,14 @@ def render_report(df=None,reference_df=None):
         st.session_state.pop("_p6_pdf",None)
         st.rerun()
     included=[item for item in items if item["id"] in selected]
-    if not included:st.info("Select at least one diagram to export.");return
+    if not included:st.info(m("select_one"));return
     # Avoid rebuilding the entire HTML report on every widget rerun.
     from .p66_memory import require_html_headroom
     from .memory_lifecycle import prepare_export,finish_export,manual_cleanup
     html_key=hashlib.sha256()
     for item in included:
         html_key.update(item["id"].encode());html_key.update(str(item.get("note","")).encode())
-    html_key.update(json.dumps([title,paper,orientation]).encode())
+    html_key.update(json.dumps([title,paper,orientation,locale]).encode())
     html_signature=html_key.hexdigest()
     if st.session_state.get("_p6_html_result") and st.session_state["_p6_html_result"][0]!=html_signature:
         st.session_state.pop("_p6_html_result",None)
@@ -615,12 +624,12 @@ def render_report(df=None,reference_df=None):
     html_slot=st.empty()
     html_result=st.session_state.get("_p6_html_result")
     if html_result and html_result[0]==html_signature:
-        html_slot.download_button("Download printable HTML",data=html_result[1],file_name="climate_report.html",mime="text/html",key="p6_html",on_click="ignore")
-    elif html_slot.button("Generate printable HTML",key="p6_html_generate",
+        html_slot.download_button(m("download_html"),data=html_result[1],file_name="climate_report.html",mime="text/html",key="p6_html",on_click="ignore")
+    elif html_slot.button(m("generate_html"),key="p6_html_generate",
                           on_click=prepare_export,args=(st.session_state,)):
         try:
             require_html_headroom("Printable report admission")
-            data=printable_html(included,title,paper,orientation,use_osm=True)
+            data=printable_html(included,title,paper,orientation,use_osm=True,locale=locale)
             require_html_headroom("Printable report download buffer")
             st.session_state["_p6_html_result"]=(html_signature,data)
             st.rerun()
@@ -628,7 +637,7 @@ def render_report(df=None,reference_df=None):
         finally:finish_export(st.session_state)
     # Full machine-readable audit trail as optional independent export, not
     # printed underneath each figure.
-    st.download_button("Download technical metadata",data=json.dumps([{k:v for k,v in i.items() if k!="figure"} for i in included],ensure_ascii=False,indent=2,default=str).encode("utf-8"),
+    st.download_button(m("metadata"),data=json.dumps([{k:v for k,v in i.items() if k!="figure"} for i in included],ensure_ascii=False,indent=2,default=str).encode("utf-8"),
                        file_name="climate_report_metadata.json",mime="application/json",key="p6_meta")
     fingerprint=html_signature+"-pdf-p67-hf1"
     if st.session_state.get("_p6_pdf") and st.session_state["_p6_pdf"][0]!=fingerprint:
@@ -637,8 +646,8 @@ def render_report(df=None,reference_df=None):
     pdf_slot=st.empty()
     cache=st.session_state.get("_p6_pdf")
     if cache and cache[0]==fingerprint:
-        pdf_slot.download_button("Download PDF",data=cache[1],file_name="climate_report.pdf",mime="application/pdf",key="p6_pdf_download",on_click="ignore")
-    elif pdf_slot.button("Generate PDF",key="p6_generate_pdf",
+        pdf_slot.download_button(m("download_pdf"),data=cache[1],file_name="climate_report.pdf",mime="application/pdf",key="p6_pdf_download",on_click="ignore")
+    elif pdf_slot.button(m("generate_pdf"),key="p6_generate_pdf",
                           on_click=prepare_export,args=(st.session_state,)):
         try:
             status=st.empty()
@@ -646,15 +655,15 @@ def render_report(df=None,reference_df=None):
                 from .p6_static_render import session_cache_dir,export_headroom
                 export_headroom("report export admission")
                 pdf=pdf_report(included,title,paper,orientation,use_osm=True,render_cache_dir=session_cache_dir(st.session_state),
-                               progress=lambda i,label:status.info(f"Rendering figure {i}: {label}"))
+                               progress=lambda i,label:status.info(m("rendering",index=str(i),title=str(label))),locale=locale)
                 export_headroom("report download buffer")
             finally:status.empty()
             st.session_state["_p6_pdf"]=(fingerprint,pdf)
             st.rerun()
         except Exception as exc:
             st.error(str(exc))
-            st.caption("The printable HTML contains all captured charts and can be opened locally, then printed to PDF in your browser.")
+            st.caption(m("html_fallback"))
         finally:finish_export(st.session_state)
-    with st.expander("Export memory management",expanded=False):
-        st.caption("Release generated downloads and rendered image cache. Saved diagrams are retained.")
-        st.button("Release export resources",key="p6_pdf_release",on_click=manual_cleanup,args=(st.session_state,))
+    with st.expander(m("memory"),expanded=False):
+        st.caption(m("memory_note"))
+        st.button(m("release"),key="p6_pdf_release",on_click=manual_cleanup,args=(st.session_state,))
