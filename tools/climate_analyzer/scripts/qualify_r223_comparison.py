@@ -5,8 +5,9 @@ from copy import deepcopy
 from html import escape
 import numpy as np
 from test_i18n_comparison_solar_wind import climate,physical
+from test_i18n_comparison_profiles import climate as moist_climate
 from epw_climate_analyzer.comparison_summary import summary_ledger,ranking_result
-from epw_climate_analyzer.comparison_profiles import profile_result,T,W
+from epw_climate_analyzer.comparison_profiles import profile_result,psych_result,T,W
 from epw_climate_analyzer.comparison_solar_wind import energy_result,wind_rose_result,G
 from epw_climate_analyzer.comparison_design import nv_result,nv_rank_result,difference_result,difference_ledger,difference_matrix_result
 from epw_climate_analyzer.passive_comparison import grouped_result
@@ -25,10 +26,13 @@ def main():
         np.testing.assert_allclose(row.delta,0,atol=1e-10)
     assert ledger[(ledger.Climate=="München")&(ledger.metric=="Annual GHI [kWh/m²]")].delta.isna().all()
     table,cov=summary_ledger(c)
+    moist=[moist_climate("May",60),moist_climate("Madrid",15,2)]
     builds={
         "summary":lambda l:ranking_result(table,"Annual mean T [°C]",ref,coverage=cov,locale=l),
         "temperature":lambda l:profile_result(c,T,"mean","Overlay",ref,locale=l),
         "humidity":lambda l:profile_result(c,W,"mean","Overlay",ref,locale=l),
+        "psych_points":lambda l:psych_result(moist,locale=l,data_display="Points",chart_type="T-d"),
+        "psych_grid":lambda l:psych_result(moist,locale=l,data_display="Distribution grid",chart_type="i-d"),
         "solar":lambda l:energy_result(c,G,"Overlay",ref,locale=l),
         "wind":lambda l:wind_rose_result(c,locale=l),
         "nv":lambda l:nv_result(c,"monthly",ref,locale=l),
@@ -46,6 +50,11 @@ def main():
             else:
                 assert refs[key]==physical(f),(key,loc)
                 assert notes[key]!=n,(key,loc)
+            if key=="difference_matrix":
+                assert f.layout.meta["comparison_reference_matrix"]==json.loads(ledger.to_json(orient="split",double_precision=15))
+            if key=="psych_points":
+                assert any(t.name=="May" and "%{x:.2f}" in str(t.hovertemplate) for t in f.data)
+                assert all("<br>x:" not in str(t.hovertemplate) for t in f.data)
             item=snapshot(f,{"page":"Compare Climates","source":"Graz; Madrid; München","compared sources":"controlled fixtures","reference":ref,"capture locale":loc},n)
             assert validate_snapshot_content(item)
             items.append(item)
@@ -59,6 +68,12 @@ def main():
         for item in items:
             assert escape(item["interpretation"]) in html,(loc,item["title"],"HTML")
             assert normalized(item["interpretation"]) in body,(loc,item["title"],"PDF")
+        matrix=items[-1]
+        from plotly.io import from_json
+        mt=from_json(matrix["figure"]).data[0]
+        for v in mt.header.values:
+            assert escape(str(v)) in html and normalized(str(v)) in body,(loc,v,"native table header")
+        assert "München" in body
         assert items==frozen
         results.extend({"locale":loc,"case":k,"status":"PASS"} for k in builds)
         (out/"summary.json").write_text(json.dumps(results,ensure_ascii=False,indent=2))

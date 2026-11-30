@@ -2342,5 +2342,11 @@
   "compare.d9_ref_selected": "Ausgewählte Referenzdauer [h]",
   "compare.d9_eligible": "Eignungsdauer [h]",
   "compare.d9_download": "Kanonische CSV herunterladen",
-  "compare.d9_two": "Ein anderes Klima als die Referenz auswählen."
+  "compare.d9_two": "Ein anderes Klima als die Referenz auswählen.",
+  "compare.q1_density": "Dichte",
+  "compare.q1_fill": "Füllung",
+  "compare.psych_points_label": "Beobachtungen",
+  "compare.q1_zone": "Zone",
+  "compare.q1_contour": "Kontur",
+  "compare.q1_heat_index": "Hitzeindex"
 }

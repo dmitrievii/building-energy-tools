@@ -2346,5 +2346,11 @@
   "compare.d9_ref_selected": "Выбранная продолжительность базы [ч]",
   "compare.d9_eligible": "Продолжительность пригодности [ч]",
   "compare.d9_download": "Скачать канонический CSV",
-  "compare.d9_two": "Выберите климат, отличный от базового."
+  "compare.d9_two": "Выберите климат, отличный от базового.",
+  "compare.q1_density": "плотность",
+  "compare.q1_fill": "заливка",
+  "compare.psych_points_label": "наблюдения",
+  "compare.q1_zone": "зона",
+  "compare.q1_contour": "контур",
+  "compare.q1_heat_index": "Тепловой индекс"
 }

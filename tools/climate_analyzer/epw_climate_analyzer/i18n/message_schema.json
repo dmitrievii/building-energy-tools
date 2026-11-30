@@ -13095,5 +13095,35 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "compare.q1_density": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.q1_fill": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.psych_points_label": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.q1_zone": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.q1_contour": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.q1_heat_index": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

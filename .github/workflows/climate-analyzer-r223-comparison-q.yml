@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 E9-Q integrated comparison qualification
+name: Climate Analyzer R2.23 E9-Q1 integrated comparison qualification
 on:
   workflow_dispatch:
   push:
@@ -88,7 +88,7 @@ jobs:
           from pathlib import Path
           a,b=[json.loads(Path(f"evidence/r223-comparison-browser-{i}/summary.json").read_text()) for i in (0,1)]
           assert not a["failed"] and not b["failed"]
-          assert len(a["cases"])==len(b["cases"])==32
+          assert len(a["cases"])==len(b["cases"])==64
           assert a["cases"]==b["cases"]
-          print("PASS 32 cross-runtime browser capture pairs")
+          print("PASS 64 cross-runtime browser capture pairs")
           PY

@@ -118,23 +118,78 @@ async function basket(p,loc){
  await settle(p);
  await (await unique(p,p.getByRole('button',{name:catalogs[loc]['compare.add_upload'],exact:true}),'add sources')).click();await settle(p);
 }
-async function captureComparison(p,loc,key){
+async function chooseOption(p,key,value){
+ const group=p.getByTestId('stMain').locator('.st-key-'+key);
+ const combo=await unique(p,group.getByRole('combobox'),key);
+ const selected=async()=>await group.getByText(value,{exact:true}).filter({visible:true}).count()>0 ||
+   await combo.evaluate((e,v)=>e.value===v || e.getAttribute('aria-valuetext')===v,value).catch(()=>false);
+ if(await selected())return;
+ await combo.click();
+ const option=p.getByRole('option',{name:value,exact:true}).filter({visible:true});
+ const entry=p.locator('[role="listbox"],[role="menu"],[data-baseweb="menu"],[data-testid="stSelectboxVirtualDropdown"]').getByText(value,{exact:true}).filter({visible:true});
+ async function clickExact(){
+   if(await option.count()===1){await option.click();return true;}
+   if(await option.count()===0&&await entry.count()===1){await entry.click();return true;}
+   return false;
+ }
+ async function verify(){
+   await settle(p);
+   if(!(await selected()))throw Error('Selection not retained '+key+' '+value+'; widget='+await group.innerText());
+ }
+ await p.waitForTimeout(300);
+ if(await clickExact()){await verify();return;}
+ if(await combo.getAttribute('aria-expanded')!=='true')await combo.press('ArrowDown');
+ // Prefer the actual Streamlit search input, never a positional option guess.
+ if(await combo.isEditable()&&await combo.evaluate(e=>e.tagName==='INPUT')){
+   await combo.fill(value);
+   await p.waitForTimeout(400);
+   if(await clickExact()){await verify();return;}
+   await combo.fill('');
+   await p.waitForTimeout(200);
+ }
+ // Reset all rendered virtual-list viewports to the beginning before scanning.
+ async function scroll(direction){
+   return await p.evaluate(dir=>{
+     const roots=document.querySelectorAll('[data-testid="stSelectboxVirtualDropdown"],[role="listbox"],[data-baseweb="menu"]');
+     let changed=0;
+     for(const root of roots)for(const e of [root,...root.querySelectorAll('div,ul')]){
+       if(e.clientHeight<=0||e.scrollHeight<=e.clientHeight+8)continue;
+       const old=e.scrollTop;
+       e.scrollTop=dir===0?0:Math.min(e.scrollHeight-e.clientHeight,old+Math.max(20,e.clientHeight*.35));
+       if(e.scrollTop!==old)changed++;
+     }
+     return changed;
+   },direction);
+ }
+ await scroll(0);
+ await p.waitForTimeout(300);
+ const seen=new Set();
+ for(let i=0;i<60;i++){
+   for(const t of await p.getByRole('option').filter({visible:true}).allTextContents())seen.add(t);
+   if(await clickExact()){await verify();return;}
+   await scroll(1);
+   await p.waitForTimeout(200);
+ }
+ throw Error('Option not uniquely available '+key+' '+value+'; observed options='+JSON.stringify([...seen]));
+}
+async function captureComparison(p,loc,key,caseKey=key,choice=null){
  await tab(p,loc,key);
+ if(choice)await chooseOption(p,choice[0],catalogs[loc][choice[1]]);
  await p.getByTestId('stPlotlyChart').first().waitFor({timeout:90000});
- const prior=await inspect(p,loc+'-'+key);
+ const prior=await inspect(p,loc+'-'+caseKey);
  const rows=prior.displayed.filter(r=>r.key.startsWith('p6_capture_Compare Climates_'));
  assert.ok(rows.length>=1,'Comparison capture unavailable '+key);
  const row=rows[0];
- if(loc==='en')refs[key]=row;
- else {assert.equal(row.arrays,refs[key].arrays,loc+' '+key+' physical arrays');assert.notEqual(row.interpretation,refs[key].interpretation);}
+ if(loc==='en')refs[caseKey]=row;
+ else {assert.equal(row.arrays,refs[caseKey].arrays,loc+' '+key+' physical arrays');assert.notEqual(row.interpretation,refs[caseKey].interpretation);}
  const buttons=p.getByTestId('stMain').getByRole('button',{name:captureNames[loc],exact:true}).filter({visible:true});
  assert.equal(await buttons.count(),rows.length);
  await buttons.first().click();await settle(p);
- const after=await inspect(p,loc+'-'+key+'-saved');
+ const after=await inspect(p,loc+'-'+caseKey+'-saved');
  assert.equal(after.capture.key,row.key);assert.deepEqual(after.capture.before,after.capture.saved);
  for(const field of ['figure','layout','arrays','interpretation'])assert.equal(after.capture.before[field],row[field]);
- cases[loc+':'+key]={arrays:row.arrays,interpretation:row.interpretation};
- await p.screenshot({path:out+'/'+loc+'-'+key+'.png',fullPage:true});
+ cases[loc+':'+caseKey]={arrays:row.arrays,interpretation:row.interpretation};
+ await p.screenshot({path:out+'/'+loc+'-'+caseKey+'.png',fullPage:true});
  console.log('PASS '+loc+' '+key);
 }
 try{
@@ -144,9 +199,16 @@ try{
      await p.goto(url);await heading(p,'en');await switchTo(p,loc);await heading(p,loc);await upload(p);
      await comparison(p);await basket(p,loc);
      for(const key of ['summary','temperature','humidity','solar','wind','nv','passive','quality'])await captureComparison(p,loc,key);
-     await tab(p,loc,'difference');
-     await p.getByTestId('stPlotlyChart').first().waitFor({timeout:90000});
-     await p.screenshot({path:out+'/'+loc+'-difference.png',fullPage:true});
+     await captureComparison(p,loc,'difference');
+     for(const [tabKey,caseKey,widget,msgKey] of [
+       ['temperature','temperature-duration','compare_temp_chart','compare.temp_duration'],
+       ['humidity','humidity-duration','compare_moist_chart','compare.moist_duration'],
+       ['humidity','psychrometric','compare_moist_chart','compare.psych'],
+       ['solar','solar-duration','compare_solar_chart','compare.radiation_duration'],
+       ['wind','wind-rose','compare_wind_chart','compare.rose'],
+       ['nv','nv-ranking','e9d_nv_view','compare.d9_rank'],
+       ['passive','passive-ranking','r223_passive_compare_chart','passive_compare.ranking']
+     ])await captureComparison(p,loc,tabKey,caseKey,[widget,msgKey]);
    }catch(e){failed=true;console.error(loc,e);await p.screenshot({path:out+'/'+loc+'-failure.png',fullPage:true}).catch(()=>{});}
    finally{await ctx.close();}
  }

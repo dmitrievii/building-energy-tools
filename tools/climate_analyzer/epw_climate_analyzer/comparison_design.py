@@ -1,5 +1,6 @@
 """E9D comparison-only adapters; physical screens remain in decisions."""
 from dataclasses import replace
+import json
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
@@ -138,6 +139,7 @@ def difference_matrix_result(climates,reference,*,locale="en"):
     for key in ("value","reference_value","delta","valid_hours","reference_valid_hours","selected_hours","reference_selected_hours"):
         columns.append([number(v,locale,2) if pd.notna(v) else msg("unavailable",locale) for v in table[key]])
     fig=go.Figure(go.Table(header=dict(values=[msg(k,locale) for k in labels]),cells=dict(values=columns,align=["left","left"]+["right"]*7,height=24)))
-    fig.update_layout(title=msg("d9_diff_matrix",locale),height=max(400,100+len(table)*24))
+    canonical=json.loads(table.to_json(orient="split",double_precision=15))
+    fig.update_layout(title=msg("d9_diff_matrix",locale),height=max(400,100+len(table)*24),meta={"comparison_reference_matrix":canonical})
     note=msg("d9_matrix_note",locale)+" "+msg("selected_scope",locale)
     return finish(fig,note,locale)

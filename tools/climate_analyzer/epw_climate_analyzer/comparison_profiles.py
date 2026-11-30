@@ -158,16 +158,37 @@ def psych_result(climates,*,locale="en",**kwargs):
         projected=_project_comparison_frame_to_pressure(c.data,pressure);w=finite(projected,W,True);v=w[finite(projected,T).notna()&w.notna()&finite(projected,H).notna()]
         notes.append(msg("psych_range",locale,name=c.display_name,hours=number(len(v)*native_interval_hours(c.data),locale),low=number(v.min(),locale,2),high=number(v.max(),locale,2)) if len(v) else msg("series_empty",locale,name=c.display_name))
     notes.append(msg("psych_contour",locale,coverage=number(100*kwargs.get("zone_coverage",.9),locale,0)) if rep=="Climate contour" else msg("grid_note",locale) if rep=="Distribution grid" else msg("psych_points",locale))
+    original_names=[str(t.name or "") for t in fig.data]
     fig=psych_display(fig,locale,axes,rep);apply_explorer_display(fig)
     fig.update_layout(title=msg("psych_title",locale,axes=axes,representation=psych_option(rep,locale)),legend_title_text=msg("climate",locale))
     if hasattr(fig.layout,"legend2") and fig.layout.legend2:fig.layout.legend2.title.text=msg("overlay_legend",locale)
-    # Dataset labels are data, not vocabulary; retain user names even if they coincide with months.
+    # Dataset names are data, not vocabulary. Localize only the canonical
+    # suffix and hover fields; never translate a user-defined climate name.
+    import re
+    from html import escape
+    x_label=tr("psych.axis_d" if axes=="i-d" else "psych.axis_t",locale=locale)
+    y_label=tr("psych.axis_i" if axes=="i-d" else "psych.axis_d",locale=locale)
+    groups={prefix+c.climate_id:c.display_name for c in climates for prefix in ("grid-","climate-")}
     names={c.display_name for c in climates}
-    for trace in fig.data:
+    for trace,original in zip(fig.data,original_names):
         group=str(trace.legendgroup or "")
-        if group.startswith("grid-") and trace.hovertemplate:
-            trace.hovertemplate=trace.hovertemplate.replace("<br>Temperature bin:","<br>"+msg("temperature_bin",locale)+":").replace("<br>RH bin:","<br>"+msg("rh_bin",locale)+":").replace("<br>Hours:","<br>"+tr("explorer.hours",locale=locale)+":")
-        if group.startswith("grid-") or group.startswith("climate-"):
-            for c in climates:
-                if group in ("grid-"+c.climate_id,"climate-"+c.climate_id) and trace.showlegend:trace.name=c.display_name
+        name=groups.get(group,original if original in names else None)
+        if name is not None:
+            suffix=original[len(name):] if original.startswith(name) else ""
+            for word,key in ((" density","q1_density"),(" fill","q1_fill"),(" observations","psych_points_label"),(" zone","q1_zone"),(" contour","q1_contour")):
+                if suffix.endswith(word):
+                    suffix=suffix[:-len(word)]+" "+msg(key,locale)
+                    break
+            trace.name=name+suffix
+            hover=str(trace.hovertemplate or "")
+            if group.startswith("grid-") and hover:
+                fields=hover.partition("<br>")[2]
+                for a,b in (("Temperature bin:",msg("temperature_bin",locale)+":"),("RH bin:",msg("rh_bin",locale)+":"),("Hours:",tr("explorer.hours",locale=locale)+":")):
+                    fields=fields.replace(a,b)
+                trace.hovertemplate=escape(name)+"<br>"+fields
+            elif hover and "x: %{x" in hover and "y: %{y" in hover:
+                trace.hovertemplate=escape(name)+"<br>"+x_label+": %{x:.2f}<br>"+y_label+": %{y:.2f}<extra></extra>"
+        elif group=="Heat index":
+            trace.name=original.replace("Heat index",msg("q1_heat_index",locale),1)
+            if trace.hovertemplate:trace.hovertemplate=str(trace.hovertemplate).replace("Heat index",msg("q1_heat_index",locale),1)
     return finish(fig," ".join(notes),locale)

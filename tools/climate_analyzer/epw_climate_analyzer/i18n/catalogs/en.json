@@ -2342,5 +2342,11 @@
   "compare.d9_ref_selected": "Reference selected duration [h]",
   "compare.d9_eligible": "Eligible duration [h]",
   "compare.d9_download": "Download canonical CSV",
-  "compare.d9_two": "Select a non-reference climate."
+  "compare.d9_two": "Select a non-reference climate.",
+  "compare.q1_density": "density",
+  "compare.q1_fill": "fill",
+  "compare.psych_points_label": "observations",
+  "compare.q1_zone": "zone",
+  "compare.q1_contour": "contour",
+  "compare.q1_heat_index": "Heat index"
 }

@@ -233,6 +233,12 @@ def printable_html(items,title,paper,orientation,*,use_osm=False):
             from .calendar_heatmap_axes import set_period_axis_scope
             set_period_axis_scope(fig,context=item.get("context"))
             scope_line="<p>"+_safe(concise_context(item["context"]))+"</p>" if len(contexts(entries))>1 else ""
+            if (fig.layout.meta or {}).get("comparison_reference_matrix") is not None:
+                trace=fig.data[0]
+                header="<tr>"+"".join("<th>"+_safe(v)+"</th>" for v in trace.header.values)+"</tr>"
+                rows="".join("<tr>"+"".join("<td>"+_safe(v)+"</td>" for v in row)+"</tr>" for row in zip(*trace.cells.values))
+                pages.append(f'<section class="sheet"><h3>{chapter_no}.{k} · {_safe(item["title"])}</h3>'+scope_line+"<table><thead>"+header+"</thead><tbody>"+rows+"</tbody></table><p>"+_safe(item["interpretation"])+"</p><p>"+_safe(item.get("note",""))+"</p></section>")
+                continue
             zones=zone_legend_entries(fig)
             h=figure_height(fig,width,height)
             if zones:h=min(h,height*.60)
@@ -377,6 +383,15 @@ def _pdf_report(items,title,paper,orientation,*,image_renderer=None,use_osm=Fals
             validate_figure_interpretation(fig,item["interpretation"])
             if item["interpretation"]:explanation.extend([para("Interpretation","ReportFigure"),para(item["interpretation"])])
             if item.get("note"):explanation.append(para(item["note"]))
+            if (fig.layout.meta or {}).get("comparison_reference_matrix") is not None:
+                trace=fig.data[0]
+                data=[[para(v) for v in trace.header.values]]+[[para(v) for v in row] for row in zip(*trace.cells.values)]
+                fractions=[.12,.25]+[.09]*7
+                total=sum(fractions)
+                matrix=Table(data,colWidths=[width*f/total for f in fractions],repeatRows=1,hAlign="LEFT",splitByRow=1)
+                matrix.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#EEF2F4")),("VALIGN",(0,0),(-1,-1),"TOP"),("LINEBELOW",(0,0),(-1,0),.5,colors.HexColor("#AAB6BF")),("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white,colors.HexColor("#F6F8FA")]),("LEFTPADDING",(0,0),(-1,-1),3),("RIGHTPADDING",(0,0),(-1,-1),3)]))
+                body.extend([PageBreak(),*before,matrix,Spacer(1,5),*explanation])
+                continue
             # SimpleDocTemplate's default frame has 6 pt padding on each
             # side. Reserve all wrapped text, external legends and spacing
             # before selecting the physical chart render size. Summing both

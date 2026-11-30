@@ -14,6 +14,8 @@ def _row(figure,context,interpretation):
     traces=graph.get("data",[])
     arrays=[{k:v for k,v in trace.items() if k in ("x","y","z","r","theta","values","lat","lon","open","high","low","close")}
             for trace in traces]
+    matrix=(graph.get("layout",{}).get("meta") or {}).get("comparison_reference_matrix")
+    if matrix is not None:arrays.append({"reference_matrix":matrix})
     if not any(arrays):raise ValueError("No scientific coordinate arrays in registered figure")
     return {"arrays":_digest(arrays),"data":_digest(traces),"figure":_digest(graph),
             "layout":_digest(graph.get("layout",{})),

@@ -2342,5 +2342,11 @@
   "compare.d9_ref_selected": "Duración seleccionada de referencia [h]",
   "compare.d9_eligible": "Duración apta [h]",
   "compare.d9_download": "Descargar CSV canónico",
-  "compare.d9_two": "Seleccione un clima distinto de la referencia."
+  "compare.d9_two": "Seleccione un clima distinto de la referencia.",
+  "compare.q1_density": "densidad",
+  "compare.q1_fill": "relleno",
+  "compare.psych_points_label": "observaciones",
+  "compare.q1_zone": "zona",
+  "compare.q1_contour": "contorno",
+  "compare.q1_heat_index": "Índice de calor"
 }
