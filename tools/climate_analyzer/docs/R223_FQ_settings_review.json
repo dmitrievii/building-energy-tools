@@ -1,0 +1,267 @@
+{
+  "files": {
+    "epw_climate_analyzer/chart_presentation.py": {
+      "blob": "2fbea03be57d8dd0c06565ef5f9039e61245b02f",
+      "function": "render_presentation_sidebar"
+    },
+    "epw_climate_analyzer/sidebar_layout.py": {
+      "blob": "df9d5d00d1a52d587acb01a04a8ea3a81297e698",
+      "function": "pressure_selection"
+    }
+  },
+  "adapter_blob": "49f406085ed0e1352bc064b6e13d6919eaa140b5",
+  "labels": {
+    "Appearance": {
+      "key": "settings.appearance",
+      "values": {
+        "en": "Appearance",
+        "de": "Darstellung",
+        "es": "Apariencia",
+        "ru": "Оформление"
+      }
+    },
+    "Display width [%]": {
+      "key": "settings.width",
+      "values": {
+        "en": "Display width [%]",
+        "de": "Anzeigebreite [%]",
+        "es": "Ancho de visualización [%]",
+        "ru": "Ширина отображения [%]"
+      }
+    },
+    "Chart font size [pt]": {
+      "key": "settings.font",
+      "values": {
+        "en": "Chart font size [pt]",
+        "de": "Diagrammschriftgröße [pt]",
+        "es": "Tamaño de fuente [pt]",
+        "ru": "Размер шрифта [пт]"
+      }
+    },
+    "Show chart title": {
+      "key": "settings.show_title",
+      "values": {
+        "en": "Show chart title",
+        "de": "Diagrammtitel anzeigen",
+        "es": "Mostrar título del gráfico",
+        "ru": "Показывать заголовок"
+      }
+    },
+    "Show legend": {
+      "key": "settings.show_legend",
+      "values": {
+        "en": "Show legend",
+        "de": "Legende anzeigen",
+        "es": "Mostrar leyenda",
+        "ru": "Показывать легенду"
+      }
+    },
+    "Show grid": {
+      "key": "settings.show_grid",
+      "values": {
+        "en": "Show grid",
+        "de": "Raster anzeigen",
+        "es": "Mostrar cuadrícula",
+        "ru": "Показывать сетку"
+      }
+    },
+    "Line thickness multiplier": {
+      "key": "settings.line_scale",
+      "values": {
+        "en": "Line thickness multiplier",
+        "de": "Linienstärkenfaktor",
+        "es": "Multiplicador del grosor de línea",
+        "ru": "Множитель толщины линий"
+      }
+    },
+    "Compass rotation [deg clockwise]": {
+      "key": "settings.compass",
+      "values": {
+        "en": "Compass rotation [deg clockwise]",
+        "de": "Kompassdrehung [° im Uhrzeigersinn]",
+        "es": "Rotación de brújula [° sentido horario]",
+        "ru": "Поворот компаса [° по часовой стрелке]"
+      }
+    },
+    "Width [px]": {
+      "key": "settings.width_px",
+      "values": {
+        "en": "Width [px]",
+        "de": "Breite [px]",
+        "es": "Ancho [px]",
+        "ru": "Ширина [пикс.]"
+      }
+    },
+    "Height [px]": {
+      "key": "settings.height_px",
+      "values": {
+        "en": "Height [px]",
+        "de": "Höhe [px]",
+        "es": "Alto [px]",
+        "ru": "Высота [пикс.]"
+      }
+    },
+    "Reset chart appearance": {
+      "key": "settings.reset_appearance",
+      "values": {
+        "en": "Reset chart appearance",
+        "de": "Diagrammdarstellung zurücksetzen",
+        "es": "Restablecer apariencia del gráfico",
+        "ru": "Сбросить оформление диаграмм"
+      }
+    },
+    "Architectural background": {
+      "key": "settings.underlay",
+      "values": {
+        "en": "Architectural background",
+        "de": "Architektonischer Hintergrund",
+        "es": "Fondo arquitectónico",
+        "ru": "Архитектурный фон"
+      }
+    },
+    "Architectural reference image": {
+      "key": "settings.underlay_enabled",
+      "values": {
+        "en": "Architectural reference image",
+        "de": "Architektonisches Referenzbild",
+        "es": "Imagen arquitectónica de referencia",
+        "ru": "Архитектурное подложечное изображение"
+      }
+    },
+    "Reference plan / image": {
+      "key": "settings.underlay_file",
+      "values": {
+        "en": "Reference plan / image",
+        "de": "Referenzplan / Bild",
+        "es": "Plano / imagen de referencia",
+        "ru": "План / изображение подложки"
+      }
+    },
+    "Reference image scale": {
+      "key": "settings.underlay_scale",
+      "values": {
+        "en": "Reference image scale",
+        "de": "Referenzbildmaßstab",
+        "es": "Escala de imagen de referencia",
+        "ru": "Масштаб подложки"
+      }
+    },
+    "Reference horizontal offset": {
+      "key": "settings.underlay_x",
+      "values": {
+        "en": "Reference horizontal offset",
+        "de": "Horizontaler Versatz der Referenz",
+        "es": "Desplazamiento horizontal de referencia",
+        "ru": "Горизонтальное смещение подложки"
+      }
+    },
+    "Reference vertical offset": {
+      "key": "settings.underlay_y",
+      "values": {
+        "en": "Reference vertical offset",
+        "de": "Vertikaler Versatz der Referenz",
+        "es": "Desplazamiento vertical de referencia",
+        "ru": "Вертикальное смещение подложки"
+      }
+    },
+    "Reference rotation [° clockwise]": {
+      "key": "settings.underlay_rotation",
+      "values": {
+        "en": "Reference rotation [° clockwise]",
+        "de": "Referenzdrehung [° im Uhrzeigersinn]",
+        "es": "Rotación de referencia [° sentido horario]",
+        "ru": "Поворот подложки [° по часовой стрелке]"
+      }
+    },
+    "Reference opacity": {
+      "key": "settings.underlay_opacity",
+      "values": {
+        "en": "Reference opacity",
+        "de": "Deckkraft der Referenz",
+        "es": "Opacidad de referencia",
+        "ru": "Непрозрачность подложки"
+      }
+    },
+    "Reset image position": {
+      "key": "settings.underlay_reset",
+      "values": {
+        "en": "Reset image position",
+        "de": "Bildposition zurücksetzen",
+        "es": "Restablecer posición de imagen",
+        "ru": "Сбросить положение изображения"
+      }
+    },
+    "Position, scale and rotate the plan relative to the compass chart.": {
+      "key": "settings.underlay_position",
+      "values": {
+        "en": "Position, scale and rotate the plan relative to the compass chart.",
+        "de": "Plan relativ zum Kompassdiagramm positionieren, skalieren und drehen.",
+        "es": "Posicione, escale y gire el plano respecto al gráfico de brújula.",
+        "ru": "Настройте положение, масштаб и поворот плана относительно диаграммы компаса."
+      }
+    },
+    "Export settings": {
+      "key": "settings.export",
+      "values": {
+        "en": "Export settings",
+        "de": "Exporteinstellungen",
+        "es": "Configuración de exportación",
+        "ru": "Настройки экспорта"
+      }
+    },
+    "Image export format": {
+      "key": "settings.export_format",
+      "values": {
+        "en": "Image export format",
+        "de": "Bildexportformat",
+        "es": "Formato de exportación de imagen",
+        "ru": "Формат экспорта изображения"
+      }
+    },
+    "Export scale": {
+      "key": "settings.export_scale",
+      "values": {
+        "en": "Export scale",
+        "de": "Exportmaßstab",
+        "es": "Escala de exportación",
+        "ru": "Масштаб экспорта"
+      }
+    },
+    "Auto keeps the current responsive chart size. Choose a canvas preset or Custom to control proportions and display width.": {
+      "key": "settings.auto_help",
+      "values": {
+        "en": "Auto keeps the current responsive chart size. Choose a canvas preset or Custom to control proportions and display width.",
+        "de": "Automatisch behält die responsive Diagrammgröße bei. Wählen Sie eine Vorlage oder Benutzerdefiniert, um Proportionen und Anzeigebreite festzulegen.",
+        "es": "Automático conserva el tamaño adaptable. Elija un preajuste o Personalizado para controlar proporciones y ancho.",
+        "ru": "Автоматический режим сохраняет адаптивный размер. Выберите шаблон или пользовательский формат для управления пропорциями и шириной."
+      }
+    },
+    "Psychrometric pressure": {
+      "key": "settings.pressure",
+      "values": {
+        "en": "Psychrometric pressure",
+        "de": "Psychrometrischer Druck",
+        "es": "Presión psicrométrica",
+        "ru": "Психрометрическое давление"
+      }
+    },
+    "Custom pressure [Pa]": {
+      "key": "settings.pressure_custom",
+      "values": {
+        "en": "Custom pressure [Pa]",
+        "de": "Benutzerdefinierter Druck [Pa]",
+        "es": "Presión personalizada [Pa]",
+        "ru": "Пользовательское давление [Па]"
+      }
+    },
+    "Applies to psychrometric derivation for this climate source, including dependent design analyses.": {
+      "key": "settings.pressure_help",
+      "values": {
+        "en": "Applies to psychrometric derivation for this climate source, including dependent design analyses.",
+        "de": "Gilt für psychrometrische Ableitungen dieser Klimaquelle einschließlich abhängiger Entwurfsanalysen.",
+        "es": "Se aplica a los cálculos psicrométricos de esta fuente y a los análisis de diseño dependientes.",
+        "ru": "Применяется к психрометрическим расчётам данного источника и зависимым проектным анализам."
+      }
+    }
+  }
+}

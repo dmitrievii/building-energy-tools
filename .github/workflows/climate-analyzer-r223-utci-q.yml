@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 E6-Q UTCI qualification
+name: Climate Analyzer R2.23 E6-Q UTCI qualification (F-Q4 numerical adjudication)
 on:
   workflow_dispatch:
   push:

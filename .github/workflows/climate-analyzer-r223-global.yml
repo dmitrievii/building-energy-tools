@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F-Q3 residual catalogue and admission qualification
+name: Climate Analyzer R2.23 F-Q4 UTCI adjudication and residual source review
 on:
   workflow_dispatch:
   push:
@@ -35,6 +35,9 @@ on:
       - 'tools/climate_analyzer/tests/test_i18n_final_admission.py'
       - 'tools/climate_analyzer/docs/R223_FQ_review.json'
       - 'tools/climate_analyzer/docs/R223_FQ_catalogue_review.json'
+      - 'tools/climate_analyzer/docs/R223_FQ_settings_review.json'
+      - 'tools/climate_analyzer/scripts/r223_settings_review.py'
+      - 'tools/climate_analyzer/scripts/compare_r223_utci.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/**'
       - 'tools/climate_analyzer/tests/test_i18n_coverage_inventory.py'
       - 'tools/climate_analyzer/scripts/r223_global_browser.mjs'

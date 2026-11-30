@@ -26,3 +26,13 @@ class AdmissionContract(unittest.TestCase):
         r["inventory_sha256"]=digest(queue(a))
         r["decisions"]={k:{"disposition":"localized_verified","evidence":"fixture"} for k in queue(a)}
         self.assertFalse(evaluate(a,r,t,"fixture","source")["production_admitted"])
+
+    def test_static_review_matches_exact_candidate(self):
+        a,r,t=self.fixture()
+        site=a["coverage_inventory"]["ui_sites"][0]
+        a["verified_settings_sites"]=[{"site":site,"disposition":"localized_verified","evidence":"verified fixture"}]
+        result=evaluate(a,{},t,"fixture","source")
+        self.assertEqual(result["reviewed"],1)
+        self.assertFalse(result["production_admitted"])
+        a["coverage_inventory"]["ui_sites"][0]={**site,"line":2}
+        self.assertEqual(evaluate(a,{},t,"fixture","source")["reviewed"],0)

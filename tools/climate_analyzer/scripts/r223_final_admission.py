@@ -47,7 +47,8 @@ def source_fingerprint():
         "tools/climate_analyzer/scripts","tools/climate_analyzer/tests",
         "tools/climate_analyzer/requirements.txt",".github/workflows/climate-analyzer-r223-global.yml",
         ".github/workflows/climate-analyzer-r223-inventory.yml",".github/workflows/climate-analyzer-r223-shell.yml",
-        ".github/workflows/climate-analyzer-r223-utci-q.yml","tools/climate_analyzer/docs/R223_FQ_catalogue_review.json"],cwd=root)
+        ".github/workflows/climate-analyzer-r223-utci-q.yml","tools/climate_analyzer/docs/R223_FQ_catalogue_review.json",
+        "tools/climate_analyzer/docs/R223_FQ_settings_review.json"],cwd=root)
     if not content:raise ValueError("Missing candidate source tree")
     return hashlib.sha256(content).hexdigest()
 
@@ -66,7 +67,11 @@ def evaluate(audit,review,technical,sha,source_sha,curated=None):
     fingerprint=digest(items)
     decisions=review.get("decisions",{}) if isinstance(review,dict) and review.get("inventory_sha256")==fingerprint else {}
     if not isinstance(decisions,dict):decisions={}
-    decisions={**catalogue_decisions(items,curated or {}),**decisions}
+    static={}
+    for entry in audit.get("verified_settings_sites",[]):
+        key=digest({"group":"ui","site":entry["site"]})
+        if key in items:static[key]={"disposition":entry["disposition"],"evidence":entry["evidence"]}
+    decisions={**catalogue_decisions(items,curated or {}),**static,**decisions}
     valid={}
     for key,value in decisions.items():
         if key in items and isinstance(value,dict) and value.get("disposition") in ACCEPTED and isinstance(value.get("evidence"),str) and value["evidence"].strip():
