@@ -8,6 +8,20 @@ from .locale import get_locale
 def localized_key(state, key):
     return f"{key}__i18n_{get_locale(state)}"
 
+def frozen_formatter(choices, format_func):
+    """Snapshot labels for this widget registration, including old rerun callbacks.
+
+    A formatter closing over mutable session locale must never reinterpret an
+    earlier widget's serialized option labels after a locale switch.
+    """
+    pairs=tuple((value,format_func(value)) for value in choices)
+    def display(value):
+        for canonical,label in pairs:
+            if value==canonical:
+                return label
+        return str(value)
+    return display
+
 def _commit(state, key, view_key, multiple):
     value=state[view_key]
     state[key]=list(value) if multiple else value
@@ -28,7 +42,7 @@ def localized_selectbox(area,state,label,options,*,key,index=0,format_func=str,*
         current=default
     view_key=localized_key(state,key)
     _seed(state,key,view_key,current)
-    result=area.selectbox(label,choices,key=view_key,format_func=format_func,
+    result=area.selectbox(label,choices,key=view_key,format_func=frozen_formatter(choices,format_func),
                           on_change=_commit,args=(state,key,view_key,False),**kwargs)
     state[key]=result
     return result
@@ -40,7 +54,7 @@ def localized_multiselect(area,state,label,options,*,key,default=None,format_fun
     current=[v for v in state.get(key,default or []) if v in choices]
     view_key=localized_key(state,key)
     _seed(state,key,view_key,current)
-    result=area.multiselect(label,choices,key=view_key,format_func=format_func,
+    result=area.multiselect(label,choices,key=view_key,format_func=frozen_formatter(choices,format_func),
                             on_change=_commit,args=(state,key,view_key,True),**kwargs)
     state[key]=list(result)
     return result

@@ -125,6 +125,37 @@ async function filterRange(p,loc,expected,change=false){
  await unique(p,monthWidget.getByText(catalogs[loc]['filters.months'],{exact:true}),'months label '+loc);
  console.log('PASS localized filter range '+loc+' '+expected);
 }
+async function verifyMonths(p,loc,removeFebruary=false){
+ const host=p.getByTestId('stSidebar').locator('.st-key-global_months_hourly_source__i18n_'+loc);
+ const labels=Array.from({length:12},(_,i)=>catalogs[loc]['calendar.month_'+(i+1)+'_short']);
+ const feb=labels[1];
+ try{
+   if(removeFebruary){
+     // The closed widget must initially contain all twelve selected chips.
+     for(const label of labels)await unique(p,host.getByText(label,{exact:true}),'initial month chip '+label,15000);
+     const chip=await unique(p,host.getByText(feb,{exact:true}),'February selected chip',10000);
+     // Scope removal to the chip itself. React Aria and BaseWeb use
+     // different tag containers; require a unique interactive descendant.
+     const tag=chip.locator('xpath=ancestor::*[@data-testid="stMultiSelectTag" or @data-baseweb="tag" or @role="row" or @data-rac and @role="option"][1]');
+     const named=host.getByRole('button',{name:new RegExp('remove.*'+feb+'|'+feb+'.*remove','i')}).filter({visible:true});
+     if(await named.count()===1)await named.click();
+     else if(await tag.count()===1){
+       const buttons=tag.locator('button,[role="button"],[data-baseweb="tag-close"]').filter({visible:true});
+       await (await unique(p,buttons,'February chip remove',10000)).click();
+     }else throw Error('February removal control not identified');
+     await settle(p);
+   }
+   for(const [i,label] of labels.entries()){
+     const count=await host.getByText(label,{exact:true}).filter({visible:true}).count();
+     assert.equal(count,i===1?0:1,'selected month chip '+loc+' '+label);
+   }
+   console.log('PASS selected months '+loc+' 11/12; February excluded, March retained');
+ }catch(e){
+   console.error('MONTH WIDGET DOM '+loc+' '+(await host.count()?await host.evaluate(e=>e.outerHTML):'missing'));
+   await p.screenshot({path:out+'/months-failure-'+loc+'.png',fullPage:true});
+   throw e;
+ }
+}
 async function openAppearance(p,loc){
  const title=await unique(p,p.getByTestId('stSidebar').getByText(catalogs[loc]['settings.appearance'],{exact:true}),'appearance '+loc);
  const details=title.locator('xpath=ancestor::details[1]');
@@ -272,6 +303,7 @@ try{
  await nav(a,'_r220_page_Temperature');
  await filterRange(a,'en','all');
  await filterRange(a,'en','year',true);
+ await verifyMonths(a,'en',true);
  await comparison(a,'en');await basket(a,'en');await tab(a,'en','summary');
  const before=await inspect(a,'before-capture');
  const button=await unique(a,a.getByTestId('stMain').getByRole('button',{name:captureNames.en,exact:true}),'capture');
@@ -293,13 +325,14 @@ try{
    await unique(a,a.getByRole('heading',{name:temperatureHeading[loc],exact:true}),'temperature route');
    await assertTransparentPlot(a,loc);
    await filterRange(a,loc,'year');
+   await verifyMonths(a,loc);
    await nav(a,'_r219_nav_Report_button');
    await unique(a,a.getByRole('heading',{name:catalogs[loc]['report.global.title'],exact:true}),'report title');
    await unique(a,a.getByRole('button',{name:catalogs[loc]['report.global.generate_html'],exact:true}),'HTML generation control');
    const after=await inspect(a,'report-'+loc);
    assert.deepEqual(after.saved,saved.saved,'saved diagrams changed '+loc);
    await heading(other,'en');
-   rows[loc]={saved:after.saved.length,unchanged:true,concurrentEnglish:true,transparentRetained:true,transparentRendered:true,filterRangeRetained:true};
+   rows[loc]={saved:after.saved.length,unchanged:true,concurrentEnglish:true,transparentRetained:true,transparentRendered:true,filterRangeRetained:true,monthsRetained:true};
    await a.screenshot({path:out+'/report-'+loc+'.png',fullPage:true});
    await nav(a,'_r219_service_button');
    await unique(a,a.getByRole('heading',{name:catalogs[loc]['nav.service'],exact:true}),'service heading');

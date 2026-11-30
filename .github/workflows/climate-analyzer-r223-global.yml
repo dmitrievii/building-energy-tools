@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F-Q integrated production admission
+name: Climate Analyzer R2.23 F-Q2 month selection and integrated admission
 on:
   workflow_dispatch:
   push:
@@ -138,7 +138,7 @@ jobs:
           a,b=[json.loads(Path(f"evidence/r223-global-browser-{i}/summary.json").read_text()) for i in (0,1)]
           assert set(a)==set(b)=={"en","de","es","ru"}
           assert a==b
-          assert all(v["unchanged"] and v["concurrentEnglish"] and v["saved"]==1 and v["transparentRetained"] and v["transparentRendered"] and v["filterRangeRetained"] for v in a.values())
+          assert all(v["unchanged"] and v["concurrentEnglish"] and v["saved"]==1 and v["transparentRetained"] and v["transparentRendered"] and v["filterRangeRetained"] and v["monthsRetained"] for v in a.values())
           print("PASS 4 cross-runtime global locale pairs")
           c,d=[json.loads(Path(f"evidence/r223-global-browser-{i}/provider/summary.json").read_text()) for i in (0,1)]
           assert len(c)==len(d)==12 and c==d
