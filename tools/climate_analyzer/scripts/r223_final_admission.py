@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import os
+import subprocess
 from collections import Counter
 from pathlib import Path
 
@@ -38,7 +39,17 @@ def queue(audit):
         items[digest(candidate)]=candidate
     return items
 
-def evaluate(audit,review,technical,sha):
+def source_fingerprint():
+    # Bind review to source and test content, not a self-referential commit SHA.
+    root=Path(__file__).resolve().parents[3]
+    content=subprocess.check_output(["git","ls-tree","-r","HEAD","--",
+        "tools/climate_analyzer/app.py","tools/climate_analyzer/epw_climate_analyzer",
+        "tools/climate_analyzer/scripts","tools/climate_analyzer/tests",
+        "tools/climate_analyzer/requirements.txt",".github/workflows/climate-analyzer-r223-global.yml"],cwd=root)
+    if not content:raise ValueError("Missing candidate source tree")
+    return hashlib.sha256(content).hexdigest()
+
+def evaluate(audit,review,technical,sha,source_sha):
     items=queue(audit)
     fingerprint=digest(items)
     decisions=review.get("decisions",{}) if isinstance(review,dict) and review.get("inventory_sha256")==fingerprint else {}
@@ -55,11 +66,11 @@ def evaluate(audit,review,technical,sha):
     runtime_review=review.get("runtime_review",{}) if isinstance(review,dict) and review.get("inventory_sha256")==fingerprint else {}
     # Residual runtime / direct chart builder verification is independent of
     # the static inventory, including domain-specific browser and export review.
-    runtime_pass=(isinstance(runtime_review,dict) and runtime_review.get("candidate_sha")==sha
+    runtime_pass=(isinstance(runtime_review,dict) and runtime_review.get("source_sha256")==source_sha
                   and all(isinstance(runtime_review.get(k),str) and runtime_review[k].strip()
                           for k in ("dynamic_messages","direct_figure_builders","chart_local_state","domain_browser","linguistic_review")))
     admitted=technical_pass and not unresolved and not invalid_unknown and runtime_pass
-    return {"candidate_sha":sha,"technical":technical,"technical_pass":technical_pass,
+    return {"candidate_sha":sha,"source_sha256":source_sha,"technical":technical,"technical_pass":technical_pass,
             "inventory_sha256":fingerprint,"candidate_count":len(items),
             "candidate_groups":dict(Counter(v["group"] for v in items.values())),
             "reviewed":len(valid),"unresolved":len(unresolved),"invalid_unknown":invalid_unknown,
@@ -78,8 +89,8 @@ def main():
     try:
         audit=json.loads(args.audit.read_text(encoding="utf-8"))
         review=json.loads(args.review.read_text(encoding="utf-8")) if args.review.exists() else {}
-        result=evaluate(audit,review,technical,sha)
-    except (OSError,ValueError,KeyError,TypeError) as exc:
+        result=evaluate(audit,review,technical,sha,source_fingerprint())
+    except (OSError,ValueError,KeyError,TypeError,subprocess.CalledProcessError) as exc:
         result={"candidate_sha":sha,"technical":technical,"production_admitted":False,
                 "error":str(exc)}
     (args.output/"admission.json").write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
