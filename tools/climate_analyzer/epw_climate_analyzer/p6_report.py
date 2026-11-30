@@ -385,12 +385,37 @@ def _pdf_report(items,title,paper,orientation,*,image_renderer=None,use_osm=Fals
             if item.get("note"):explanation.append(para(item["note"]))
             if (fig.layout.meta or {}).get("comparison_reference_matrix") is not None:
                 trace=fig.data[0]
-                data=[[para(v) for v in trace.header.values]]+[[para(v) for v in row] for row in zip(*trace.cells.values)]
-                fractions=[.12,.25]+[.09]*7
-                total=sum(fractions)
-                matrix=Table(data,colWidths=[width*f/total for f in fractions],repeatRows=1,hAlign="LEFT",splitByRow=1)
-                matrix.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#EEF2F4")),("VALIGN",(0,0),(-1,-1),"TOP"),("LINEBELOW",(0,0),(-1,0),.5,colors.HexColor("#AAB6BF")),("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white,colors.HexColor("#F6F8FA")]),("LEFTPADDING",(0,0),(-1,-1),3),("RIGHTPADDING",(0,0),(-1,-1),3)]))
-                body.extend([PageBreak(),*before,matrix,Spacer(1,5),*explanation])
+                # Two panels keep full localized headers and all numerical
+                # columns readable on both portrait and landscape pages.
+                from reportlab.pdfbase.pdfmetrics import stringWidth
+                import re
+                header=list(trace.header.values)
+                rows=list(zip(*trace.cells.values))
+                def matrix_panel(indices):
+                    head=[str(header[i]) for i in indices]
+                    values=[[str(row[i]) for i in indices] for row in rows]
+                    # Require every complete header word to fit, not just its
+                    # first characters. Reserve at least 11 pt body typography.
+                    minima=[max(36.,max(stringWidth(word,regular_font,11) for word in re.split(r"\s+",v) if word)+8.) for v in head]
+                    minima[0]=max(minima[0],55.)
+                    minima[1]=max(minima[1],110.)
+                    remaining=width-sum(minima)
+                    if remaining<0:
+                        # Narrow portrait: repeat identifying columns and
+                        # split this panel further rather than break words.
+                        if len(indices)>3:
+                            return [t for i in indices[2:] for t in matrix_panel([0,1,i])]
+                        raise ValueError("Reference matrix column exceeds printable width. Choose A3.")
+                    weights=[.12,.38]+[.50/(len(indices)-2)]*(len(indices)-2)
+                    data=[[para(v) for v in head]]+[[para(v) for v in row] for row in values]
+                    matrix=Table(data,colWidths=[m+remaining*w for m,w in zip(minima,weights)],repeatRows=1,hAlign="LEFT",splitByRow=1)
+                    matrix.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#EEF2F4")),("VALIGN",(0,0),(-1,-1),"TOP"),("LINEBELOW",(0,0),(-1,0),.5,colors.HexColor("#AAB6BF")),("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white,colors.HexColor("#F6F8FA")]),("LEFTPADDING",(0,0),(-1,-1),3),("RIGHTPADDING",(0,0),(-1,-1),3)]))
+                    return [matrix]
+                matrices=matrix_panel([0,1,2,3,4])+matrix_panel([0,1,5,6,7,8])
+                body.extend([PageBreak(),*before,matrices[0]]) 
+                for matrix in matrices[1:]:
+                    body.extend([PageBreak(),para(heading,"ReportFigure"),matrix])
+                body.extend([Spacer(1,5),*explanation])
                 continue
             # SimpleDocTemplate's default frame has 6 pt padding on each
             # side. Reserve all wrapped text, external legends and spacing

@@ -2663,7 +2663,7 @@ def load_comparison_datasets(
     return datasets
 
 
-def render_comparison_basket_manager(active_file: ClimateFilePayload | None) -> None:
+def render_r223_epw_comparison_basket(active_file: ClimateFilePayload | None) -> None:
     """Render controls for adding, renaming and removing comparison climates."""
     # Compare Climates must not depend on the Find climate map dependency gate.
     # Keep all catalog/download helpers page-local so direct navigation to this
@@ -2703,7 +2703,8 @@ def render_comparison_basket_manager(active_file: ClimateFilePayload | None) -> 
                 add_to_comparison_basket(file.name, file.getvalue(), "Local comparison upload | user-provided EPW | transient session", file.name)
             st.rerun()
 
-    with st.expander(m("add_station"), expanded=False):
+    # Do not evaluate the full station catalogue inside a collapsed expander.
+    if st.checkbox(m("add_station"),key="comparison_enable_station_browser"):
         try:
             catalog = cached_station_catalog()
         except Exception as exc:
@@ -2758,6 +2759,10 @@ def render_comparison_basket_manager(active_file: ClimateFilePayload | None) -> 
                 remove_from_comparison_basket(str(item["climate_id"]))
                 st.rerun()
         save_comparison_payloads(payloads)
+
+
+# Legacy compatibility installers may replace this alias, never the E9 entry point.
+render_comparison_basket_manager=render_r223_epw_comparison_basket
 
 
 def filter_comparison_climates(climates: list[ClimateDataset], months: list[int], hours: list[int]) -> list[ClimateDataset]:
@@ -3201,7 +3206,7 @@ def render_compare_data_quality(climates: list[ClimateDataset], reference_name: 
     render_plot(fig,note)
 
 
-def render_compare_climates(active_file: ClimateFilePayload | None, pressure_mode: str, custom_pressure_pa: float | None, active_pressure: float) -> None:
+def render_r223_epw_comparison(active_file: ClimateFilePayload | None, pressure_mode: str, custom_pressure_pa: float | None, active_pressure: float) -> None:
     """Render the selected comparison sub-tab, loading only its required data."""
     from epw_climate_analyzer.i18n import get_locale
     from epw_climate_analyzer.i18n.comparison import msg
@@ -3233,7 +3238,7 @@ def render_compare_climates(active_file: ClimateFilePayload | None, pressure_mod
     if active_index is not None:state["_comparison_active_view"]=labels[active_index]
     if tabs[0].open:
         with tabs[0]:
-            render_comparison_basket_manager(active_file)
+            render_r223_epw_comparison_basket(active_file)
         return
 
     active_index = next((i for i, tab in enumerate(tabs) if tab.open), None)
@@ -3252,7 +3257,9 @@ def render_compare_climates(active_file: ClimateFilePayload | None, pressure_mod
             st.warning(m("unique_names"));return
         st.caption(m("comparing",count=str(len(climates))))
         reference_name, display_mode, months, hours = comparison_controls(climates)
-        climates = filter_comparison_climates(climates, months=months, hours=hours)
+        # Preserve the existing memory hotfix's zero-copy full-period path.
+        if set(months)!=set(range(1,13)) or set(hours)!=set(range(24)):
+            climates = filter_comparison_climates(climates, months=months, hours=hours)
         if any(climate.data.empty for climate in climates):
             st.warning(m("empty_filter"))
             return
@@ -3286,6 +3293,10 @@ def render_compare_climates(active_file: ClimateFilePayload | None, pressure_mod
             render_compare_difference(climates, reference_name)
         elif active_index == 9:
             render_compare_data_quality(climates, reference_name)
+
+
+# Compatibility layers may install a separate legacy/historical route here.
+render_compare_climates=render_r223_epw_comparison
 
 
 def render_calculated_epw_statistics(df: pd.DataFrame) -> None:
@@ -6500,7 +6511,7 @@ def main() -> None:
     elif page == "HVAC and Passive Design":
         render_hvac_passive(filtered_df)
     elif page == "Compare Climates":
-        render_compare_climates(active_file, pressure_mode, custom_pressure, active_pressure)
+        render_r223_epw_comparison(active_file, pressure_mode, custom_pressure, active_pressure)
     else:
         render_data_quality(epw, filtered_df, issues)
 

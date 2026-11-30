@@ -101,10 +101,13 @@ async function tab(p,loc,key){
  const target=await unique(p,p.getByRole('tab',{name:catalogs[loc]['compare.'+key],exact:true}),key);
  await target.click();await settle(p);
 }
-async function comparison(p){
+async function comparison(p,loc){
  const target=p.getByTestId('stSidebar').locator('.st-key-_r220_page_Compare_Climates button');
  if(!(await target.filter({visible:true}).count()))await nav(p,'_r219_group_Explore');
  await nav(p,'_r220_page_Compare_Climates');
+ await unique(p,p.getByRole('heading',{name:catalogs[loc]['nav.compare'],exact:true}),'localized comparison heading');
+ // The old runtime renderer had no tab strip; require the actual E9 route.
+ await unique(p,p.getByRole('tab',{name:catalogs[loc]['compare.manage'],exact:true}),'E9 management tab',20000);
 }
 async function basket(p,loc){
  await tab(p,loc,'manage');
@@ -197,7 +200,7 @@ try{
    const ctx=await browser.newContext({acceptDownloads:true});const p=await ctx.newPage();
    try{
      await p.goto(url);await heading(p,'en');await switchTo(p,loc);await heading(p,loc);await upload(p);
-     await comparison(p);await basket(p,loc);
+     await comparison(p,loc);await basket(p,loc);
      for(const key of ['summary','temperature','humidity','solar','wind','nv','passive','quality'])await captureComparison(p,loc,key);
      await captureComparison(p,loc,'difference');
      for(const [tabKey,caseKey,widget,msgKey] of [
@@ -209,7 +212,7 @@ try{
        ['nv','nv-ranking','e9d_nv_view','compare.d9_rank'],
        ['passive','passive-ranking','r223_passive_compare_chart','passive_compare.ranking']
      ])await captureComparison(p,loc,tabKey,caseKey,[widget,msgKey]);
-   }catch(e){failed=true;console.error(loc,e);await p.screenshot({path:out+'/'+loc+'-failure.png',fullPage:true}).catch(()=>{});}
+   }catch(e){failed=true;console.error(loc,e);const diagnostic={url:p.url(),headings:await p.getByRole('heading').allTextContents().catch(()=>[]),tabs:await p.getByRole('tab').allTextContents().catch(()=>[]),main:await p.getByTestId('stMain').innerText().catch(()=>'' )};await fs.writeFile(out+'/'+loc+'-diagnostic.json',JSON.stringify(diagnostic,null,2));await p.screenshot({path:out+'/'+loc+'-failure.png',fullPage:true}).catch(()=>{});}
    finally{await ctx.close();}
  }
 }finally{await browser.close();await fs.writeFile(out+'/summary.json',JSON.stringify({failed,cases},null,2));}

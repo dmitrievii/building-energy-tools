@@ -64,7 +64,7 @@ def scope_key(context):
         "source id","source","location","first timestamp","last timestamp",
         "selected records","native interval minutes","time basis","filter",
         "pressure mode","custom pressure","quality policy",
-        "temperature thresholds",
+        "temperature thresholds","compared sources","reference","display mode","months","hours",
     ))
 
 def ordered_groups(items):
@@ -93,6 +93,12 @@ def contexts(items):
     return list(unique.values())
 
 def concise_context(c):
+    if c.get("page")=="Compare Climates" and c.get("compared sources"):
+        try: sources=json.loads(c["compared sources"])
+        except (TypeError,ValueError): sources=[]
+        if isinstance(sources,list) and sources and all(isinstance(s,dict) for s in sources):
+            parts=[f"{s.get('name','')} · {s.get('first','')} – {s.get('last','')} · {s.get('rows','')} × {s.get('native minutes','')} min" for s in sources]
+            return " | ".join(parts)+" | Δ → "+str(c.get("reference",""))
     a=str(c.get("first timestamp",""));b=str(c.get("last timestamp",""))
     period=(f"{a[:10]} – {b[:10]}" if a[11:16]=="00:00" and b[11:16] in ("23:00","23:50","23:59","00:00")
             else f"{a[:16]} – {b[:16]}") if a and b else ""

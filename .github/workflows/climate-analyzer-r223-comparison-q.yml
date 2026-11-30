@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 E9-Q1 integrated comparison qualification
+name: Climate Analyzer R2.23 E9-Q2 integrated comparison qualification
 on:
   workflow_dispatch:
   push:
@@ -27,6 +27,7 @@ jobs:
       - run: python -m py_compile app.py epw_climate_analyzer/comparison_design.py epw_climate_analyzer/p6_report.py scripts/qualify_r223_comparison.py
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_comparison*.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_passive_comparison.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_epw_multiclimate_memory_hotfix.py'
       - run: PYTHONPATH=.:tests python scripts/qualify_r223_comparison.py
       - uses: actions/upload-artifact@v4
         if: always()
