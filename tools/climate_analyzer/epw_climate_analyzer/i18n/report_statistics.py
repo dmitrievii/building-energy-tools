@@ -20,3 +20,10 @@ def finding(key,**fields):
     return {"message":key,"fields":fields}
 def findings_text(rows,locale):
     return "\n\n".join(m(r["message"],locale,**render_fields(r["fields"],locale)) for r in rows)
+
+def standard_title(entry,locale):
+    if entry[1]=="Shading analysis":
+        # Retain previously qualified E8 naming.
+        from .shading_integration import standard_title as shading_title
+        return shading_title(entry,locale)
+    return tr("report.standard."+entry[0],locale=locale)

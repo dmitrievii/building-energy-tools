@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F2 global report integration qualification
+name: Climate Analyzer R2.23 F2 complete report integration qualification
 on:
   workflow_dispatch:
   push:

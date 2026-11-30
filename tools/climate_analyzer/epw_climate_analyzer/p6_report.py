@@ -474,7 +474,7 @@ def render_report(df=None,reference_df=None):
         return
     st.caption(m("frozen"))
     from .i18n import get_locale
-    from .i18n.shading_integration import chapter_display,standard_title
+    from .i18n.report_statistics import standard_title
     locale=get_locale(st.session_state)
     context={**st.session_state.get(CONTEXT_KEY,{}),"ige_locale":locale}
     available=available_catalog(df,context)

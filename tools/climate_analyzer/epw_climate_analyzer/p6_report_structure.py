@@ -604,7 +604,7 @@ def standard_figure(entry,df,context,reference_df=None):
             fig,note=climate_display(fig,table,"Walter–Lieth diagram",context["ige_locale"])
     elif kind in ("nv","night","shade"):
         from .residual_findings import eligibility_figure
-        fig,note=eligibility_figure(df,kind,"Monthly",reference_df=reference_df,locale=context.get("ige_locale","en") if kind=="shade" else "en")
+        fig,note=eligibility_figure(df,kind,"Monthly",reference_df=reference_df,locale=context.get("ige_locale","en"))
     elif kind=="degree":
         from .degree_metrics import degree_metric_table,degree_result
         degree=degree_metric_table(df,metric="Degree-days",aggregation="Monthly",
@@ -666,7 +666,8 @@ def standard_figure(entry,df,context,reference_df=None):
         from .i18n.solar_explorer import SOLAR_COLUMNS,mark_atlas
         from .i18n.sky import SKY_COLUMNS
         from .i18n.precipitation_explorer import PRECIP_COLUMNS
-        solar_locale=context.get("ige_locale","en") if column in SOLAR_COLUMNS | SKY_COLUMNS | PRECIP_COLUMNS else "en"
+        from .i18n.scientific import admitted_locale
+        solar_locale=admitted_locale(df,column,"Time series / Profile",context.get("ige_locale","en"))
         statement=profile_interpretation(
             df,fig,kind,domain=page,column=column,title=label,
             thresholds=temperature_thresholds(context),
@@ -687,7 +688,8 @@ def standard_figure(entry,df,context,reference_df=None):
         from .i18n.solar_explorer import SOLAR_COLUMNS,mark_atlas
         from .i18n.sky import SKY_COLUMNS
         from .i18n.precipitation_explorer import PRECIP_COLUMNS
-        solar_locale=context.get("ige_locale","en") if column in SOLAR_COLUMNS | SKY_COLUMNS | PRECIP_COLUMNS else "en"
+        from .i18n.scientific import admitted_locale
+        solar_locale=admitted_locale(df,column,"Duration curve" if kind=="duration" else "Heat map",context.get("ige_locale","en"))
         args=("all",False,"hours") if kind=="duration" else ("month","Hour of day","Mean")
         statement=generic_figure_interpretation(df,fig,kind,domain=page,
             column=column,args=args,thresholds=temperature_thresholds(context),

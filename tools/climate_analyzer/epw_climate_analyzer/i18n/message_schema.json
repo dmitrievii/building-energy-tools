@@ -13741,5 +13741,261 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "report.standard.temperature_profile": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.temperature_duration": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.temperature_heatmap": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.humidity_profile": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.humidity_ratio": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.psychrometric": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.ghi": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.facade": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.solar_exposure": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.sunpath": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.wind_rose": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.wind_orientation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.wind_rose_panel": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.wind_speed": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.daylight": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.sky_cover": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.exterior_light": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.sunshine_ratio": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.rain": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.rain_severity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.rain_wind": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.snow_cover": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.climograph": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.snow": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.nv": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.night": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.degree": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.hvac_energy": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.hvac_economizer": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.hvac_design_hot": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.hvac_design_cold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.hvac_critical": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.shade": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.shading_energy": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.shading_orientation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.shading_sunpath": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.utci": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.standard.utci_shading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.chapter": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.diagram": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.status": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.reason": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.available": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.unsupported": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.unavailable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.source_unavailable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.part": {
+    "kind": "text",
+    "fields": {
+      "part": "text",
+      "count": "text"
+    },
+    "status": "draft_review"
+  },
+  "report.stats.atlas_index": {
+    "kind": "text",
+    "fields": {
+      "generated": "text",
+      "admitted": "text"
+    },
+    "status": "draft_review"
+  },
+  "report.stats.coverage_csv": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "report.stats.metadata": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

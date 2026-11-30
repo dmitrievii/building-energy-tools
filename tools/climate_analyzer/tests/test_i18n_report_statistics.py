@@ -28,3 +28,44 @@ class TestStructuredReport(unittest.TestCase):
         old={"statistics":{"chapter":[["Air temperature","Mean 20 °C","3 / 4"]]},"cross-chapter synthesis":{"interpretation":"Frozen old text"}}
         self.assertEqual(statistics_for(old,"chapter","ru"),old["statistics"]["chapter"])
         self.assertEqual(synthesis_interpretation(old,"ru"),"Frozen old text")
+
+    def test_all_standard_titles(self):
+        from epw_climate_analyzer.p6_report_structure import CATALOG
+        from epw_climate_analyzer.i18n.report_statistics import standard_title
+        for e in CATALOG:
+            for loc in ("en","de","es","ru"):
+                self.assertTrue(standard_title(e,loc))
+            if e[1]!="Shading analysis":
+                self.assertEqual(standard_title(e,"en"),e[2])
+
+    def test_actual_report_and_atlas_statistics_export(self):
+        import tempfile,subprocess
+        from pathlib import Path
+        from html import escape
+        from epw_climate_analyzer.p6_report import snapshot,printable_html,pdf_report
+        from epw_climate_analyzer.p66_export import _html_header,PdfWriter
+        from epw_climate_analyzer.comparison_design import difference_matrix_result
+        from test_i18n_comparison_solar_wind import climate
+        df=pd.DataFrame({"dry_bulb_temperature_c":[10.,20.,30.],"humidity_ratio_g_kg":[5.,8.,12.]},index=pd.date_range("2024-01-01",periods=3,freq="h"))
+        c={"page":"Temperature","source":"Graz","statistics":capture_statistics(df,"Temperature"),"cross-chapter synthesis":cross_chapter_synthesis(df)}
+        f,n=difference_matrix_result([climate("Graz",60),climate("Madrid",15)],"Graz",locale="en")
+        items=[snapshot(f,c,n)]
+        frozen=deepcopy(items)
+        with tempfile.TemporaryDirectory() as tmp:
+            for loc in ("en","de","es","ru"):
+                html=printable_html(items,"Report","A4","Landscape",locale=loc).decode()
+                label=m("temperature",loc)
+                self.assertIn(escape(label),html)
+                self.assertIn(escape(synthesis_interpretation(c,loc)),html)
+                ah=_html_header("Atlas",{"ige_locale":loc},"Temperature",df)
+                self.assertIn(escape(label),ah)
+                path=Path(tmp)/"report.pdf";path.write_bytes(pdf_report(items,"Report","A4","Landscape",locale=loc))
+                body=" ".join(subprocess.check_output(["pdftotext","-raw",str(path),"-"],text=True).split())
+                self.assertIn(label,body)
+                self.assertIn(" ".join(synthesis_interpretation(c,loc).split()),body)
+                writer=PdfWriter(title="Atlas",paper="A4",orientation="Landscape",per_page=1,context={"ige_locale":loc},df=df)
+                writer.begin_chapter("Temperature")
+                path.write_bytes(writer.finish())
+                body=" ".join(subprocess.check_output(["pdftotext","-raw",str(path),"-"],text=True).split())
+                self.assertIn(label,body)
+                self.assertEqual(items,frozen)

@@ -405,10 +405,11 @@ def _generate_atlas(diagrams,df,context,*,reference_df=None,title="Comprehensive
         if archive:
             if mode==PDF_MODES[2]:
                 counts=metadata["counts"]
-                links="".join(f'<li><a href="{escape(name,quote=True)}">{escape(label)} · Part {part} ({count} diagrams)</a></li>' for name,label,part,count in html_files)
+                loc=context.get("ige_locale","en")
+                links="".join(f'<li><a href="{escape(name,quote=True)}">{escape(label)} · {escape(stats_msg("part",loc,part=str(part),count=str(count)))}</a></li>' for name,label,part,count in html_files)
                 index=("<!doctype html><html lang='"+escape(context.get("ige_locale","en"),quote=True)+"'><meta charset='utf-8'><title>"+escape(title)+"</title>"
                     "<style>body{font:11pt Arial,sans-serif;margin:32px;max-width:850px}li{margin:7px 0}</style><h1>"+escape(title)+"</h1>"
-                    f"<p>{counts.get('generated',0)} diagrams generated from {len(available)} admitted diagrams. Full outcomes: <a href='coverage.csv'>coverage CSV</a> and <a href='atlas_metadata.json'>metadata</a>.</p><ul>"+links+"</ul></html>")
+                    "<p>"+escape(stats_msg("atlas_index",loc,generated=str(counts.get("generated",0)),admitted=str(len(available))))+" <a href='coverage.csv'>"+escape(stats_msg("coverage_csv",loc))+"</a> · <a href='atlas_metadata.json'>"+escape(stats_msg("metadata",loc))+"</a>.</p><ul>"+links+"</ul></html>")
                 with phase("archive_write"):archive.writestr("index.html",index)
                 metadata["html_files"]=[name for name,_,_,_ in html_files]
                 check_archive()
