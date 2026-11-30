@@ -5,6 +5,7 @@ No scientific frames, figures, or Streamlit containers are retained in state.
 """
 from __future__ import annotations
 from .i18n.settings import setting_text, setting_message
+from .i18n.widgets import localized_selectbox
 from .ui_contract import NAVIGATION_KEY, NAVIGATION_LABELS
 
 GROUPS=(
@@ -299,7 +300,7 @@ def pressure_selection(st,page,modes,*,source,default=0,mode_key=None,custom_key
     if page=="Humidity and Psychrometrics":
         with st.expander(setting_text(st.session_state,"Psychrometric pressure"),expanded=False):
             if mode_key not in state or state[mode_key] not in modes:state[mode_key]=mode
-            mode=st.selectbox(setting_text(st.session_state,"Psychrometric pressure mode"),modes,key=mode_key,help=help,format_func=lambda value:setting_text(state,value))
+            mode=localized_selectbox(st,state,setting_text(st.session_state,"Psychrometric pressure mode"),modes,key=mode_key,help=help,format_func=lambda value:setting_text(state,value))
             if mode=="Custom constant pressure":
                 if custom_key not in state:state[custom_key]=float(custom)
                 custom=st.number_input(setting_text(st.session_state,"Custom pressure [Pa]"),min_value=30000.,max_value=120000.,

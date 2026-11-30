@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F5B historical runtime and diagnostics qualification
+name: Climate Analyzer R2.23 F5B HF1 locale widget state qualification
 on:
   workflow_dispatch:
   push:
@@ -11,6 +11,8 @@ on:
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/settings.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/filters.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/runtime.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/i18n/widgets.py'
+      - 'tools/climate_analyzer/tests/test_i18n_widgets.py'
       - 'tools/climate_analyzer/tests/test_i18n_runtime.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/sidebar_layout.py'
       - 'tools/climate_analyzer/tests/test_i18n_filters.py'
@@ -127,7 +129,7 @@ jobs:
           a,b=[json.loads(Path(f"evidence/r223-global-browser-{i}/summary.json").read_text()) for i in (0,1)]
           assert set(a)==set(b)=={"en","de","es","ru"}
           assert a==b
-          assert all(v["unchanged"] and v["concurrentEnglish"] and v["saved"]==1 and v["transparentRetained"] and v["transparentRendered"] for v in a.values())
+          assert all(v["unchanged"] and v["concurrentEnglish"] and v["saved"]==1 and v["transparentRetained"] and v["transparentRendered"] and v["filterRangeRetained"] for v in a.values())
           print("PASS 4 cross-runtime global locale pairs")
           c,d=[json.loads(Path(f"evidence/r223-global-browser-{i}/provider/summary.json").read_text()) for i in (0,1)]
           assert len(c)==len(d)==12 and c==d

@@ -9,6 +9,7 @@ patches.
 
 from __future__ import annotations
 from .i18n.settings import setting_text, setting_message
+from .i18n.widgets import localized_selectbox
 
 from dataclasses import dataclass, replace
 import math
@@ -567,7 +568,7 @@ def render_presentation_sidebar(st: Any) -> None:
         'aria-label="Application settings">'
     )
     with st.sidebar.expander(setting_text(st.session_state,"Appearance"), expanded=False,icon=":material/palette:"):
-        st.selectbox(
+        localized_selectbox(st,st.session_state,
             setting_text(st.session_state,"Canvas"),
             CANVAS_OPTIONS,
             key=KEY_CANVAS,
@@ -593,7 +594,7 @@ def render_presentation_sidebar(st: Any) -> None:
             step=1,
             key=KEY_FONT,
         )
-        st.selectbox(
+        localized_selectbox(st,st.session_state,
             setting_text(st.session_state,"Chart background"), BACKGROUND_OPTIONS, key=KEY_BACKGROUND,format_func=lambda value:setting_text(st.session_state,value),
             help=setting_text(st.session_state,"Applies globally to all charts and image exports. Transparent PNG preserves the alpha channel for architectural overlays."),
         )

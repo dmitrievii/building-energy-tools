@@ -2063,6 +2063,7 @@ def sidebar_filters(df: pd.DataFrame) -> pd.DataFrame:
     that aligns equivalent calendar positions across the selected years.
     """
     from epw_climate_analyzer.i18n.filters import filter_text, filter_option, filter_month, filter_timestamp
+    from epw_climate_analyzer.i18n.widgets import localized_selectbox, localized_multiselect
     state=st.session_state
     area=globals().get("_r219_filter_area",st.sidebar)
     panel=globals().get("_r219_filter_panel")
@@ -2079,7 +2080,7 @@ def sidebar_filters(df: pd.DataFrame) -> pd.DataFrame:
         filter_text(state, "available", start=filter_timestamp(state,source_start), end=filter_timestamp(state,source_end))
     )
 
-    range_mode = panel.selectbox(
+    range_mode = localized_selectbox(panel,state,
         filter_text(state,"range"),
         ["All available", "Year", "Custom"],
         format_func=lambda value:filter_option(state,value),
@@ -2091,7 +2092,7 @@ def sidebar_filters(df: pd.DataFrame) -> pd.DataFrame:
     start_value = None
     end_value = None
     if range_mode == "Year":
-        selected_year = panel.selectbox(
+        selected_year = localized_selectbox(panel,state,
             filter_text(state,"year"),
             years,
             index=max(len(years) - 1, 0),
@@ -2136,7 +2137,7 @@ def sidebar_filters(df: pd.DataFrame) -> pd.DataFrame:
 
     ranged_years = available_years(ranged) if not ranged.empty else []
     if len(ranged_years) > 1:
-        basis = panel.selectbox(
+        basis = localized_selectbox(panel,state,
             filter_text(state,"basis"),
             [CHRONOLOGICAL, CALENDAR_PROFILE, INTERANNUAL_OVERLAY],
             format_func=lambda value:filter_option(state,value),
@@ -2150,7 +2151,7 @@ def sidebar_filters(df: pd.DataFrame) -> pd.DataFrame:
 
     # Existing recurring month/hour controls are retained: they now refine the
     # absolute range instead of acting as the only global time filter.
-    selected_month_names = panel.multiselect(filter_text(state,"months"), list(MONTHS.keys()), default=list(MONTHS.keys()),key="global_months_hourly_source",format_func=lambda value:filter_month(state,MONTHS[value]))
+    selected_month_names = localized_multiselect(panel,state,filter_text(state,"months"), list(MONTHS.keys()), default=list(MONTHS.keys()),key="global_months_hourly_source",format_func=lambda value:filter_month(state,MONTHS[value]))
     selected_hours = panel.slider(filter_text(state,"hours"), min_value=0, max_value=23, value=(0, 23),key="global_hours_hourly_source")
     months = [MONTHS[m] for m in selected_month_names]
     hours = list(range(selected_hours[0], selected_hours[1] + 1))
@@ -5925,6 +5926,7 @@ def render_historical_solar(df: pd.DataFrame) -> None:
     from epw_climate_analyzer.historical_capabilities import has_numeric_observations, horizontal_irradiance_frame
 
     from epw_climate_analyzer.i18n.runtime import historical_text, historical_message, historical_table
+    from epw_climate_analyzer.i18n.widgets import localized_selectbox
     state=st.session_state
     def ht(value):return historical_text(state,value)
     def hm(key,**values):return historical_message(state,key,**values)
@@ -5951,7 +5953,7 @@ def render_historical_solar(df: pd.DataFrame) -> None:
     has_temperature = has_numeric_observations(df, "dry_bulb_temperature_c")
     if has_ghi and has_temperature:
         options.extend(["Cooling-risk solar hours", "Reference solar protection screening", "Temperature vs GHI"])
-    chart_group = st.selectbox(ht("Analysis type"), options, key="historical_solar_analysis",format_func=ht)
+    chart_group = localized_selectbox(st,state,ht("Analysis type"), options, key="historical_solar_analysis",format_func=ht)
 
     if chart_group == "Horizontal irradiance explorer":
         from epw_climate_analyzer.surface_radiation_views import with_diffuse_fraction,FRACTION
@@ -5959,20 +5961,20 @@ def render_historical_solar(df: pd.DataFrame) -> None:
         labels = [label for label, _, _ in specs]
         if FRACTION in fraction and fraction[FRACTION].notna().any():
             labels.append("Diffuse radiation fraction")
-        selected = st.selectbox(ht("Variable"), labels, key="historical_solar_variable",format_func=ht)
+        selected = localized_selectbox(st,state,ht("Variable"), labels, key="historical_solar_variable",format_func=ht)
         if selected=="Diffuse radiation fraction":
             render_generic_variable_page(fraction,[selected],selected,"Solar diffuse fraction",None,fixed_variable_label=selected)
             return
         column = next(column for label, column, _ in specs if label == selected)
         from epw_climate_analyzer.extended_visualization import compatible_types, probability_figure
-        chart_type = st.selectbox(ht("Chart type"), ["Profile", "Duration curve", "Month-hour heat map", "Histogram"]+compatible_types(solar,column), key="historical_solar_chart",format_func=ht)
+        chart_type = localized_selectbox(st,state,ht("Chart type"), ["Profile", "Duration curve", "Month-hour heat map", "Histogram"]+compatible_types(solar,column), key="historical_solar_chart",format_func=ht)
         if chart_type in ("Typical daily profile","Monthly occurrence classes","Ridgeline plot"):
             render_extended_variable_chart(solar,column,"W/m²",chart_type,key_prefix="historical_irradiance")
             return
         if chart_type == "Profile":
             fig=render_profile_controls(solar,column,"W/m²",selected,"historical_solar",default="Hourly")
         elif chart_type == "Duration curve":
-            axis_representation=st.selectbox(ht("Axis representation"),["Physical hours","Probability [%]"],key="historical_solar_duration_axis",format_func=ht)
+            axis_representation=localized_selectbox(st,state,ht("Axis representation"),["Physical hours","Probability [%]"],key="historical_solar_duration_axis",format_func=ht)
             fig=probability_figure(solar,column,"W/m²") if axis_representation=="Probability [%]" else duration_chart(solar, column, f"{selected} duration curve", "W/m²", ascending=False)
         elif chart_type == "Month-hour heat map":
             fig = month_hour_heatmap(solar, column, f"{selected} month-hour heat map", "W/m²")
@@ -5998,7 +6000,7 @@ def render_historical_solar(df: pd.DataFrame) -> None:
     elif chart_group == "Cooling-risk solar hours":
         t_threshold = st.slider(ht("Temperature threshold [°C]"), 15.0, 35.0, 24.0, 0.5, key="historical_solar_t_threshold")
         ghi_threshold = st.slider(ht("Mean GHI threshold [W/m²]"), 50.0, 1000.0, 300.0, 25.0, key="historical_solar_ghi_threshold")
-        aggregation = st.selectbox(ht("Aggregation"), ["Monthly", "Weekly", "Daily", "Seasonal"], index=0, key="historical_solar_threshold_aggregation",format_func=ht)
+        aggregation = localized_selectbox(st,state,ht("Aggregation"), ["Monthly", "Weekly", "Daily", "Seasonal"], index=0, key="historical_solar_threshold_aggregation",format_func=ht)
         condition = (solar["dry_bulb_temperature_c"] > t_threshold) & (solar["global_horizontal_irradiance_w_m2"] > ghi_threshold)
         counts = threshold_count_by_period(solar, condition, aggregation, label="hours")
         fig = threshold_bar_chart(counts, "Measured cooling-risk solar hours")

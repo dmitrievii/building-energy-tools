@@ -99,7 +99,31 @@ for(const loc of Object.keys(langs))catalogs[loc]=JSON.parse(await fs.readFile('
 // The keyed widget may expose its selected value as input.value or
 // aria-valuetext rather than as an element with visible text.
 function backgroundWidget(p){
- return p.getByTestId('stSidebar').locator('.st-key-chart_presentation_background');
+ return p.getByTestId('stSidebar').locator('[class*="st-key-chart_presentation_background__i18n_"]');
+}
+async function filterRange(p,loc,expected,change=false){
+ const sidebar=p.getByTestId('stSidebar');
+ const title=await unique(p,sidebar.getByText(catalogs[loc]['common.data_filters'],{exact:true}),'data filters '+loc);
+ const details=title.locator('xpath=ancestor::details[1]');
+ if(await details.count()===1&&!(await details.evaluate(e=>e.open))){
+   await (await unique(p,details.locator(':scope > summary'),'filter expander '+loc)).click();await settle(p);
+ }
+ const host=sidebar.locator('.st-key-global_data_range_mode__i18n_'+loc);
+ const combo=await unique(p,host.getByRole('combobox'),'range widget '+loc,20000);
+ const label=catalogs[loc]['filters.'+expected];
+ if(change){
+   await combo.click();
+   const option=p.getByRole('option',{name:label,exact:true});
+   await p.waitForTimeout(300);
+   if(!(await option.filter({visible:true}).count())&&await combo.getAttribute('aria-expanded')!=='true')await combo.press('ArrowDown');
+   await (await unique(p,option,'range option '+loc,15000)).click();await settle(p);
+ }
+ const selected=await unique(p,host.getByRole('combobox'),'retained range '+loc);
+ const value=await selected.evaluate(e=>e.value||e.getAttribute('aria-valuetext'));
+ assert.equal(value,label,'localized range selected value '+loc);
+ const monthWidget=sidebar.locator('.st-key-global_months_hourly_source__i18n_'+loc);
+ await unique(p,monthWidget.getByText(catalogs[loc]['filters.months'],{exact:true}),'months label '+loc);
+ console.log('PASS localized filter range '+loc+' '+expected);
 }
 async function openAppearance(p,loc){
  const title=await unique(p,p.getByTestId('stSidebar').getByText(catalogs[loc]['settings.appearance'],{exact:true}),'appearance '+loc);
@@ -131,7 +155,7 @@ async function backgroundDiagnostics(p,loc,stage){
  const id=String(++backgroundStage)+'-'+loc+'-'+stage;
  try{
    const state=await p.evaluate(()=>({
-     widget:document.querySelector('.st-key-chart_presentation_background')?.outerHTML||null,
+     widget:document.querySelector('[class*="st-key-chart_presentation_background__i18n_"]')?.outerHTML||null,
      expanders:Array.from(document.querySelectorAll('[data-testid="stSidebar"] details')).map(e=>({open:e.open,summary:e.querySelector('summary')?.innerText})),
      menus:Array.from(document.querySelectorAll('[role="listbox"],[role="menu"],[data-baseweb="menu"],[data-testid="stSelectboxVirtualDropdown"],[role="option"]')).slice(0,30).map(e=>e.outerHTML.slice(0,6000)),
      active:document.activeElement?.outerHTML.slice(0,3000)||null
@@ -243,6 +267,11 @@ try{
  await upload(a);
  await backgroundValue(a,'en','white');
  await chooseBackground(a,'en','transparent');
+ const temp=a.getByTestId('stSidebar').locator('.st-key-_r220_page_Temperature button');
+ if(!(await temp.filter({visible:true}).count()))await nav(a,'_r219_group_Climate');
+ await nav(a,'_r220_page_Temperature');
+ await filterRange(a,'en','all');
+ await filterRange(a,'en','year',true);
  await comparison(a,'en');await basket(a,'en');await tab(a,'en','summary');
  const before=await inspect(a,'before-capture');
  const button=await unique(a,a.getByTestId('stMain').getByRole('button',{name:captureNames.en,exact:true}),'capture');
@@ -263,13 +292,14 @@ try{
    await nav(a,'_r220_page_Temperature');
    await unique(a,a.getByRole('heading',{name:temperatureHeading[loc],exact:true}),'temperature route');
    await assertTransparentPlot(a,loc);
+   await filterRange(a,loc,'year');
    await nav(a,'_r219_nav_Report_button');
    await unique(a,a.getByRole('heading',{name:catalogs[loc]['report.global.title'],exact:true}),'report title');
    await unique(a,a.getByRole('button',{name:catalogs[loc]['report.global.generate_html'],exact:true}),'HTML generation control');
    const after=await inspect(a,'report-'+loc);
    assert.deepEqual(after.saved,saved.saved,'saved diagrams changed '+loc);
    await heading(other,'en');
-   rows[loc]={saved:after.saved.length,unchanged:true,concurrentEnglish:true,transparentRetained:true,transparentRendered:true};
+   rows[loc]={saved:after.saved.length,unchanged:true,concurrentEnglish:true,transparentRetained:true,transparentRendered:true,filterRangeRetained:true};
    await a.screenshot({path:out+'/report-'+loc+'.png',fullPage:true});
    await nav(a,'_r219_service_button');
    await unique(a,a.getByRole('heading',{name:catalogs[loc]['nav.service'],exact:true}),'service heading');
