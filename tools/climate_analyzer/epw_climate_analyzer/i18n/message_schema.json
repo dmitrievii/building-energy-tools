@@ -14677,5 +14677,197 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "provider.load_interval": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.from_date": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.through_date": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.staged": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.submit_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.submit_dates_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.empty_selection": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.date_order": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.incomplete": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.flags_optional": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.flag_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.measured_monthly": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.monthly_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.grid_year_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.grid_window": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.grid_request": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.base_needed": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.future_map": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.future_periods": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_intro": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.height_needed": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.height_correction": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.height_background": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_map_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.geosphere_map": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_reference": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_reference_gap": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.progress": {
+    "kind": "text",
+    "fields": {
+      "completed": "text",
+      "total": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.progress_done": {
+    "kind": "text",
+    "fields": {
+      "completed": "text",
+      "total": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.progress_stopped": {
+    "kind": "text",
+    "fields": {
+      "completed": "text",
+      "total": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.load_failed": {
+    "kind": "text",
+    "fields": {
+      "error": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.visible_stations": {
+    "kind": "text",
+    "fields": {
+      "visible": "text",
+      "total": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.metadata_failed": {
+    "kind": "text",
+    "fields": {
+      "error": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.requested_months": {
+    "kind": "text",
+    "fields": {
+      "months": "text",
+      "variables": "text",
+      "flags": "text",
+      "points": "text",
+      "batches": "text"
+    },
+    "status": "draft_review"
   }
 }

@@ -1,7 +1,7 @@
 """Streamlit browser app for interactive EPW climate analysis."""
 
 from __future__ import annotations
-from epw_climate_analyzer.i18n.provider import provider_text
+from epw_climate_analyzer.i18n.provider import provider_text, provider_message
 
 from io import BytesIO
 from typing import Callable
@@ -1241,7 +1241,7 @@ def render_geosphere_source() -> None:
     try:
         metadata, supported, stations, catalog, capability_index, parameter_metadata = cached_geosphere_metadata_bundle()
     except Exception as exc:
-        st.error(f"GeoSphere metadata could not be loaded or validated: {exc}")
+        st.error(provider_message(st.session_state,"metadata_failed",error=exc))
         return
 
     col_filter1, col_filter2 = st.columns([2, 1])
@@ -1259,7 +1259,7 @@ def render_geosphere_source() -> None:
         filtered = filtered[mask]
     if selected_states:
         filtered = filtered[filtered["state"].isin(selected_states)]
-    st.caption(f"Visible GeoSphere stations after filters: {len(filtered):,} of {len(catalog):,}")
+    st.caption(provider_message(st.session_state,"visible_stations",visible=len(filtered),total=len(catalog)))
     if filtered.empty:
         st.warning(provider_text(st.session_state, "No GeoSphere stations match the current filter."))
         return
@@ -1468,7 +1468,7 @@ def render_geosphere_source() -> None:
         "Through date (UTC)", value=default_end, min_value=min_date, max_value=max_date, key="geosphere_end_date"
     )
     if end_date < start_date:
-        st.error("GeoSphere end date must not be earlier than start date.")
+        st.error(provider_text(st.session_state,"GeoSphere end date must not be earlier than start date."))
         return
     if hourly_resource:
         warning = hourly_station_validity_warning(station, start_date, end_date)
@@ -1585,7 +1585,7 @@ def render_geosphere_source() -> None:
         progress_state = {"completed": 0, "total": max(1, len(batches))}
         progress_bar = st.progress(
             0.0,
-            text=f"GeoSphere load — 0/{len(batches)} planned batch(es) complete",
+            text=provider_message(st.session_state,"progress",completed=0,total=len(batches)),
         )
 
         def update_geosphere_progress(event) -> None:
@@ -1625,7 +1625,7 @@ def render_geosphere_source() -> None:
             )
             progress_bar.progress(
                 1.0,
-                text=f"GeoSphere load complete — {len(batches)}/{len(batches)} planned batch(es)",
+                text=provider_message(st.session_state,"progress_done",completed=len(batches),total=len(batches)),
             )
             set_active_canonical_climate(dataset)
             st.rerun()
@@ -1634,9 +1634,9 @@ def render_geosphere_source() -> None:
             completed = min(total, max(0, int(progress_state["completed"])))
             progress_bar.progress(
                 completed / total,
-                text=f"GeoSphere load stopped — {completed}/{total} planned batch(es) complete",
+                text=provider_message(st.session_state,"progress_stopped",completed=completed,total=total),
             )
-            st.error(f"GeoSphere station-data load failed: {exc}")
+            st.error(provider_message(st.session_state,"load_failed",error=exc))
 
 def render_climate_file_source() -> None:
     """Render the product entry page for local or catalog climate selection."""

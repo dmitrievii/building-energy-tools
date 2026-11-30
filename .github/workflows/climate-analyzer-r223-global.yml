@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F3 provider internationalization qualification
+name: Climate Analyzer R2.23 F3B transactional provider qualification
 on:
   workflow_dispatch:
   push:
@@ -8,6 +8,8 @@ on:
       - 'tools/climate_analyzer/epw_climate_analyzer/p6_report.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/report_synthesis.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/provider.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/geosphere_request_form.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/geosphere_monthly_request_surface.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/engine_ui.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/future_selected_ui.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/point_interpolation_ui.py'

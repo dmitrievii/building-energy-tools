@@ -10,7 +10,7 @@ the already validated mature request path while the higher-cost native-monthly
 route is migrated without fragmenting station search/map state.
 """
 from __future__ import annotations
-from .i18n.provider import provider_text
+from .i18n.provider import provider_text, provider_message
 
 from datetime import date
 from hashlib import sha1
@@ -306,7 +306,7 @@ def install_monthly_request_surface(parity: Any) -> None:
             horizontal=True,
             key=_PARAMETER_SET_KEY,
             format_func=lambda value: provider_text(st.session_state,value),
-            help=_PARAMETER_SET_HELP,
+            help=provider_text(st.session_state,_PARAMETER_SET_HELP),
             on_change=lambda: reset_monthly_parameter_set_state(st),
         )
         chosen_view = str(chosen_view)
@@ -349,15 +349,14 @@ def install_monthly_request_surface(parity: Any) -> None:
         with st.form(form_key, clear_on_submit=False):
             c1, c2 = st.columns(2)
             start_date = c1.date_input(
-                "From date (UTC)", value=start_existing, min_value=minimum, max_value=maximum, key=_START_KEY
+                provider_text(st.session_state,"From date (UTC)"), value=start_existing, min_value=minimum, max_value=maximum, key=_START_KEY
             )
             end_date = c2.date_input(
-                "Through date (UTC)", value=end_existing, min_value=minimum, max_value=maximum, key=_END_KEY
+                provider_text(st.session_state,"Through date (UTC)"), value=end_existing, min_value=minimum, max_value=maximum, key=_END_KEY
             )
             st.markdown(provider_text(st.session_state, "#### Measured variables to load"))
             st.caption(
-                "Select the measured GeoSphere fields required for this load. Analysis pages are enabled only when the "
-                "returned interval contains actual numeric observations."
+                provider_text(st.session_state,"Select the measured GeoSphere fields required for this load. Analysis pages are enabled only when the returned interval contains actual numeric observations.")
             )
 
             config: dict[str, Any] = {
@@ -365,7 +364,7 @@ def install_monthly_request_surface(parity: Any) -> None:
                 "Quality flag": st.column_config.CheckboxColumn(
                     provider_text(st.session_state, "Flag"),
                     width="small",
-                    help="Load the matching GeoSphere provider quality flag. Off by default.",
+                    help=provider_text(st.session_state,"Load the matching GeoSphere provider quality flag. Off by default."),
                 ),
                 "Measured variable": st.column_config.TextColumn(provider_text(st.session_state, "Variable"), width="large"),
                 "Unit": st.column_config.TextColumn(provider_text(st.session_state, "Unit"), width="small"),
@@ -405,15 +404,14 @@ def install_monthly_request_surface(parity: Any) -> None:
                 column_config=config,
                 key=editor_key,
             )
-            st.caption(_FORM_CAPTION)
+            st.caption(provider_text(st.session_state,_FORM_CAPTION))
             st.caption(
-                "Quality flags are optional and disabled by default. Station validity is station metadata, not "
-                "per-variable coverage."
+                provider_text(st.session_state,"Quality flags are optional and disabled by default. Station validity is station metadata, not per-variable coverage.")
             )
             submitted = st.form_submit_button(
-                _LOAD_LABEL,
+                provider_text(st.session_state,_LOAD_LABEL),
                 type="primary",
-                help="Submit the current dates and variable selection and start the provider request.",
+                help=provider_text(st.session_state,"Submit the current dates and variable selection and start the provider request."),
             )
 
         pending = st.session_state.get(_PARAMETER_SET_RESET_PENDING_KEY)
@@ -439,15 +437,15 @@ def install_monthly_request_surface(parity: Any) -> None:
         request_form.capture_editor(submitted_editor)
 
         if not providers_selected:
-            st.warning(_EMPTY_WARNING)
+            st.warning(provider_text(st.session_state,_EMPTY_WARNING))
             return
         if end_date < start_date:
-            st.error("GeoSphere end date must not be earlier than start date.")
+            st.error(provider_text(st.session_state,"GeoSphere end date must not be earlier than start date."))
             return
 
         committed = request_form.commit()
         if not committed.is_loadable:
-            st.error("The GeoSphere request is incomplete and cannot be loaded.")
+            st.error(provider_text(st.session_state,"The GeoSphere request is incomplete and cannot be loaded."))
             return
 
         start_ts = pd.Timestamp(start_date, tz="UTC")
@@ -457,13 +455,11 @@ def install_monthly_request_surface(parity: Any) -> None:
         batches = legacy.plan_geosphere_queries(station_id, start_ts, end_ts, query_parameters)
         selected_months = (int(end_date.year) - int(start_date.year)) * 12 + int(end_date.month) - int(start_date.month) + 1
         st.caption(
-            f"Requested interval: {selected_months} calendar month(s), {len(providers_selected)} selected measured "
-            f"variables plus {len(query_parameters) - len(providers_selected)} matching quality flag(s). "
-            f"Estimated provider datapoints: {estimated:,}; bounded API batches: {len(batches)}."
+            provider_message(st.session_state,"requested_months",months=selected_months,variables=len(providers_selected),flags=len(query_parameters)-len(providers_selected),points=estimated,batches=len(batches))
         )
 
         progress_state = {"completed": 0, "total": max(1, len(batches))}
-        progress_bar = st.progress(0.0, text=f"GeoSphere load — 0/{len(batches)} planned batch(es) complete")
+        progress_bar = st.progress(0.0, text=provider_message(st.session_state,"progress",completed=0,total=len(batches)))
 
         def update_progress(event: Any) -> None:
             total = max(1, int(event.get("total_batches", len(batches))))
@@ -472,7 +468,7 @@ def install_monthly_request_surface(parity: Any) -> None:
             progress_state["total"] = total
             progress_bar.progress(
                 completed / total,
-                text=f"GeoSphere load — {completed}/{total} planned batch(es) complete",
+                text=provider_message(st.session_state,"progress",completed=completed,total=total),
             )
 
         try:
@@ -486,7 +482,7 @@ def install_monthly_request_surface(parity: Any) -> None:
             )
             progress_bar.progress(
                 1.0,
-                text=f"GeoSphere load complete — {len(batches)}/{len(batches)} planned batch(es)",
+                text=provider_message(st.session_state,"progress_done",completed=len(batches),total=len(batches)),
             )
             legacy.set_active_canonical_climate(dataset)
             st.rerun()
@@ -495,9 +491,9 @@ def install_monthly_request_surface(parity: Any) -> None:
             completed = min(total, max(0, int(progress_state["completed"])))
             progress_bar.progress(
                 completed / total,
-                text=f"GeoSphere load stopped — {completed}/{total} planned batch(es) complete",
+                text=provider_message(st.session_state,"progress_stopped",completed=completed,total=total),
             )
-            st.error(f"GeoSphere station-data load failed: {exc}")
+            st.error(provider_message(st.session_state,"load_failed",error=exc))
 
     fragment_surface = fragment_factory(render_surface) if callable(fragment_factory) else render_surface
 

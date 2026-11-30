@@ -6,6 +6,7 @@ This compatibility layer replaces the follow-up installer before runtime
 composition so both UI schemas enter the same Streamlit form contract.
 """
 from __future__ import annotations
+from .i18n.provider import provider_text, provider_message
 
 from hashlib import sha1
 from typing import Any, Callable
@@ -97,7 +98,7 @@ def install_geosphere_variable_form_compat(parity: Any) -> None:
                 # that replacement form has completed one render.
                 trusted = data.copy() if reset_pending and isinstance(data, pd.DataFrame) else edited
                 st.caption(
-                    "Variable choices are staged locally. Checking or unchecking rows does not reload this page and does not request GeoSphere data."
+                    provider_text(st.session_state,"Variable choices are staged locally. Checking or unchecking rows does not reload this page and does not request GeoSphere data.")
                 )
                 submitted = st.form_submit_button(
                     "Load measured GeoSphere interval",
@@ -135,7 +136,7 @@ def install_geosphere_variable_form_compat(parity: Any) -> None:
         try:
             result = previous(legacy, original)
             if empty_submit["value"]:
-                real_warning(_EMPTY_SELECTION_WARNING)
+                real_warning(provider_text(st.session_state,_EMPTY_SELECTION_WARNING))
             return result
         finally:
             st.data_editor = real_editor

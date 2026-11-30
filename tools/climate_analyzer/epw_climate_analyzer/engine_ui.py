@@ -142,8 +142,8 @@ def render_engine_source(activate) -> None:
     year = left.number_input(provider_text(st.session_state, "Historical year"), 2002, 2025, 2023, step=1, key="ige_year")
     offset = right.selectbox(provider_text(st.session_state, "Standard UTC offset [hours]"), list(range(-12, 13)), index=13, key="ige_offset")
     label = st.text_input(provider_text(st.session_state, "Location label"), "Selected point", max_chars=120, key="ige_point_label")
-    st.caption("Historical year selects a real calendar year of ERA5 reanalysis delivered by Open-Meteo. ERA5 is a gridded reconstruction combining observations and a weather model, not a station measurement. NASA POWER supplies hourly downwelling longwave radiation. The EPW uses the returned ERA5 grid point and height.")
-    st.caption("2002–2025 is the current source-request window, not a guarantee of a complete year at every point. The fixed standard UTC offset has no daylight-saving changes; only whole-hour offsets are supported. Missing required weather data block export.")
+    st.caption(provider_text(st.session_state,"Historical year selects a real calendar year of ERA5 reanalysis delivered by Open-Meteo. ERA5 is a gridded reconstruction combining observations and a weather model, not a station measurement. NASA POWER supplies hourly downwelling longwave radiation. The EPW uses the returned ERA5 grid point and height."))
+    st.caption(provider_text(st.session_state,"2002–2025 is the current source-request window, not a guarantee of a complete year at every point. The fixed standard UTC offset has no daylight-saving changes; only whole-hour offsets are supported. Missing required weather data block export."))
     height_ready = height is None or bool(height_reference)
     request = None
     try:
@@ -152,7 +152,7 @@ def render_engine_source(activate) -> None:
                                         site_elevation_m=height, site_elevation_reference=height_reference)
     except ValueError as exc:
         st.warning(str(exc))
-    st.caption("Build sends the selected coordinates and year to Open-Meteo and NASA POWER. Site elevation is retained locally in the request record.")
+    st.caption(provider_text(st.session_state,"Build sends the selected coordinates and year to Open-Meteo and NASA POWER. Site elevation is retained locally in the request record."))
     if st.button(provider_text(st.session_state, "Check data and build EPW"), type="primary", key="ige_build_background", disabled=request is None):
         st.session_state.pop(ERROR_KEY, None)
         st.session_state.pop(ERROR_REQUEST_KEY, None)

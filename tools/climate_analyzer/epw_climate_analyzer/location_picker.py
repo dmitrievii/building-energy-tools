@@ -161,11 +161,11 @@ def render_point_picker(st, *, purpose: str = "background", sources: tuple | lis
         st.button(provider_text(st.session_state, "Restore automatic elevation"), key="ige_point_auto_elevation",
                   on_click=lambda: reset_elevation(st.session_state))
         if purpose == "interpolation":
-            st.info("This elevation is used in temperature, moisture and pressure corrections. Terrain-model and sensor-height differences remain uncertain; local inversions are not resolved.")
+            st.info(provider_text(st.session_state,"This elevation is used in temperature, moisture and pressure corrections. Terrain-model and sensor-height differences remain uncertain; local inversions are not resolved."))
         else:
-            st.info("Site elevation is recorded with the request. This background route does not apply a local height correction; the EPW keeps the source grid location and height.")
+            st.info(provider_text(st.session_state,"Site elevation is recorded with the request. This background route does not apply a local height correction; the EPW keeps the source grid location and height."))
     with left:
-        st.caption("Click the map or edit coordinates to choose a point. Violet markers show selected sources; grey markers show other candidates. Moving the point refreshes terrain elevation, without requesting weather.")
+        st.caption(provider_text(st.session_state,"Click the map or edit coordinates to choose a point. Violet markers show selected sources; grey markers show other candidates. Moving the point refreshes terrain elevation, without requesting weather."))
         if st.button(provider_text(st.session_state, "Reset map"), key="ige_point_reset_map"):
             st.session_state[EPOCH] += 1
         if not sources and purpose == "background":

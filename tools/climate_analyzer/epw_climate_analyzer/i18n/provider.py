@@ -140,6 +140,39 @@ _MESSAGES = {
     "Load the available hourly observations for a selected year and check every required EPW field. Incomplete or incompatible sources produce a report with missing fields and hours.": "provider.station_intro"
 }
 
+_MESSAGES.update({
+    "Load measured GeoSphere interval": "provider.load_interval",
+    "From date (UTC)": "provider.from_date",
+    "Through date (UTC)": "provider.through_date",
+    "Variable choices are staged locally. Checking or unchecking rows does not reload this page and does not request GeoSphere data.": "provider.staged",
+    "Submit the current variable selection and start the provider request.": "provider.submit_help",
+    "Submit the current dates and variable selection and start the provider request.": "provider.submit_dates_help",
+    "Select at least one measured GeoSphere variable to load.": "provider.empty_selection",
+    "GeoSphere end date must not be earlier than start date.": "provider.date_order",
+    "The GeoSphere request is incomplete and cannot be loaded.": "provider.incomplete",
+    "Quality flags are optional and disabled by default. Station validity is station metadata, not per-variable coverage.": "provider.flags_optional",
+    "Load the matching GeoSphere provider quality flag. Off by default.": "provider.flag_help",
+    "Select the measured GeoSphere fields required for this load. Analysis pages are enabled only when the returned interval contains actual numeric observations.": "provider.measured_monthly",
+    "Core variables are canonical/building-climate quantities. Additional statistics are provider-published monthly counts, extrema and indicators. All provider parameters also shows fields without normalized Seasonal/Annual semantics. Changing Parameter set clears the current Load and quality-flag selections.": "provider.monthly_help",
+    "Historical year selects a real calendar year of ERA5 reanalysis delivered by Open-Meteo. ERA5 is a gridded reconstruction combining observations and a weather model, not a station measurement. NASA POWER supplies hourly downwelling longwave radiation. The EPW uses the returned ERA5 grid point and height.": "provider.grid_year_help",
+    "2002–2025 is the current source-request window, not a guarantee of a complete year at every point. The fixed standard UTC offset has no daylight-saving changes; only whole-hour offsets are supported. Missing required weather data block export.": "provider.grid_window",
+    "Build sends the selected coordinates and year to Open-Meteo and NASA POWER. Site elevation is retained locally in the request record.": "provider.grid_request",
+    "Load / find an EPW first, upload one here, or complete a historical background / S1 point year.": "provider.base_needed",
+    "Choose an admitted annual base to display its location and sources on the map.": "provider.future_map",
+    "Both climate windows require 10–30 complete years. If the reference extends beyond 2014, the model reference uses the chosen SSP from 2015 onward.": "provider.future_periods",
+    "Temperature, pressure and moisture are interpolated to your elevation. Wind, radiation, cloud and rain use the gridded background to complete the EPW. All sources and corrections are included in the download.": "provider.point_intro",
+    "A site elevation is required to enable interpolation; automatic lookup or manual entry supplies it.": "provider.height_needed",
+    "This elevation is used in temperature, moisture and pressure corrections. Terrain-model and sensor-height differences remain uncertain; local inversions are not resolved.": "provider.height_correction",
+    "Site elevation is recorded with the request. This background route does not apply a local height correction; the EPW keeps the source grid location and height.": "provider.height_background",
+    "Click the map or edit coordinates to choose a point. Violet markers show selected sources; grey markers show other candidates. Moving the point refreshes terrain elevation, without requesting weather.": "provider.point_map_help",
+    "Clustered GeoSphere station map · click a station bubble to select it.": "provider.geosphere_map",
+    "Same-chain multi-year station point reference": "provider.point_reference",
+    "Station point reference — recover gaps up to 2 h": "provider.point_reference_gap"
+})
+
+def provider_message(state, key, **values):
+    return tr("provider."+key,locale=get_locale(state),**{k:str(v) for k,v in values.items()})
+
 def provider_text(state, canonical):
     key=_MESSAGES.get(canonical)
     return tr(key,locale=get_locale(state)) if key is not None else canonical

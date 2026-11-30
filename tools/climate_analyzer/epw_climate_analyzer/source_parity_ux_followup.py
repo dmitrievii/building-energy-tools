@@ -13,6 +13,7 @@ forking source-specific pages.  Two user-facing contracts are implemented here:
   percentile profiles.
 """
 from __future__ import annotations
+from .i18n.provider import provider_text, provider_message
 
 from hashlib import sha1
 from typing import Any, Callable, Iterable
@@ -87,7 +88,7 @@ def install_geosphere_variable_form(parity: Any) -> None:
             with st.form(form_key, clear_on_submit=False):
                 edited = real_editor(data, *args, **kwargs)
                 st.caption(
-                    "Variable choices are staged locally. Checking or unchecking rows does not reload this page and does not request GeoSphere data."
+                    provider_text(st.session_state,"Variable choices are staged locally. Checking or unchecking rows does not reload this page and does not request GeoSphere data.")
                 )
                 submitted = st.form_submit_button(
                     "Load measured GeoSphere interval",
@@ -96,7 +97,7 @@ def install_geosphere_variable_form(parity: Any) -> None:
                 )
                 if submitted:
                     if _selected_count(edited) <= 0:
-                        real_warning("Select at least one measured GeoSphere variable to load.")
+                        real_warning(provider_text(st.session_state,"Select at least one measured GeoSphere variable to load."))
                     else:
                         st.session_state[_FORM_REQUEST_KEY] = (resource_id, station_id)
             return edited

@@ -66,7 +66,7 @@ def render_future_source(st, activate):
         else:
             active = st.session_state.get("active_climate_file")
             if active is not None: body = active.payload
-            else: st.info("Load / find an EPW first, upload one here, or complete a historical background / S1 point year.")
+            else: st.info(provider_text(st.session_state,"Load / find an EPW first, upload one here, or complete a historical background / S1 point year."))
         kind = st.selectbox(provider_text(st.session_state, "Base chronology"), ["Representative / typical year", "Actual observed year"], key="ige_f1_calendar", format_func=lambda value: provider_text(st.session_state,value))
         curve = st.selectbox(provider_text(st.session_state, "Declared liquid-water convention"), [MK, BUCK], key="ige_f1_curve")
         pressure_kind = st.selectbox(provider_text(st.session_state, "Pressure interpretation"), [COLLOCATED, SURFACE], key="ige_f1_pressure")
@@ -100,7 +100,7 @@ def render_future_source(st, activate):
             st.caption("The base fixes the location and elevation. Choose or generate another historical base to change them.")
     else:
         with map_column:
-            st.info("Choose an admitted annual base to display its location and sources on the map.")
+            st.info(provider_text(st.session_state,"Choose an admitted annual base to display its location and sources on the map."))
     cols = st.columns(2)
     cols[0].selectbox("GCM / member", ["CanESM5 / r1i1p1f1"], key="ige_f1_model")
     scenario = cols[1].selectbox("SSP scenario", SCENARIOS, index=1, format_func=SCENARIO_LABELS.get, key="ige_f1_ssp",
@@ -115,7 +115,7 @@ def render_future_source(st, activate):
     r1 = int(c[1].number_input(provider_text(st.session_state, "Reference last year"), 1950, 2025, 2014, key="ige_f1_ref_last"))
     f0 = int(c[2].number_input(provider_text(st.session_state, "Future first year"), 2015, 2100, 2040, key="ige_f1_future_first"))
     f1 = int(c[3].number_input(provider_text(st.session_state, "Future last year"), 2015, 2100, 2059, key="ige_f1_future_last"))
-    st.caption("Both climate windows require 10–30 complete years. If the reference extends beyond 2014, the model reference uses the chosen SSP from 2015 onward.")
+    st.caption(provider_text(st.session_state,"Both climate windows require 10–30 complete years. If the reference extends beyond 2014, the model reference uses the chosen SSP from 2015 onward."))
     modes = ["Separate compatible reference EPW"]
     if base is not None and base.calendar_kind == "REPRESENTATIVE_YEAR": modes.insert(0, "Selected representative base")
     if base is not None and base.identity["source_kind"] == "IGE_B0_BACKGROUND": modes.insert(0, "Same-chain multi-year background reference")

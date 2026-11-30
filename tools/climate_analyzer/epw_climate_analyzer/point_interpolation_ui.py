@@ -65,7 +65,7 @@ def render_point_interpolation(st):
         uploads = preview_uploads or []
         confirmed = st.checkbox("These are synchronous actual-year weather files, with known chronology; they are not TMY / TRY files", key="ige_s1_actual_year")
         st.caption("Up to 20 files; 12 MiB each and 128 MiB in total. The four nearest eligible years are selected after full annual checks. Missing values are not filled.")
-    st.caption("Temperature, pressure and moisture are interpolated to your elevation. Wind, radiation, cloud and rain use the gridded background to complete the EPW. All sources and corrections are included in the download.")
+    st.caption(provider_text(st.session_state,"Temperature, pressure and moisture are interpolated to your elevation. Wind, radiation, cloud and rain use the gridded background to complete the EPW. All sources and corrections are included in the download."))
     with st.expander(provider_text(st.session_state, "Method and output details")):
         core_only = st.checkbox(provider_text(st.session_state, "Calculate temperature, pressure and moisture only (skip EPW export)"), key="ige_s1_core_only")
         st.write("The interpolation uses the established Buck liquid-water humidity formula at all temperatures. Published station / EPW elevations are used where individual sensor heights are unknown. These are method assumptions, not confirmed sensor metadata.")
@@ -80,7 +80,7 @@ def render_point_interpolation(st):
                                assume_buck_water=True, allow_nominal_height_proxy=True)
     except (ValueError, TypeError) as exc:
         if height is None:
-            st.caption("A site elevation is required to enable interpolation; automatic lookup or manual entry supplies it.")
+            st.caption(provider_text(st.session_state,"A site elevation is required to enable interpolation; automatic lookup or manual entry supplies it."))
         else:
             st.warning("Check the point label, year and clock: "+str(exc))
     epws = [(file.name, file.getvalue()) for file in uploads]

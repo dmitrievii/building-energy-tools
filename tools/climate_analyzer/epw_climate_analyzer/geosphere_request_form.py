@@ -10,6 +10,7 @@ The request boundary deliberately records only user intent. It never fetches
 provider data, infers availability or changes scientific normalization.
 """
 from __future__ import annotations
+from .i18n.provider import provider_text, provider_message
 
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -231,7 +232,7 @@ def install_geosphere_request_form(parity: Any) -> None:
         fragment_factory = None if extended_full_runs() else getattr(st, "fragment", None)
 
         def _render_date_widget(delta: DeltaGenerator, label: str, args: tuple[Any, ...], kwargs: dict[str, Any]):
-            return real_dg_date_input(delta, label, *args, **kwargs)
+            return real_dg_date_input(delta, provider_text(st.session_state, label), *args, **kwargs)
 
         if callable(fragment_factory):
             @fragment_factory
@@ -257,8 +258,14 @@ def install_geosphere_request_form(parity: Any) -> None:
             return edited
 
         def form_submit_button(label: Any, *args: Any, **kwargs: Any):
-            submitted = real_form_submit_button(label, *args, **kwargs)
-            if str(label) == _LOAD_LABEL and bool(submitted):
+            is_load = str(label) == _LOAD_LABEL
+            if is_load:
+                # Translate only at the final render boundary; the legacy bridge
+                # and the committed-state observer still use the canonical action.
+                kwargs = dict(kwargs)
+                if kwargs.get("help"):kwargs["help"]=provider_text(st.session_state,kwargs["help"])
+            submitted = real_form_submit_button(provider_text(st.session_state,label) if is_load else label, *args, **kwargs)
+            if is_load and bool(submitted):
                 # The mature form performs its own empty-selection validation.
                 # Record a committed snapshot only when the staged request is
                 # complete; transport remains owned by the existing loader.
