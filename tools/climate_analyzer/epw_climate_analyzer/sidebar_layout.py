@@ -283,16 +283,10 @@ def filter_panel(st,area=None):
     panel.button(ui_text(st.session_state,"common.reset_filters"),key="_r219_reset_filters",on_click=reset_filters,args=(st.session_state,))
     return panel
 
-def filter_summary(panel,spec):
+def filter_summary(panel,spec,state=None):
     if not isinstance(spec,dict):return
-    mode=spec.get("range_mode","All available")
-    if mode=="Year":mode=str(spec.get("year",mode))
-    if mode=="Custom":mode=f"{spec.get('start','')} → {spec.get('end','')}"
-    months=spec.get("months",())
-    hours=spec.get("hours")
-    text=f"{mode} · {'All months' if len(months)==12 else str(len(months))+' months'}"
-    if hours:text+=f" · {min(hours):02d}–{max(hours):02d} h"
-    panel.caption(text)
+    from .i18n.filters import filter_summary_text
+    panel.caption(filter_summary_text(state if state is not None else {},spec))
 
 def pressure_selection(st,page,modes,*,source,default=0,mode_key=None,custom_key=None,help=None):
     """Keep the physical pressure preference persistent across page changes."""

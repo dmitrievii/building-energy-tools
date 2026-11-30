@@ -2062,6 +2062,8 @@ def sidebar_filters(df: pd.DataFrame) -> pd.DataFrame:
     every real month/day/hour distinct. Calendar profile is an explicit opt-in
     that aligns equivalent calendar positions across the selected years.
     """
+    from epw_climate_analyzer.i18n.filters import filter_text, filter_option, filter_month, filter_timestamp
+    state=st.session_state
     area=globals().get("_r219_filter_area",st.sidebar)
     panel=globals().get("_r219_filter_panel")
     if panel is None:panel=_sidebar_layout.filter_panel(st,area)
@@ -2074,12 +2076,13 @@ def sidebar_filters(df: pd.DataFrame) -> pd.DataFrame:
     years = available_years(df)
     _sidebar_layout.restore_filters(st.session_state,source_start,source_end,years)
     panel.caption(
-        f"Available: {source_start.strftime('%d %b %Y %H:%M')} → {source_end.strftime('%d %b %Y %H:%M')}"
+        filter_text(state, "available", start=filter_timestamp(state,source_start), end=filter_timestamp(state,source_end))
     )
 
     range_mode = panel.selectbox(
-        "Range",
+        filter_text(state,"range"),
         ["All available", "Year", "Custom"],
+        format_func=lambda value:filter_option(state,value),
         index=0,
         key="global_data_range_mode",
     )
@@ -2089,7 +2092,7 @@ def sidebar_filters(df: pd.DataFrame) -> pd.DataFrame:
     end_value = None
     if range_mode == "Year":
         selected_year = panel.selectbox(
-            "Year",
+            filter_text(state,"year"),
             years,
             index=max(len(years) - 1, 0),
             key="global_data_range_year",
@@ -2099,14 +2102,14 @@ def sidebar_filters(df: pd.DataFrame) -> pd.DataFrame:
     elif range_mode == "Custom":
         date_cols = panel.columns(2)
         start_date = date_cols[0].date_input(
-            "From date",
+            filter_text(state,"from_date"),
             value=source_start.date(),
             min_value=source_start.date(),
             max_value=source_end.date(),
             key="global_data_range_start_date",
         )
         end_date = date_cols[1].date_input(
-            "To date",
+            filter_text(state,"to_date"),
             value=source_end.date(),
             min_value=source_start.date(),
             max_value=source_end.date(),
@@ -2114,19 +2117,19 @@ def sidebar_filters(df: pd.DataFrame) -> pd.DataFrame:
         )
         time_cols = panel.columns(2)
         start_time = time_cols[0].time_input(
-            "From time",
+            filter_text(state,"from_time"),
             value=source_start.time().replace(tzinfo=None),
             key="global_data_range_start_time",
         )
         end_time = time_cols[1].time_input(
-            "To time",
+            filter_text(state,"to_time"),
             value=source_end.time().replace(tzinfo=None),
             key="global_data_range_end_time",
         )
         start_value = pd.Timestamp.combine(start_date, start_time)
         end_value = pd.Timestamp.combine(end_date, end_time)
         if start_value > end_value:
-            panel.error("From must not be later than To.")
+            panel.error(filter_text(state,"invalid_range"))
             ranged = df.iloc[0:0].copy()
         else:
             ranged = filter_datetime_range(df, start=start_value, end=end_value)
@@ -2134,15 +2137,12 @@ def sidebar_filters(df: pd.DataFrame) -> pd.DataFrame:
     ranged_years = available_years(ranged) if not ranged.empty else []
     if len(ranged_years) > 1:
         basis = panel.selectbox(
-            "Time basis",
+            filter_text(state,"basis"),
             [CHRONOLOGICAL, CALENDAR_PROFILE, INTERANNUAL_OVERLAY],
+            format_func=lambda value:filter_option(state,value),
             index=0,
             key="global_time_basis",
-            help=(
-                "Chronological keeps every real period in order. Calendar profile combines equivalent "
-                "calendar positions according to the existing profile/averaging rules. Interannual overlay "
-                "keeps every real year independent and aligns the yearly series on a common calendar axis."
-            ),
+            help=filter_text(state,"basis_help"),
         )
     else:
         basis = CHRONOLOGICAL
@@ -2150,8 +2150,8 @@ def sidebar_filters(df: pd.DataFrame) -> pd.DataFrame:
 
     # Existing recurring month/hour controls are retained: they now refine the
     # absolute range instead of acting as the only global time filter.
-    selected_month_names = panel.multiselect("Months", list(MONTHS.keys()), default=list(MONTHS.keys()),key="global_months_hourly_source")
-    selected_hours = panel.slider("Hour range", min_value=0, max_value=23, value=(0, 23),key="global_hours_hourly_source")
+    selected_month_names = panel.multiselect(filter_text(state,"months"), list(MONTHS.keys()), default=list(MONTHS.keys()),key="global_months_hourly_source",format_func=lambda value:filter_month(state,MONTHS[value]))
+    selected_hours = panel.slider(filter_text(state,"hours"), min_value=0, max_value=23, value=(0, 23),key="global_hours_hourly_source")
     months = [MONTHS[m] for m in selected_month_names]
     hours = list(range(selected_hours[0], selected_hours[1] + 1))
     filtered = filter_by_months_and_hours(ranged, months=months, hours=hours)
@@ -2171,7 +2171,7 @@ def sidebar_filters(df: pd.DataFrame) -> pd.DataFrame:
     # every chart renderer.
     st.session_state["_active_filtered_export_df"] = filtered
     _sidebar_layout.remember_filters(st.session_state)
-    _sidebar_layout.filter_summary(area,st.session_state["_active_global_filter_spec"])
+    _sidebar_layout.filter_summary(area,st.session_state["_active_global_filter_spec"],state=state)
     return filtered
 
 

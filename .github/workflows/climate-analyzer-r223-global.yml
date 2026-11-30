@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F4 HF2 global presentation qualification
+name: Climate Analyzer R2.23 F5A temporal filters and F4 HF3 qualification
 on:
   workflow_dispatch:
   push:
@@ -9,6 +9,9 @@ on:
       - 'tools/climate_analyzer/epw_climate_analyzer/report_synthesis.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/provider.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/settings.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/i18n/filters.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/sidebar_layout.py'
+      - 'tools/climate_analyzer/tests/test_i18n_filters.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/chart_presentation.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/chart_overrides.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/heatmap_controls.py'

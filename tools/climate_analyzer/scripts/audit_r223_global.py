@@ -4,7 +4,7 @@ from collections import Counter
 from pathlib import Path
 from epw_climate_analyzer.i18n import SUPPORTED_LOCALES,get_translator
 ROOT=Path(__file__).resolve().parents[1]
-UI={"caption","info","warning","error","success","selectbox","radio","checkbox","slider","text_input","text_area","multiselect","number_input","expander","markdown","header","subheader","button","download_button","write","spinner","tabs","toggle","metric","set_page_config"}
+UI={"caption","info","warning","error","success","selectbox","radio","checkbox","slider","date_input","time_input","text_input","text_area","multiselect","number_input","expander","markdown","header","subheader","button","download_button","write","spinner","tabs","toggle","metric","set_page_config"}
 def audit():
     translations={loc:get_translator(loc) for loc in SUPPORTED_LOCALES}
     schema=translations["en"].schema
