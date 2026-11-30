@@ -4,6 +4,7 @@ The canonical chart figure and source data never enter the preference store.
 Semantic chart keys are independent of data values and filter selections.
 """
 from __future__ import annotations
+from .i18n.settings import setting_text, setting_message
 from hashlib import sha256
 import json
 from .heatmap_presentation import (
@@ -21,19 +22,20 @@ DEFAULT={"mode":CONTOURS,"interval":0.,"labels":True,"width":CONTOUR_DEFAULT_WID
 def semantic_key(fig,page):
     # Include chart family, physical quantity and axes, not variable dates,
     # source values, font sizes or global styles. Distinguish duplicate slots.
+    canonical=(fig.layout.meta or {}).get("ige_i18n_chart_identity",{}) if isinstance(fig.layout.meta,dict) else {}
     traces=[]
-    for t in fig.data:
+    for i,t in enumerate(fig.data):
         if t.type!="heatmap":continue
         meta=_meta(t)
         if meta.get("presentation_only_trace"):continue
         ref=t.coloraxis
         color=getattr(fig.layout,ref,None) if ref else t
-        traces.append((str(t.name or ""),str(meta.get("heatmap_quantity","")),
+        traces.append((str(canonical.get("trace_names",())[i] if i<len(canonical.get("trace_names",())) else t.name or ""),str(meta.get("heatmap_quantity","")),
                        str(meta.get("heatmap_semantics","")),str(color.colorbar.title.text or ""),
                        str(t.xaxis or "x"),str(t.yaxis or "y")))
-    axes=[(str(k),str(getattr(fig.layout,k).title.text or ""))
+    axes=[(str(k),str(canonical.get("axis_titles",{}).get(k,getattr(fig.layout,k).title.text or "")))
           for k in fig.layout if str(k).startswith(("xaxis","yaxis"))]
-    identity=(str(page),str(fig.layout.title.text or ""),traces,axes)
+    identity=(str(page),str(canonical.get("title",fig.layout.title.text or "")),traces,axes)
     return sha256(json.dumps(identity,ensure_ascii=False,sort_keys=True).encode()).hexdigest()[:20]
 
 def chart_key(fig,state):
@@ -72,30 +74,30 @@ def local_heatmap_settings(st,fig):
         arrangement=saved["arrangement"]
         if circular_ok:
             state.setdefault(prefix+"geometry",saved["geometry"])
-            geometry=st.radio("Heat-map geometry",[CARTESIAN,CIRCULAR],key=prefix+"geometry",horizontal=True)
+            geometry=st.radio(setting_text(st.session_state,"Heat-map geometry"),[CARTESIAN,CIRCULAR],key=prefix+"geometry",horizontal=True,format_func=lambda value:setting_text(state,value))
         if geometry==CIRCULAR:
             state.setdefault(prefix+"arrangement",arrangement)
-            arrangement=st.radio("Circular arrangement",ARRANGEMENTS,key=prefix+"arrangement",horizontal=True)
+            arrangement=st.radio(setting_text(st.session_state,"Circular arrangement"),ARRANGEMENTS,key=prefix+"arrangement",horizontal=True,format_func=lambda value:setting_text(state,value))
             contour_ok=circular_contour_eligible(fig,arrangement) is not None
-            st.caption("Circular rendering preserves the original calendar coordinates; contours stop at missing cells.")
+            st.caption(setting_text(st.session_state,"Circular rendering preserves the original calendar coordinates; contours stop at missing cells."))
         if not contour_ok:
             values={**saved,"geometry":geometry,"arrangement":arrangement}
             save_preferences(state,key,values)
             return {**values,"mode":TILES}
         columns=st.columns([2,1])
-        mode=columns[0].radio("Heat-map visualization",MODES,key=prefix+"mode",horizontal=True,
-                              help="This setting applies only to this diagram.")
+        mode=columns[0].radio(setting_text(st.session_state,"Heat-map visualization"),MODES,key=prefix+"mode",horizontal=True,format_func=lambda value:setting_text(state,value),
+                              help=setting_text(st.session_state,"This setting applies only to this diagram."))
         labels=saved["labels"]
         if mode!=TILES:
             state.setdefault(prefix+"labels",saved["labels"])
-            labels=columns[1].checkbox("Contour labels",key=prefix+"labels")
+            labels=columns[1].checkbox(setting_text(st.session_state,"Contour labels"),key=prefix+"labels")
         values={**saved,"mode":mode,"labels":labels,"geometry":geometry,"arrangement":arrangement}
         if mode!=TILES:
             for field in ("interval","width","contrast"):state.setdefault(prefix+field,saved[field])
-            with st.expander("Contour settings",expanded=False):
-                values["interval"]=st.number_input("Contour interval (0 = automatic)",min_value=0.,step=.5,key=prefix+"interval")
-                values["width"]=st.slider("Contour line thickness [px]", min_value=CONTOUR_MIN_WIDTH,
+            with st.expander(setting_text(st.session_state,"Contour settings"),expanded=False):
+                values["interval"]=st.number_input(setting_text(st.session_state,"Contour interval (0 = automatic)"),min_value=0.,step=.5,key=prefix+"interval")
+                values["width"]=st.slider(setting_text(st.session_state,"Contour line thickness [px]"), min_value=CONTOUR_MIN_WIDTH,
                                           max_value=CONTOUR_MAX_WIDTH, step=.25, key=prefix+"width")
-                values["contrast"]=st.selectbox("Contour line contrast",["Auto","Dark","Light"],key=prefix+"contrast")
+                values["contrast"]=st.selectbox(setting_text(st.session_state,"Contour line contrast"),["Auto","Dark","Light"],key=prefix+"contrast",format_func=lambda value:setting_text(state,value))
     save_preferences(state,key,values)
     return values

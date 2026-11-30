@@ -5,6 +5,7 @@ report snapshots, comparison basket, generated source products, settings and
 other user work are outside the disposable-resource allowlist.
 """
 from __future__ import annotations
+from .i18n.settings import setting_text, setting_message
 
 import gc
 from pathlib import Path
@@ -391,54 +392,54 @@ def _render_sidebar(st,area=None):
     """Compact summary, with detailed diagnostics explicitly opt-in."""
     state=st.session_state
     area=st.sidebar if area is None else area
-    with area.expander("Memory & caches",expanded=area is st):
+    with area.expander(setting_text(st.session_state,"Memory & caches"),expanded=area is st):
         snapshot=memory_snapshot()
         used,limit=snapshot.get("used"),snapshot.get("limit")
         if used is not None and limit:
-            st.write(f"Container: {_mib(used)} / {_mib(limit)}")
+            st.write(setting_message(state,"container",used=_mib(used),limit=_mib(limit)))
             st.progress(min(1.,max(0.,used/limit)))
             if pressure_high(snapshot):
-                st.warning("High container memory pressure")
+                st.warning(setting_text(st.session_state,"High container memory pressure"))
         else:
-            st.caption("Container memory unavailable")
-        st.caption(f"App RAM: {_mib(snapshot.get('process_anon'))} anonymous RSS")
+            st.caption(setting_text(st.session_state,"Container memory unavailable"))
+        st.caption(setting_message(state,"app_ram",rss=_mib(snapshot.get("process_anon"))))
 
-        st.button("Clean unused caches",key="mem_perf_r1_clean",
+        st.button(setting_text(st.session_state,"Clean unused caches"),key="mem_perf_r1_clean",
                   on_click=manual_cleanup,args=(state,),
-                  help="Release disposable resources. Climate data and saved report diagrams are preserved.")
-        consent=st.checkbox("Confirm session reset (deletes climate data and reports)",
+                  help=setting_text(st.session_state,"Release disposable resources. Climate data and saved report diagrams are preserved."))
+        consent=st.checkbox(setting_text(st.session_state,"Confirm session reset (deletes climate data and reports)"),
                             key="mem_r12_reset_confirm")
-        st.button("Reset session",disabled=not consent,key="mem_r12_reset",
+        st.button(setting_text(st.session_state,"Reset session"),disabled=not consent,key="mem_r12_reset",
                   on_click=reset_session,args=(state,),
-                  help="Close the current session without restarting the application server.")
-        st.button("Inspect retained resources (refresh snapshot)",key="mem_r4_inspect",
+                  help=setting_text(st.session_state,"Close the current session without restarting the application server."))
+        st.button(setting_text(st.session_state,"Inspect retained resources (refresh snapshot)"),key="mem_r4_inspect",
                   on_click=inspect_resources,args=(state,),
-                  help="Collect detailed metrics for the downloadable inventory.")
+                  help=setting_text(st.session_state,"Collect detailed metrics for the downloadable inventory."))
 
         inspected=state.get(INVENTORY_KEY)
         if inspected and inspected.get("snapshot_schema")!=RUNTIME_INVENTORY_SCHEMA:
             release_inventory(state)
             inspected=None
         if inspected:
-            st.caption(f"Snapshot captured: {inspected['captured_at_utc']}")
+            st.caption(setting_message(state,"snapshot",date=inspected["captured_at_utc"]))
             candidates=inspected.get("cloud_memory_ownership",{}).get("processes",{}).get("other_matching_targets",[])
             if candidates:
                 st.warning(f"{len(candidates)} other Climate Analyzer process(es) found; platform ownership unresolved.")
             payload=state.get(INVENTORY_BYTES_KEY)
             if isinstance(payload,bytes):
-                st.download_button("Download memory inventory JSON",data=payload,
+                st.download_button(setting_text(st.session_state,"Download memory inventory JSON"),data=payload,
                                    file_name="memory_inventory_"+inspected["captured_at_utc"].replace(":","-").replace("+","_")+".json",
                                    mime="application/json",key="mem_r4_inventory_download",on_click="ignore")
-            st.button("Release memory inventory",key="mem_r10_release_inventory",
+            st.button(setting_text(st.session_state,"Release memory inventory"),key="mem_r10_release_inventory",
                       on_click=release_inventory,args=(state,))
         result=state.get(LAST_KEY)
         if result:
             b,a=result["before"].get("used"),result["after"].get("used")
             delta=f"; container {_mib(b)} → {_mib(a)}" if b is not None and a is not None else ""
-            st.caption(f"Last cleanup: {result['reason']}{delta}")
+            st.caption(setting_message(state,"cleanup_result",reason=result["reason"],delta=delta))
 
-        advanced=st.checkbox("Advanced diagnostics",key="mem_r6_detail_tables",value=False,
-                             help="Additional measurements and technical counters; the full evidence remains in the JSON.")
+        advanced=st.checkbox(setting_text(st.session_state,"Advanced diagnostics"),key="mem_r6_detail_tables",value=False,
+                             help=setting_text(st.session_state,"Additional measurements and technical counters; the full evidence remains in the JSON."))
         if advanced:
             _render_memory_diagnostics(st,snapshot,state,inspected)
 
@@ -455,11 +456,11 @@ def _render_memory_diagnostics(st,snapshot,state,inspected):
             st.caption(f"{label}: {_mib(snapshot[key])}")
     inventory=cache_inventory()
     private=session_cache_inventory(state)
-    st.caption(f"Session cache: {_mib(sum(x['estimated_bytes'] for x in private))}; shared cache: {_mib(sum(x['estimated_bytes'] for x in inventory))}.")
-    st.button("Measure allocator recovery",key="mem_r9_recovery",on_click=inspect_recovery,args=(state,),
-              help="Run a separate garbage collection and allocator trim measurement.")
-    st.button("Inspect Python object types",key="mem_r5_heap_inspect",on_click=inspect_heap,args=(state,),
-              help="Count shallow object types when raw memory headroom permits.")
+    st.caption(setting_message(state,"cache",private=_mib(sum(x["estimated_bytes"] for x in private)),shared=_mib(sum(x["estimated_bytes"] for x in inventory))))
+    st.button(setting_text(st.session_state,"Measure allocator recovery"),key="mem_r9_recovery",on_click=inspect_recovery,args=(state,),
+              help=setting_text(st.session_state,"Run a separate garbage collection and allocator trim measurement."))
+    st.button(setting_text(st.session_state,"Inspect Python object types"),key="mem_r5_heap_inspect",on_click=inspect_heap,args=(state,),
+              help=setting_text(st.session_state,"Count shallow object types when raw memory headroom permits."))
     from .startup_runtime import runtime_status
     runtime=runtime_status()
     persistent=runtime.get("persistent_runtime",{})

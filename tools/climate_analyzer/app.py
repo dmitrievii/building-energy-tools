@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 from epw_climate_analyzer.i18n.provider import provider_text, provider_message
+from epw_climate_analyzer.i18n.settings import setting_text, setting_message
 
 from io import BytesIO
 from typing import Callable
@@ -1957,7 +1958,7 @@ def render_chart_export_controls(fig) -> None:
     _, export_col = st.columns([24, 1], gap="small")
     with export_col:
         with st.popover("⇩"):
-            st.caption("Export this chart")
+            st.caption(setting_text(st.session_state,"Export this chart"))
             stem=figure_export_stem(fig)
             options=["Chart data · CSV"]
             filtered=None;active=None
@@ -1966,8 +1967,8 @@ def render_chart_export_controls(fig) -> None:
                 if hasattr(filtered,"to_csv"):options.append("Filtered data · CSV")
                 active=get_active_climate_file()
                 if active is not None:options.append("Source weather · EPW")
-            choice=st.selectbox("Export type",options,key=export_key+"_type",label_visibility="collapsed")
-            if st.button("Prepare download",key=export_key+"_prepare"):
+            choice=st.selectbox(setting_text(st.session_state,"Export type"),options,key=export_key+"_type",label_visibility="collapsed",format_func=lambda value:setting_text(st.session_state,value))
+            if st.button(setting_text(st.session_state,"Prepare download"),key=export_key+"_prepare"):
                 try:
                     require_html_headroom("Chart download preparation")
                     if choice=="Chart data · CSV":
@@ -1978,10 +1979,10 @@ def render_chart_export_controls(fig) -> None:
                         payload=active.payload
                         filename=safe_export_stem(active.name,default="source_weather")+".epw"
                         mime="application/octet-stream"
-                    if not payload:st.info("No tabular trace data are available for this figure.")
+                    if not payload:st.info(setting_text(st.session_state,"No tabular trace data are available for this figure."))
                     else:
                         require_html_headroom("Chart download buffer")
-                        st.download_button("Download",data=payload,file_name=filename,mime=mime,
+                        st.download_button(setting_text(st.session_state,"Download"),data=payload,file_name=filename,mime=mime,
                                            key=export_key+"_download",on_click="ignore")
                 except Exception as exc:st.error(str(exc))
 
@@ -6320,7 +6321,7 @@ def main() -> None:
         logging.getLogger(__name__).error("Core startup failed: %s",failed)
         st.error("The server could not initialize required calculation libraries. Please contact the application maintainer; technical details are recorded in the server log.")
         st.stop()
-    if deferred:st.sidebar.warning("Core initialization incomplete · see Service & Diagnostics.")
+    if deferred:st.sidebar.warning(setting_text(st.session_state,"Core initialization incomplete · see Service & Diagnostics."))
     try:
         from epw_climate_analyzer import p6_report as report_runtime,session_memory as session_runtime
     except ImportError:
@@ -6363,7 +6364,7 @@ def main() -> None:
     report_area=st.sidebar.container()
     service_area=st.sidebar.container()
     if high_pressure and not st.session_state.get(_sidebar_layout.SERVICE_KEY):
-        service_area.warning("High memory pressure · see Service & Diagnostics.")
+        service_area.warning(setting_text(st.session_state,"High memory pressure · see Service & Diagnostics."))
     if _sidebar_layout.render_service(st,service_area,render_service_memory):
         pages=st.session_state.get("_r219_available_pages")
         if pages:_sidebar_layout.render_navigation(st,pages,_r219_nav_area)

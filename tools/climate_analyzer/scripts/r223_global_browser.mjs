@@ -127,7 +127,13 @@ try{
  const ca=await browser.newContext({acceptDownloads:true}),cb=await browser.newContext();
  const a=await ca.newPage(),other=await cb.newPage();
  await Promise.all([a.goto(url),other.goto(url)]);await heading(a,'en');await heading(other,'en');
- await upload(a);await comparison(a,'en');await basket(a,'en');await tab(a,'en','summary');
+ await upload(a);
+ const appearance=await unique(a,a.getByText(catalogs.en['settings.appearance'],{exact:true}),'appearance expander');
+ await appearance.click();await settle(a);
+ const bg=a.locator('.st-key-chart_presentation_background');
+ await (await unique(a,bg.getByRole('combobox'),'background choice')).click();
+ await (await unique(a,a.getByRole('option',{name:'Transparent',exact:true}),'transparent')).click();await settle(a);
+ await comparison(a,'en');await basket(a,'en');await tab(a,'en','summary');
  const before=await inspect(a,'before-capture');
  const button=await unique(a,a.getByTestId('stMain').getByRole('button',{name:captureNames.en,exact:true}),'capture');
  await button.click();await settle(a);
@@ -135,6 +141,11 @@ try{
  assert.deepEqual(saved.capture.before,saved.capture.saved);
  for(const loc of ['en','de','es','ru','en']){
    await switchTo(a,loc);
+   await unique(a,a.getByText(catalogs[loc]['settings.appearance'],{exact:true}),'appearance label');
+   await unique(a,a.getByText(catalogs[loc]['settings.underlay'],{exact:true}),'background label');
+   await unique(a,a.getByText(catalogs[loc]['settings.export'],{exact:true}),'export settings label');
+   const bgValue=a.locator('.st-key-chart_presentation_background').getByText(catalogs[loc]['settings.transparent'],{exact:true});
+   await unique(a,bgValue,'retained transparent setting');
    await unique(a,a.getByRole('heading',{name:catalogs[loc]['nav.compare'],exact:true}),'comparison after switch');
    const target=a.getByTestId('stSidebar').locator('.st-key-_r220_page_Temperature button');
    if(!(await target.filter({visible:true}).count()))await nav(a,'_r219_group_Climate');
@@ -148,6 +159,12 @@ try{
    await heading(other,'en');
    rows[loc]={saved:after.saved.length,unchanged:true,concurrentEnglish:true};
    await a.screenshot({path:out+'/report-'+loc+'.png',fullPage:true});
+   await nav(a,'_r219_service_button');
+   await unique(a,a.getByRole('heading',{name:catalogs[loc]['nav.service'],exact:true}),'service heading');
+   await unique(a,a.getByRole('button',{name:catalogs[loc]['settings.reset_session'],exact:true}),'localized reset control');
+   assert.ok(await a.getByRole('button',{name:catalogs[loc]['settings.reset_session'],exact:true}).isDisabled());
+   await a.screenshot({path:out+'/service-'+loc+'.png',fullPage:true});
+   await (await unique(a,a.locator('.st-key-_r219_service_back button'),'service back')).click();await settle(a);
    await comparison(a,loc);await tab(a,loc,'summary');
    const again=await inspect(a,'comparison-'+loc);
    assert.equal(again.displayed[0].arrays,before.displayed[0].arrays);

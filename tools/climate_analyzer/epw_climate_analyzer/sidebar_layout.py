@@ -4,6 +4,7 @@ Internal page IDs remain canonical and all widgets have session-local state.
 No scientific frames, figures, or Streamlit containers are retained in state.
 """
 from __future__ import annotations
+from .i18n.settings import setting_text, setting_message
 from .ui_contract import NAVIGATION_KEY, NAVIGATION_LABELS
 
 GROUPS=(
@@ -302,14 +303,14 @@ def pressure_selection(st,page,modes,*,source,default=0,mode_key=None,custom_key
     mode,custom=store.get(source,(state.get(mode_key,modes[default]),state.get(custom_key,101325.)))
     if mode not in modes:mode=modes[default]
     if page=="Humidity and Psychrometrics":
-        with st.expander("Psychrometric pressure",expanded=False):
+        with st.expander(setting_text(st.session_state,"Psychrometric pressure"),expanded=False):
             if mode_key not in state or state[mode_key] not in modes:state[mode_key]=mode
-            mode=st.selectbox("Psychrometric pressure mode",modes,key=mode_key,help=help)
+            mode=st.selectbox(setting_text(st.session_state,"Psychrometric pressure mode"),modes,key=mode_key,help=help,format_func=lambda value:setting_text(state,value))
             if mode=="Custom constant pressure":
                 if custom_key not in state:state[custom_key]=float(custom)
-                custom=st.number_input("Custom pressure [Pa]",min_value=30000.,max_value=120000.,
+                custom=st.number_input(setting_text(st.session_state,"Custom pressure [Pa]"),min_value=30000.,max_value=120000.,
                                        step=100.,key=custom_key)
-            st.caption("Applies to psychrometric derivation for this climate source, including dependent design analyses.")
+            st.caption(setting_text(st.session_state,"Applies to psychrometric derivation for this climate source, including dependent design analyses."))
     store[source]=(mode,custom)
     state[PRESSURE_STATE]=store
     return mode,custom if mode=="Custom constant pressure" else None

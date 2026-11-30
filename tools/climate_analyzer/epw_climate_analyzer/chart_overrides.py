@@ -5,6 +5,7 @@ Scientific values, interpretation metadata, geometry, and trace identities
 remain owned by canonical chart builders. Unsupported scales stay canonical.
 """
 from __future__ import annotations
+from .i18n.settings import setting_text, setting_message
 from hashlib import sha256
 from itertools import islice
 from numbers import Real
@@ -150,41 +151,41 @@ def render_chart_editor(st,fig,key):
     prefs=dict(state.get(STORE,{}).get(key,{}))
     prefix="_r220_edit_"+key+"_"
     opened=state.get(OPEN)==key
-    st.button("Close chart settings" if opened else "Chart settings",icon=":material/tune:",
+    st.button(setting_text(state,"Close chart settings" if opened else "Chart settings"),icon=":material/tune:",
               type="tertiary",key="_r220_toggle_"+key,on_click=toggle_editor,args=(state,key))
     if opened:
         with st.container(border=True):
-            st.caption("Overrides apply only to this chart and its saved report copy. Blank labels use the original.")
-            title=st.text_input("Chart title",value=prefs.get("title",""),placeholder=str(fig.layout.title.text or "Original"),
+            st.caption(setting_text(st.session_state,"Overrides apply only to this chart and its saved report copy. Blank labels use the original."))
+            title=st.text_input(setting_text(st.session_state,"Chart title"),value=prefs.get("title",""),placeholder=str(fig.layout.title.text or setting_text(state,"Original")),
                                 max_chars=MAX_TEXT,key=prefix+"title")
-            legend=st.text_input("Legend title",value=prefs.get("legend_title",""),
-                                 placeholder=str(fig.layout.legend.title.text or "Original"),
+            legend=st.text_input(setting_text(st.session_state,"Legend title"),value=prefs.get("legend_title",""),
+                                 placeholder=str(fig.layout.legend.title.text or setting_text(state,"Original")),
                                  max_chars=MAX_TEXT,key=prefix+"legend")
             edits=dict(prefs.get("axes",{}))
             axes=cartesian_axes(fig)
             if axes:
-                chosen=st.selectbox("Axis",axes,format_func=lambda k:f"{k.upper()} · {getattr(fig.layout,k).title.text or 'Untitled'}",
+                chosen=st.selectbox(setting_text(st.session_state,"Axis"),axes,format_func=lambda k:f"{k.upper()} · {getattr(fig.layout,k).title.text or setting_text(state,'Untitled')}",
                                     key=prefix+"axis")
                 current=dict(edits.get(chosen,{}))
                 suffix=prefix+chosen+"_"
-                label=st.text_input("Axis title",value=current.get("title",""),
-                                    placeholder=str(getattr(fig.layout,chosen).title.text or "Original"),
+                label=st.text_input(setting_text(st.session_state,"Axis title"),value=current.get("title",""),
+                                    placeholder=str(getattr(fig.layout,chosen).title.text or setting_text(state,"Original")),
                                     max_chars=MAX_TEXT,key=suffix+"title")
                 entry={"title":label} if label.strip() else {}
                 if range_allowed(fig,chosen):
-                    fixed=st.checkbox("Custom axis range",value="range" in current,key=suffix+"fixed")
+                    fixed=st.checkbox(setting_text(st.session_state,"Custom axis range"),value="range" in current,key=suffix+"fixed")
                     if fixed:
                         bounds=current.get("range",(None,None))
                         c1,c2=st.columns(2)
-                        lo=c1.number_input("Minimum",value=bounds[0],key=suffix+"min")
-                        hi=c2.number_input("Maximum",value=bounds[1],key=suffix+"max")
-                        tick=st.number_input("Tick interval (blank = automatic)",min_value=0.,value=current.get("tick"),key=suffix+"tick")
+                        lo=c1.number_input(setting_text(st.session_state,"Minimum"),value=bounds[0],key=suffix+"min")
+                        hi=c2.number_input(setting_text(st.session_state,"Maximum"),value=bounds[1],key=suffix+"max")
+                        tick=st.number_input(setting_text(st.session_state,"Tick interval (blank = automatic)"),min_value=0.,value=current.get("tick"),key=suffix+"tick")
                         if _valid_bounds((lo,hi)):
                             entry["range"]=[float(lo),float(hi)]
                             if tick is not None and tick>0 and (hi-lo)/tick<=500:entry["tick"]=float(tick)
-                            elif tick is not None and tick>0:st.warning("Tick interval would create more than 500 intervals.")
-                        else:st.caption("Enter finite bounds with minimum below maximum.")
-                else:st.caption("Scale follows the chart's physical or calendar definition.")
+                            elif tick is not None and tick>0:st.warning(setting_text(st.session_state,"Tick interval would create more than 500 intervals."))
+                        else:st.caption(setting_text(st.session_state,"Enter finite bounds with minimum below maximum."))
+                else:st.caption(setting_text(st.session_state,"Scale follows the chart's physical or calendar definition."))
                 if entry:edits[chosen]=entry
                 else:edits.pop(chosen,None)
             prefs={}
@@ -192,5 +193,5 @@ def render_chart_editor(st,fig,key):
             if legend.strip():prefs["legend_title"]=legend
             if edits:prefs["axes"]=edits
             _remember(state,key,prefs)
-            st.button("Reset this chart",key=prefix+"reset",on_click=reset_editor,args=(state,key))
+            st.button(setting_text(st.session_state,"Reset this chart"),key=prefix+"reset",on_click=reset_editor,args=(state,key))
     return bind_chart_overrides(fig,prefs)

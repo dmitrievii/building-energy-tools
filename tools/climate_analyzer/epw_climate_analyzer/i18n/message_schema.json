@@ -14925,5 +14925,622 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "settings.appearance": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.canvas": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.auto": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.wide": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.presentation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.square": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.portrait": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.custom": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.width": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.font": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.background": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.white": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.transparent": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.show_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.show_legend": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.show_grid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.line_scale": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.compass": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.width_px": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.height_px": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.reset_appearance": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.underlay": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.underlay_enabled": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.underlay_file": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.underlay_scale": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.underlay_x": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.underlay_y": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.underlay_rotation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.underlay_opacity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.underlay_reset": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.export": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.export_format": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.export_scale": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.canvas_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.width_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.auto_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.background_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.compass_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.underlay_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.underlay_position": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.export_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.chart_settings": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.close_settings": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.override_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.chart_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.legend_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.original": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.untitled": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.axis_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.axis_range": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.minimum": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.maximum": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.tick": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.tick_warning": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.bounds": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.physical_scale": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.reset_chart": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.heat_geometry": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.cartesian": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.circular": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.arrangement": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.calendar_angle": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.clock_angle": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.circular_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.heat_mode": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.tiles": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.contours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.hybrid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.local_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.contour_labels": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.contour_settings": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.contour_interval": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.contour_width": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.contour_contrast": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.dark": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.light": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.memory": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.high_memory": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.memory_unavailable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.cleanup": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.cleanup_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.confirm_reset": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.reset_session": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.reset_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.inspect": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.inspect_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.inventory": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.release_inventory": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.advanced": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.advanced_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.allocator": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.heap": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.allocator_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.heap_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.pressure": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.pressure_mode": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.pressure_custom": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.pressure_constant": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.pressure_normal": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.pressure_altitude": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.pressure_measured": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.pressure_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.export_chart": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.export_type": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.chart_csv": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.filtered_csv": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.source_epw": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.prepare_download": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.download": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.no_tabular": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.startup_deferred": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.memory_pressure": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "settings.container": {
+    "kind": "text",
+    "fields": {
+      "used": "text",
+      "limit": "text"
+    },
+    "status": "draft_review"
+  },
+  "settings.app_ram": {
+    "kind": "text",
+    "fields": {
+      "rss": "text"
+    },
+    "status": "draft_review"
+  },
+  "settings.snapshot": {
+    "kind": "text",
+    "fields": {
+      "date": "text"
+    },
+    "status": "draft_review"
+  },
+  "settings.cleanup_result": {
+    "kind": "text",
+    "fields": {
+      "reason": "text",
+      "delta": "text"
+    },
+    "status": "draft_review"
+  },
+  "settings.cache": {
+    "kind": "text",
+    "fields": {
+      "private": "text",
+      "shared": "text"
+    },
+    "status": "draft_review"
+  },
+  "settings.circular_fallback": {
+    "kind": "text",
+    "fields": {
+      "reason": "text"
+    },
+    "status": "draft_review"
+  },
+  "settings.reference_error": {
+    "kind": "text",
+    "fields": {
+      "error": "text"
+    },
+    "status": "draft_review"
   }
 }

@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F3B transactional provider qualification
+name: Climate Analyzer R2.23 F4 global presentation qualification
 on:
   workflow_dispatch:
   push:
@@ -8,6 +8,11 @@ on:
       - 'tools/climate_analyzer/epw_climate_analyzer/p6_report.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/report_synthesis.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/provider.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/i18n/settings.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/chart_presentation.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/chart_overrides.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/heatmap_controls.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/memory_lifecycle.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/geosphere_request_form.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/geosphere_monthly_request_surface.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/engine_ui.py'
@@ -38,6 +43,9 @@ jobs:
       - run: python -m compileall -q app.py epw_climate_analyzer scripts/audit_r223_global.py
       - run: PYTHONPATH=. python scripts/audit_r223_global.py
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n*.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_chart_presentation_global.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_r219_sidebar_chart_state.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_memory_sidebar_compact.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_geosphere_unified_request_form.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_geosphere_monthly_request_surface.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_geosphere_date_fragment_isolation.py'

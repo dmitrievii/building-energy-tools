@@ -8,6 +8,7 @@ patches.
 """
 
 from __future__ import annotations
+from .i18n.settings import setting_text, setting_message
 
 from dataclasses import dataclass, replace
 import math
@@ -565,87 +566,88 @@ def render_presentation_sidebar(st: Any) -> None:
         '<hr style="border:0;border-top:1px solid currentColor;opacity:0.18;margin:8px 0;" '
         'aria-label="Application settings">'
     )
-    with st.sidebar.expander("Appearance", expanded=False,icon=":material/palette:"):
+    with st.sidebar.expander(setting_text(st.session_state,"Appearance"), expanded=False,icon=":material/palette:"):
         st.selectbox(
-            "Canvas",
+            setting_text(st.session_state,"Canvas"),
             CANVAS_OPTIONS,
             key=KEY_CANVAS,
-            help="Auto keeps the responsive chart geometry. Presets use a deterministic canvas independent of browser width.",
+            format_func=lambda value:setting_text(st.session_state,value),
+            help=setting_text(st.session_state,"Auto keeps the responsive chart geometry. Presets use a deterministic canvas independent of browser width."),
         )
         auto_canvas = st.session_state.get(KEY_CANVAS, DEFAULT_CANVAS) == CANVAS_AUTO
         st.slider(
-            "Display width [%]",
+            setting_text(st.session_state,"Display width [%]"),
             min_value=50,
             max_value=100,
             step=5,
             key=KEY_WIDTH,
             disabled=auto_canvas,
-            help="Scales a preset/custom canvas for on-screen display. Export keeps the full canvas size.",
+            help=setting_text(st.session_state,"Scales a preset/custom canvas for on-screen display. Export keeps the full canvas size."),
         )
         if auto_canvas:
-            st.caption("Auto keeps the current responsive chart size. Choose a canvas preset or Custom to control proportions and display width.")
+            st.caption(setting_text(st.session_state,"Auto keeps the current responsive chart size. Choose a canvas preset or Custom to control proportions and display width."))
         st.slider(
-            "Chart font size [pt]",
+            setting_text(st.session_state,"Chart font size [pt]"),
             min_value=8,
             max_value=26,
             step=1,
             key=KEY_FONT,
         )
         st.selectbox(
-            "Chart background", BACKGROUND_OPTIONS, key=KEY_BACKGROUND,
-            help="Applies globally to all charts and image exports. Transparent PNG preserves the alpha channel for architectural overlays.",
+            setting_text(st.session_state,"Chart background"), BACKGROUND_OPTIONS, key=KEY_BACKGROUND,format_func=lambda value:setting_text(st.session_state,value),
+            help=setting_text(st.session_state,"Applies globally to all charts and image exports. Transparent PNG preserves the alpha channel for architectural overlays."),
         )
-        st.checkbox("Show chart title", key=_key("show_title"))
-        st.checkbox("Show legend", key=_key("show_legend"))
-        st.checkbox("Show grid", key=_key("show_grid"))
-        st.slider("Line thickness multiplier", 0.5, 3.0, step=0.25, key=_key("line_scale"))
-        st.slider("Compass rotation [deg clockwise]", -180,180,step=5,key=_key("north_rotation"),
-                  help="Only compass-based polar diagrams. Physical azimuth and north labels rotate together.")
+        st.checkbox(setting_text(st.session_state,"Show chart title"), key=_key("show_title"))
+        st.checkbox(setting_text(st.session_state,"Show legend"), key=_key("show_legend"))
+        st.checkbox(setting_text(st.session_state,"Show grid"), key=_key("show_grid"))
+        st.slider(setting_text(st.session_state,"Line thickness multiplier"), 0.5, 3.0, step=0.25, key=_key("line_scale"))
+        st.slider(setting_text(st.session_state,"Compass rotation [deg clockwise]"), -180,180,step=5,key=_key("north_rotation"),
+                  help=setting_text(st.session_state,"Only compass-based polar diagrams. Physical azimuth and north labels rotate together."))
         if st.session_state.get(KEY_CANVAS, DEFAULT_CANVAS) == CANVAS_CUSTOM:
             c1, c2 = st.columns(2)
             c1.number_input(
-                "Width [px]",
+                setting_text(st.session_state,"Width [px]"),
                 min_value=320,
                 max_value=3840,
                 step=20,
                 key=KEY_CUSTOM_WIDTH,
             )
             c2.number_input(
-                "Height [px]",
+                setting_text(st.session_state,"Height [px]"),
                 min_value=240,
                 max_value=3840,
                 step=20,
                 key=KEY_CUSTOM_HEIGHT,
             )
         st.button(
-            "Reset chart appearance",
+            setting_text(st.session_state,"Reset chart appearance"),
             key="chart_presentation_reset",
             on_click=reset_appearance,
             args=(st.session_state,),
             use_container_width=True,
         )
 
-    with st.sidebar.expander("Architectural background",expanded=False,icon=":material/image:"):
-        st.checkbox("Architectural reference image",value=False,key=_key("underlay_enabled"),
-                    help="Only 2D compass polar charts; image remains local to this session.")
-        upload=st.file_uploader("Reference plan / image",type=["png","jpg","jpeg","webp"],key=_key("underlay_file"))
+    with st.sidebar.expander(setting_text(st.session_state,"Architectural background"),expanded=False,icon=":material/image:"):
+        st.checkbox(setting_text(st.session_state,"Architectural reference image"),value=False,key=_key("underlay_enabled"),
+                    help=setting_text(st.session_state,"Only 2D compass polar charts; image remains local to this session."))
+        upload=st.file_uploader(setting_text(st.session_state,"Reference plan / image"),type=["png","jpg","jpeg","webp"],key=_key("underlay_file"))
         enabled=bool(st.session_state.get(_key("underlay_enabled")) and upload is not None)
-        st.slider("Reference image scale",.25,2.,1.,.05,key=_key("underlay_scale"),disabled=not enabled)
-        st.slider("Reference horizontal offset",-.75,.75,0.,.025,key=_key("underlay_x"),disabled=not enabled)
-        st.slider("Reference vertical offset",-.75,.75,0.,.025,key=_key("underlay_y"),disabled=not enabled)
-        st.slider("Reference rotation [° clockwise]",-180,180,0,5,key=_key("underlay_rotation"),disabled=not enabled)
-        st.slider("Reference opacity",.1,1.,.75,.05,key=_key("underlay_opacity"),disabled=not enabled)
-        st.button("Reset image position",key="_r219_reset_underlay",on_click=reset_underlay_position,args=(st.session_state,),disabled=not enabled)
-        st.caption("Position, scale and rotate the plan relative to the compass chart.")
+        st.slider(setting_text(st.session_state,"Reference image scale"),.25,2.,1.,.05,key=_key("underlay_scale"),disabled=not enabled)
+        st.slider(setting_text(st.session_state,"Reference horizontal offset"),-.75,.75,0.,.025,key=_key("underlay_x"),disabled=not enabled)
+        st.slider(setting_text(st.session_state,"Reference vertical offset"),-.75,.75,0.,.025,key=_key("underlay_y"),disabled=not enabled)
+        st.slider(setting_text(st.session_state,"Reference rotation [° clockwise]"),-180,180,0,5,key=_key("underlay_rotation"),disabled=not enabled)
+        st.slider(setting_text(st.session_state,"Reference opacity"),.1,1.,.75,.05,key=_key("underlay_opacity"),disabled=not enabled)
+        st.button(setting_text(st.session_state,"Reset image position"),key="_r219_reset_underlay",on_click=reset_underlay_position,args=(st.session_state,),disabled=not enabled)
+        st.caption(setting_text(st.session_state,"Position, scale and rotate the plan relative to the compass chart."))
 
-    with st.sidebar.expander("Export settings",expanded=False,icon=":material/download:"):
-        st.selectbox("Image export format",["PNG","SVG"],key=_key("export_format"))
+    with st.sidebar.expander(setting_text(st.session_state,"Export settings"),expanded=False,icon=":material/download:"):
+        st.selectbox(setting_text(st.session_state,"Image export format"),["PNG","SVG"],key=_key("export_format"))
         st.select_slider(
-            "Export scale",
+            setting_text(st.session_state,"Export scale"),
             options=(1, 2, 3),
             key=KEY_EXPORT_SCALE,
             format_func=lambda value: f"{value}×",
-            help="Resolution multiplier used by Plotly's Download plot as PNG action.",
+            help=setting_text(st.session_state,"Resolution multiplier used by Plotly's Download plot as PNG action."),
         )
 
 
@@ -690,7 +692,7 @@ def install_global_chart_presentation(st: Any | None = None) -> None:
         apply_chart_presentation(fig, settings)
         from .circular_contours import STATUS as CIRCULAR_STATUS
         status=(fig.layout.meta or {}).get(CIRCULAR_STATUS,{}) if isinstance(fig.layout.meta,dict) else {}
-        if status.get("reason"):st.caption("Circular tiles used: "+status["reason"])
+        if status.get("reason"):st.caption(setting_message(st.session_state,"circular_fallback",reason=status["reason"]))
         render_chart_editor(st,fig,edit_key)
         if any(t.type=="heatmap" for t in fig.data):
             meta=dict(fig.layout.meta) if isinstance(fig.layout.meta,dict) else {}
@@ -706,7 +708,7 @@ def install_global_chart_presentation(st: Any | None = None) -> None:
                     x=st.session_state.get(_key("underlay_x"),0.),y=st.session_state.get(_key("underlay_y"),0.),
                     opacity=st.session_state.get(_key("underlay_opacity"),.75))
             except (ValueError,OSError) as exc:
-                st.warning(f"Reference image unavailable: {exc}")
+                st.warning(setting_message(st.session_state,"reference_error",error=exc))
         from .i18n.explorer import apply_explorer_display
         apply_explorer_display(fig)
         kwargs["config"] = merge_plotly_config(kwargs.get("config"), settings)
