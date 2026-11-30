@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F5D coverage and identity reconciliation
+name: Climate Analyzer R2.23 F-Q integrated production admission
 on:
   workflow_dispatch:
   push:
@@ -31,6 +31,9 @@ on:
       - 'tools/climate_analyzer/epw_climate_analyzer/p6_report_structure.py'
       - 'tools/climate_analyzer/scripts/audit_r223_global.py'
       - 'tools/climate_analyzer/scripts/r223_coverage_inventory.py'
+      - 'tools/climate_analyzer/scripts/r223_final_admission.py'
+      - 'tools/climate_analyzer/tests/test_i18n_final_admission.py'
+      - 'tools/climate_analyzer/docs/R223_FQ_review.json'
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/**'
       - 'tools/climate_analyzer/tests/test_i18n_coverage_inventory.py'
       - 'tools/climate_analyzer/scripts/r223_global_browser.mjs'
@@ -142,3 +145,92 @@ jobs:
           assert all(v["oneTransport"] and v["noLocaleTransport"] for v in c.values())
           print("PASS 12 controlled request fragment/full-run pairs")
           PY
+
+  domain:
+    name: domain (${{ matrix.group }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ['report-humidity', 'wind-nv', 'solar-sky', 'precipitation-utci', 'design-comparison']
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: sudo apt-get update && sudo apt-get install -y fonts-dejavu-core poppler-utils
+      - run: pip install -r requirements.txt
+      - name: Existing scientific and Unicode qualification contracts
+        env:
+          PYTHONPATH: .:tests
+          FQ_GROUP: ${{ matrix.group }}
+        run: |
+          set -euo pipefail
+          case "$FQ_GROUP" in
+            report-humidity)
+              python scripts/qualify_r223_report.py --output artifacts/i18n/report
+              python scripts/qualify_r223_humidity_report.py --output artifacts/i18n/humidity-report
+              ;;
+            wind-nv)
+              python scripts/qualify_r223_wind_nv.py --output artifacts/i18n/wind-nv
+              python scripts/qualify_r223_atlas_nv.py --output artifacts/i18n/atlas-nv
+              ;;
+            solar-sky)
+              python scripts/qualify_r223_solar_explorer.py --out artifacts/i18n/solar-explorer-qualification
+              python scripts/qualify_r223_sunpath.py --out artifacts/i18n/sunpath --source ../../research/ige_cmip6/at_graz2021_point_original_output_20261102.epw
+              python scripts/qualify_r223_solar_final.py --out artifacts/i18n/solar-final --source ../../research/ige_cmip6/at_graz2021_point_original_output_20261102.epw
+              python scripts/qualify_r223_sky.py --out artifacts/i18n/sky-report --source ../../research/ige_cmip6/at_graz2021_point_original_output_20261102.epw
+              ;;
+            precipitation-utci)
+              python scripts/qualify_r223_precipitation.py --out artifacts/i18n/precipitation-report --source ../../research/ige_cmip6/at_graz2021_point_original_output_20261102.epw
+              python scripts/qualify_r223_utci.py --out artifacts/i18n/utci-report --source ../../research/ige_cmip6/at_graz2021_point_original_output_20261102.epw
+              ;;
+            design-comparison)
+              python scripts/qualify_r223_hvac.py --out artifacts/i18n/hvac-report
+              python scripts/qualify_r223_shading.py --out artifacts/i18n/shading-report
+              python scripts/qualify_r223_comparison.py
+              ;;
+            *) exit 2 ;;
+          esac
+          mkdir -p artifacts/i18n
+          printf '%s\n' "$GITHUB_SHA" > artifacts/i18n/fq-candidate-sha.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r223-fq-domain-${{ matrix.group }}
+          path: tools/climate_analyzer/artifacts/i18n/
+  admission:
+    name: F-Q admission evidence
+    needs: [report, browser, parity, domain]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: r223-global-audit
+          path: fq-audit
+      - name: Evaluate technical gates and residual review ledger
+        env:
+          FQ_REPORT: ${{ needs.report.result }}
+          FQ_BROWSER: ${{ needs.browser.result }}
+          FQ_PARITY: ${{ needs.parity.result }}
+          FQ_DOMAIN: ${{ needs.domain.result }}
+        run: |
+          python tools/climate_analyzer/scripts/r223_final_admission.py \
+            --audit fq-audit/residual-ui-audit.json \
+            --review tools/climate_analyzer/docs/R223_FQ_review.json \
+            --output fq-admission
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r223-fq-admission
+          path: fq-admission/
