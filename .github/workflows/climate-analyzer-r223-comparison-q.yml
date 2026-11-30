@@ -1,0 +1,94 @@
+name: Climate Analyzer R2.23 E9-Q integrated comparison qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: [climate-r223-i18n]
+    paths:
+      - '.github/workflows/climate-analyzer-r223-comparison-q.yml'
+      - 'tools/climate_analyzer/scripts/qualify_r223_comparison.py'
+      - 'tools/climate_analyzer/scripts/r223_comparison_browser.mjs'
+      - 'tools/climate_analyzer/epw_climate_analyzer/comparison_design.py'
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: sudo apt-get update && sudo apt-get install -y fonts-dejavu-core poppler-utils
+      - run: pip install -r requirements.txt
+      - run: python -m py_compile app.py epw_climate_analyzer/comparison_design.py epw_climate_analyzer/p6_report.py scripts/qualify_r223_comparison.py
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_comparison*.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_passive_comparison.py'
+      - run: PYTHONPATH=.:tests python scripts/qualify_r223_comparison.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r223-comparison-report
+          path: tools/climate_analyzer/artifacts/i18n/comparison-report/
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        persistent: ['0','1']
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --check scripts/r223_comparison_browser.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: pip install -r requirements.txt
+      - run: npm install --no-save playwright-core@1.55.0
+      - name: Run comparison browser qualification
+        env:
+          IGE_R143_PERSISTENT_APP: ${{ matrix.persistent }}
+          IGE_R143_PARITY: '1'
+          IGE_R14_BROWSER_QUALIFICATION: '1'
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/i18n/comparison-browser
+          cd ../..
+          STREAMLIT_SERVER_DISCONNECTED_SESSION_TTL=0 python tools/climate_analyzer/scripts/run_managed_climate.py --server.headless=true --server.port=8517 > tools/climate_analyzer/artifacts/i18n/comparison-browser/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8517/_stcore/health && break; sleep 1; done
+          cd tools/climate_analyzer
+          node scripts/r223_comparison_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r223-comparison-browser-${{ matrix.persistent }}
+          path: tools/climate_analyzer/artifacts/i18n/comparison-browser/
+  parity:
+    needs: [browser,report]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r223-comparison-browser-*
+          path: evidence
+      - run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          a,b=[json.loads(Path(f"evidence/r223-comparison-browser-{i}/summary.json").read_text()) for i in (0,1)]
+          assert not a["failed"] and not b["failed"]
+          assert len(a["cases"])==len(b["cases"])==32
+          assert a["cases"]==b["cases"]
+          print("PASS 32 cross-runtime browser capture pairs")
+          PY
