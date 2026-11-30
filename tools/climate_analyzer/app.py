@@ -2594,11 +2594,15 @@ def save_comparison_payloads(payloads: list[dict[str, object]]) -> None:
 
 def add_to_comparison_basket(name: str, payload: bytes, source: str, display_name: str | None = None) -> None:
     """Add an EPW file payload to the multi-climate comparison basket."""
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.comparison import msg
+    locale=get_locale(st.session_state)
+    def m(key,**values):return msg(key,locale,**values)
     payloads = get_comparison_payloads()
     display = (display_name or name).strip() or name
     duplicate = any(item.get("name") == name and item.get("source") == source for item in payloads)
     if duplicate:
-        st.info(f"`{display}` is already in the comparison basket.")
+        st.info(m("duplicate",name=display))
         return
     payloads.append(
         {
@@ -2629,6 +2633,10 @@ def load_comparison_datasets(
     custom_pressure_pa: float | None,
 ) -> list[ClimateDataset]:
     """Parse comparison EPW payloads and return normalized climate datasets."""
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.comparison import msg
+    locale=get_locale(st.session_state)
+    def m(key,**values):return msg(key,locale,**values)
     datasets: list[ClimateDataset] = []
     for item in payloads:
         try:
@@ -2651,7 +2659,7 @@ def load_comparison_datasets(
                 )
             )
         except Exception as exc:
-            st.error(f"Failed to load comparison climate `{item.get('display_name', item.get('name', 'unknown'))}`: {exc}")
+            st.error(m("load_error",name=str(item.get("display_name",item.get("name",""))),error=str(exc)))
     return datasets
 
 
@@ -2663,64 +2671,68 @@ def render_comparison_basket_manager(active_file: ClimateFilePayload | None) -> 
     from epw_climate_analyzer.catalog_runtime import catalog_runtime_summary, station_provenance_text
     from epw_climate_analyzer.climate_sources import download_station_epw, filter_station_catalog
 
-    st.subheader("Climate selection")
-    st.write("Compare several EPW climates using ranked metrics, overlays, small multiples and differences to a reference climate.")
-    st.caption("Add two or more EPW climates. All comparison metrics are calculated from EPW hourly data only.")
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.comparison import msg
+    locale=get_locale(st.session_state)
+    def m(key,**values):return msg(key,locale,**values)
+    st.subheader(m("selection"))
+    st.write(m("intro"))
+    st.caption(m("add_intro"))
 
     col_a, col_b, col_c = st.columns([1, 1, 1])
     with col_a:
-        if active_file is not None and st.button("Add active climate to comparison", type="secondary"):
+        if active_file is not None and st.button(m("add_active"), type="secondary"):
             add_to_comparison_basket(active_file.name, active_file.payload, active_file.source, active_file.name)
             st.rerun()
     with col_b:
-        if st.button("Remove all climates", type="secondary"):
+        if st.button(m("remove_all"), type="secondary"):
             clear_comparison_basket()
             st.rerun()
     with col_c:
-        st.write(f"Selected climates: **{len(get_comparison_payloads())}**")
+        st.write(m("selected",count=str(len(get_comparison_payloads()))))
 
     uploaded = st.file_uploader(
-        "Add local EPW files to comparison",
+        m("upload"),
         type=["epw"],
         accept_multiple_files=True,
         key="comparison_local_epw_upload",
     )
     if uploaded:
-        if st.button("Add uploaded EPW files", type="primary"):
+        if st.button(m("add_upload"), type="primary"):
             for file in uploaded:
                 add_to_comparison_basket(file.name, file.getvalue(), "Local comparison upload | user-provided EPW | transient session", file.name)
             st.rerun()
 
-    with st.expander("Add Climate.OneBuilding station to comparison", expanded=False):
+    with st.expander(m("add_station"), expanded=False):
         try:
             catalog = cached_station_catalog()
         except Exception as exc:
-            st.error(f"The versioned station catalog failed integrity/provenance validation: {exc}")
+            st.error(m("catalog_error",error=str(exc)))
             catalog = pd.DataFrame()
         if catalog.empty:
-            st.warning("No reviewed Climate.OneBuilding station catalog is available in this release.")
+            st.warning(m("no_catalog"))
         else:
             st.caption(catalog_runtime_summary(catalog))
             c1, c2, c3 = st.columns([2, 1, 1])
-            search_text = c1.text_input("Station search", value="", key="comparison_station_search")
+            search_text = c1.text_input(m("station_search"), value="", key="comparison_station_search")
             countries = sorted([value for value in catalog["country"].dropna().unique().tolist() if str(value).strip()])
             datasets = sorted([value for value in catalog["dataset"].dropna().unique().tolist() if str(value).strip()])
-            selected_countries = c2.multiselect("Station countries", countries, default=[], key="comparison_station_countries")
-            selected_datasets = c3.multiselect("Station datasets", datasets, default=[], key="comparison_station_datasets")
+            selected_countries = c2.multiselect(m("countries"), countries, default=[], key="comparison_station_countries")
+            selected_datasets = c3.multiselect(m("datasets"), datasets, default=[], key="comparison_station_datasets")
             filtered_catalog = filter_station_catalog(
                 catalog,
                 search_text=search_text,
                 countries=selected_countries if selected_countries else None,
                 datasets=selected_datasets if selected_datasets else None,
             )
-            st.caption(f"Matching stations: {len(filtered_catalog):,}")
+            st.caption(m("matching",count=str(len(filtered_catalog))))
             if not filtered_catalog.empty:
                 station_options = station_options_from_catalog(filtered_catalog, limit=10000)
-                label = st.selectbox("Station", list(station_options.keys()), key="comparison_station_select")
+                label = st.selectbox(m("station"), list(station_options.keys()), key="comparison_station_select")
                 selected = filtered_catalog[filtered_catalog["station_id"] == station_options[label]].iloc[0]
-                if st.button("Download and add selected station", type="primary"):
+                if st.button(m("download_station"), type="primary"):
                     try:
-                        with st.spinner("Downloading and extracting station EPW..."):
+                        with st.spinner(m("downloading")):
                             result = download_station_epw(selected)
                         display = f"{selected.get('name', result.file_name)} — {selected.get('country', '')}"
                         source_text = station_provenance_text(
@@ -2731,18 +2743,18 @@ def render_comparison_basket_manager(active_file: ClimateFilePayload | None) -> 
                         add_to_comparison_basket(result.file_name, result.payload, source_text, display)
                         st.rerun()
                     except Exception as exc:
-                        st.error(f"Station download failed: {exc}")
+                        st.error(m("station_error",error=str(exc)))
 
     payloads = get_comparison_payloads()
     if payloads:
-        st.markdown("#### Selected climates")
+        st.markdown("#### "+m("selected_heading"))
         for item in payloads:
             cols = st.columns([3, 4, 1])
             current_name = str(item.get("display_name", item.get("name", "Climate")))
-            new_name = cols[0].text_input("Display name", value=current_name, key=f"rename_{item['climate_id']}")
+            new_name = cols[0].text_input(m("display_name"), value=current_name, key=f"rename_{item['climate_id']}")
             item["display_name"] = new_name
-            cols[1].caption(f"File: `{item.get('name')}`  \\nSource: {item.get('source', '')}")
-            if cols[2].button("Remove", key=f"remove_{item['climate_id']}"):
+            cols[1].caption(m("file_source",file=str(item.get("name","")),source=str(item.get("source",""))))
+            if cols[2].button(m("remove"), key=f"remove_{item['climate_id']}"):
                 remove_from_comparison_basket(str(item["climate_id"]))
                 st.rerun()
         save_comparison_payloads(payloads)
@@ -2752,13 +2764,20 @@ def filter_comparison_climates(climates: list[ClimateDataset], months: list[int]
     """Apply comparison-specific month and hour filters to each climate dataset."""
     filtered: list[ClimateDataset] = []
     for climate in climates:
-        data = filter_by_months_and_hours(climate.data, months=months, hours=hours)
+        data = filter_by_months_and_hours(climate.data, months=months, hours=hours).copy()
+        data.attrs.update(climate.data.attrs)
+        data.attrs["canonical_native_interval_minutes"]=native_interval_hours(climate.data)*60.
         filtered.append(ClimateDataset(climate.climate_id, climate.display_name, climate.source, climate.epw, data, climate.issues))
     return filtered
 
 
 def comparison_controls(climates: list[ClimateDataset]) -> tuple[str, str, list[int], list[int]]:
     """Render common comparison controls and return reference, mode, months and hours."""
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.comparison import msg
+    locale=get_locale(st.session_state)
+    def m(key,**values):return msg(key,locale,**values)
+    from epw_climate_analyzer.i18n.comparison import shown
     climate_names = [climate.display_name for climate in climates]
     modes = ["Auto", "Overlay", "Small multiples", "Difference to reference", "Ranked summary"]
     state = st.session_state
@@ -2778,10 +2797,10 @@ def comparison_controls(climates: list[ClimateDataset]) -> tuple[str, str, list[
     if "comparison_month_names" not in state:
         state["comparison_month_names"] = [m for m in saved.get("months", list(MONTHS)) if m in MONTHS]
     c1, c2, c3 = st.columns([1, 1, 2])
-    reference = c1.selectbox("Reference climate", climate_names, key="comparison_reference")
-    display_mode = c2.selectbox("Display mode", modes, key="comparison_display_mode")
-    selected_month_names = c3.multiselect("Comparison months", list(MONTHS), key="comparison_month_names")
-    hour_range = st.slider("Comparison hour range", min_value=0, max_value=23,
+    reference = c1.selectbox(m("reference"), climate_names, key="comparison_reference")
+    display_mode = c2.selectbox(m("mode"), modes, key="comparison_display_mode",format_func=lambda v:shown(v,locale))
+    selected_month_names = c3.multiselect(m("months"), list(MONTHS), key="comparison_month_names",format_func=lambda v:shown(v,locale))
+    hour_range = st.slider(m("hours"), min_value=0, max_value=23,
                            value=tuple(saved.get("hour_range", (0, 23))), key="comparison_hour_range")
     state["_comparison_control_preferences"] = {
         "reference": reference, "display_mode": display_mode,
@@ -2804,25 +2823,27 @@ def get_reference_and_target(climates: list[ClimateDataset], reference_name: str
 
 
 def render_compare_summary(climates: list[ClimateDataset], reference_name: str) -> None:
-    """Render summary tables and ranked metrics for climate comparison."""
-    metrics = climate_summary_metrics(climates)
-    st.subheader("Summary metrics")
-    st.dataframe(metrics, hide_index=True, use_container_width=True)
-    st.download_button(
-        "Download comparison summary as CSV",
-        data=metrics.to_csv(index=False).encode("utf-8"),
-        file_name="climate_comparison_summary.csv",
-        mime="text/csv",
-    )
-    numeric_columns = [col for col in metrics.columns if pd.api.types.is_numeric_dtype(metrics[col])]
-    if not numeric_columns:
-        st.info("No numeric comparison metrics are available.")
-        return
-    default_metric = "Annual mean T [°C]" if "Annual mean T [°C]" in numeric_columns else numeric_columns[0]
-    metric = st.selectbox("Ranked metric", numeric_columns, index=numeric_columns.index(default_metric))
-    from epw_climate_analyzer.comparison import ranked_metric_interpretation
-    fig = ranked_metric_chart(metrics, metric)
-    render_plot(fig, ranked_metric_interpretation(metrics, metric, reference_name))
+    """Selected-period summary with metric-specific coverage."""
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.comparison import msg
+    locale=get_locale(st.session_state)
+    def m(key,**values):return msg(key,locale,**values)
+    from epw_climate_analyzer.i18n.comparison import shown,table_display
+    from epw_climate_analyzer.comparison_summary import summary_ledger,ranking_result
+    metrics,coverage=summary_ledger(climates)
+    st.subheader(m("summary_metrics"))
+    st.caption(m("selected_scope"))
+    st.dataframe(table_display(metrics,locale),hide_index=True,use_container_width=True)
+    st.download_button(m("summary_csv"),metrics.to_csv(index=False).encode("utf-8"),"climate_comparison_summary.csv","text/csv")
+    numeric_columns=[col for col in metrics.columns if pd.api.types.is_numeric_dtype(metrics[col])]
+    if not numeric_columns:st.info(m("no_numeric"));return
+    default_metric="Annual mean T [°C]" if "Annual mean T [°C]" in numeric_columns else numeric_columns[0]
+    metric=st.selectbox(m("rank_metric"),numeric_columns,index=numeric_columns.index(default_metric),key="comparison_summary_metric",format_func=lambda v:shown(v,locale))
+    fig,note,cov=ranking_result(metrics,metric,reference_name,coverage=coverage,locale=locale)
+    render_plot(fig,note)
+    if cov is not None:
+        with st.expander(m("coverage_heading"),expanded=False):
+            st.dataframe(table_display(cov,locale),hide_index=True,use_container_width=True)
 
 
 def render_compare_temperature(climates: list[ClimateDataset], reference_name: str, display_mode: str) -> None:
@@ -3227,25 +3248,32 @@ def render_compare_difference(climates: list[ClimateDataset], reference_name: st
 
 
 def render_compare_data_quality(climates: list[ClimateDataset], reference_name: str) -> None:
-    """Render data-quality comparison matrices."""
-    st.subheader("Data-quality comparison")
-    matrix = data_quality_matrix(climates)
-    st.dataframe(matrix, hide_index=True, use_container_width=True)
-    st.download_button(
-        "Download data-quality comparison as CSV",
-        data=matrix.to_csv(index=False).encode("utf-8"),
-        file_name="climate_comparison_data_quality.csv",
-        mime="text/csv",
-    )
-    metric = st.selectbox("Data-quality metric", [col for col in matrix.columns if col != "Climate"])
-    fig = px.bar(matrix.sort_values(metric, ascending=True), x=metric, y="Climate", orientation="h", title=f"Data-quality comparison: {metric}")
-    fig.update_layout(template="plotly_white", xaxis_title=metric, yaxis_title="Climate")
-    render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.comparison import msg
+    locale=get_locale(st.session_state)
+    def m(key,**values):return msg(key,locale,**values)
+    from epw_climate_analyzer.i18n.comparison import shown,table_display
+    from epw_climate_analyzer.comparison_summary import quality_table,ranking_result
+    st.subheader(m("quality_heading"))
+    matrix=quality_table(climates)
+    st.caption(m("quality_scope"))
+    st.dataframe(table_display(matrix,locale),hide_index=True,use_container_width=True)
+    st.download_button(m("quality_csv"),matrix.to_csv(index=False).encode("utf-8"),"climate_comparison_data_quality.csv","text/csv")
+    metric=st.selectbox(m("quality_metric"),[col for col in matrix.columns if col!="Climate"],key="comparison_quality_metric",format_func=lambda v:shown(v,locale))
+    fig,note,_=ranking_result(matrix,metric,reference_name,quality=True,locale=locale)
+    render_plot(fig,note)
 
 
 def render_compare_climates(active_file: ClimateFilePayload | None, pressure_mode: str, custom_pressure_pa: float | None, active_pressure: float) -> None:
     """Render the selected comparison sub-tab, loading only its required data."""
-    st.header("Compare climates")
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.comparison import msg
+    locale=get_locale(st.session_state)
+    def m(key,**values):return msg(key,locale,**values)
+    from epw_climate_analyzer.i18n import tr
+    from epw_climate_analyzer.i18n.comparison import shown
+    from epw_climate_analyzer.comparison_summary import validate_names
+    st.header(tr("nav.compare",locale=locale))
     payloads = get_comparison_payloads()
     labels = [
         "Manage climates",
@@ -3259,8 +3287,13 @@ def render_compare_climates(active_file: ClimateFilePayload | None, pressure_mod
         "Difference to reference",
         "Data quality",
     ]
-    tabs = st.tabs(labels, key="comparison_active_tab", on_change="rerun",
-                   default="Manage climates" if len(payloads) < 2 else "Summary")
+    # Store canonical view identity independently of translated tab labels.
+    state=st.session_state
+    preferred=state.get("_comparison_active_view","Manage climates" if len(payloads)<2 else "Summary")
+    if preferred not in labels:preferred="Manage climates"
+    tabs=st.tabs([shown(v,locale) for v in labels],key="comparison_active_tab_"+locale,on_change="rerun",default=shown(preferred,locale))
+    active_index=next((i for i,tab in enumerate(tabs) if tab.open),None)
+    if active_index is not None:state["_comparison_active_view"]=labels[active_index]
     if tabs[0].open:
         with tabs[0]:
             render_comparison_basket_manager(active_file)
@@ -3271,18 +3304,20 @@ def render_compare_climates(active_file: ClimateFilePayload | None, pressure_mod
         return
     with tabs[active_index]:
         if len(payloads) < 2:
-            st.info("Add at least two EPW climates under Manage climates.")
+            st.info(m("two"))
             return
         climates = load_comparison_datasets(payloads, pressure_mode, custom_pressure_pa)
         if len(climates) < 2:
-            st.warning("At least two valid climates are required after loading. Review Manage climates.")
+            st.warning(m("two_valid"))
             return
 
-        st.caption(f"Comparing {len(climates)} climates")
+        if not validate_names(climates):
+            st.warning(m("unique_names"));return
+        st.caption(m("comparing",count=str(len(climates))))
         reference_name, display_mode, months, hours = comparison_controls(climates)
         climates = filter_comparison_climates(climates, months=months, hours=hours)
         if any(climate.data.empty for climate in climates):
-            st.warning("The current comparison filters remove all data for at least one climate. Adjust the month or hour filter.")
+            st.warning(m("empty_filter"))
             return
 
         if active_index == 1:

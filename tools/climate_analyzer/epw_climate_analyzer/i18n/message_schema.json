@@ -11609,5 +11609,644 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "compare.manage": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.summary": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.temperature": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.humidity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.solar": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.wind": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.nv": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.passive": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.difference": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.quality": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.selection": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.intro": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.add_intro": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.add_active": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.remove_all": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.selected": {
+    "kind": "text",
+    "fields": {
+      "count": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.upload": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.add_upload": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.add_station": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.catalog_error": {
+    "kind": "text",
+    "fields": {
+      "error": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.no_catalog": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.station_search": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.countries": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.datasets": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.matching": {
+    "kind": "text",
+    "fields": {
+      "count": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.station": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.download_station": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.downloading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.station_error": {
+    "kind": "text",
+    "fields": {
+      "error": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.selected_heading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.display_name": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.file_source": {
+    "kind": "text",
+    "fields": {
+      "file": "text",
+      "source": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.remove": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.duplicate": {
+    "kind": "text",
+    "fields": {
+      "name": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.load_error": {
+    "kind": "text",
+    "fields": {
+      "error": "text",
+      "name": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.two": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.two_valid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.comparing": {
+    "kind": "text",
+    "fields": {
+      "count": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.empty_filter": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.unique_names": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.reference": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.mode": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.auto": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.overlay": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.small": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.ranked": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.months": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.summary_metrics": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.summary_csv": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.no_numeric": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.rank_metric": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.quality_heading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.quality_csv": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.quality_metric": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.climate": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.city": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.country": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.lat": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.lon": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.elev": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.mean_t": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.min_t": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.max_t": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.p01": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.p99": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.hdd": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.cdd": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.frost": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.hot": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.tropical": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.mean_d": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.p95_d": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.high_d": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.low_d": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.enthalpy": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.wetbulb": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.ghi": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.dni": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.dhi": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.diffuse": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.wind_mean": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.wind_p95": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.calm": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.strong": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.comfort": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.nv_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.night": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.shade": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.econ": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.dehum": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.humid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.issues": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.errors": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.rows": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.selected_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.valid_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.coverage": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.missing_t": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.missing_rh": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.missing_ghi": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.missing_dni": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.missing_dhi": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.missing_wind": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.missing_dir": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.rank_title": {
+    "kind": "text",
+    "fields": {
+      "metric": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.quality_title": {
+    "kind": "text",
+    "fields": {
+      "metric": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.range": {
+    "kind": "text",
+    "fields": {
+      "high": "text",
+      "high_names": "text",
+      "low": "text",
+      "low_names": "text",
+      "metric": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.equal": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "metric": "text",
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.no_values": {
+    "kind": "text",
+    "fields": {
+      "metric": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.ref_delta": {
+    "kind": "text",
+    "fields": {
+      "delta": "text",
+      "names": "text",
+      "reference": "text",
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.ref_missing": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.unavailable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.selected_scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.quality_scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.coverage_note": {
+    "kind": "text",
+    "fields": {
+      "climate": "text",
+      "selected": "text",
+      "share": "text",
+      "valid": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.not_applicable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.pp": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.coverage_heading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

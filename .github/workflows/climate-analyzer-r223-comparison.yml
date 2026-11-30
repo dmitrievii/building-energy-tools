@@ -1,0 +1,31 @@
+name: Climate Analyzer R2.23 E9A comparison shell and summary qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: [climate-r223-i18n]
+    paths:
+      - '.github/workflows/climate-analyzer-r223-comparison.yml'
+      - 'tools/climate_analyzer/app.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/comparison_summary.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/i18n/comparison.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/i18n/catalogs/**'
+      - 'tools/climate_analyzer/tests/test_i18n_comparison_summary.py'
+permissions:
+  contents: read
+jobs:
+  comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: pip install -r requirements.txt
+      - run: python -m py_compile app.py epw_climate_analyzer/comparison_summary.py epw_climate_analyzer/i18n/comparison.py
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_comparison_summary.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_passive_comparison.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_core.py'
