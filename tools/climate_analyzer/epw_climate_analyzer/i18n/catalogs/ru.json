@@ -2684,5 +2684,14 @@
   "provider.load_failed": "Не удалось загрузить данные станции GeoSphere: {error}",
   "provider.visible_stations": "Видимые станции GeoSphere после фильтрации: {visible} из {total}",
   "provider.metadata_failed": "Не удалось загрузить или проверить метаданные GeoSphere: {error}",
-  "provider.requested_months": "Запрошенный период: {months} календарных месяцев, {variables} выбранных измеряемых величин и {flags} соответствующих флагов качества. Оценка точек данных: {points}; ограниченные пакеты API: {batches}."
+  "provider.requested_months": "Запрошенный период: {months} календарных месяцев, {variables} выбранных измеряемых величин и {flags} соответствующих флагов качества. Оценка точек данных: {points}; ограниченные пакеты API: {batches}.",
+  "provider.resource_10min": "Данные климатических станций GeoSphere — 10 мин",
+  "provider.resource_hourly": "Данные климатических станций GeoSphere — 1 ч (долгосрочные)",
+  "provider.resource_monthly": "Данные климатических станций GeoSphere — 1 месяц (долгосрочная климатология)",
+  "provider.resource_help": "Данные с шагом 10 минут подходят для анализа недавних событий и деталей. Часовой ресурс предоставляет долгосрочные исторические ряды и поступает в канонический часовой алгоритм без ресемплинга.",
+  "provider.about_hourly": "О часовом наборе данных GeoSphere",
+  "provider.batch_start": "Загрузка пакета GeoSphere {batch}/{total}...",
+  "provider.batch_retry": "Пакет GeoSphere {batch}/{total}: временная ошибка поставщика — повтор {attempt}...",
+  "provider.batch_split": "Пакет GeoSphere {batch}/{total}: ответ поставщика всё ещё медленный — разделение пакета (уровень {depth})...",
+  "provider.flag_help_full": "Загрузить соответствующий флаг качества GeoSphere. По умолчанию выключено во избежание удвоения объёма передачи."
 }

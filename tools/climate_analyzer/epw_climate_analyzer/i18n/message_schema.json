@@ -14869,5 +14869,61 @@
       "batches": "text"
     },
     "status": "draft_review"
+  },
+  "provider.resource_10min": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.resource_hourly": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.resource_monthly": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.resource_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.about_hourly": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.batch_start": {
+    "kind": "text",
+    "fields": {
+      "batch": "text",
+      "total": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.batch_retry": {
+    "kind": "text",
+    "fields": {
+      "batch": "text",
+      "total": "text",
+      "attempt": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.batch_split": {
+    "kind": "text",
+    "fields": {
+      "batch": "text",
+      "total": "text",
+      "depth": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.flag_help_full": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

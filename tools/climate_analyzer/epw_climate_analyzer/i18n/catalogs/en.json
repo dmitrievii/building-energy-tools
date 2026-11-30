@@ -2680,5 +2680,14 @@
   "provider.load_failed": "GeoSphere station-data load failed: {error}",
   "provider.visible_stations": "Visible GeoSphere stations after filters: {visible} of {total}",
   "provider.metadata_failed": "GeoSphere metadata could not be loaded or validated: {error}",
-  "provider.requested_months": "Requested interval: {months} calendar month(s), {variables} selected measured variables plus {flags} matching quality flag(s). Estimated provider datapoints: {points}; bounded API batches: {batches}."
+  "provider.requested_months": "Requested interval: {months} calendar month(s), {variables} selected measured variables plus {flags} matching quality flag(s). Estimated provider datapoints: {points}; bounded API batches: {batches}.",
+  "provider.resource_10min": "GeoSphere climate station data — 10 min",
+  "provider.resource_hourly": "GeoSphere climate station data — 1 h (long-term)",
+  "provider.resource_monthly": "GeoSphere climate station data — 1 month (long-term climatology)",
+  "provider.resource_help": "10-minute data are best for recent event/detail analysis. The 1-hour resource provides the long-term historical series and enters the same canonical hourly engine without resampling.",
+  "provider.about_hourly": "About this GeoSphere hourly dataset",
+  "provider.batch_start": "Loading GeoSphere batch {batch}/{total}...",
+  "provider.batch_retry": "GeoSphere batch {batch}/{total}: transient provider error — retry {attempt}...",
+  "provider.batch_split": "GeoSphere batch {batch}/{total}: provider response still slow — splitting this batch (level {depth})...",
+  "provider.flag_help_full": "Load the matching GeoSphere provider quality flag. Off by default to avoid doubling transfer size."
 }

@@ -742,7 +742,7 @@ def _render_geosphere_resource_selector(legacy: Any, original: Callable) -> None
         (index for index, item in enumerate(specs) if item.resource_id == preferred_id), 0
     )
     selected = st.selectbox(
-        provider_text(st.session_state, "GeoSphere dataset"),
+        "GeoSphere dataset",
         [spec.resource_id for spec in specs],
         index=preferred_index,
         format_func=lambda resource_id: resource_spec(resource_id).label,

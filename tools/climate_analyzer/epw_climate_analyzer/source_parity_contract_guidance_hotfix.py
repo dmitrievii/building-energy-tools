@@ -8,6 +8,7 @@ table decoration, the Core/Additional/All parameter-set selector, and the final
 provider-facing presentation cleanup shared by the 10-minute/hourly resources.
 """
 from __future__ import annotations
+from .i18n.provider import provider_text
 
 from contextlib import nullcontext
 from typing import Any, Callable, Iterable
@@ -156,15 +157,12 @@ def _install_guidance_safe(parity: Any) -> None:
         st.session_state[_RESOURCE_KEY] = initial_resource
 
         selected_resource = real_selectbox(
-            "GeoSphere dataset",
+            provider_text(st.session_state,"GeoSphere dataset"),
             resource_ids,
             index=resource_ids.index(initial_resource),
-            format_func=lambda resource_id: parity.resource_spec(resource_id).label,
+            format_func=lambda resource_id: provider_text(st.session_state,parity.resource_spec(resource_id).label),
             key=_RESOURCE_WIDGET_KEY,
-            help=(
-                "10-minute data are best for recent event/detail analysis. The 1-hour resource provides the "
-                "long-term historical series and enters the same canonical hourly engine without resampling."
-            ),
+            help=provider_text(st.session_state,"10-minute data are best for recent event/detail analysis. The 1-hour resource provides the long-term historical series and enters the same canonical hourly engine without resampling."),
         )
         selected_resource = str(selected_resource)
         # This key is no longer a widget key in this outer layer, so it can be
@@ -220,7 +218,7 @@ def _install_guidance_safe(parity: Any) -> None:
             if selected_resource != _HOURLY_RESOURCE_ID or bool(hourly_context["shown"]):
                 return
             spec = GEOSPHERE_RESOURCES[_HOURLY_RESOURCE_ID]
-            with real_expander("About this GeoSphere hourly dataset", expanded=False):
+            with real_expander(provider_text(st.session_state,"About this GeoSphere hourly dataset"), expanded=False):
                 body = str(hourly_context.get("body", "") or "").strip()
                 if body:
                     real_write(body)
@@ -230,7 +228,7 @@ def _install_guidance_safe(parity: Any) -> None:
             hourly_context["shown"] = True
 
         def markdown(body: Any, *args: Any, **kwargs: Any):
-            if selected_resource == _HOURLY_RESOURCE_ID and str(body).strip() == _MANUAL_STATION_HEADING:
+            if selected_resource == _HOURLY_RESOURCE_ID and str(body).strip() in (_MANUAL_STATION_HEADING,provider_text(st.session_state,_MANUAL_STATION_HEADING)):
                 # Mature UI closes the map/station-detail columns immediately
                 # before this heading, so this is the deterministic under-map
                 # insertion point requested by the presentation contract.

@@ -17,6 +17,8 @@ on:
       - 'tools/climate_analyzer/epw_climate_analyzer/p6_report_structure.py'
       - 'tools/climate_analyzer/scripts/audit_r223_global.py'
       - 'tools/climate_analyzer/scripts/r223_global_browser.mjs'
+      - 'tools/climate_analyzer/scripts/r223_provider_browser.mjs'
+      - 'tools/climate_analyzer/scripts/r223_provider_fixture.py'
 permissions:
   contents: read
 jobs:
@@ -59,7 +61,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --check scripts/r223_global_browser.mjs
+      - run: node --check scripts/r223_global_browser.mjs && node --check scripts/r223_provider_browser.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
@@ -80,6 +82,18 @@ jobs:
           for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8517/_stcore/health && break; sleep 1; done
           cd tools/climate_analyzer
           node scripts/r223_global_browser.mjs
+      - name: Controlled GeoSphere transactional browser qualification
+        env:
+          IGE_R143_PERSISTENT_APP: ${{ matrix.persistent }}
+          IGE_R144B_EXTENDED: ${{ matrix.persistent }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/i18n/global-browser/provider
+          PYTHONPATH=. python -m streamlit run scripts/r223_provider_fixture.py --server.headless=true --server.port=8518 > artifacts/i18n/global-browser/provider/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8518/_stcore/health && break; sleep 1; done
+          node scripts/r223_provider_browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -102,4 +116,8 @@ jobs:
           assert a==b
           assert all(v["unchanged"] and v["concurrentEnglish"] and v["saved"]==1 for v in a.values())
           print("PASS 4 cross-runtime global locale pairs")
+          c,d=[json.loads(Path(f"evidence/r223-global-browser-{i}/provider/summary.json").read_text()) for i in (0,1)]
+          assert len(c)==len(d)==12 and c==d
+          assert all(v["oneTransport"] and v["noLocaleTransport"] for v in c.values())
+          print("PASS 12 controlled request fragment/full-run pairs")
           PY

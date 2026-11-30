@@ -170,6 +170,15 @@ _MESSAGES.update({
     "Station point reference — recover gaps up to 2 h": "provider.point_reference_gap"
 })
 
+_MESSAGES.update({
+    "GeoSphere climate station data — 10 min": "provider.resource_10min",
+    "GeoSphere climate station data — 1 h (long-term)": "provider.resource_hourly",
+    "GeoSphere climate station data — 1 month (long-term climatology)": "provider.resource_monthly",
+    "10-minute data are best for recent event/detail analysis. The 1-hour resource provides the long-term historical series and enters the same canonical hourly engine without resampling.": "provider.resource_help",
+    "About this GeoSphere hourly dataset": "provider.about_hourly",
+    "Load the matching GeoSphere provider quality flag. Off by default to avoid doubling transfer size.": "provider.flag_help_full"
+})
+
 def provider_message(state, key, **values):
     return tr("provider."+key,locale=get_locale(state),**{k:str(v) for k,v in values.items()})
 

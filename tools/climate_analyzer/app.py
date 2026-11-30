@@ -1596,22 +1596,21 @@ def render_geosphere_source() -> None:
             progress_state["total"] = total
             event_name = str(event.get("event", ""))
             if event_name == "batch_start":
-                label = f"Loading GeoSphere batch {batch_number}/{total}..."
+                label = provider_message(st.session_state,"batch_start",batch=batch_number,total=total)
             elif event_name == "retry":
                 attempt = int(event.get("attempt", 2))
-                label = f"GeoSphere batch {batch_number}/{total}: transient provider error — retry {attempt}..."
+                label = provider_message(st.session_state,"batch_retry",batch=batch_number,total=total,attempt=attempt)
             elif event_name == "split":
                 split_depth = int(event.get("split_depth", 1))
                 label = (
-                    f"GeoSphere batch {batch_number}/{total}: provider response still slow — "
-                    f"splitting this batch (level {split_depth})..."
+                    provider_message(st.session_state,"batch_split",batch=batch_number,total=total,depth=split_depth)
                 )
             elif event_name == "batch_complete":
-                label = f"GeoSphere load — {completed}/{total} planned batch(es) complete"
+                label = provider_message(st.session_state,"progress",completed=completed,total=total)
             elif event_name == "load_complete":
-                label = f"GeoSphere load complete — {completed}/{total} planned batch(es)"
+                label = provider_message(st.session_state,"progress_done",completed=completed,total=total)
             else:
-                label = f"GeoSphere load — {completed}/{total} planned batch(es) complete"
+                label = provider_message(st.session_state,"progress",completed=completed,total=total)
             progress_bar.progress(completed / total, text=label)
 
         try:

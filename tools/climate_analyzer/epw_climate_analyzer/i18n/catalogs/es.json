@@ -2680,5 +2680,14 @@
   "provider.load_failed": "Error al cargar datos de estación GeoSphere: {error}",
   "provider.visible_stations": "Estaciones GeoSphere visibles tras filtrar: {visible} de {total}",
   "provider.metadata_failed": "No se pudieron cargar o validar los metadatos de GeoSphere: {error}",
-  "provider.requested_months": "Intervalo solicitado: {months} meses naturales, {variables} variables medidas seleccionadas más {flags} indicadores de calidad correspondientes. Datos estimados del proveedor: {points}; lotes API acotados: {batches}."
+  "provider.requested_months": "Intervalo solicitado: {months} meses naturales, {variables} variables medidas seleccionadas más {flags} indicadores de calidad correspondientes. Datos estimados del proveedor: {points}; lotes API acotados: {batches}.",
+  "provider.resource_10min": "Datos de estaciones climáticas GeoSphere — 10 min",
+  "provider.resource_hourly": "Datos de estaciones climáticas GeoSphere — 1 h (largo plazo)",
+  "provider.resource_monthly": "Datos de estaciones climáticas GeoSphere — 1 mes (climatología a largo plazo)",
+  "provider.resource_help": "Los datos de 10 minutos son adecuados para eventos recientes y análisis detallados. El recurso horario aporta series históricas a largo plazo y entra en el motor horario canónico sin remuestreo.",
+  "provider.about_hourly": "Acerca de este conjunto horario GeoSphere",
+  "provider.batch_start": "Cargando lote GeoSphere {batch}/{total}...",
+  "provider.batch_retry": "Lote GeoSphere {batch}/{total}: error transitorio del proveedor — reintento {attempt}...",
+  "provider.batch_split": "Lote GeoSphere {batch}/{total}: respuesta del proveedor aún lenta — dividiendo el lote (nivel {depth})...",
+  "provider.flag_help_full": "Cargar el indicador de calidad correspondiente de GeoSphere. Desactivado por defecto para evitar duplicar la transferencia."
 }

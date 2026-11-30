@@ -2680,5 +2680,14 @@
   "provider.load_failed": "Laden der GeoSphere-Stationsdaten fehlgeschlagen: {error}",
   "provider.visible_stations": "Sichtbare GeoSphere-Stationen nach Filterung: {visible} von {total}",
   "provider.metadata_failed": "GeoSphere-Metadaten konnten nicht geladen oder validiert werden: {error}",
-  "provider.requested_months": "Angefragter Zeitraum: {months} Kalendermonate, {variables} gewählte Messgrößen plus {flags} zugehörige Qualitätsflags. Geschätzte Anbieterdatenpunkte: {points}; begrenzte API-Teilanfragen: {batches}."
+  "provider.requested_months": "Angefragter Zeitraum: {months} Kalendermonate, {variables} gewählte Messgrößen plus {flags} zugehörige Qualitätsflags. Geschätzte Anbieterdatenpunkte: {points}; begrenzte API-Teilanfragen: {batches}.",
+  "provider.resource_10min": "GeoSphere-Klimastationsdaten — 10 min",
+  "provider.resource_hourly": "GeoSphere-Klimastationsdaten — 1 h (Langzeit)",
+  "provider.resource_monthly": "GeoSphere-Klimastationsdaten — 1 Monat (Langzeitklimatologie)",
+  "provider.resource_help": "10-Minuten-Daten eignen sich für aktuelle Ereignisse und Detailanalysen. Die Stundenquelle bietet langfristige historische Reihen und wird ohne Resampling in die kanonische Stundenanalyse übernommen.",
+  "provider.about_hourly": "Über diesen stündlichen GeoSphere-Datensatz",
+  "provider.batch_start": "GeoSphere-Teilanfrage {batch}/{total} wird geladen...",
+  "provider.batch_retry": "GeoSphere-Teilanfrage {batch}/{total}: temporärer Anbieterfehler — Versuch {attempt}...",
+  "provider.batch_split": "GeoSphere-Teilanfrage {batch}/{total}: Anbieterantwort weiterhin langsam — Teilanfrage wird geteilt (Stufe {depth})...",
+  "provider.flag_help_full": "Passendes GeoSphere-Qualitätsflag laden. Standardmäßig deaktiviert, um eine Verdopplung der Übertragungsmenge zu vermeiden."
 }
