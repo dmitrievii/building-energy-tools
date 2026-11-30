@@ -12935,5 +12935,165 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "compare.d9_nv_heading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.d9_chart": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.d9_min": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.d9_max": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.d9_moist": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.d9_invalid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.d9_monthly": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.d9_night_monthly": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.d9_heat": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.d9_diff_heat": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.d9_rank": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.d9_nv": {
+    "kind": "text",
+    "fields": {
+      "low": "text",
+      "high": "text",
+      "moist": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.d9_night": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.d9_ledger": {
+    "kind": "text",
+    "fields": {
+      "name": "text",
+      "value": "text",
+      "valid": "text",
+      "unknown": "text",
+      "selected": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.d9_diff_var": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.d9_diff_chart": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.d9_diff_month": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.d9_diff_matrix": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.d9_diff_cell": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.d9_matrix_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.d9_unknown": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.d9_metric": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.d9_value": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.d9_ref_value": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.d9_delta": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.d9_ref_valid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.d9_ref_selected": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.d9_eligible": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.d9_download": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.d9_two": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

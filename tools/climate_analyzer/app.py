@@ -3096,49 +3096,30 @@ def render_compare_wind(climates: list[ClimateDataset], reference_name: str, dis
 
 
 def render_compare_natural_ventilation(climates: list[ClimateDataset], reference_name: str, display_mode: str) -> None:
-    """Render natural-ventilation and night-flushing comparison charts."""
-    st.subheader("Natural ventilation comparison")
-    c1, c2, c3 = st.columns(3)
-    t_min = c1.slider("NV minimum outdoor temperature [°C]", 0.0, 30.0, 16.0, 0.5)
-    t_max = c2.slider("NV maximum outdoor temperature [°C]", 10.0, 40.0, 26.0, 0.5)
-    d_max = c3.slider("NV maximum humidity ratio [g/kg]", 3.0, 20.0, 9.0, 0.5)
-    chart = st.selectbox("Natural ventilation chart", ["Monthly NV hours", "NV heatmap", "NV difference heatmap", "Night flushing monthly hours", "NV and comfort ranking"])
-    if chart == "Monthly NV hours":
-        table = natural_ventilation_monthly_table(climates, t_min, t_max, d_max)
-        if display_mode == "Difference to reference":
-            fig = monthly_difference_chart(table, reference_name, "Monthly natural-ventilation suitable hours", "Hours")
-        else:
-            fig = overlay_monthly_chart(table, "Monthly natural-ventilation suitable hours", "Hours")
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
-    elif chart == "NV heatmap":
-        nv_climates = []
-        for climate in climates:
-            data = climate.data.copy()
-            data["nv_eligible"] = natural_ventilation_condition(data, t_min_c=t_min, t_max_c=t_max, d_max_g_kg=d_max).astype(int)
-            nv_climates.append(ClimateDataset(climate.climate_id, climate.display_name, climate.source, climate.epw, data, climate.issues))
-        fig = heatmap_small_multiples(nv_climates, "nv_eligible", "day", "Natural-ventilation eligibility heatmap comparison", "0/1")
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
-    elif chart == "NV difference heatmap":
-        targets = [c.display_name for c in climates if c.display_name != reference_name]
-        if not targets:
-            st.warning("Difference mode requires at least one non-reference climate.")
-            return
-        target_name = st.selectbox("Target climate", targets, key="nv_diff_target")
-        reference, target = get_reference_and_target(climates, reference_name, target_name)
-        fig = natural_ventilation_difference_heatmap(reference, target, t_min, t_max, d_max)
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
-    elif chart == "Night flushing monthly hours":
-        table = pd.DataFrame(index=range(1, 13))
-        for climate in climates:
-            mask = night_flushing_condition(climate.data)
-            table[climate.display_name] = pd.Series(mask.astype(int).values, index=climate.data.index).groupby(climate.data["month_index"]).sum()
-        table.index.name = "Month"
-        fig = overlay_monthly_chart(table.fillna(0), "Monthly night-flushing potential", "Hours")
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
-    else:
-        metric = st.selectbox("Ventilation/comfort metric", ["Natural ventilation hours [h]", "Night flushing hours [h]", "Comfort hours [h]", "Economizer hours [h]"])
-        fig = ranked_metric_chart(climate_summary_metrics(climates), metric)
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
+    from epw_climate_analyzer.i18n import get_locale,tr
+    from epw_climate_analyzer.i18n.comparison import msg,shown
+    from epw_climate_analyzer.comparison_design import nv_result
+    locale=get_locale(st.session_state)
+    def m(k):return msg(k,locale)
+    st.subheader(m("d9_nv_heading"))
+    c1,c2,c3=st.columns(3)
+    low=c1.slider(m("d9_min"),0.,30.,16.,.5,key="e9d_nv_low")
+    high=c2.slider(m("d9_max"),10.,40.,26.,.5,key="e9d_nv_high")
+    moist=c3.slider(m("d9_moist"),3.,20.,9.,.5,key="e9d_nv_moist")
+    if low>high:st.warning(m("d9_invalid"));return
+    keys={"monthly":"d9_monthly","heatmap":"d9_heat","difference":"d9_diff_heat","night":"d9_night_monthly","ranking":"d9_rank"}
+    view=st.selectbox(m("d9_chart"),list(keys),format_func=lambda v:m(keys[v]),key="e9d_nv_view")
+    target=None
+    if view=="difference":
+        targets=[c.display_name for c in climates if c.display_name!=reference_name]
+        if not targets:st.warning(m("d9_two"));return
+        target=st.selectbox(m("target"),targets,key="e9d_nv_target")
+    fig,note,table=nv_result(climates,view,reference_name,display_mode,low=low,high=high,moist=moist,target=target,locale=locale)
+    render_plot(fig,note)
+    cols={"Climate":m("climate"),"Month":tr("explorer.month",locale=locale),"hours":m("d9_eligible"),"unknown_hours":m("d9_unknown"),"valid_hours":m("valid_hours"),"selected_hours":m("selected_hours"),"coverage_pct":m("coverage")}
+    if table.Month.isna().all():table=table.drop(columns=["Month"])
+    st.dataframe(table.rename(columns=cols),hide_index=True,use_container_width=True)
+    st.download_button(m("d9_download"),table.to_csv(index=False).encode("utf-8"),"nv_comparison.csv","text/csv")
 
 
 def render_compare_passive_hvac(climates: list[ClimateDataset], reference_name: str, display_mode: str) -> None:
@@ -3172,34 +3153,28 @@ def render_compare_passive_hvac(climates: list[ClimateDataset], reference_name: 
 
 
 def render_compare_difference(climates: list[ClimateDataset], reference_name: str) -> None:
-    """Render explicit difference-to-reference comparison charts."""
-    st.subheader("Difference to reference")
-    targets = [c.display_name for c in climates if c.display_name != reference_name]
-    if not targets:
-        st.warning("Difference charts require at least one non-reference climate.")
+    from epw_climate_analyzer.i18n import get_locale,tr
+    from epw_climate_analyzer.i18n.comparison import msg,shown
+    from epw_climate_analyzer.comparison_design import VARIABLES,difference_ledger,difference_result
+    locale=get_locale(st.session_state)
+    def m(k):return msg(k,locale)
+    st.subheader(m("difference"))
+    targets=[c.display_name for c in climates if c.display_name!=reference_name]
+    if not targets:st.warning(m("d9_two"));return
+    view=st.radio(m("d9_diff_chart"),["d9_diff_matrix","d9_diff_month","d9_diff_cell"],format_func=m,horizontal=True,key="e9d_diff_view")
+    if view=="d9_diff_matrix":
+        table=difference_ledger(climates,reference_name)
+        st.caption(m("d9_matrix_note"))
+        display=table.copy();display["metric"]=display.metric.map(lambda v:shown(v,locale))
+        cols={"Climate":m("climate"),"metric":m("d9_metric"),"value":m("d9_value"),"reference_value":m("d9_ref_value"),"delta":m("d9_delta"),"valid_hours":m("valid_hours"),"reference_valid_hours":m("d9_ref_valid"),"selected_hours":m("selected_hours"),"reference_selected_hours":m("d9_ref_selected")}
+        st.dataframe(display.rename(columns=cols),hide_index=True,use_container_width=True)
+        st.download_button(m("d9_download"),table.to_csv(index=False).encode("utf-8"),"climate_reference_differences.csv","text/csv")
         return
-    target_name = st.selectbox("Target climate", targets, key="difference_target")
-    variable_label = st.selectbox(
-        "Difference variable",
-        [
-            "Dry-bulb temperature",
-            "Humidity ratio",
-            "Moist-air enthalpy",
-            "Global horizontal radiation",
-            "Wind speed",
-            "Relative humidity",
-        ],
-    )
-    column, unit = VARIABLES[variable_label]
-    chart_type = st.radio("Difference chart type", ["Monthly difference", "Day/week/month × hour heatmap"], horizontal=True)
-    reference, target = get_reference_and_target(climates, reference_name, target_name)
-    if chart_type == "Monthly difference":
-        table = monthly_profile_table([reference, target], column, extensive=column.endswith("_wh_m2"))
-        fig = monthly_difference_chart(table, reference.display_name, f"Monthly difference: {variable_label}", unit)
-    else:
-        row_group = st.radio("Heatmap rows", ["day", "week", "month"], horizontal=True, key="generic_diff_rows")
-        fig = difference_heatmap_chart(reference, target, column, row_group, f"{variable_label} difference: {target.display_name} minus {reference.display_name}", f"Δ {unit}")
-    render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
+    target=st.selectbox(m("target"),targets,key="e9d_diff_target")
+    variable=st.selectbox(m("d9_diff_var"),list(VARIABLES),format_func=lambda v:tr(v,locale=locale),key="e9d_diff_variable")
+    period=st.radio(m("diff_rows"),["day","week","month"],format_func=lambda v:tr("explorer."+v,locale=locale),horizontal=True,key="e9d_diff_period") if view=="d9_diff_cell" else None
+    fig,note=difference_result(climates,variable,reference_name,target,period,locale=locale)
+    render_plot(fig,note)
 
 
 def render_compare_data_quality(climates: list[ClimateDataset], reference_name: str) -> None:
