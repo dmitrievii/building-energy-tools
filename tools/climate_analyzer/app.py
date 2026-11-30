@@ -2848,9 +2848,18 @@ def render_compare_summary(climates: list[ClimateDataset], reference_name: str) 
 
 def render_compare_temperature(climates: list[ClimateDataset], reference_name: str, display_mode: str) -> None:
     """Render temperature comparison charts."""
-    st.subheader("Temperature comparison")
+    from epw_climate_analyzer.i18n import get_locale,tr
+    from epw_climate_analyzer.i18n.comparison import shown,msg,number
+    from epw_climate_analyzer.i18n.humidity import psych_option
+    from epw_climate_analyzer.comparison_profiles import profile_result,duration_result,box_result,heatmap_result,degree_result,season_result,psych_result,T,W,H
+    from epw_climate_analyzer.comparison_summary import summary_ledger,ranking_result
+    locale=get_locale(st.session_state)
+    def label(value):return shown(value,locale)
+    def m(key,**values):return msg(key,locale,**values)
+    def draw(result):render_plot(result[0],result[1])
+    st.subheader(label("Temperature comparison"))
     chart = st.selectbox(
-        "Temperature chart",
+        m("temp_chart"),
         [
             "Monthly temperature profile",
             "Temperature duration curve",
@@ -2860,186 +2869,154 @@ def render_compare_temperature(climates: list[ClimateDataset], reference_name: s
             "HDD/CDD comparison",
             "Heating and cooling season timeline",
             "Extreme temperature ranking",
-        ],
+        ],key="compare_temp_chart",format_func=label,
     )
     mode = choose_display_mode(chart, display_mode, len(climates))
     if chart == "Monthly temperature profile":
-        statistic = st.selectbox("Monthly statistic", ["mean", "p05", "p95", "min", "max"], index=0)
-        table = monthly_profile_table(climates, "dry_bulb_temperature_c", statistic=statistic)
-        if mode == "Difference to reference":
-            fig = monthly_difference_chart(table, reference_name, "Monthly dry-bulb temperature profile", "Temperature [°C]")
-        elif mode == "Small multiples":
-            fig = small_multiple_monthly_chart(table, "Monthly dry-bulb temperature profile", "Temperature [°C]")
-        elif mode == "Ranked summary":
-            metrics = climate_summary_metrics(climates)
-            fig = ranked_metric_chart(metrics, "Annual mean T [°C]")
-        else:
-            fig = overlay_monthly_chart(table, "Monthly dry-bulb temperature profile", "Temperature [°C]")
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
+        statistic=st.selectbox(m("stat"),["mean","p05","p95","min","max"],key="compare_temp_stat",format_func=label)
+        draw(profile_result(climates,T,statistic,mode,reference_name,locale=locale))
     elif chart == "Temperature duration curve":
-        ascending = st.checkbox("Ascending sort", value=False)
-        fig = duration_comparison_chart(climates, "dry_bulb_temperature_c", "Dry-bulb temperature duration curves", "Temperature [°C]", ascending=ascending)
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
+        ascending=st.checkbox(m("ascending"),value=False,key="compare_temp_ascending")
+        draw(duration_result(climates,T,ascending,locale=locale))
     elif chart == "Monthly temperature boxplots":
-        mode_box = st.radio("Boxplot mode", ["Compare climates for selected month", "Compare months for selected climate"], horizontal=True)
-        selected_month = st.slider("Selected month", 1, 12, 7)
-        selected_climate = st.selectbox("Selected climate", [c.display_name for c in climates])
-        fig = monthly_box_compare_chart(climates, "dry_bulb_temperature_c", mode_box, selected_month, selected_climate, "Monthly temperature boxplot", "Temperature [°C]")
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
+        mode_box=st.radio(m("box_mode"),["Compare climates for selected month","Compare months for selected climate"],horizontal=True,key="compare_box_mode",format_func=label)
+        selected_month=st.select_slider(m("selected_month"),options=list(range(1,13)),value=7,key="compare_box_month",format_func=lambda v:tr(f"calendar.month_{v}_long",locale=locale))
+        selected_climate=st.selectbox(m("selected_climate"),[c.display_name for c in climates],key="compare_box_climate")
+        draw(box_result(climates,T,mode_box,selected_month,selected_climate,locale=locale))
     elif chart == "Temperature heatmap":
-        row_group = st.radio("Heatmap period axis", ["day", "week", "month"], horizontal=True)
-        heat_threshold = st.slider("Heatmap heating threshold [°C]", -5.0, 25.0, 18.0, 0.5, key="compare_temp_heat_threshold")
-        cool_threshold = st.slider("Heatmap cooling threshold [°C]", 15.0, 40.0, 26.0, 0.5, key="compare_temp_cool_threshold")
-        fig = heatmap_small_multiples(climates, "dry_bulb_temperature_c", row_group, "Dry-bulb temperature heatmap comparison", "°C", temperature_thresholds=(heat_threshold, cool_threshold))
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
+        row_group=st.radio(m("period_axis"),["day","week","month"],horizontal=True,key="compare_temp_period",format_func=lambda v:tr("explorer."+v,locale=locale))
+        heat_threshold=st.slider(m("heat_threshold"),-5.,25.,18.,.5,key="compare_temp_heat_threshold")
+        cool_threshold=st.slider(m("cool_threshold"),15.,40.,26.,.5,key="compare_temp_cool_threshold")
+        if heat_threshold>cool_threshold:st.warning(m("invalid_threshold"));return
+        draw(heatmap_result(climates,T,row_group,thresholds=(heat_threshold,cool_threshold),locale=locale))
     elif chart == "Temperature difference heatmap":
-        targets = [c.display_name for c in climates if c.display_name != reference_name]
-        if not targets:
-            st.warning("Difference mode requires at least one non-reference climate.")
-            return
-        target_name = st.selectbox("Target climate", targets)
-        row_group = st.radio("Difference heatmap rows", ["day", "week", "month"], horizontal=True, key="temp_diff_rows")
-        reference, target = get_reference_and_target(climates, reference_name, target_name)
-        fig = difference_heatmap_chart(reference, target, "dry_bulb_temperature_c", row_group, f"Dry-bulb temperature difference: {target.display_name} minus {reference.display_name}", "Δ °C")
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
+        targets=[c.display_name for c in climates if c.display_name!=reference_name]
+        if not targets:st.warning(m("target_required"));return
+        target_name=st.selectbox(m("target"),targets,key="compare_temp_target")
+        row_group=st.radio(m("diff_rows"),["day","week","month"],horizontal=True,key="temp_diff_rows",format_func=lambda v:tr("explorer."+v,locale=locale))
+        draw(heatmap_result(climates,T,row_group,reference=reference_name,target=target_name,locale=locale))
     elif chart == "HDD/CDD comparison":
-        fig = hdd_cdd_grouped_chart(climate_summary_metrics(climates))
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
+        draw(degree_result(climates,reference_name,locale=locale))
     elif chart == "Heating and cooling season timeline":
-        heat_base = st.slider("Heating base temperature [°C]", 5.0, 25.0, 18.0, 0.5)
-        cool_base = st.slider("Cooling base temperature [°C]", 18.0, 35.0, 26.0, 0.5)
-        fig = heating_cooling_season_timeline(climates, heat_base, cool_base)
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
+        heat_base=st.slider(m("heat_base"),5.,25.,18.,.5,key="compare_season_heat")
+        cool_base=st.slider(m("cool_base"),18.,35.,26.,.5,key="compare_season_cool")
+        if heat_base>cool_base:st.warning(m("invalid_threshold"));return
+        draw(season_result(climates,heat_base,cool_base,locale=locale))
     else:
-        metric = st.selectbox("Extreme metric", ["Annual min T [°C]", "Annual max T [°C]", "T P01 [°C]", "T P99 [°C]", "Frost hours [h]", "Hot hours >30 °C [h]", "Tropical nights [d]"])
-        fig = ranked_metric_chart(climate_summary_metrics(climates), metric)
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
+        metric=st.selectbox(m("extreme_metric"),["Annual min T [°C]","Annual max T [°C]","T P01 [°C]","T P99 [°C]","Frost hours [h]","Hot hours >30 °C [h]","Tropical nights [d]"],key="compare_extreme_metric",format_func=label)
+        metrics,cov=summary_ledger(climates)
+        draw(ranking_result(metrics,metric,reference_name,coverage=cov,locale=locale))
 
 
 def render_compare_humidity(climates: list[ClimateDataset], reference_name: str, display_mode: str) -> None:
     """Render humidity and psychrometric comparison charts."""
-    st.subheader("Humidity and psychrometric comparison")
+    from epw_climate_analyzer.i18n import get_locale,tr
+    from epw_climate_analyzer.i18n.comparison import shown,msg,number
+    from epw_climate_analyzer.i18n.humidity import psych_option
+    from epw_climate_analyzer.comparison_profiles import profile_result,duration_result,box_result,heatmap_result,degree_result,season_result,psych_result,T,W,H
+    from epw_climate_analyzer.comparison_summary import summary_ledger,ranking_result
+    locale=get_locale(st.session_state)
+    def label(value):return shown(value,locale)
+    def m(key,**values):return msg(key,locale,**values)
+    def draw(result):render_plot(result[0],result[1])
+    st.subheader(label("Humidity and psychrometric comparison"))
     chart = st.selectbox(
-        "Humidity chart",
+        m("moist_chart"),
         [
             "Humidity ratio monthly profile",
             "Humidity ratio duration curve",
             "Outdoor-air enthalpy duration curve",
             "Psychrometric climate zones",
             "Moisture and latent-load ranking",
-        ],
+        ],key="compare_moist_chart",format_func=label,
     )
     mode = choose_display_mode(chart, display_mode, len(climates))
     if chart == "Humidity ratio monthly profile":
-        table = monthly_profile_table(climates, "humidity_ratio_g_kg", statistic="mean")
-        if mode == "Difference to reference":
-            fig = monthly_difference_chart(table, reference_name, "Monthly humidity ratio", "Humidity ratio [g/kg]")
-        elif mode == "Small multiples":
-            fig = small_multiple_monthly_chart(table, "Monthly humidity ratio", "Humidity ratio [g/kg]")
-        else:
-            fig = overlay_monthly_chart(table, "Monthly humidity ratio", "Humidity ratio [g/kg]")
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
+        draw(profile_result(climates,W,"mean",mode,reference_name,locale=locale))
     elif chart == "Humidity ratio duration curve":
-        fig = duration_comparison_chart(climates, "humidity_ratio_g_kg", "Humidity ratio duration curves", "Humidity ratio [g/kg]", ascending=False)
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
+        draw(duration_result(climates,W,locale=locale))
     elif chart == "Outdoor-air enthalpy duration curve":
-        fig = duration_comparison_chart(climates, "moist_air_enthalpy_kj_kg", "Outdoor-air enthalpy duration curves", "Enthalpy [kJ/kg dry air]", ascending=False)
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
+        draw(duration_result(climates,H,locale=locale))
     elif chart == "Psychrometric climate zones":
-        chart_type = st.radio("Psychrometric axes", ["T-d", "i-d"], horizontal=True, key="compare_psych_axes")
+        chart_type = st.radio(tr("psych.axes",locale=locale), ["T-d", "i-d"], horizontal=True, key="compare_psych_axes")
         representation = st.radio(
-            "Representation",
+            m("representation"),
             ["Climate contour", "Distribution grid", "Points"],
             index=0,
             horizontal=True,
-            key="compare_psych_representation",
-            help=(
-                "Climate contour is the primary comparison view. Distribution grid and Points remain available as secondary diagnostic representations; they provide complementary views of the same climate distribution."
-            ),
+            key="compare_psych_representation",format_func=lambda v:psych_option(v,locale),
+            help=tr("psych.representation_help",locale=locale),
         )
         zone_coverage = 0.90
         zone_interior_style = "Density gradient"
         additional_contour_coverages: list[float] = []
         if representation == "Climate contour":
             c1, c2 = st.columns([1, 1.4])
-            coverage_pct = int(c1.slider("Outer contour coverage [%]", 50, 99, 90, 1, key="compare_psych_coverage"))
+            coverage_pct = int(c1.slider(tr("psych.coverage",locale=locale), 50, 99, 90, 1, key="compare_psych_coverage"))
             zone_coverage = float(coverage_pct) / 100.0
             zone_interior_style = c2.selectbox(
-                "Zone interior",
+                tr("psych.interior",locale=locale),
                 ["Density gradient", "Sparse points", "Solid fill", "Contour only"],
                 index=0,
-                key="compare_psych_interior",
+                key="compare_psych_interior",format_func=lambda v:psych_option(v,locale),
             )
             contour_options = list(range(1, coverage_pct))
             contour_defaults: list[int] = []
             selected_levels = st.multiselect(
-                "Additional contour levels [%]",
+                tr("psych.additional",locale=locale),
                 contour_options,
                 default=contour_defaults,
                 key="compare_psych_additional_contours",
-                help="Multiple nested contours can be displayed simultaneously, for example 50% and 70% inside a 90% outer zone.",
+                help=tr("psych.additional_help",locale=locale),
             )
             additional_contour_coverages = [float(value) / 100.0 for value in selected_levels]
-            st.caption(
-                "Each contour is clipped to the physical 0...100% RH domain at the selected common psychrometric pressure. "
-                "Additional contour levels are optional and can be combined freely."
-            )
+            st.caption(tr("psych.contour_note",locale=locale))
         elif representation == "Distribution grid":
-            st.caption(
-                "Distribution-grid comparison uses the original 1 °C × 5 %RH psychrometric cells. Climate hue identifies the dataset; cell opacity follows represented hours on one shared scale."
-            )
+            st.caption(tr("psych.grid_note",locale=locale)+" "+m("grid_note"))
 
-        with st.expander("Chart overlays", expanded=True):
+        with st.expander(m("overlays"), expanded=True):
             overlay_c1, overlay_c2 = st.columns(2)
             show_givoni = overlay_c1.checkbox(
-                "Show Givoni-Milne bioclimatic overlay",
+                tr("psych.givoni",locale=locale),
                 value=True,
                 key="compare_psych_show_givoni",
             )
             show_heat_index = overlay_c2.checkbox(
-                "Show heat-index overlay",
+                tr("psych.heat_index",locale=locale),
                 value=False,
                 key="compare_psych_show_heat_index",
             )
-            st.caption(
-                "Givoni-Milne zones and heat-index isolines use the same common psychrometric reference pressure as the compared climate representations."
-            )
 
         reference = next((climate for climate in climates if climate.display_name == reference_name), climates[0])
-        pressure_values = pd.to_numeric(reference.data.get("atmospheric_station_pressure_pa"), errors="coerce").dropna()
+        pressure_values = pd.to_numeric(reference.data.get("atmospheric_station_pressure_pa",pd.Series(np.nan,index=reference.data.index)),errors="coerce").dropna()
         if not pressure_values.empty:
             reference_climate_pressure = float(pressure_values.median())
         else:
             reference_climate_pressure = pressure_from_altitude_m(float(reference.epw.location.elevation_m or 0.0))
         grid_mode = st.selectbox(
-            "Reference psychrometric pressure",
-            [f"Reference climate — {reference_name}", "Standard atmosphere — 101325 Pa", "Custom pressure"],
+            m("pressure_mode"),
+            ["reference","standard","custom"],
             index=0,
-            key="compare_psych_grid_pressure_mode",
-            help=(
-                "This pressure defines one common psychrometric display coordinate system for RH curves, points, grid cells and contours. Source station-pressure data remain unchanged."
-            ),
+            key="compare_psych_grid_pressure_mode",format_func=lambda v:m("pressure_reference",name=reference_name) if v=="reference" else m("pressure_standard" if v=="standard" else "pressure_custom"),
+
         )
-        if grid_mode == "Standard atmosphere — 101325 Pa":
+        if grid_mode == "standard":
             reference_grid_pressure = DEFAULT_PRESSURE_PA
-        elif grid_mode.startswith("Reference climate"):
+        elif grid_mode == "reference":
             reference_grid_pressure = reference_climate_pressure
         else:
             reference_grid_pressure = st.number_input(
-                "Reference pressure [Pa]",
+                m("pressure_pa"),
                 min_value=30000.0,
                 max_value=120000.0,
                 value=float(round(reference_climate_pressure / 100.0) * 100.0),
                 step=100.0,
                 key="compare_psych_grid_pressure_custom",
             )
-        st.caption(
-            f"Shared axes are fixed across representations. Common psychrometric pressure: {float(reference_grid_pressure):,.0f} Pa. "
-            "Points, distribution-grid cells, contours and the RH background are all projected to this same display pressure; source data are not modified."
-        )
+        st.caption(m("pressure_note",pressure=number(reference_grid_pressure,locale,0)))
 
-        fig = psychrometric_comparison_chart(
-            climates,
+        result = psych_result(
+            climates,locale=locale,
             chart_type=chart_type,
             mode=display_mode,
             pressure_pa=reference_climate_pressure,
@@ -3052,11 +3029,11 @@ def render_compare_humidity(climates: list[ClimateDataset], reference_name: str,
             show_givoni_overlay=show_givoni,
             show_heat_index_overlay=show_heat_index,
         )
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
+        draw(result)
     else:
-        metric = st.selectbox("Moisture metric", ["Mean humidity ratio [g/kg]", "Humidity ratio P95 [g/kg]", "Hours d >10 g/kg [h]", "Hours d <3 g/kg [h]", "Enthalpy P95 [kJ/kg]", "Maximum wet-bulb [°C]", "Dehumidification hours [h]", "Humidification hours [h]"])
-        fig = ranked_metric_chart(climate_summary_metrics(climates), metric)
-        render_plot(fig, comparison_interpretation(climate_summary_metrics(climates), reference_name))
+        metric = st.selectbox(m("moist_metric"), ["Mean humidity ratio [g/kg]", "Humidity ratio P95 [g/kg]", "Hours d >10 g/kg [h]", "Hours d <3 g/kg [h]", "Enthalpy P95 [kJ/kg]", "Maximum wet-bulb [°C]", "Dehumidification hours [h]", "Humidification hours [h]"],key="compare_moist_metric",format_func=label)
+        metrics,cov=summary_ledger(climates)
+        draw(ranking_result(metrics,metric,reference_name,coverage=cov,locale=locale))
 
 
 def render_compare_solar(climates: list[ClimateDataset], reference_name: str, display_mode: str) -> None:

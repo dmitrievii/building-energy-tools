@@ -10,6 +10,8 @@ on:
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/comparison.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/catalogs/**'
       - 'tools/climate_analyzer/tests/test_i18n_comparison_summary.py'
+      - 'tools/climate_analyzer/tests/test_i18n_comparison_profiles.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/comparison_profiles.py'
 permissions:
   contents: read
 jobs:
@@ -26,6 +28,9 @@ jobs:
           python-version: '3.14'
       - run: pip install -r requirements.txt
       - run: python -m py_compile app.py epw_climate_analyzer/comparison_summary.py epw_climate_analyzer/i18n/comparison.py
+      - run: python -m py_compile epw_climate_analyzer/comparison_profiles.py
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_comparison_summary.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_comparison_profiles.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_psychrometric_comparison_overlays_0_7_4_5.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_passive_comparison.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_core.py'

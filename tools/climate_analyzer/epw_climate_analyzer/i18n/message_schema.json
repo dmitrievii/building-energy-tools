@@ -12248,5 +12248,415 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "compare.temp_heading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.moist_heading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.temp_chart": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.moist_chart": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.temp_profile": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.temp_duration": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.temp_box": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.temp_heatmap": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.temp_diff": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.degree": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.season": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.extreme": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.moist_profile": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.moist_duration": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.enthalpy_duration": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.psych": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.moist_rank": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.stat": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.mean": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.p05": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.p95": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.min": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.max": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.ascending": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.box_mode": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.box_climates": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.box_months": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.selected_month": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.selected_climate": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.period_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.heat_threshold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.cool_threshold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.target": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.target_required": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.diff_rows": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.heat_base": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.cool_base": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.extreme_metric": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.moist_metric": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.representation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.overlays": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.pressure_mode": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.pressure_reference": {
+    "kind": "text",
+    "fields": {
+      "name": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.pressure_standard": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.pressure_custom": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.pressure_pa": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.pressure_note": {
+    "kind": "text",
+    "fields": {
+      "pressure": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.grid_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.psych_title": {
+    "kind": "text",
+    "fields": {
+      "axes": "text",
+      "representation": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.overlay_legend": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.profile_title": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "stat": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.diff_title": {
+    "kind": "text",
+    "fields": {
+      "reference": "text",
+      "title": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.diff_pair": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "reference": "text",
+      "target": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.duration_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.duration_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.month_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.cell_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.series_range": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "high": "text",
+      "low": "text",
+      "name": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.series_empty": {
+    "kind": "text",
+    "fields": {
+      "name": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.distribution": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.box_stats": {
+    "kind": "text",
+    "fields": {
+      "high": "text",
+      "low": "text",
+      "median": "text",
+      "name": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.degree_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.season_note": {
+    "kind": "text",
+    "fields": {
+      "cool": "text",
+      "heat": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.season_count": {
+    "kind": "text",
+    "fields": {
+      "cool": "text",
+      "heat": "text",
+      "name": "text",
+      "neutral": "text",
+      "unknown": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.heating": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.neutral": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.cooling": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.invalid_threshold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.psych_range": {
+    "kind": "text",
+    "fields": {
+      "high": "text",
+      "hours": "text",
+      "low": "text",
+      "name": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.psych_contour": {
+    "kind": "text",
+    "fields": {
+      "coverage": "text"
+    },
+    "status": "draft_review"
+  },
+  "compare.psych_points": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.temperature_bin": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "compare.rh_bin": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

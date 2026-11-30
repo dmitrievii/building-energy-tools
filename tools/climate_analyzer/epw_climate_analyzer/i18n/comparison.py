@@ -71,6 +71,53 @@ LABELS={
   "Missing wind_direction_deg": "missing_dir"
 }
 
+LABELS.update({
+  "Temperature comparison": "temp_heading",
+  "Humidity and psychrometric comparison": "moist_heading",
+  "Temperature chart": "temp_chart",
+  "Humidity chart": "moist_chart",
+  "Monthly temperature profile": "temp_profile",
+  "Temperature duration curve": "temp_duration",
+  "Monthly temperature boxplots": "temp_box",
+  "Temperature heatmap": "temp_heatmap",
+  "Temperature difference heatmap": "temp_diff",
+  "HDD/CDD comparison": "degree",
+  "Heating and cooling season timeline": "season",
+  "Extreme temperature ranking": "extreme",
+  "Humidity ratio monthly profile": "moist_profile",
+  "Humidity ratio duration curve": "moist_duration",
+  "Outdoor-air enthalpy duration curve": "enthalpy_duration",
+  "Psychrometric climate zones": "psych",
+  "Moisture and latent-load ranking": "moist_rank",
+  "Monthly statistic": "stat",
+  "mean": "mean",
+  "p05": "p05",
+  "p95": "p95",
+  "min": "min",
+  "max": "max",
+  "Ascending sort": "ascending",
+  "Boxplot mode": "box_mode",
+  "Compare climates for selected month": "box_climates",
+  "Compare months for selected climate": "box_months",
+  "Selected month": "selected_month",
+  "Selected climate": "selected_climate",
+  "Heatmap period axis": "period_axis",
+  "Heatmap heating threshold [°C]": "heat_threshold",
+  "Heatmap cooling threshold [°C]": "cool_threshold",
+  "Target climate": "target",
+  "Difference heatmap rows": "diff_rows",
+  "Heating base temperature [°C]": "heat_base",
+  "Cooling base temperature [°C]": "cool_base",
+  "Extreme metric": "extreme_metric",
+  "Moisture metric": "moist_metric",
+  "Representation": "representation",
+  "Chart overlays": "overlays",
+  "Reference psychrometric pressure": "pressure_mode",
+  "Standard atmosphere — 101325 Pa": "pressure_standard",
+  "Custom pressure": "pressure_custom",
+  "Reference pressure [Pa]": "pressure_pa"
+})
+
 def msg(key,locale="en",**values):
     return tr("compare."+key,locale=locale,**values)
 
