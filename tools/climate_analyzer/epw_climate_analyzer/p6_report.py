@@ -71,7 +71,7 @@ def _capture_settings(state):
     exact={"humidity_analysis_type","wind_analysis_type","solar_facade_tilt","solar_facade_chart_type",
            "p6_overview_view","p6_dashboard_year","global_time_basis"}
     prefixes=("p3_","p4_","p6_nv_","p6_night_","p6_hgt_","p6_kgt_","p6_utci","p6_flow",
-              "solar_facade_","nv_directional_","canonical_compare_","shading_")
+              "solar_facade_","nv_directional_","canonical_compare_","shading_","comparison_","e9d_nv_","e9d_diff_","r223_passive_compare_")
     controls={}
     for name,value in state.items():
         if not isinstance(name,str) or not (name in exact or name.startswith(prefixes)):continue

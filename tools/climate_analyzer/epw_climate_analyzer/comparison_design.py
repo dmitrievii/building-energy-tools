@@ -120,3 +120,24 @@ def difference_result(climates,key,reference,target,period=None,*,locale="en"):
         fig,wide=monthly_chart(wide,title,unit,"Difference to reference",reference,locale)
         notes.append(msg("month_note",locale));notes.append(series_note(target+" − "+reference,wide[target],locale))
     return finish(fig," ".join(notes),locale)
+
+def nv_rank_result(climates,metric,reference,*,low=16.,high=26.,moist=9.,locale="en"):
+    from .comparison_summary import ranking_result
+    if metric=="Natural ventilation hours [h]":
+        return nv_result(climates,"ranking",reference,low=low,high=high,moist=moist,locale=locale)
+    data,cov=summary_ledger(climates)
+    fig,note,table=ranking_result(data,metric,reference,coverage=cov,locale=locale)
+    table=table.merge(data[["Climate",metric]].rename(columns={metric:"hours"}),on="Climate")
+    table["unknown_hours"]=table.selected_hours-table.valid_hours
+    return fig,note,table
+
+def difference_matrix_result(climates,reference,*,locale="en"):
+    table=difference_ledger(climates,reference)
+    labels=["climate","d9_metric","d9_value","d9_ref_value","d9_delta","valid_hours","d9_ref_valid","selected_hours","d9_ref_selected"]
+    columns=[table.Climate.tolist(),[shown(v,locale) for v in table.metric]]
+    for key in ("value","reference_value","delta","valid_hours","reference_valid_hours","selected_hours","reference_selected_hours"):
+        columns.append([number(v,locale,2) if pd.notna(v) else msg("unavailable",locale) for v in table[key]])
+    fig=go.Figure(go.Table(header=dict(values=[msg(k,locale) for k in labels]),cells=dict(values=columns,align=["left","left"]+["right"]*7,height=24)))
+    fig.update_layout(title=msg("d9_diff_matrix",locale),height=max(400,100+len(table)*24))
+    note=msg("d9_matrix_note",locale)+" "+msg("selected_scope",locale)
+    return finish(fig,note,locale)

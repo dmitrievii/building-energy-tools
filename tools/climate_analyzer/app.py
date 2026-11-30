@@ -3098,7 +3098,7 @@ def render_compare_wind(climates: list[ClimateDataset], reference_name: str, dis
 def render_compare_natural_ventilation(climates: list[ClimateDataset], reference_name: str, display_mode: str) -> None:
     from epw_climate_analyzer.i18n import get_locale,tr
     from epw_climate_analyzer.i18n.comparison import msg,shown
-    from epw_climate_analyzer.comparison_design import nv_result
+    from epw_climate_analyzer.comparison_design import nv_result,nv_rank_result
     locale=get_locale(st.session_state)
     def m(k):return msg(k,locale)
     st.subheader(m("d9_nv_heading"))
@@ -3114,10 +3114,15 @@ def render_compare_natural_ventilation(climates: list[ClimateDataset], reference
         targets=[c.display_name for c in climates if c.display_name!=reference_name]
         if not targets:st.warning(m("d9_two"));return
         target=st.selectbox(m("target"),targets,key="e9d_nv_target")
-    fig,note,table=nv_result(climates,view,reference_name,display_mode,low=low,high=high,moist=moist,target=target,locale=locale)
+    if view=="ranking":
+        metrics=["Natural ventilation hours [h]","Night flushing hours [h]","Comfort hours [h]","Economizer hours [h]"]
+        metric=st.selectbox(m("rank_metric"),metrics,format_func=lambda v:shown(v,locale),key="e9d_nv_metric")
+        fig,note,table=nv_rank_result(climates,metric,reference_name,low=low,high=high,moist=moist,locale=locale)
+    else:
+        fig,note,table=nv_result(climates,view,reference_name,display_mode,low=low,high=high,moist=moist,target=target,locale=locale)
     render_plot(fig,note)
     cols={"Climate":m("climate"),"Month":tr("explorer.month",locale=locale),"hours":m("d9_eligible"),"unknown_hours":m("d9_unknown"),"valid_hours":m("valid_hours"),"selected_hours":m("selected_hours"),"coverage_pct":m("coverage")}
-    if table.Month.isna().all():table=table.drop(columns=["Month"])
+    if "Month" in table and table.Month.isna().all():table=table.drop(columns=["Month"])
     st.dataframe(table.rename(columns=cols),hide_index=True,use_container_width=True)
     st.download_button(m("d9_download"),table.to_csv(index=False).encode("utf-8"),"nv_comparison.csv","text/csv")
 
@@ -3155,7 +3160,7 @@ def render_compare_passive_hvac(climates: list[ClimateDataset], reference_name: 
 def render_compare_difference(climates: list[ClimateDataset], reference_name: str) -> None:
     from epw_climate_analyzer.i18n import get_locale,tr
     from epw_climate_analyzer.i18n.comparison import msg,shown
-    from epw_climate_analyzer.comparison_design import VARIABLES,difference_ledger,difference_result
+    from epw_climate_analyzer.comparison_design import VARIABLES,difference_ledger,difference_result,difference_matrix_result
     locale=get_locale(st.session_state)
     def m(k):return msg(k,locale)
     st.subheader(m("difference"))
@@ -3168,6 +3173,8 @@ def render_compare_difference(climates: list[ClimateDataset], reference_name: st
         display=table.copy();display["metric"]=display.metric.map(lambda v:shown(v,locale))
         cols={"Climate":m("climate"),"metric":m("d9_metric"),"value":m("d9_value"),"reference_value":m("d9_ref_value"),"delta":m("d9_delta"),"valid_hours":m("valid_hours"),"reference_valid_hours":m("d9_ref_valid"),"selected_hours":m("selected_hours"),"reference_selected_hours":m("d9_ref_selected")}
         st.dataframe(display.rename(columns=cols),hide_index=True,use_container_width=True)
+        fig,note=difference_matrix_result(climates,reference_name,locale=locale)
+        render_plot(fig,note)
         st.download_button(m("d9_download"),table.to_csv(index=False).encode("utf-8"),"climate_reference_differences.csv","text/csv")
         return
     target=st.selectbox(m("target"),targets,key="e9d_diff_target")
@@ -3250,6 +3257,17 @@ def render_compare_climates(active_file: ClimateFilePayload | None, pressure_mod
             st.warning(m("empty_filter"))
             return
 
+        # Comparison captures describe the selected sources, not the unrelated active EPW.
+        from epw_climate_analyzer.p6_report import set_context
+        import json
+        provenance=[{"name":c.display_name,"id":c.climate_id,"source":c.source,"rows":len(c.data),
+                     "native minutes":native_interval_hours(c.data)*60,
+                     "first":str(c.data.index.min()),"last":str(c.data.index.max())} for c in climates]
+        set_context(st.session_state,page="Compare Climates",source="; ".join(c.display_name for c in climates),
+                    location="; ".join(str(c.epw.location.city) for c in climates),
+                    extra={"compared sources":json.dumps(provenance,ensure_ascii=False,sort_keys=True),
+                           "reference":reference_name,"display mode":display_mode,"months":months,"hours":hours,
+                           "pressure mode":pressure_mode,"custom pressure":custom_pressure_pa})
         if active_index == 1:
             render_compare_summary(climates, reference_name)
         elif active_index == 2:
