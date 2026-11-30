@@ -232,6 +232,8 @@ def reference_display(fig,df,v,locale,*,name,period,view,t_min,t_max,w_max,hot,c
 
 
 def temperature_wind_display(fig,locale):
+    from .chart_identity import freeze_chart_identity
+    freeze_chart_identity(fig)
     import numpy as np
     trace=fig.data[0]
     z=np.asarray(trace.z,dtype=float); h=np.asarray(trace.customdata,dtype=float)
@@ -270,6 +272,8 @@ def sensitivity_label(value,locale):
 
 
 def sensitivity_display(fig,kind,grid,denom,ref,ref_hours,relative,percentage,basis,locale,fixed):
+    from .chart_identity import freeze_chart_identity
+    freeze_chart_identity(fig)
     import numpy as np
     from ..threshold_sensitivity import SPECS
     spec=SPECS[kind]

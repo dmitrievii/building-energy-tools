@@ -203,6 +203,8 @@ def facade_temperature_display_table(table,locale,cold,hot):
     return out.rename(columns=labels)
 
 def screen_display(fig,locale,scatter=False):
+    from .chart_identity import freeze_chart_identity
+    freeze_chart_identity(fig)
     if locale=="en":return fig
     labels={"Period":msg("period_axis",locale),"hours":msg("hours_axis",locale),"Dry-bulb temperature [°C]":msg("temperature_axis",locale),"GHI [Wh/m²]":msg("ghi_interval_axis",locale),"month_index":option_label("Month",locale)}
     if scatter:

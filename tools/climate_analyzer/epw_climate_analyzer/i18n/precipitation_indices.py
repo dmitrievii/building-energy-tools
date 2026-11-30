@@ -35,6 +35,8 @@ def trend_display(fig,table,metric,locale,*,snow=False,minutes=60):
     return fig,note+" "+msg("snow_rule" if snow else "annual_rule",locale)
 
 def directional_display(fig,table,locale):
+    from .chart_identity import freeze_chart_identity
+    freeze_chart_identity(fig)
     valid=table.loc[table.valid_hours>0].dropna(subset=["radius"])
     if valid.empty:note=msg("empty",locale)
     else:

@@ -20,6 +20,8 @@ def month(m,locale,short=False):
     return tr(f"calendar.month_{int(m)}_"+("short" if short else "long"),locale=locale)
 
 def display(fig,metric,locale,*,style,device="All devices",period=None):
+    from .chart_identity import freeze_chart_identity
+    freeze_chart_identity(fig)
     if locale!="en":
         q=shown(metric,locale);d=shown(device,locale)
         title_key={"calendar":"calendar_title","profiles":"profiles_title","rose":"rose_title","cells":"cells_title"}[style]

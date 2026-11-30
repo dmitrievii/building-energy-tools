@@ -33,6 +33,8 @@ def error(exc,locale):
     return str(exc) if locale=="en" else msg("unavailable",locale)
 
 def display(fig,locale,key,*,values=None,names=None,labels=None):
+    from .chart_identity import freeze_chart_identity
+    freeze_chart_identity(fig)
     if locale=="en":
         fig.update_layout(title=msg(key,locale,**(values or {})))
         return fig
@@ -47,6 +49,8 @@ def hover(fig,translations):
             t.hovertemplate=old
 
 def sky_display(fig,table,quantity_name,model,locale):
+    from .chart_identity import freeze_chart_identity
+    freeze_chart_identity(fig)
     component=label(quantity_name,locale)
     values=dict(component=component,model=label(model,locale),patches=str(len(table)))
     col={"Direct":"direct_kwh_m2","Diffuse":"diffuse_kwh_m2","Total":"total_kwh_m2"}[quantity_name]
@@ -107,6 +111,8 @@ def cumulative_display(fig,column,locale):
     return display(fig,locale,"cumulative_title",values={"quantity":q},names=names,labels={k:label(k,locale) for k in ("End of calendar month","Cumulative observed contribution [kWh/m²]")}),note
 
 def protection_display(fig,df,v,locale,period,view):
+    from .chart_identity import freeze_chart_identity
+    freeze_chart_identity(fig)
     from ..aggregations import native_interval_hours
     from ..temporal_filtering import time_basis,CALENDAR_PROFILE
     from .nv import ext,extended_label

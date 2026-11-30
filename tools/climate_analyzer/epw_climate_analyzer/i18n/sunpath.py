@@ -56,6 +56,8 @@ def note(args,locale):
     return " ".join(parts)
 
 def display(fig,locale,style,*,shading=False,inverted=False):
+    from .chart_identity import freeze_chart_identity
+    freeze_chart_identity(fig)
     if locale=="en":return fig
     from ..sun_path_views import MONTH_NAMES
     from ..solar_shading import MASK_CLASSES

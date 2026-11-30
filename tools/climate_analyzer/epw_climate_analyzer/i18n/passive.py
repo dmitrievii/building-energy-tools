@@ -82,6 +82,8 @@ def note(df,table,locale,*,monthly=False,by_year=False):
     text.append(msg("scope_note",locale))
     return " ".join(text)
 def presentation(fig,locale,*,monthly=False,by_year=False):
+    from .chart_identity import freeze_chart_identity
+    freeze_chart_identity(fig)
     key="matrix_title" if monthly else "year_title" if by_year else "annual_title"
     # Localized tick labels, never mutate category coordinates.
     axis=fig.layout.yaxis

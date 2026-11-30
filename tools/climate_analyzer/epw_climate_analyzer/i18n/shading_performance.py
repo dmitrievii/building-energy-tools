@@ -16,6 +16,8 @@ def month_display(value,locale):
     return calendar_label(str(value),locale)
 
 def monthly_display(fig,locale):
+    from .chart_identity import freeze_chart_identity
+    freeze_chart_identity(fig)
     names={"Unshaded total":"unshaded","Shaded total (direct-only)":"shaded","Intercepted direct":"intercepted"}
     if locale!="en":
         fig.layout.title.text=msg("title",locale)
@@ -55,6 +57,8 @@ def ledger_note(ledger,df,geometry,locale,cold,hot):
     return " ".join(parts)
 
 def orientation_display(fig,table,cold,hot,locale):
+    from .chart_identity import freeze_chart_identity
+    freeze_chart_identity(fig)
     if locale!="en" and len(fig.data):
         labels=[msg("cold_class",locale,cold=n(cold,locale,0 if float(cold).is_integer() else 1)),msg("mid_class",locale,cold=n(cold,locale,0 if float(cold).is_integer() else 1),hot=n(hot,locale,0 if float(hot).is_integer() else 1)),msg("hot_class",locale,hot=n(hot,locale,0 if float(hot).is_integer() else 1)),msg("unknown",locale)]
         for trace,label in zip(fig.data,labels):trace.name=label

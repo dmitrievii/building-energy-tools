@@ -37,6 +37,8 @@ def msg(key,locale,**values):return tr("screen."+key,locale=locale,**values)
 def shown(value,locale):
     return msg(LABELS[value],locale) if isinstance(value,str) and value in LABELS else surface_label(value,locale)
 def sensitivity_display(fig,kind,hours,denom,ref,ref_hours,relative,percentage,locale,fixed):
+    from .chart_identity import freeze_chart_identity
+    freeze_chart_identity(fig)
     from ..threshold_sensitivity import SPECS
     spec=SPECS[kind];unit="%" if percentage and not relative else "h"
     result=shown(spec.result,locale)
@@ -54,6 +56,8 @@ def sensitivity_display(fig,kind,hours,denom,ref,ref_hours,relative,percentage,l
     return display_heatmap(fig,kind,locale,relative,percentage)," ".join(text)
 def display_heatmap(fig,kind,locale,relative,percentage):
     """Preserve canonical heatmap data and print metadata; only labels change."""
+    from .chart_identity import freeze_chart_identity
+    freeze_chart_identity(fig)
     if locale=="en":return fig
     from ..threshold_sensitivity import SPECS
     spec=SPECS[kind];unit="%" if percentage and not relative else "h"
