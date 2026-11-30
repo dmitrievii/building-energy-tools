@@ -15642,5 +15642,636 @@
       "count": "text"
     },
     "status": "draft_review"
+  },
+  "historical.quality": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.contract": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.coverage": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.native_variable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.flags": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.missing": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.no_missing": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.provenance": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.overview": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.hourly_variable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.quick": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.hourly_coverage": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.hourly_records": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.missing_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.longest_gap": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.mean_t": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.min_t": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.max_t": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.mean_rh": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.mean_wind": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.ghi_total": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.solar": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.solar_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.solar_explorer": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.ghi": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.dhi": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.temp_ghi": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.sky": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.profile": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.heatmap": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.temperature_threshold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.ghi_threshold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.data_provenance": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.empty_filter": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.native": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.canonical": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.field": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.station_id": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.region": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.provider": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.dataset": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.calendar_mode": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.source_cadence": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.analysis_cadence": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.timezone": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.first_timestamp": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.last_timestamp": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.source_records": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.timeline_coverage": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.expected_records": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.observed_timestamps": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.missing_intervals": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.gap_segments": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.longest_missing": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.observed_duration": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.expected_duration": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.parameter": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.flag_records": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.missing_flags": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.codes": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.none": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.measured_variable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.missing_count": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.coverage_pct": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.observed_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.native_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.coverage_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.flags_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.overview_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.filter_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.solar_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.temp_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.humidity_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.nv_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.hvac_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.precip_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "historical.timeline": {
+    "kind": "text",
+    "fields": {
+      "start": "text",
+      "end": "text",
+      "cadence": "text",
+      "gaps": "text"
+    },
+    "status": "draft_review"
+  },
+  "historical.prepare_error": {
+    "kind": "text",
+    "fields": {
+      "error": "text"
+    },
+    "status": "draft_review"
+  },
+  "historical.source_native": {
+    "kind": "text",
+    "fields": {
+      "cadence": "text"
+    },
+    "status": "draft_review"
+  },
+  "historical.source_analysis": {
+    "kind": "text",
+    "fields": {
+      "source": "text",
+      "analysis": "text"
+    },
+    "status": "draft_review"
+  },
+  "historical.rows_native": {
+    "kind": "text",
+    "fields": {
+      "count": "text"
+    },
+    "status": "draft_review"
+  },
+  "historical.rows_hourly": {
+    "kind": "text",
+    "fields": {
+      "count": "text"
+    },
+    "status": "draft_review"
+  },
+  "historical.cadence_source": {
+    "kind": "text",
+    "fields": {
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "historical.cadence_analysis": {
+    "kind": "text",
+    "fields": {
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "historical.active_frame": {
+    "kind": "text",
+    "fields": {
+      "role": "text"
+    },
+    "status": "draft_review"
+  },
+  "historical.calendar": {
+    "kind": "text",
+    "fields": {
+      "mode": "text"
+    },
+    "status": "draft_review"
+  },
+  "historical.pressure_measured": {
+    "kind": "text",
+    "fields": {
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "historical.pressure_calc": {
+    "kind": "text",
+    "fields": {
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "diagnostics.other_processes": {
+    "kind": "text",
+    "fields": {
+      "count": "text"
+    },
+    "status": "draft_review"
+  },
+  "diagnostics.headroom": {
+    "kind": "text",
+    "fields": {
+      "free": "text",
+      "used": "text"
+    },
+    "status": "draft_review"
+  },
+  "diagnostics.container_anon": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "diagnostics.file_backed": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "diagnostics.inactive_file": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "diagnostics.rss": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "diagnostics.file_rss": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "diagnostics.peak_rss": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "diagnostics.stages": {
+    "kind": "text",
+    "fields": {
+      "ready": "text",
+      "total": "text",
+      "reruns": "text",
+      "compositions": "text"
+    },
+    "status": "draft_review"
+  },
+  "diagnostics.stage": {
+    "kind": "text",
+    "fields": {
+      "stage": "text",
+      "status": "text",
+      "seconds": "text",
+      "rss": "text"
+    },
+    "status": "draft_review"
+  },
+  "diagnostics.sessions": {
+    "kind": "text",
+    "fields": {
+      "active": "text",
+      "closed": "text",
+      "refs": "text"
+    },
+    "status": "draft_review"
+  },
+  "diagnostics.recovery": {
+    "kind": "text",
+    "fields": {
+      "status": "text",
+      "reason": "text"
+    },
+    "status": "draft_review"
+  },
+  "diagnostics.processes": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "rss": "text"
+    },
+    "status": "draft_review"
+  },
+  "diagnostics.pid": {
+    "kind": "text",
+    "fields": {
+      "pid": "text",
+      "role": "text",
+      "rss": "text"
+    },
+    "status": "draft_review"
+  },
+  "diagnostics.allocator_admission": {
+    "kind": "text",
+    "fields": {
+      "classification": "text",
+      "free": "text"
+    },
+    "status": "draft_review"
+  },
+  "diagnostics.figures": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "retired": "text"
+    },
+    "status": "draft_review"
+  },
+  "diagnostics.blocks": {
+    "kind": "text",
+    "fields": {
+      "count": "text"
+    },
+    "status": "draft_review"
+  },
+  "diagnostics.pre_export": {
+    "kind": "text",
+    "fields": {
+      "before": "text",
+      "after": "text"
+    },
+    "status": "draft_review"
+  },
+  "diagnostics.before": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "diagnostics.after": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "diagnostics.export": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "diagnostics.unavailable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "diagnostics.unknown": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "diagnostics.delta": {
+    "kind": "text",
+    "fields": {
+      "before": "text",
+      "after": "text"
+    },
+    "status": "draft_review"
   }
 }
