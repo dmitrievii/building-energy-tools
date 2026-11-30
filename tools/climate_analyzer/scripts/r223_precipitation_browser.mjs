@@ -122,8 +122,11 @@ async function inspect(p,name){
  if(value.snapshot_schema!=='MEM-PERF-R13-HF2'||!value.r143_parity)throw Error('Missing scientific parity evidence');
  return value.r143_parity;
 }
+function explorerWidget(p,key){
+ return p.getByTestId('stMain').locator('.st-key-'+key+', [class~="st-key-'+key+'__i18n_en"], [class~="st-key-'+key+'__i18n_de"], [class~="st-key-'+key+'__i18n_es"], [class~="st-key-'+key+'__i18n_ru"]');
+}
 async function chooseOption(p,key,value){
- const group=p.getByTestId('stMain').locator('.st-key-'+key);
+ const group=explorerWidget(p,key);
  const combo=await unique(p,group.getByRole('combobox'),key);
  const selected=async()=>await group.getByText(value,{exact:true}).filter({visible:true}).count()>0 ||
    await combo.evaluate((e,v)=>e.value===v || e.getAttribute('aria-valuetext')===v,value).catch(()=>false);

@@ -96,8 +96,11 @@ async function inspect(p,name){
 
 const catalogs={};
 for(const loc of Object.keys(langs))catalogs[loc]=JSON.parse(await fs.readFile('epw_climate_analyzer/i18n/catalogs/'+loc+'.json','utf8'));
+function explorerWidget(p,key){
+ return p.getByTestId('stMain').locator('.st-key-'+key+', [class~="st-key-'+key+'__i18n_en"], [class~="st-key-'+key+'__i18n_de"], [class~="st-key-'+key+'__i18n_es"], [class~="st-key-'+key+'__i18n_ru"]');
+}
 async function chooseOption(p,key,value){
- const combo=await unique(p,p.getByTestId('stMain').locator('.st-key-'+key).getByRole('combobox'),key);
+ const combo=await unique(p,explorerWidget(p,key).getByRole('combobox'),key);
  await combo.click();
  const option=p.getByRole('option',{name:value,exact:true}).filter({visible:true});
  const entry=p.locator('[role="listbox"],[role="menu"],[data-baseweb="menu"],[data-testid="stSelectboxVirtualDropdown"]').getByText(value,{exact:true}).filter({visible:true});
@@ -125,10 +128,17 @@ async function widgetKey(p,prefix,suffix=''){
  return keys[0];
 }
 async function selectedOption(p,key,label){
- const host=p.getByTestId('stMain').locator('.st-key-'+key);
+ const host=await unique(p,explorerWidget(p,key),'widget '+key);
  const combo=await unique(p,host.getByRole('combobox'),'selected '+key);
- assert.ok(await host.getByText(label,{exact:true}).filter({visible:true}).count()===1 ||
-     await combo.evaluate((e,v)=>e.value===v||e.getAttribute('aria-valuetext')===v,label),'Selected value not retained '+label);
+ const observed=await host.evaluate(e=>({
+   text:e.innerText,html:e.outerHTML,
+   inputs:Array.from(e.querySelectorAll('input,[role="combobox"]')).map(x=>({value:x.value,aria:x.getAttribute('aria-valuetext')}))
+ }));
+ const selected=await host.getByText(label,{exact:true}).filter({visible:true}).count()===1 ||
+     await combo.evaluate((e,v)=>e.value===v||e.getAttribute('aria-valuetext')===v,label);
+ if(!selected)console.error('EXPLORER SELECTION TRACE '+key+' '+JSON.stringify(observed));
+ assert.ok(selected,'Selected value not retained '+label);
+ console.log('PASS selected '+key+' '+label);
 }
 async function checkTiles(p,loc,key,change=false){
  const host=p.getByTestId('stMain').locator('.'+key);
@@ -228,6 +238,7 @@ try{
  assert.equal(saved.saved.length,1);
  for(const loc of ['en','de','es','ru','en']){
    await switchTo(p,loc);
+   await unique(p,p.getByTestId('stMain').locator('.st-key-explorer_temperature_chart_type__i18n_'+loc),'locale-owned chart selector '+loc);
    await selectedOption(p,'explorer_temperature_chart_type',catalogs[loc]['explorer.heatmap']);
    assert.equal(await widgetKey(p,'_r219_hm_','_mode'),heatKey,'Heat-map identity changed '+loc);
    assert.equal(await widgetKey(p,'_r220_toggle_'),editKey,'Chart editor identity changed '+loc);
@@ -242,6 +253,7 @@ try{
    const report=await inspect(p,'report-'+loc);
    assert.deepEqual(report.saved,saved.saved,'Saved report changed on report route '+loc);
    await temperature(p,loc);
+   await unique(p,p.getByTestId('stMain').locator('.st-key-explorer_temperature_chart_type__i18n_'+loc),'returned locale-owned chart selector '+loc);
    await selectedOption(p,'explorer_temperature_chart_type',catalogs[loc]['explorer.heatmap']);
    assert.equal(await widgetKey(p,'_r219_hm_','_mode'),heatKey);
    assert.equal(await widgetKey(p,'_r220_toggle_'),editKey);

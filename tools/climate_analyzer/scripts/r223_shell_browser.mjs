@@ -149,8 +149,11 @@ async function degreeCampaign(p,other){
 
 const variableExplorer={en:'Temperature variable explorer',de:'Temperaturkenngrössen analysieren',es:'Explorador de variables de temperatura',ru:'Анализ температурных показателей'};
 const chartNames={"en":["Time series / Profile","Heat map","Histogram","Duration curve","Monthly boxplot","Monthly violin plot","Typical daily profile","Ridgeline plot","Amplitude","Monthly occurrence classes"],"de":["Zeitreihe / Profil","Heatmap","Histogramm","Dauerlinie","Monatlicher Boxplot","Monatlicher Violinplot","Typisches Tagesprofil","Ridgeline-Diagramm","Amplitude","Monatliche Häufigkeitsklassen"],"es":["Serie temporal / Perfil","Mapa de calor","Histograma","Curva de duración","Diagrama de cajas mensual","Gráfico de violín mensual","Perfil diario típico","Gráfico de densidades apiladas","Amplitud","Clases de frecuencia mensuales"],"ru":["Временной ряд / Профиль","Тепловая карта","Гистограмма","Кривая обеспеченности","Месячная диаграмма размаха","Месячная скрипичная диаграмма","Типичный суточный профиль","Каскад распределений","Амплитуда","Месячные классы повторяемости"]};
+function explorerWidget(p,key){
+ return p.getByTestId('stMain').locator('.st-key-'+key+', [class~="st-key-'+key+'__i18n_en"], [class~="st-key-'+key+'__i18n_de"], [class~="st-key-'+key+'__i18n_es"], [class~="st-key-'+key+'__i18n_ru"]');
+}
 async function chooseOption(p,key,value){
- const combo=await unique(p,p.getByTestId('stMain').locator('.st-key-'+key).getByRole('combobox'),key);
+ const combo=await unique(p,explorerWidget(p,key).getByRole('combobox'),key);
  await combo.click();
  const option=p.getByRole('option',{name:value,exact:true}).filter({visible:true});
  const entry=p.locator('[role="listbox"],[role="menu"],[data-baseweb="menu"],[data-testid="stSelectboxVirtualDropdown"]').getByText(value,{exact:true}).filter({visible:true});

@@ -2379,6 +2379,7 @@ def render_generic_variable_page(
     variable_key: str | None = None,
 ) -> None:
     """Render a generic variable explorer with chart-type and aggregation controls."""
+    from epw_climate_analyzer.i18n.widgets import localized_selectbox
     from epw_climate_analyzer.i18n.explorer import explorer_locale, option_label, mark_explorer
     from epw_climate_analyzer.i18n import tr
     locale=explorer_locale(st.session_state)
@@ -2427,7 +2428,10 @@ def render_generic_variable_page(
         st.session_state[scope+"_profile_representation"]="Min–mean–max" if old_type.startswith("Profile") else "P05–median–P95"
         st.session_state[chart_key]="Time series / Profile"
     if st.session_state.get(chart_key) not in chart_types:st.session_state[chart_key]=chart_types[0]
-    chart_type = st.selectbox(display("Chart type"), chart_types, format_func=display,key=chart_key)
+    # The canonical key is deliberately not a Streamlit widget key. The
+    # locale-specific view may be cleaned up on navigation; the selection
+    # must survive independently and remain valid for the active source.
+    chart_type = localized_selectbox(st,st.session_state,display("Chart type"),chart_types,format_func=display,key=chart_key)
     if chart_type=="Amplitude":
         aggregation=st.selectbox(display("Aggregation"),["Daily","Weekly","Monthly","Seasonal","Annual"],
                                  format_func=display,key=scope+"_amplitude_aggregation")
@@ -2466,9 +2470,9 @@ def render_generic_variable_page(
         else:
             st.caption(rain_msg("all_note",locale))
     if chart_type == "Heat map":
-        heatmap_period = st.selectbox(display("Heat-map aggregation"), ["Day", "Week", "Month"], format_func=display,index=0,key=scope+"_heatmap_period")
+        heatmap_period = localized_selectbox(st,st.session_state,display("Heat-map aggregation"),["Day","Week","Month"],format_func=display,index=0,key=scope+"_heatmap_period")
         compare_options = ["Hour of day"] if time_basis(df) == CHRONOLOGICAL else ["Hour of day", "Year"]
-        compare_across = st.selectbox(display("Compare across"), compare_options,format_func=display,index=0,key=scope+"_compare_across")
+        compare_across = localized_selectbox(st,st.session_state,display("Compare across"),compare_options,format_func=display,index=0,key=scope+"_compare_across")
         if time_basis(df) == CHRONOLOGICAL and is_multiyear(df):
             st.caption(ui_text("chronological_heatmap",solar_locale,"Chronological heat maps keep every real day, week or month in sequence across years. Switch Time basis to Calendar profile to align equivalent calendar periods and compare years directly."))
         from epw_climate_analyzer.aggregations import heatmap_scope_statistics,heatmap_has_single_observation_cells
@@ -2488,8 +2492,9 @@ def render_generic_variable_page(
         else:
             statistic_key=scope+"_statistic"
             if st.session_state.get(statistic_key) not in statistic_options:st.session_state[statistic_key]=default_statistic
-            statistic = st.selectbox(
-                display("Statistic"),statistic_options,key=statistic_key,
+            statistic = localized_selectbox(
+                st,st.session_state,display("Statistic"),statistic_options,key=statistic_key,
+                index=statistic_options.index(default_statistic) if default_statistic in statistic_options else 0,
                 format_func=lambda value: display(statistic_labels.get(value,value)),
                 help=(tr("sky.cell_help",locale=locale) if sky and locale!="en" else ui_text("cell_help",solar_locale,"The statistic reduces all source observations contributing to a cell. P05–P95 describes the middle 90% of observations. Extensive variables default to Total; state variables default to Mean.")),
             )

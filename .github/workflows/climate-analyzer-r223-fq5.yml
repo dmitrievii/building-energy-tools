@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F-Q5 HF2 Plotly title markup and composed label qualification
+name: Climate Analyzer R2.23 F-Q5 HF3 Explorer navigation-state qualification
 on:
   workflow_dispatch:
   push:
