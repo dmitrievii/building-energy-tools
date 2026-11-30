@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F4 global presentation qualification
+name: Climate Analyzer R2.23 F4 HF1 global presentation qualification
 on:
   workflow_dispatch:
   push:
@@ -122,7 +122,7 @@ jobs:
           a,b=[json.loads(Path(f"evidence/r223-global-browser-{i}/summary.json").read_text()) for i in (0,1)]
           assert set(a)==set(b)=={"en","de","es","ru"}
           assert a==b
-          assert all(v["unchanged"] and v["concurrentEnglish"] and v["saved"]==1 for v in a.values())
+          assert all(v["unchanged"] and v["concurrentEnglish"] and v["saved"]==1 and v["transparentRetained"] and v["transparentRendered"] for v in a.values())
           print("PASS 4 cross-runtime global locale pairs")
           c,d=[json.loads(Path(f"evidence/r223-global-browser-{i}/provider/summary.json").read_text()) for i in (0,1)]
           assert len(c)==len(d)==12 and c==d

@@ -95,6 +95,72 @@ async function inspect(p,name){
 
 const catalogs={};
 for(const loc of Object.keys(langs))catalogs[loc]=JSON.parse(await fs.readFile('epw_climate_analyzer/i18n/catalogs/'+loc+'.json','utf8'));
+// F4 HF1: use the actual BaseWeb select surface and visible menu text, not
+// a role/name assumption for the option. Selection and persistence remain mandatory.
+async function openAppearance(p,loc){
+ const title=await unique(p,p.getByTestId('stSidebar').getByText(catalogs[loc]['settings.appearance'],{exact:true}),'appearance '+loc);
+ const details=title.locator('xpath=ancestor::details[1]');
+ if(await details.count()===1){
+   if(!(await details.evaluate(e=>e.open))){await title.click();await settle(p);}
+ }else if(!(await p.locator('.st-key-chart_presentation_background').getByRole('combobox').filter({visible:true}).count())){
+   await title.click();await settle(p);
+ }
+}
+function backgroundWidget(p){return p.locator('.st-key-chart_presentation_background');}
+async function backgroundValue(p,loc,key){
+ await openAppearance(p,loc);
+ await unique(p,backgroundWidget(p).getByText(catalogs[loc]['settings.'+key],{exact:true}),'background value '+loc+' '+key,20000);
+}
+async function backgroundDiagnostics(p,loc){
+ try{
+   await p.screenshot({path:out+'/background-failure-'+loc+'.png',fullPage:true});
+   const state=await p.evaluate(()=>({
+     widget:document.querySelector('.st-key-chart_presentation_background')?.outerHTML||null,
+     menus:Array.from(document.querySelectorAll('[role="listbox"],[data-baseweb="popover"],[data-testid="stSelectboxVirtualDropdown"]')).map(e=>e.outerHTML),
+     active:document.activeElement?.outerHTML||null
+   }));
+   await fs.writeFile(out+'/background-failure-'+loc+'.json',JSON.stringify(state,null,2));
+ }catch(e){console.error('Background diagnostic capture failed:',e.message);}
+}
+async function chooseBackground(p,loc,key){
+ try{
+   await openAppearance(p,loc);
+   const bg=backgroundWidget(p),label=catalogs[loc]['settings.'+key];
+   const input=await unique(p,bg.getByRole('combobox'),'background combobox '+loc,20000);
+   const surface=bg.locator('[data-baseweb="select"]').filter({visible:true});
+   if(await surface.count()===1)await surface.click();else await input.click();
+   // Streamlit's BaseWeb menu may be rendered in a portal and its item
+   // accessibility name may differ from the displayed label.
+   const menus=p.locator('[role="listbox"],[data-baseweb="popover"],[data-testid="stSelectboxVirtualDropdown"]');
+   const option=menus.getByText(label,{exact:true}).filter({visible:true});
+   if(!(await option.count())){
+     try{await option.waitFor({state:'visible',timeout:1500});}
+     catch{await input.press('ArrowDown');}
+   }
+   await (await unique(p,option,'background menu text '+loc+' '+key,15000)).click();
+   await settle(p);
+   await backgroundValue(p,loc,key);
+   console.log('PASS background selection '+loc+' '+key);
+ }catch(e){await backgroundDiagnostics(p,loc);throw e;}
+}
+async function assertTransparentPlot(p,loc){
+ // A real Plotly graph on the Temperature route, not merely a widget label.
+ // Wait for initialized graph(s) and verify their actual layout and export config.
+ const plots=p.getByTestId('stMain').locator('.js-plotly-plot').filter({visible:true});
+ await plots.first().waitFor({state:'visible',timeout:30000});
+ await p.waitForFunction(()=>Array.from(document.querySelectorAll('[data-testid="stMain"] .js-plotly-plot')).some(g=>g._fullLayout&&g.layout),null,{timeout:30000});
+ const state=await plots.evaluateAll(gs=>gs.filter(g=>g._fullLayout&&g.layout).map(g=>({
+   paper:g.layout.paper_bgcolor,plot:g.layout.plot_bgcolor,
+   exportFormat:g._context?.toImageButtonOptions?.format||null
+ })));
+ assert.ok(state.length,'no initialized temperature plot '+loc);
+ for(const graph of state){
+   assert.equal(graph.paper,'rgba(0,0,0,0)','paper transparency '+loc);
+   assert.equal(graph.plot,'rgba(0,0,0,0)','plot transparency '+loc);
+   if(graph.exportFormat!==null)assert.ok(['png','svg'].includes(graph.exportFormat),'transparent export format '+loc);
+ }
+ console.log('PASS rendered transparent plot '+loc+' graphs='+state.length);
+}
 const cases={};const refs={};
 const captureNames={en:'Add to report',de:'Zum Bericht hinzufügen',es:'Añadir al informe',ru:'Добавить в отчёт'};
 async function tab(p,loc,key){
@@ -128,11 +194,8 @@ try{
  const a=await ca.newPage(),other=await cb.newPage();
  await Promise.all([a.goto(url),other.goto(url)]);await heading(a,'en');await heading(other,'en');
  await upload(a);
- const appearance=await unique(a,a.getByText(catalogs.en['settings.appearance'],{exact:true}),'appearance expander');
- await appearance.click();await settle(a);
- const bg=a.locator('.st-key-chart_presentation_background');
- await (await unique(a,bg.getByRole('combobox'),'background choice')).click();
- await (await unique(a,a.getByRole('option',{name:'Transparent',exact:true}),'transparent')).click();await settle(a);
+ await backgroundValue(a,'en','white');
+ await chooseBackground(a,'en','transparent');
  await comparison(a,'en');await basket(a,'en');await tab(a,'en','summary');
  const before=await inspect(a,'before-capture');
  const button=await unique(a,a.getByTestId('stMain').getByRole('button',{name:captureNames.en,exact:true}),'capture');
@@ -144,20 +207,22 @@ try{
    await unique(a,a.getByText(catalogs[loc]['settings.appearance'],{exact:true}),'appearance label');
    await unique(a,a.getByText(catalogs[loc]['settings.underlay'],{exact:true}),'background label');
    await unique(a,a.getByText(catalogs[loc]['settings.export'],{exact:true}),'export settings label');
-   const bgValue=a.locator('.st-key-chart_presentation_background').getByText(catalogs[loc]['settings.transparent'],{exact:true});
-   await unique(a,bgValue,'retained transparent setting');
+   try{await backgroundValue(a,loc,'transparent');}
+   catch(e){await backgroundDiagnostics(a,loc);throw e;}
+   await a.screenshot({path:out+'/appearance-'+loc+'.png',fullPage:true});
    await unique(a,a.getByRole('heading',{name:catalogs[loc]['nav.compare'],exact:true}),'comparison after switch');
    const target=a.getByTestId('stSidebar').locator('.st-key-_r220_page_Temperature button');
    if(!(await target.filter({visible:true}).count()))await nav(a,'_r219_group_Climate');
    await nav(a,'_r220_page_Temperature');
    await unique(a,a.getByRole('heading',{name:temperatureHeading[loc],exact:true}),'temperature route');
+   await assertTransparentPlot(a,loc);
    await nav(a,'_r219_nav_Report_button');
    await unique(a,a.getByRole('heading',{name:catalogs[loc]['report.global.title'],exact:true}),'report title');
    await unique(a,a.getByRole('button',{name:catalogs[loc]['report.global.generate_html'],exact:true}),'HTML generation control');
    const after=await inspect(a,'report-'+loc);
    assert.deepEqual(after.saved,saved.saved,'saved diagrams changed '+loc);
    await heading(other,'en');
-   rows[loc]={saved:after.saved.length,unchanged:true,concurrentEnglish:true};
+   rows[loc]={saved:after.saved.length,unchanged:true,concurrentEnglish:true,transparentRetained:true,transparentRendered:true};
    await a.screenshot({path:out+'/report-'+loc+'.png',fullPage:true});
    await nav(a,'_r219_service_button');
    await unique(a,a.getByRole('heading',{name:catalogs[loc]['nav.service'],exact:true}),'service heading');
@@ -170,5 +235,8 @@ try{
    assert.equal(again.displayed[0].arrays,before.displayed[0].arrays);
    console.log('PASS cross-page locale '+loc);
  }
+ // Exercise the reverse selection and restoration without changing scientific state.
+ await chooseBackground(a,'en','white');
+ await chooseBackground(a,'en','transparent');
  await ca.close();await cb.close();
 }finally{await browser.close();await fs.writeFile(out+'/summary.json',JSON.stringify(rows,null,2));}
