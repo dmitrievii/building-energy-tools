@@ -1,0 +1,257 @@
+"""Conservative source-level localization wiring review, not linguistic approval.
+
+Resolve actual imports and simple lexical forwarding functions rather than
+assuming that any function named m/msg/show translates a label. Dynamic
+placeholders, state not provably tied to the session, and all unproven sites
+stay in the review queue. Never use this as a runtime or linguistic assertion.
+"""
+import ast
+import hashlib
+import importlib.util
+from collections import Counter, defaultdict
+from pathlib import Path
+
+PACKAGE="epw_climate_analyzer.i18n"
+DIRECT={PACKAGE,PACKAGE+".translator"}
+MAPS={
+    (PACKAGE+".settings","setting_text"):("_LABELS","canonical"),
+    (PACKAGE+".runtime","historical_text"):("_LABELS","value"),
+    (PACKAGE+".provider","provider_text"):("_MESSAGES","canonical"),
+}
+
+def module_name(path):
+    return str(path).removesuffix(".py").replace("/",".")
+def unparse(node):
+    return ast.unparse(node) if node is not None else ""
+def literal(node):
+    return node.value if isinstance(node,ast.Constant) and isinstance(node.value,str) else None
+
+class Scope:
+    def __init__(self,node,parent,module):
+        self.node=node;self.parent=parent;self.module=module
+        self.bindings=defaultdict(list)
+    def add(self,name,kind,value):
+        self.bindings[name].append((kind,value))
+    def lookup(self,name):
+        values=self.bindings.get(name)
+        if values:
+            if len(values)==1:return values[0],self
+            # Repeated identical imports are safe; ambiguous bindings are not.
+            if all(x[0]=="import" and x==values[0] for x in values):return values[0],self
+            return ("unknown",None),self
+        return self.parent.lookup(name) if self.parent else (("unknown",None),self)
+
+class Index(ast.NodeVisitor):
+    def __init__(self,tree,module):
+        self.scope=Scope(tree,None,module)
+        self.at={}
+        self.visit(tree)
+    def visit(self,node):
+        self.at[node]=self.scope
+        return super().visit(node)
+    def visit_ImportFrom(self,node):
+        package=self.scope.module.rpartition(".")[0]
+        try:mod=importlib.util.resolve_name("."*node.level+(node.module or ""),package) if node.level else node.module
+        except (ImportError,ValueError):mod=None
+        for a in node.names:self.scope.add(a.asname or a.name,"import",(mod,a.name))
+    def visit_Import(self,node):
+        for a in node.names:self.scope.add(a.asname or a.name.split(".")[0],"unknown",None)
+    def visit_FunctionDef(self,node):
+        self.scope.add(node.name,"function",node)
+        old=self.scope;self.scope=Scope(node,old,old.module)
+        args=node.args
+        for a in [*args.posonlyargs,*args.args,*args.kwonlyargs,*([args.vararg] if args.vararg else []),*([args.kwarg] if args.kwarg else [])]:
+            self.scope.add(a.arg,"unknown",None)
+        for child in node.body:self.visit(child)
+        self.scope=old
+    visit_AsyncFunctionDef=visit_FunctionDef
+    def visit_ClassDef(self,node):
+        self.scope.add(node.name,"unknown",None)
+        old=self.scope;self.scope=Scope(node,old,old.module)
+        for child in node.body:self.visit(child)
+        self.scope=old
+    def bind(self,target,kind,value):
+        if isinstance(target,ast.Name):self.scope.add(target.id,kind,value)
+        elif isinstance(target,(ast.Tuple,ast.List)):
+            for child in target.elts:self.bind(child,"unknown",None)
+    def visit_Assign(self,node):
+        for t in node.targets:self.bind(t,"assignment",node.value)
+        self.generic_visit(node)
+    def visit_AnnAssign(self,node):
+        self.bind(node.target,"assignment",node.value);self.generic_visit(node)
+    def visit_AugAssign(self,node):
+        self.bind(node.target,"unknown",None);self.generic_visit(node)
+    def visit_For(self,node):
+        self.bind(node.target,"unknown",None);self.generic_visit(node)
+    visit_AsyncFor=visit_For
+    def visit_NamedExpr(self,node):
+        self.bind(node.target,"unknown",None);self.generic_visit(node)
+    def visit_With(self,node):
+        for item in node.items:
+            if item.optional_vars:self.bind(item.optional_vars,"unknown",None)
+        self.generic_visit(node)
+    visit_AsyncWith=visit_With
+    def visit_ExceptHandler(self,node):
+        if node.name:self.scope.add(node.name,"unknown",None)
+        self.generic_visit(node)
+
+def imported(scope,node):
+    if not isinstance(node,ast.Name):return None
+    (kind,value),_=scope.lookup(node.id)
+    return value if kind=="import" else None
+
+def session_state(node,scope,depth=0):
+    if depth>3:return False
+    if unparse(node)=="st.session_state":return True
+    if isinstance(node,ast.Name):
+        (kind,value),owner=scope.lookup(node.id)
+        return kind=="assignment" and session_state(value,owner,depth+1)
+    return False
+
+def session_locale(node,scope,depth=0):
+    if depth>3:return False
+    if isinstance(node,ast.Name):
+        (kind,value),owner=scope.lookup(node.id)
+        return kind=="assignment" and session_locale(value,owner,depth+1)
+    return (isinstance(node,ast.Call) and imported(scope,node.func) in ((PACKAGE,"get_locale"),(PACKAGE+".locale","get_locale"))
+            and len(node.args)==1 and not node.keywords and session_state(node.args[0],scope))
+
+def function_def(tree,name):
+    nodes=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name==name]
+    return nodes[0] if len(nodes)==1 else None
+def statements(fn):
+    body=fn.body if fn is not None else []
+    if body and isinstance(body[0],ast.Expr) and isinstance(body[0].value,ast.Constant) and isinstance(body[0].value.value,str):body=body[1:]
+    return body
+
+def mappings(tree,name):
+    result=None
+    for node in tree.body:
+        if isinstance(node,ast.Assign) and len(node.targets)==1 and isinstance(node.targets[0],ast.Name) and node.targets[0].id==name:
+            if result is not None:return {}
+            try:result=ast.literal_eval(node.value)
+            except (ValueError,TypeError):return {}
+            if not isinstance(result,dict):return {}
+        if isinstance(node,ast.Expr) and isinstance(node.value,ast.Call) and unparse(node.value.func)==name+".update":
+            if result is None or len(node.value.args)!=1 or node.value.keywords:return {}
+            try:result.update(ast.literal_eval(node.value.args[0]))
+            except (ValueError,TypeError):return {}
+    return result or {}
+
+class Contracts:
+    def __init__(self,root):
+        self.root=root;self.cache={}
+    def contract(self,module,name):
+        key=(module,name)
+        if key in self.cache:return self.cache[key]
+        self.cache[key]=self.read(module,name)
+        return self.cache[key]
+    def read(self,module,name):
+        if module in DIRECT and name=="tr":return ("direct","")
+        if not isinstance(module,str) or not module.startswith(PACKAGE+"."):return None
+        file=self.root/Path(module.replace(".","/")+".py")
+        if not file.is_file():return None
+        tree=ast.parse(file.read_text(encoding="utf-8"))
+        fn=function_def(tree,name);body=statements(fn)
+        if not body:return None
+        index=Index(tree,module)
+        # Exact, known literal map adapters. Check actual implementation and
+        # actual mapping, not a prefix guess or the function name alone.
+        if (module,name) in MAPS:
+            mapping,param=MAPS[(module,name)]
+            expected=f"key = {mapping}.get({param})"
+            ret=f"return tr(key, locale=get_locale(state)) if key else {param}"
+            ret2=f"return tr(key, locale=get_locale(state)) if key is not None else {param}"
+            if len(body)==2 and unparse(body[0])==expected and unparse(body[1]) in (ret,ret2):
+                call=body[1].value.body
+                scope=index.at[call]
+                if imported(scope,call.func) not in ((PACKAGE+".translator","tr"),(PACKAGE,"tr")):return None
+                if imported(scope,call.keywords[0].value.func)!=(PACKAGE+".locale","get_locale"):return None
+                return ("map",mappings(tree,mapping))
+            return None
+        # A simple message adapter returns tr("prefix."+key, locale=locale)
+        # or tr(..., locale=get_locale(state)); permit empty **kwargs forwarding.
+        if len(body)!=1 or not isinstance(body[0],ast.Return) or not isinstance(body[0].value,ast.Call):return None
+        call=body[0].value;scope=index.at[call]
+        if imported(scope,call.func) not in ((PACKAGE+".translator","tr"),(PACKAGE,"tr")):return None
+        if len(call.args)!=1 or not isinstance(call.args[0],ast.BinOp) or not isinstance(call.args[0].op,ast.Add):return None
+        prefix=literal(call.args[0].left)
+        if prefix is None or not isinstance(call.args[0].right,ast.Name):return None
+        pos=fn.args.posonlyargs+fn.args.args
+        if len(pos)<2:return None
+        loc=next((k.value for k in call.keywords if k.arg=="locale"),None)
+        if unparse(loc)==pos[1].arg and call.args[0].right.id==pos[0].arg:return ("prefix_locale",prefix)
+        if unparse(loc)==f"get_locale({pos[0].arg})" and call.args[0].right.id==pos[1].arg:
+            if imported(scope,loc.func)!=(PACKAGE+".locale","get_locale"):return None
+            return ("prefix_state",prefix)
+        return None
+
+def resolve(node,scope,index,contracts,override=None,depth=0):
+    if depth>3 or not isinstance(node,ast.Call) or not isinstance(node.func,ast.Name):return None
+    (kind,value),owner=scope.lookup(node.func.id)
+    def get_literal(arg):
+        if override is not None and isinstance(arg,ast.Name) and arg.id==override[0]:return override[1]
+        return literal(arg)
+    if kind=="function":
+        # Simple local wrapper m(k, **values): return msg(k, locale, **values).
+        # Only zero-field UI labels are admitted; dynamic substitutions remain open.
+        fn=value;body=statements(fn)
+        args=fn.args.posonlyargs+fn.args.args
+        if len(args)!=1 or len(node.args)!=1 or node.keywords or not body or len(body)!=1 or not isinstance(body[0],ast.Return):return None
+        key=get_literal(node.args[0])
+        if key is None:return None
+        result=resolve(body[0].value,index.at[body[0].value],index,contracts,(args[0].arg,key),depth+1)
+        if result:return result[0],result[1]+["local wrapper "+fn.name],result[2]
+        return None
+    if kind!="import" or not value:return None
+    contract=contracts.contract(*value)
+    if not contract:return None
+    typ,mapping=contract
+    if typ=="direct":
+        if len(node.args)!=1:return None
+        key=get_literal(node.args[0])
+        loc=next((k.value for k in node.keywords if k.arg=="locale"),None)
+        if not session_locale(loc,scope):return None
+    elif typ=="prefix_locale":
+        if len(node.args)!=2 or not session_locale(node.args[1],scope):return None
+        part=get_literal(node.args[0]);key=mapping+part if part is not None else None
+    else:
+        if len(node.args)!=2 or not session_state(node.args[0],scope):return None
+        part=get_literal(node.args[1])
+        key=mapping.get(part) if typ=="map" else mapping+part if part is not None else None
+    if not isinstance(key,str):return None
+    explicit_fields=[k.arg for k in node.keywords if k.arg not in ("locale",None)]
+    if explicit_fields:return None
+    # Forwarded **kwargs are safe only in a simple wrapper with no actual fields.
+    if any(k.arg is None for k in node.keywords) and override is None:return None
+    return key,[".".join(value)],typ
+
+def verified_adapter_sites(root,inventory,catalogs,schema):
+    contracts=Contracts(root)
+    cache={};verified=[];unresolved=Counter()
+    for site in inventory["ui_sites"]:
+        if site["classification"]!="localization_adapter_candidate":continue
+        path=site["file"]
+        if path not in cache:
+            tree=ast.parse((root/path).read_text(encoding="utf-8"))
+            index=Index(tree,module_name(path))
+            calls=defaultdict(list)
+            for n in ast.walk(tree):
+                if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute):
+                    label=n.args[0] if n.args else next((k.value for k in n.keywords if k.arg in ("label","body","page_title","data")),None)
+                    if label is not None:calls[(n.lineno,n.func.attr,unparse(label))].append(label)
+            cache[path]=(index,calls)
+        index,calls=cache[path]
+        nodes=calls.get((site["line"],site["call"],site["expression"]),[])
+        if len(nodes)!=1:
+            unresolved["ambiguous_site"]+=1;continue
+        n=nodes[0];result=resolve(n,index.at[n],index,contracts)
+        if result is None:
+            unresolved["unproven_binding_or_dynamic_value"]+=1;continue
+        key,chain,typ=result
+        if key not in schema or schema[key]["fields"] or any(not isinstance(c.get(key),str) or not c[key].strip() for c in catalogs.values()):
+            unresolved["schema_or_dynamic_fields"]+=1;continue
+        values={loc:c[key] for loc,c in catalogs.items()}
+        digest=hashlib.sha256(repr(sorted(values.items())).encode()).hexdigest()
+        verified.append({"site":site,"disposition":"localized_verified","evidence":f"Static wiring only: exact lexical binding {' -> '.join(chain)}; session locale, literal {key}, zero dynamic fields, four catalogues ({digest}). Linguistic and runtime verification remain independent.","key":key,"adapter":chain,"catalogue_values":values})
+    return verified,dict(unresolved)

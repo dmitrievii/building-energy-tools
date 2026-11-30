@@ -1,0 +1,208 @@
+// R2.23 C: actual browser session shell qualification; no arbitrary duplicate selection.
+import {chromium} from 'playwright-core';
+import fs from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const out='artifacts/i18n/fq5-chart-local';
+await fs.mkdir(out,{recursive:true});
+const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
+const url='http://127.0.0.1:8517';
+const langs={en:['English','Upload an EPW weather file','Climate','Temperature'],de:['Deutsch','EPW-Wetterdatei hochladen','Klima','Temperatur'],es:['Español','Cargar un archivo meteorológico EPW','Clima','Temperatura'],ru:['Русский','Загрузить метеофайл EPW','Климат','Температура']};
+const temperatureHeading={en:'Temperature and extremes',de:'Temperatur und Extremwerte',es:'Temperatura y extremos',ru:'Температура и экстремальные значения'};
+const evidence=[];
+const degreeEvidence={};
+const explorerEvidence={};
+let failed=false;
+async function unique(p,loc,label,timeout=90000){
+ const deadline=Date.now()+timeout;
+ const visible=loc.filter({visible:true});
+ let stable=0;
+ while(Date.now()<deadline){
+   if(await p.locator('[data-testid="stException"]').filter({visible:true}).count())throw Error('Application exception during '+label);
+   if(await visible.count()===1){if(++stable>=2)return visible;}else stable=0;
+   await p.waitForTimeout(150);
+ }
+ throw Error('Not uniquely visible: '+label+' count='+await visible.count());
+}
+async function settle(p){
+ await p.waitForTimeout(500);
+ const deadline=Date.now()+60000;
+ while(Date.now()<deadline){
+   if(await p.locator('[data-testid="stException"]').filter({visible:true}).count())throw Error('Application exception');
+   if(!(await p.locator('[data-testid="stStatusWidget"]').filter({visible:true}).count())){
+     await p.waitForTimeout(300);
+     if(!(await p.locator('[data-testid="stStatusWidget"]').filter({visible:true}).count()))return;
+   }
+   await p.waitForTimeout(150);
+ }
+ throw Error('Runtime did not settle');
+}
+async function switchTo(p,lang){
+ const group=p.locator('.st-key-_ige_i18n_language');
+ const label=await unique(p,group.getByText(langs[lang][0],{exact:true}), 'language '+lang);
+ await label.click();
+ await settle(p);
+}
+async function heading(p,lang){
+ await unique(p,p.getByRole('heading',{name:langs[lang][1],exact:true}), 'source heading '+lang);
+}
+async function nav(p,key){
+ const target=await unique(p,p.getByTestId('stSidebar').locator('.st-key-'+key+' button'),key);
+ await target.click();await settle(p);
+}
+async function source(p){
+ await nav(p,'_r219_nav_Climate_source_button');
+}
+async function upload(p){
+ await settle(p);
+ const uploader=await unique(p,p.getByTestId('stFileUploader'),'EPW uploader');
+ // Scope the hidden native input to the unique visible uploader.
+ // Controlled provider fields exercise sky/light data independently of the EPW
+ // provider's optional observations. Preserve timestamps and physical solar data.
+ const input=await fs.readFile('../../research/ige_cmip6/at_graz2021_point_original_output_20261102.epw','utf8');
+ const lines=input.split(/\r?\n/);
+ const fixture=lines.map((line,i)=>{
+   if(i<8||!line.trim())return line;
+   const a=line.split(',');if(a.length<35)throw Error('Malformed EPW fixture row');
+   const h=Number(a[3])-1,m=Number(a[1]),d=Number(a[2]);
+   const light=Math.max(0,Math.sin(Math.PI*(h-6)/12));
+   a[6]=String((m===6||m===7?29:9)+6*Math.sin(Math.PI*(h-6)/12));
+   a[7]=String(Number(a[6])-8);a[8]='50';a[12]='350';
+   a[13]=String(Math.round(600*light));a[14]=String(Math.round(650*light));a[15]=String(Math.round(100*light));
+   a[20]='180';a[21]=d===5&&h===5?'0':'2';
+   return a.join(',');
+ }).join('\n');
+ const file=out+'/r223-shading-browser.epw';await fs.writeFile(file,fixture);
+ await uploader.locator('input[type=file]').setInputFiles(file);
+ await (await unique(p,p.locator('.st-key-_r223_analyze_epw button'),'analyze EPW')).click();
+ await unique(p,p.getByTestId('stSidebar').locator('.st-key-_r219_group_Climate button'),'Climate group');
+ await settle(p);
+}
+async function inspect(p,name){
+ const panel=p.locator('.st-key-_ige_r14_qualification_snapshot');
+ const ts=panel.getByText(/^Snapshot captured:/).filter({visible:true});
+ const previous=await ts.count()?await (await unique(p,ts,'snapshot timestamp')).innerText():'';
+ await (await unique(p,panel.locator('.st-key-_ige_r14_snapshot_inspect button'),'snapshot inspect')).click();
+ await p.waitForFunction(old=>Array.from(document.querySelectorAll('[data-testid="stCaptionContainer"]')).some(e=>e.innerText.startsWith('Snapshot captured:')&&e.innerText!==old),previous,{timeout:60000});
+ await settle(p);
+ const target=await unique(p,panel.locator('.st-key-_ige_r14_snapshot_download button'),'snapshot download');
+ const [download]=await Promise.all([p.waitForEvent('download'),target.click()]);
+ const filename=out+'/'+name+'.json';
+ await download.saveAs(filename);
+ const value=JSON.parse(await fs.readFile(filename,'utf8'));
+ if(value.snapshot_schema!=='MEM-PERF-R13-HF2'||!value.r143_parity)throw Error('Missing scientific parity evidence');
+ return value.r143_parity;
+}
+
+const catalogs={};
+for(const loc of Object.keys(langs))catalogs[loc]=JSON.parse(await fs.readFile('epw_climate_analyzer/i18n/catalogs/'+loc+'.json','utf8'));
+async function chooseOption(p,key,value){
+ const combo=await unique(p,p.getByTestId('stMain').locator('.st-key-'+key).getByRole('combobox'),key);
+ await combo.click();
+ const option=p.getByRole('option',{name:value,exact:true}).filter({visible:true});
+ const entry=p.locator('[role="listbox"],[role="menu"],[data-baseweb="menu"],[data-testid="stSelectboxVirtualDropdown"]').getByText(value,{exact:true}).filter({visible:true});
+ await p.waitForTimeout(500);
+ if(!(await option.count())&&!(await entry.count())&&await combo.getAttribute('aria-expanded')!=='true')await combo.press('ArrowDown');
+ const deadline=Date.now()+30000;
+ while(Date.now()<deadline){
+   if(await option.count()===1){await option.click();await settle(p);return;}
+   if(await option.count()===0&&await entry.count()===1){await entry.click();await settle(p);return;}
+   await p.waitForTimeout(150);
+ }
+ throw Error('Option not uniquely available '+key+' '+value);
+}
+const customTitle='F-Q5 chart title · Ö · ñ · Т';
+const rows={};
+async function widgetKey(p,prefix,suffix=''){
+ const match=p.getByTestId('stMain').locator('[class*="st-key-'+prefix+'"]');
+ const keys=await match.evaluateAll((elements,{prefix,suffix})=>[...new Set(elements.flatMap(e=>Array.from(e.classList).filter(c=>c.startsWith('st-key-'+prefix)&&c.endsWith(suffix))))],{prefix,suffix});
+ assert.equal(keys.length,1,'Unique widget key '+prefix+' '+suffix+': '+JSON.stringify(keys));
+ return keys[0];
+}
+async function selectedOption(p,key,label){
+ const host=p.getByTestId('stMain').locator('.st-key-'+key);
+ const combo=await unique(p,host.getByRole('combobox'),'selected '+key);
+ assert.ok(await host.getByText(label,{exact:true}).filter({visible:true}).count()===1 ||
+     await combo.evaluate((e,v)=>e.value===v||e.getAttribute('aria-valuetext')===v,label),'Selected value not retained '+label);
+}
+async function checkTiles(p,loc,key,change=false){
+ const host=p.getByTestId('stMain').locator('.'+key);
+ const label=catalogs[loc]['settings.tiles'];
+ await unique(p,host.getByText(catalogs[loc]['settings.heat_mode'],{exact:true}),'heat-map settings label '+loc);
+ const option=await unique(p,host.getByText(label,{exact:true}),'Tiles option '+loc);
+ if(change){await option.click();await settle(p);}
+ const radio=host.getByRole('radio',{name:label,exact:true});
+ if(await radio.count()===1)assert.ok(await radio.isChecked(),'Tiles selection lost '+loc);
+ else{
+   const input=option.locator('xpath=ancestor::label[1]').locator('input[type=radio]');
+   assert.equal(await input.count(),1,'Tiles radio input '+loc);
+   assert.ok(await input.isChecked(),'Tiles selection lost '+loc);
+ }
+}
+async function editTitle(p,loc,toggle,change=false){
+ const titleKey=toggle.replace('st-key-_r220_toggle_','st-key-_r220_edit_')+'_title';
+ const host=p.getByTestId('stMain').locator('.'+titleKey);
+ if(!(await host.filter({visible:true}).count())){
+   await (await unique(p,p.getByTestId('stMain').locator('.'+toggle+' button'),'chart editor toggle')).click();await settle(p);
+ }
+ const input=await unique(p,host.getByRole('textbox'),'chart title input '+loc);
+ await unique(p,host.getByText(catalogs[loc]['settings.chart_title'],{exact:true}),'chart title label '+loc);
+ if(change){await input.fill(customTitle);await input.press('Enter');await settle(p);}
+ assert.equal(await (await unique(p,host.getByRole('textbox'),'retained chart title')).inputValue(),customTitle);
+ const graph=await unique(p,p.getByTestId('stPlotlyChart').locator('.js-plotly-plot'),'actual chart');
+ await p.waitForFunction(title=>Array.from(document.querySelectorAll('[data-testid="stPlotlyChart"] .js-plotly-plot')).some(g=>g.layout?.title?.text===title),customTitle,{timeout:20000});
+ assert.equal(await graph.evaluate(g=>g.layout.title.text),customTitle);
+}
+async function temperature(p,loc){
+ const key='_r220_page_Temperature';
+ if(!(await p.getByTestId('stSidebar').locator('.st-key-'+key+' button').filter({visible:true}).count()))await nav(p,'_r219_group_Climate');
+ await nav(p,key);
+ await unique(p,p.getByRole('heading',{name:temperatureHeading[loc],exact:true}),'Temperature route '+loc);
+}
+try{
+ const ca=await browser.newContext({acceptDownloads:true});const p=await ca.newPage();
+ await p.goto(url);await heading(p,'en');await upload(p);await temperature(p,'en');
+ await chooseOption(p,'explorer_temperature_chart_type',catalogs.en['explorer.heatmap']);
+ await unique(p,p.getByTestId('stPlotlyChart'),'temperature heat map');
+ const heatKey=await widgetKey(p,'_r219_hm_','_mode');
+ const editKey=await widgetKey(p,'_r220_toggle_');
+ await checkTiles(p,'en',heatKey,true);
+ const initial=await inspect(p,'initial-tiles');
+ assert.equal(initial.displayed.length,1);
+ await editTitle(p,'en',editKey,true);
+ const changed=await inspect(p,'custom-title');
+ assert.equal(changed.displayed[0].arrays,initial.displayed[0].arrays,'Chart title edit changed arrays');
+ await (await unique(p,p.getByTestId('stMain').getByRole('button',{name:catalogs.en['report.capture.add']||'Add to report',exact:true}),'capture chart')).click();
+ await settle(p);
+ const saved=await inspect(p,'saved');
+ assert.deepEqual(saved.capture.before,saved.capture.saved);
+ assert.equal(saved.saved.length,1);
+ for(const loc of ['en','de','es','ru','en']){
+   await switchTo(p,loc);
+   await selectedOption(p,'explorer_temperature_chart_type',catalogs[loc]['explorer.heatmap']);
+   assert.equal(await widgetKey(p,'_r219_hm_','_mode'),heatKey,'Heat-map identity changed '+loc);
+   assert.equal(await widgetKey(p,'_r220_toggle_'),editKey,'Chart editor identity changed '+loc);
+   await checkTiles(p,loc,heatKey);
+   await editTitle(p,loc,editKey);
+   const live=await inspect(p,'chart-'+loc);
+   assert.equal(live.displayed.length,1);
+   assert.equal(live.displayed[0].arrays,changed.displayed[0].arrays,'Scientific arrays changed '+loc);
+   assert.deepEqual(live.saved,saved.saved,'Saved report changed '+loc);
+   await nav(p,'_r219_nav_Report_button');
+   await unique(p,p.getByRole('heading',{name:catalogs[loc]['report.global.title'],exact:true}),'report '+loc);
+   const report=await inspect(p,'report-'+loc);
+   assert.deepEqual(report.saved,saved.saved,'Saved report changed on report route '+loc);
+   await temperature(p,loc);
+   await selectedOption(p,'explorer_temperature_chart_type',catalogs[loc]['explorer.heatmap']);
+   assert.equal(await widgetKey(p,'_r219_hm_','_mode'),heatKey);
+   assert.equal(await widgetKey(p,'_r220_toggle_'),editKey);
+   await checkTiles(p,loc,heatKey);await editTitle(p,loc,editKey);
+   rows[loc]={identity:true,tiles:true,customTitle:true,arrays:true,immutableCapture:true,navigation:true};
+   console.log('PASS chart-local identity, tile mode, custom Unicode title, arrays and capture '+loc);
+   await p.screenshot({path:out+'/chart-'+loc+'.png',fullPage:true});
+ }
+ await ca.close();
+}catch(e){
+ console.error(e.stack||e);
+ for(const [i,p] of browser.contexts().flatMap(c=>c.pages()).entries())await p.screenshot({path:out+'/failure-'+i+'.png',fullPage:true}).catch(()=>{});
+ throw e;
+}finally{await fs.writeFile(out+'/summary.json',JSON.stringify(rows,null,2));await browser.close();}

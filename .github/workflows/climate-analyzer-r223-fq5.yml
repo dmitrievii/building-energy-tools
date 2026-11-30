@@ -1,0 +1,136 @@
+name: Climate Analyzer R2.23 F-Q5 systematic residual and chart-local qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: [climate-r223-i18n]
+    paths:
+      - '.github/workflows/climate-analyzer-r223-fq5.yml'
+      - 'tools/climate_analyzer/scripts/r223_adapter_review.py'
+      - 'tools/climate_analyzer/scripts/r223_fq5*'
+      - 'tools/climate_analyzer/tests/test_i18n_adapter_review.py'
+      - 'tools/climate_analyzer/docs/R223_FQ_review.json'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python tools/climate_analyzer/scripts/r223_fq5_baseline.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r223-fq5-baseline
+          path: fq5-baseline/
+  audit:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: pip install -r requirements.txt
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_adapter_review.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_final_admission.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_chart_identity.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_widgets.py'
+      - run: PYTHONPATH=. python scripts/r223_fq5_audit.py collect --out artifacts/i18n/fq5-audit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r223-fq5-audit
+          path: tools/climate_analyzer/artifacts/i18n/fq5-audit/
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        persistent: ['0','1']
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: pip install -r requirements.txt
+      - run: npm install --no-save playwright-core@1.55.0
+      - run: node --check scripts/r223_fq5_chart_local.mjs
+      - name: Real chart-local language and navigation round trip
+        env:
+          IGE_R143_PERSISTENT_APP: ${{ matrix.persistent }}
+          IGE_R143_PARITY: '1'
+          IGE_R14_BROWSER_QUALIFICATION: '1'
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/i18n/fq5-chart-local
+          cd ../..
+          STREAMLIT_SERVER_DISCONNECTED_SESSION_TTL=0 python tools/climate_analyzer/scripts/run_managed_climate.py --server.headless=true --server.port=8517 > tools/climate_analyzer/artifacts/i18n/fq5-chart-local/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8517/_stcore/health && break; sleep 1; done
+          cd tools/climate_analyzer
+          node scripts/r223_fq5_chart_local.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r223-fq5-chart-local-${{ matrix.persistent }}
+          path: tools/climate_analyzer/artifacts/i18n/fq5-chart-local/
+  parity:
+    needs: browser
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r223-fq5-chart-local-*
+          path: evidence
+      - run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          a,b=[json.loads(Path(f"evidence/r223-fq5-chart-local-{i}/summary.json").read_text()) for i in (0,1)]
+          assert set(a)==set(b)=={"en","de","es","ru"} and a==b
+          assert all(all(v.get(k) is True for k in ("identity","tiles","customTitle","arrays","immutableCapture","navigation")) for v in a.values())
+          print("PASS four chart-local runtime pairs")
+          PY
+  admission:
+    needs: [baseline,audit,browser,parity]
+    if: always()
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: r223-fq5-audit
+          path: tools/climate_analyzer/fq5-audit
+      - run: PYTHONPATH=. python scripts/r223_fq5_audit.py admission --out fq5-admission --audit fq5-audit/residual-ui-audit.json
+        env:
+          FQ_BASELINE: ${{ needs.baseline.result }}
+          FQ_DOMAIN: ${{ needs.baseline.result }}
+          FQ_REPORT: ${{ needs.audit.result }}
+          FQ_BROWSER: ${{ needs.browser.result }}
+          FQ_PARITY: ${{ needs.parity.result }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r223-fq5-admission
+          path: tools/climate_analyzer/fq5-admission/
