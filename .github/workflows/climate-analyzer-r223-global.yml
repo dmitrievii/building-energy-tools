@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F-Q2 HF1 English serialization and integrated admission
+name: Climate Analyzer R2.23 F-Q3 residual catalogue and admission qualification
 on:
   workflow_dispatch:
   push:
@@ -34,6 +34,7 @@ on:
       - 'tools/climate_analyzer/scripts/r223_final_admission.py'
       - 'tools/climate_analyzer/tests/test_i18n_final_admission.py'
       - 'tools/climate_analyzer/docs/R223_FQ_review.json'
+      - 'tools/climate_analyzer/docs/R223_FQ_catalogue_review.json'
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/**'
       - 'tools/climate_analyzer/tests/test_i18n_coverage_inventory.py'
       - 'tools/climate_analyzer/scripts/r223_global_browser.mjs'

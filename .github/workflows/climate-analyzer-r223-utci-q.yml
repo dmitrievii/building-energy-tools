@@ -20,10 +20,13 @@ on:
       - 'tools/climate_analyzer/epw_climate_analyzer/cumulative_resources.py'
       - 'tools/climate_analyzer/scripts/qualify_r223_utci.py'
       - 'tools/climate_analyzer/scripts/r223_utci_browser.mjs'
+      - 'tools/climate_analyzer/scripts/compare_r223_utci.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/r143_scientific_parity.py'
       - 'tools/climate_analyzer/tests/test_i18n_explorer.py'
       - 'tools/climate_analyzer/tests/test_i18n_utci.py'
 permissions:
   contents: read
+  actions: read
 jobs:
   utci-report:
     runs-on: ubuntu-latest
@@ -70,6 +73,7 @@ jobs:
         env:
           IGE_R143_PERSISTENT_APP: ${{ matrix.persistent }}
           IGE_R143_PARITY: '1'
+          IGE_FQ3_UTCI_TRACE: '1'
           IGE_R14_BROWSER_QUALIFICATION: '1'
         run: |
           set -euo pipefail
@@ -86,21 +90,24 @@ jobs:
         with:
           name: r223-utci-browser-${{ matrix.persistent }}
           path: tools/climate_analyzer/artifacts/i18n/utci-browser/
+  previous-diagnostics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r223-utci-browser-*
+          path: previous
+          run-id: 46508216691
+          github-token: ${{ github.token }}
+      - run: python tools/climate_analyzer/scripts/compare_r223_utci.py previous --diagnostic-only
   compare:
     needs: browser
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           pattern: r223-utci-browser-*
           path: qualification
-      - run: |
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          a,b=[json.loads(Path(f"qualification/r223-utci-browser-{i}/summary.json").read_text()) for i in (0,1)]
-          assert not a["failed"] and not b["failed"]
-          assert len(a["cases"])==len(b["cases"])==72
-          assert a["cases"]==b["cases"], [k for k in a["cases"] if a["cases"][k]!=b["cases"].get(k)]
-          print("PASS 72/72 exact cross-runtime UTCI cases")
-          PY
+      - run: python tools/climate_analyzer/scripts/compare_r223_utci.py qualification --require-traces

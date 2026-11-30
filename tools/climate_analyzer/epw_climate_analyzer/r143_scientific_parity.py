@@ -135,6 +135,14 @@ def evidence(state):
                 raise AssertionError("Psychrometric input evidence missing at chart boundary")
             rows[0].update(inputs)
             result["psych_trace_evidence"]=rows
+    if os.environ.get("IGE_FQ3_UTCI_TRACE")=="1":
+        from .i18n.chart_identity import identity_metadata
+        rows=[]
+        for fig,context,interpretation,key in state.get(DISPLAYED,[]):
+            if identity_metadata(fig).get("title")!="Controlled UTCI sensitivity":continue
+            graph=json.loads(to_json(fig,validate=True,remove_uids=True))
+            rows.append({"key":key,"figure":graph,"context":context,"interpretation":interpretation})
+        if rows:result["utci_sensitivity_trace"]=rows
     if os.environ.get("IGE_E7_ADAPTIVE_TRACE_EVIDENCE")=="1":
         from .adaptive_trace_evidence import evidence as adaptive_evidence
         rows=[]

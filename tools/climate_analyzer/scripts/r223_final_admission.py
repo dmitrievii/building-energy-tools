@@ -33,7 +33,7 @@ def queue(audit):
             # context. Preserve all sites for review, including non-UI receivers.
             candidates.append({"group":group,"site":row})
     for locale,keys in audit["identical_to_english_review"].items():
-        for key in keys:candidates.append({"group":"identical_catalogue","site":{"locale":locale,"key":key}})
+        for key in keys:candidates.append({"group":"identical_catalogue","site":{"locale":locale,"key":key,"value":audit.get("identical_catalogue_values",{}).get(locale,{}).get(key)}})
     items={}
     for candidate in candidates:
         items[digest(candidate)]=candidate
@@ -45,15 +45,28 @@ def source_fingerprint():
     content=subprocess.check_output(["git","ls-tree","-r","HEAD","--",
         "tools/climate_analyzer/app.py","tools/climate_analyzer/epw_climate_analyzer",
         "tools/climate_analyzer/scripts","tools/climate_analyzer/tests",
-        "tools/climate_analyzer/requirements.txt",".github/workflows/climate-analyzer-r223-global.yml"],cwd=root)
+        "tools/climate_analyzer/requirements.txt",".github/workflows/climate-analyzer-r223-global.yml",
+        ".github/workflows/climate-analyzer-r223-inventory.yml",".github/workflows/climate-analyzer-r223-shell.yml",
+        ".github/workflows/climate-analyzer-r223-utci-q.yml","tools/climate_analyzer/docs/R223_FQ_catalogue_review.json"],cwd=root)
     if not content:raise ValueError("Missing candidate source tree")
     return hashlib.sha256(content).hexdigest()
 
-def evaluate(audit,review,technical,sha,source_sha):
+def catalogue_decisions(items,curated):
+    decisions={}
+    for candidate_id,candidate in items.items():
+        if candidate["group"]!="identical_catalogue":continue
+        site=candidate["site"]
+        review=curated.get(site["locale"],{}).get(site["key"],{})
+        if "value" in review and review["value"]==site.get("value") and review.get("disposition") in ACCEPTED and review.get("evidence"):
+            decisions[candidate_id]={"disposition":review["disposition"],"evidence":review["evidence"]}
+    return decisions
+
+def evaluate(audit,review,technical,sha,source_sha,curated=None):
     items=queue(audit)
     fingerprint=digest(items)
     decisions=review.get("decisions",{}) if isinstance(review,dict) and review.get("inventory_sha256")==fingerprint else {}
     if not isinstance(decisions,dict):decisions={}
+    decisions={**catalogue_decisions(items,curated or {}),**decisions}
     valid={}
     for key,value in decisions.items():
         if key in items and isinstance(value,dict) and value.get("disposition") in ACCEPTED and isinstance(value.get("evidence"),str) and value["evidence"].strip():
@@ -89,7 +102,9 @@ def main():
     try:
         audit=json.loads(args.audit.read_text(encoding="utf-8"))
         review=json.loads(args.review.read_text(encoding="utf-8")) if args.review.exists() else {}
-        result=evaluate(audit,review,technical,sha,source_fingerprint())
+        catalogue_path=args.review.with_name("R223_FQ_catalogue_review.json")
+        curated=json.loads(catalogue_path.read_text(encoding="utf-8")) if catalogue_path.exists() else {}
+        result=evaluate(audit,review,technical,sha,source_fingerprint(),curated)
     except (OSError,ValueError,KeyError,TypeError,subprocess.CalledProcessError) as exc:
         result={"candidate_sha":sha,"technical":technical,"production_admitted":False,
                 "error":str(exc)}

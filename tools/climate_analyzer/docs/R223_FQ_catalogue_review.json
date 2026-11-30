@@ -1,0 +1,738 @@
+{
+  "de": {
+    "nav.wind": {
+      "value": "Wind",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "season.winter": {
+      "value": "Winter",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "stat.minimum": {
+      "value": "Minimum",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "stat.maximum": {
+      "value": "Maximum",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "source.mode.geosphere": {
+      "value": "GeoSphere Austria",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in de."
+    },
+    "common.aggregation": {
+      "value": "Aggregation",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "explorer.variable": {
+      "value": "Variable",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "explorer.amplitude": {
+      "value": "Amplitude",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "explorer.median": {
+      "value": "Median",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "explorer.title": {
+      "value": "{quantity} · {representation}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "explorer.profile_title": {
+      "value": "{quantity} · {period} · {representation}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "explorer.heatmap_title": {
+      "value": "{quantity} · {period} × {comparison} · {statistic} · {representation}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "calendar.month_1_short": {
+      "value": "Jan",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed calendar abbreviation or month spelling is valid in German."
+    },
+    "calendar.month_2_short": {
+      "value": "Feb",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed calendar abbreviation or month spelling is valid in German."
+    },
+    "calendar.month_4_short": {
+      "value": "Apr",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed calendar abbreviation or month spelling is valid in German."
+    },
+    "calendar.month_4_long": {
+      "value": "April",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed calendar abbreviation or month spelling is valid in German."
+    },
+    "calendar.month_6_short": {
+      "value": "Jun",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed calendar abbreviation or month spelling is valid in German."
+    },
+    "calendar.month_7_short": {
+      "value": "Jul",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed calendar abbreviation or month spelling is valid in German."
+    },
+    "calendar.month_8_short": {
+      "value": "Aug",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed calendar abbreviation or month spelling is valid in German."
+    },
+    "calendar.month_8_long": {
+      "value": "August",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed calendar abbreviation or month spelling is valid in German."
+    },
+    "calendar.month_9_short": {
+      "value": "Sep",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed calendar abbreviation or month spelling is valid in German."
+    },
+    "calendar.month_9_long": {
+      "value": "September",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed calendar abbreviation or month spelling is valid in German."
+    },
+    "calendar.month_11_short": {
+      "value": "Nov",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed calendar abbreviation or month spelling is valid in German."
+    },
+    "calendar.month_11_long": {
+      "value": "November",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed calendar abbreviation or month spelling is valid in German."
+    },
+    "ground.pause": {
+      "value": "Pause",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "psych.report.zone": {
+      "value": "Zone",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "wind.rose.radius": {
+      "value": "Radius",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "wind.rose.direction_title": {
+      "value": "{dataset} · {radial} · {period}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "wind.rose.panel_title": {
+      "value": "{dataset} · {radial} · {quantity} · {period}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "wind.compass.s0": {
+      "value": "N",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in de."
+    },
+    "wind.compass.s8": {
+      "value": "S",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in de."
+    },
+    "wind.compass.s9": {
+      "value": "SSW",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in de."
+    },
+    "wind.compass.s10": {
+      "value": "SW",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in de."
+    },
+    "wind.compass.s11": {
+      "value": "WSW",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in de."
+    },
+    "wind.compass.s12": {
+      "value": "W",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in de."
+    },
+    "wind.compass.s13": {
+      "value": "WNW",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in de."
+    },
+    "wind.compass.s14": {
+      "value": "NW",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in de."
+    },
+    "wind.compass.s15": {
+      "value": "NNW",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in de."
+    },
+    "nv.ext.reference_title": {
+      "value": "{screen} · {period}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "nv.ext.unit_hours": {
+      "value": "h",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in de."
+    },
+    "atlas.diag_memory": {
+      "value": "{label}: {value} MiB",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "atlas.diag_seconds": {
+      "value": "{label}: {value} s",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "solar.west": {
+      "value": "West",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "solar.horizontal": {
+      "value": "Horizontal",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "solar.ghi_interval_axis": {
+      "value": "GHI [Wh/m²]",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in de."
+    },
+    "sky.global_short": {
+      "value": "Global horizontal",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "precip.aggregation": {
+      "value": "Aggregation",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "precip.trend_title": {
+      "value": "{metric}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "precip.radius": {
+      "value": "Radius",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "utci.title_single": {
+      "value": "UTCI · {exposure} · {view}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "hvac.component": {
+      "value": "{name}: {energy} kWh",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "adaptive.neutral_hover": {
+      "value": "Neutral",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "shading.performance.cold_class": {
+      "value": "T <{cold} °C",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "shading.performance.mid_class": {
+      "value": "T {cold}–{hot} °C",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "shading.performance.hot_class": {
+      "value": "T >{hot} °C",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "shading.temporal.calendar_title": {
+      "value": "{metric} · {device} · {period}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "shading.temporal.cells_title": {
+      "value": "{metric} · {device}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "shading.integration.calendar": {
+      "value": "{metric} · {period} × {dimension} · {statistic} · {device}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "shading.integration.rose": {
+      "value": "{metric} · {chart} · {year}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "shading.integration.screen_map": {
+      "value": "{screen} · {period} × {hour}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "shading.integration.screen_total": {
+      "value": "{screen} · {period}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "shading.integration.interpretation": {
+      "value": "Interpretation",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "compare.wind": {
+      "value": "Wind",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "compare.station": {
+      "value": "Station",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "compare.p05": {
+      "value": "P05",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in de."
+    },
+    "compare.p95": {
+      "value": "P95",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in de."
+    },
+    "compare.min": {
+      "value": "Minimum",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "compare.max": {
+      "value": "Maximum",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "compare.diff_pair": {
+      "value": "{quantity}: {target} minus {reference}",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "compare.neutral": {
+      "value": "Neutral",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "report.global.interpretation": {
+      "value": "Interpretation",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "report.stats.nv_hours": {
+      "value": "{value} h (16–26 °C, ≤9 g/kg)",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "report.stats.status": {
+      "value": "Status",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "provider.flag": {
+      "value": "Flag",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "provider.interpretation": {
+      "value": "Interpretation",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "settings.transparent": {
+      "value": "Transparent",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "settings.original": {
+      "value": "Original",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "settings.minimum": {
+      "value": "Minimum",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "settings.maximum": {
+      "value": "Maximum",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "settings.container": {
+      "value": "Container: {used} / {limit}",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "historical.region": {
+      "value": "Region",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in de (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    }
+  },
+  "es": {
+    "source.mode.geosphere": {
+      "value": "GeoSphere Austria",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in es."
+    },
+    "explorer.variable": {
+      "value": "Variable",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in es (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "explorer.total": {
+      "value": "Total",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in es (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "explorer.title": {
+      "value": "{quantity} · {representation}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "explorer.profile_title": {
+      "value": "{quantity} · {period} · {representation}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "explorer.heatmap_title": {
+      "value": "{quantity} · {period} × {comparison} · {statistic} · {representation}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "wind.rose.direction_title": {
+      "value": "{dataset} · {radial} · {period}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "wind.rose.panel_title": {
+      "value": "{dataset} · {radial} · {quantity} · {period}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "wind.compass.s0": {
+      "value": "N",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in es."
+    },
+    "wind.compass.s1": {
+      "value": "NNE",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in es."
+    },
+    "wind.compass.s2": {
+      "value": "NE",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in es."
+    },
+    "wind.compass.s3": {
+      "value": "ENE",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in es."
+    },
+    "wind.compass.s4": {
+      "value": "E",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in es."
+    },
+    "wind.compass.s5": {
+      "value": "ESE",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in es."
+    },
+    "wind.compass.s6": {
+      "value": "SE",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in es."
+    },
+    "wind.compass.s7": {
+      "value": "SSE",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in es."
+    },
+    "wind.compass.s8": {
+      "value": "S",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in es."
+    },
+    "nv.ext.reference_title": {
+      "value": "{screen} · {period}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "nv.ext.unit_hours": {
+      "value": "h",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in es."
+    },
+    "atlas.diag_memory": {
+      "value": "{label}: {value} MiB",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "atlas.diag_seconds": {
+      "value": "{label}: {value} s",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "solar.horizontal": {
+      "value": "Horizontal",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in es (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "solar.tilt_help": {
+      "value": "0° horizontal; 90° vertical.",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in es (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "solar.ghi_interval_axis": {
+      "value": "GHI [Wh/m²]",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in es."
+    },
+    "solar.explorer.series": {
+      "value": "Series",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in es (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "sky.global_short": {
+      "value": "Global horizontal",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in es (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "precip.trend_title": {
+      "value": "{metric}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "utci.title_single": {
+      "value": "UTCI · {exposure} · {view}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "hvac.component": {
+      "value": "{name}: {energy} kWh",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "shading.performance.cold_class": {
+      "value": "T <{cold} °C",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "shading.performance.mid_class": {
+      "value": "T {cold}–{hot} °C",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "shading.performance.hot_class": {
+      "value": "T >{hot} °C",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "shading.temporal.calendar_title": {
+      "value": "{metric} · {device} · {period}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "shading.temporal.cells_title": {
+      "value": "{metric} · {device}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "shading.integration.calendar": {
+      "value": "{metric} · {period} × {dimension} · {statistic} · {device}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "shading.integration.rose": {
+      "value": "{metric} · {chart} · {year}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "shading.integration.screen_map": {
+      "value": "{screen} · {period} × {hour}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "shading.integration.screen_total": {
+      "value": "{screen} · {period}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "compare.p05": {
+      "value": "P05",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in es."
+    },
+    "compare.p95": {
+      "value": "P95",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in es."
+    },
+    "report.stats.total": {
+      "value": "{value} {unit} (total)",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in es (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "report.stats.nv_hours": {
+      "value": "{value} h (16–26 °C, ≤9 g/kg)",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in es (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "provider.variable": {
+      "value": "Variable",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in es (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "settings.original": {
+      "value": "Original",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in es (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    },
+    "settings.circular": {
+      "value": "Circular",
+      "disposition": "localized_verified",
+      "evidence": "Reviewed shared spelling or valid target-language wording in es (including standard technical shorthand and cognates). This decision covers this exact catalogue text only."
+    }
+  },
+  "ru": {
+    "source.mode.geosphere": {
+      "value": "GeoSphere Austria",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in ru."
+    },
+    "explorer.title": {
+      "value": "{quantity} · {representation}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "explorer.profile_title": {
+      "value": "{quantity} · {period} · {representation}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "explorer.heatmap_title": {
+      "value": "{quantity} · {period} × {comparison} · {statistic} · {representation}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "wind.rose.direction_title": {
+      "value": "{dataset} · {radial} · {period}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "wind.rose.panel_title": {
+      "value": "{dataset} · {radial} · {quantity} · {period}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "nv.ext.reference_title": {
+      "value": "{screen} · {period}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "precip.trend_title": {
+      "value": "{metric}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "utci.title_single": {
+      "value": "UTCI · {exposure} · {view}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "shading.performance.cold_class": {
+      "value": "T <{cold} °C",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "shading.performance.mid_class": {
+      "value": "T {cold}–{hot} °C",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "shading.performance.hot_class": {
+      "value": "T >{hot} °C",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "shading.temporal.calendar_title": {
+      "value": "{metric} · {device} · {period}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "shading.temporal.cells_title": {
+      "value": "{metric} · {device}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "shading.integration.calendar": {
+      "value": "{metric} · {period} × {dimension} · {statistic} · {device}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "shading.integration.rose": {
+      "value": "{metric} · {chart} · {year}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "shading.integration.screen_map": {
+      "value": "{screen} · {period} × {hour}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "shading.integration.screen_total": {
+      "value": "{screen} · {period}",
+      "disposition": "invariant_verified",
+      "evidence": "Language-independent mathematical or structural template; semantic fields are separately localized. Runtime field values remain subject to runtime review."
+    },
+    "compare.p05": {
+      "value": "P05",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in ru."
+    },
+    "compare.p95": {
+      "value": "P95",
+      "disposition": "invariant_verified",
+      "evidence": "Provider name, compass abbreviation, percentile identifier or conventional scientific unit is valid in ru."
+    }
+  }
+}

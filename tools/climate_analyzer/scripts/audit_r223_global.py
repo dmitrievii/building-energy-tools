@@ -26,7 +26,7 @@ def audit():
             fn=max(scopes,key=lambda f:f.lineno).name if scopes else "<module>"
             candidates.append({"file":str(path.relative_to(ROOT)),"function":fn,"line":n.lineno,"call":n.func.attr,"literal":value})
     identical={loc:[k for k,v in t.catalog.items() if v==translations["en"].catalog[k]] for loc,t in translations.items() if loc!="en"}
-    return {"coverage_inventory":coverage_inventory(ROOT,schema),"catalog_keys":len(schema),"review_status":dict(Counter(v["status"] for v in schema.values())),"identical_to_english_review":identical,"candidate_counts":dict(Counter(c["file"] for c in candidates)),"candidates":candidates,"scope":"Static literal candidates, including diagnostics and canonical identifiers; dynamic text, table contents, chart presentation and runtime overrides need separate browser review. No completeness percentage is inferred."}
+    return {"coverage_inventory":coverage_inventory(ROOT,schema),"catalog_keys":len(schema),"review_status":dict(Counter(v["status"] for v in schema.values())),"identical_to_english_review":identical,"identical_catalogue_values":{loc:{k:translations[loc].catalog[k] for k in keys} for loc,keys in identical.items()},"candidate_counts":dict(Counter(c["file"] for c in candidates)),"candidates":candidates,"scope":"Static literal candidates, including diagnostics and canonical identifiers; dynamic text, table contents, chart presentation and runtime overrides need separate browser review. No completeness percentage is inferred."}
 if __name__=="__main__":
     result=audit()
     out=ROOT/"artifacts/i18n/global";out.mkdir(parents=True,exist_ok=True)
