@@ -224,3 +224,64 @@ st.write(page)
             self.assertIn(group,nav.ICONS)
             if group in nav.EXPANDABLE:
                 for page in members:self.assertIn(page,nav.ICONS)
+
+
+    def test_chart_local_store_survives_language_navigation_and_hidden_contours(self):
+        from streamlit.testing.v1 import AppTest
+        source="""
+import streamlit as st
+import numpy as np
+import plotly.graph_objects as go
+from epw_climate_analyzer.i18n import set_locale
+from epw_climate_analyzer.heatmap_controls import COUNTERS,local_heatmap_settings
+from epw_climate_analyzer.heatmap_presentation import apply_heatmap_presentation
+locale=st.radio('Language',['en','de','es','ru'],key='locale')
+set_locale(st.session_state,locale)
+page=st.radio('Page',['Temperature','Report'],key='page')
+st.session_state[COUNTERS]={}
+if page=='Temperature':
+    fig=go.Figure(go.Heatmap(x=list(range(1,13)),y=list(range(24)),
+        z=np.add.outer(np.arange(24.),np.arange(12.)),
+        meta={'heatmap_quantity':'dry_bulb_temperature_c','heatmap_semantics':'continuous'},
+        colorscale='Viridis',colorbar={'title':'°C'}))
+    fig.update_layout(title='Temperature',xaxis_title='Month',yaxis_title='Hour of day')
+    settings=local_heatmap_settings(st,fig)
+    apply_heatmap_presentation(fig,**settings)
+    st.session_state['result']=(settings,fig.data[-1].type)
+"""
+        at=AppTest.from_string(source).run(timeout=30)
+        self.assertFalse(list(at.exception))
+        def find(kind,field,loc):
+            matches=[w for w in getattr(at,kind) if w.key and w.key.startswith("_r219_hm_") and w.key.endswith("_"+field+"__i18n_"+loc)]
+            self.assertEqual(len(matches),1,(kind,field,loc))
+            return matches[0]
+        def run(widget,value):
+            widget.set_value(value).run(timeout=30)
+            self.assertFalse(list(at.exception))
+        run(find("checkbox","labels","en"),False)
+        run(find("number_input","interval","en"),2.)
+        run(find("slider","width","en"),1.)
+        run(find("selectbox","contrast","en"),"Dark")
+        run(find("radio","mode","en"),TILES)
+        initial,kind=at.session_state["result"]
+        self.assertEqual(kind,"heatmap")
+        self.assertEqual(initial["mode"],TILES)
+        self.assertEqual((initial["labels"],initial["interval"],initial["width"],initial["contrast"]),(False,2.,1.,"Dark"))
+        store=dict(at.session_state[hc.STORE])
+        self.assertEqual(len(store),1)
+        for loc in ("de","es","ru","en"):
+            run(at.radio(key="locale"),loc)
+            self.assertEqual(find("radio","mode",loc).value,TILES)
+            self.assertEqual(at.session_state["result"],(initial,"heatmap"))
+            run(at.radio(key="page"),"Report")
+            self.assertEqual(at.session_state[hc.STORE],store)
+            run(at.radio(key="page"),"Temperature")
+            self.assertEqual(find("radio","mode",loc).value,TILES)
+            self.assertEqual(at.session_state["result"],(initial,"heatmap"))
+        run(find("radio","mode","en"),CONTOURS)
+        self.assertEqual(at.session_state["result"][1],"contour")
+        self.assertEqual(find("checkbox","labels","en").value,False)
+        self.assertEqual(find("number_input","interval","en").value,2.)
+        self.assertEqual(find("slider","width","en").value,1.)
+        self.assertEqual(find("selectbox","contrast","en").value,"Dark")
+        self.assertEqual(len(at.session_state[hc.STORE]),1)

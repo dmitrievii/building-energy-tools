@@ -143,6 +143,13 @@ def evidence(state):
             graph=json.loads(to_json(fig,validate=True,remove_uids=True))
             rows.append({"key":key,"figure":graph,"context":context,"interpretation":interpretation})
         if rows:result["utci_sensitivity_trace"]=rows
+    if os.environ.get("IGE_FQ5_SKY_TRACE")=="1":
+        rows=[]
+        for fig,context,interpretation,key in state.get(DISPLAYED,[]):
+            if context.get("page")!="Sky and Daylight" or key!="p6_capture_Sky and Daylight_1":continue
+            graph=json.loads(to_json(fig,validate=True,remove_uids=True))
+            rows.append({"key":key,"figure":graph,"context":context,"interpretation":interpretation})
+        if rows:result["sky_trace_evidence"]=rows
     if os.environ.get("IGE_E7_ADAPTIVE_TRACE_EVIDENCE")=="1":
         from .adaptive_trace_evidence import evidence as adaptive_evidence
         rows=[]

@@ -6,7 +6,7 @@ Semantic chart keys are independent of data values and filter selections.
 from __future__ import annotations
 from .i18n.settings import setting_text, setting_message
 from .i18n.chart_identity import identity_metadata, canonical_axis_title, indexed_label
-from .i18n.widgets import localized_selectbox
+from .i18n.widgets import localized_key, frozen_formatter
 from hashlib import sha256
 import json
 from .heatmap_presentation import (
@@ -57,6 +57,29 @@ def save_preferences(state,key,values):
     while len(store)>MAX_PREFERENCES:store.pop(next(iter(store)))
     state[STORE]=store
 
+def _commit_field(state,key,field,view):
+    # Callbacks run before the next render. Commit only the changed preference,
+    # leaving other chart slots and hidden controls untouched.
+    values=get_preferences(state,key)
+    values[field]=state[view]
+    save_preferences(state,key,values)
+
+def _preference_widget(area,state,key,field,kind,label,*,options=None,format_func=str,**kwargs):
+    """Bounded preference store owns canonical values; widgets own only views."""
+    current=get_preferences(state,key)[field]
+    view=localized_key(state,"_r219_hm_"+key+"_"+field)
+    if options is not None:
+        choices=list(options)
+        if current not in choices:
+            current=DEFAULT[field] if DEFAULT[field] in choices else choices[0]
+    if view not in state or state[view]!=current:
+        state[view]=current
+    callback={"key":view,"on_change":_commit_field,"args":(state,key,field,view)}
+    widget=getattr(area,kind)
+    if options is not None:
+        return widget(label,choices,format_func=frozen_formatter(choices,format_func),**callback,**kwargs)
+    return widget(label,**callback,**kwargs)
+
 def local_heatmap_settings(st,fig):
     if fig is None or not hasattr(fig,"data"):return {**DEFAULT,"mode":TILES}
     if not any(t.type=="heatmap" for t in fig.data):return {**DEFAULT,"mode":TILES}
@@ -69,17 +92,16 @@ def local_heatmap_settings(st,fig):
     state=st.session_state
     key=chart_key(fig,state)
     saved=get_preferences(state,key)
-    prefix="_r219_hm_"+key+"_"
-    state.setdefault(prefix+"mode",saved["mode"])
+    def control(area,field,kind,label,**kwargs):
+        return _preference_widget(area,state,key,field,kind,setting_text(state,label),**kwargs)
+    display=lambda value:setting_text(state,value)
     with st.container():
         geometry=CARTESIAN
         arrangement=saved["arrangement"]
         if circular_ok:
-            state.setdefault(prefix+"geometry",saved["geometry"])
-            geometry=st.radio(setting_text(st.session_state,"Heat-map geometry"),[CARTESIAN,CIRCULAR],key=prefix+"geometry",horizontal=True,format_func=lambda value:setting_text(state,value))
+            geometry=control(st,"geometry","radio","Heat-map geometry",options=[CARTESIAN,CIRCULAR],horizontal=True,format_func=display)
         if geometry==CIRCULAR:
-            state.setdefault(prefix+"arrangement",arrangement)
-            arrangement=st.radio(setting_text(st.session_state,"Circular arrangement"),ARRANGEMENTS,key=prefix+"arrangement",horizontal=True,format_func=lambda value:setting_text(state,value))
+            arrangement=control(st,"arrangement","radio","Circular arrangement",options=ARRANGEMENTS,horizontal=True,format_func=display)
             contour_ok=circular_contour_eligible(fig,arrangement) is not None
             st.caption(setting_text(st.session_state,"Circular rendering preserves the original calendar coordinates; contours stop at missing cells."))
         if not contour_ok:
@@ -87,19 +109,17 @@ def local_heatmap_settings(st,fig):
             save_preferences(state,key,values)
             return {**values,"mode":TILES}
         columns=st.columns([2,1])
-        mode=columns[0].radio(setting_text(st.session_state,"Heat-map visualization"),MODES,key=prefix+"mode",horizontal=True,format_func=lambda value:setting_text(state,value),
+        mode=control(columns[0],"mode","radio","Heat-map visualization",options=MODES,horizontal=True,format_func=display,
                               help=setting_text(st.session_state,"This setting applies only to this diagram."))
         labels=saved["labels"]
         if mode!=TILES:
-            state.setdefault(prefix+"labels",saved["labels"])
-            labels=columns[1].checkbox(setting_text(st.session_state,"Contour labels"),key=prefix+"labels")
+            labels=control(columns[1],"labels","checkbox","Contour labels")
         values={**saved,"mode":mode,"labels":labels,"geometry":geometry,"arrangement":arrangement}
         if mode!=TILES:
-            for field in ("interval","width","contrast"):state.setdefault(prefix+field,saved[field])
             with st.expander(setting_text(st.session_state,"Contour settings"),expanded=False):
-                values["interval"]=st.number_input(setting_text(st.session_state,"Contour interval (0 = automatic)"),min_value=0.,step=.5,key=prefix+"interval")
-                values["width"]=st.slider(setting_text(st.session_state,"Contour line thickness [px]"), min_value=CONTOUR_MIN_WIDTH,
-                                          max_value=CONTOUR_MAX_WIDTH, step=.25, key=prefix+"width")
-                values["contrast"]=localized_selectbox(st,state,setting_text(st.session_state,"Contour line contrast"),["Auto","Dark","Light"],key=prefix+"contrast",format_func=lambda value:setting_text(state,value))
+                values["interval"]=control(st,"interval","number_input","Contour interval (0 = automatic)",min_value=0.,step=.5)
+                values["width"]=control(st,"width","slider","Contour line thickness [px]",min_value=CONTOUR_MIN_WIDTH,
+                                          max_value=CONTOUR_MAX_WIDTH,step=.25)
+                values["contrast"]=control(st,"contrast","selectbox","Contour line contrast",options=["Auto","Dark","Light"],format_func=display)
     save_preferences(state,key,values)
     return values

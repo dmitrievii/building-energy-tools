@@ -184,6 +184,7 @@ const catalog={};
 for(const lang of Object.keys(langs))catalog[lang]=JSON.parse(await fs.readFile('epw_climate_analyzer/i18n/catalogs/'+lang+'.json','utf8'));
 const cases={};
 const refs={};
+const daylightTraces={};
 async function capture(p,lang,key){
   await unique(p,p.getByTestId('stPlotlyChart'),lang+' '+key);
   const prior=await inspect(p,lang+'-'+key);
@@ -212,6 +213,12 @@ async function capture(p,lang,key){
   assert.equal(after.capture.before.arrays,row.arrays);
   assert.equal(after.capture.before.interpretation,row.interpretation);
   cases[lang+':'+key]={arrays:row.arrays,figure:row.figure,layout:row.layout,interpretation:row.interpretation};
+  if(key.startsWith('daylight-')){
+    const traces=prior.sky_trace_evidence||[];
+    assert.equal(traces.length,1,'Missing exact daylight trace '+lang+' '+key);
+    assert.equal(traces[0].key,primaryKey);
+    daylightTraces[lang+':'+key]=traces[0];
+  }
   console.log('PASS '+lang+' '+key+' registry='+prior.displayed.length+' captured='+after.capture.key);
 }
 try{
@@ -266,5 +273,5 @@ try{
  }
  await ca.close();
 }catch(e){failed=true;console.error(e.stack||e);for(const [i,p] of browser.contexts().flatMap(c=>c.pages()).entries())await p.screenshot({path:out+'/failure-'+i+'.png',fullPage:true}).catch(()=>{});}
-finally{await fs.writeFile(out+'/summary.json',JSON.stringify({failed,cases},null,2));await browser.close();}
+finally{await fs.writeFile(out+'/summary.json',JSON.stringify({failed,cases,daylightTraces},null,2));await browser.close();}
 if(failed)process.exit(1);

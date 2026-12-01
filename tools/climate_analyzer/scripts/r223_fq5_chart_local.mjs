@@ -122,8 +122,8 @@ for(const wrong of ['<i>'+customTitle+'</i>','<b>'+customTitle,'<b class="x">'+c
   assert.ok(!titleModels.includes(wrong),'Unexpectedly admitted title mutation');
 const rows={};
 async function widgetKey(p,prefix,suffix=''){
- const match=p.getByTestId('stMain').locator('[class*="st-key-'+prefix+'"]');
- const keys=await match.evaluateAll((elements,{prefix,suffix})=>[...new Set(elements.flatMap(e=>Array.from(e.classList).filter(c=>c.startsWith('st-key-'+prefix)&&c.endsWith(suffix))))],{prefix,suffix});
+ const match=p.getByTestId('stMain').locator('[class*="st-key-'+prefix+'"]').filter({visible:true});
+ const keys=await match.evaluateAll((elements,{prefix,suffix})=>[...new Set(elements.flatMap(e=>Array.from(e.classList).filter(c=>c.startsWith('st-key-'+prefix)).map(c=>c.replace(/__i18n_(en|de|es|ru)$/,'')).filter(c=>c.endsWith(suffix))))],{prefix,suffix});
  assert.equal(keys.length,1,'Unique widget key '+prefix+' '+suffix+': '+JSON.stringify(keys));
  return keys[0];
 }
@@ -141,18 +141,22 @@ async function selectedOption(p,key,label){
  console.log('PASS selected '+key+' '+label);
 }
 async function checkTiles(p,loc,key,change=false){
- const host=p.getByTestId('stMain').locator('.'+key);
+ const host=await unique(p,p.getByTestId('stMain').locator('.'+key+'__i18n_'+loc),'locale-owned heat-map mode '+loc);
  const label=catalogs[loc]['settings.tiles'];
  await unique(p,host.getByText(catalogs[loc]['settings.heat_mode'],{exact:true}),'heat-map settings label '+loc);
  const option=await unique(p,host.getByText(label,{exact:true}),'Tiles option '+loc);
  if(change){await option.click();await settle(p);}
  const radio=host.getByRole('radio',{name:label,exact:true});
- if(await radio.count()===1)assert.ok(await radio.isChecked(),'Tiles selection lost '+loc);
- else{
-   const input=option.locator('xpath=ancestor::label[1]').locator('input[type=radio]');
-   assert.equal(await input.count(),1,'Tiles radio input '+loc);
-   assert.ok(await input.isChecked(),'Tiles selection lost '+loc);
- }
+ const checked=await radio.count()===1?await radio.isChecked():await option.locator('xpath=ancestor::label[1]').locator('input[type=radio]').isChecked();
+ const graph=await unique(p,p.getByTestId('stMain').locator('.js-plotly-plot').filter({visible:true}),'heatmap graph '+loc);
+ const rendered=await graph.evaluate(g=>({mode:g.layout?.meta?.r219_heatmap_presentation?.mode??null,traces:g.data?.map(t=>t.type)??[]}));
+ const backend=await inspect(p,'heatmap-mode-'+loc+(change?'-changed':'-retained'));
+ // Report context uses Python JSON float serialization; compare raw metadata
+ // plus the previously captured exact array/figure evidence, not a JS-recreated hash.
+ console.log('HEATMAP MODE TRACE '+loc+' '+JSON.stringify({checked,rendered,context:backend.displayed[0]?.context_fields?.['heatmap presentation']??null}));
+ assert.ok(checked,'Tiles selection lost '+loc);
+ assert.equal(rendered.mode,'Tiles','Backend mode did not reach actual figure '+loc);
+ assert.ok(rendered.traces.includes('heatmap')&&!rendered.traces.includes('contour'),'Actual tile geometry '+loc);
 }
 async function editTitle(p,loc,toggle,change=false){
  const titleKey=toggle.replace('st-key-_r220_toggle_','st-key-_r220_edit_')+'_title';

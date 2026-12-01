@@ -16,6 +16,9 @@ on:
       - 'tools/climate_analyzer/epw_climate_analyzer/cumulative_resources.py'
       - 'tools/climate_analyzer/scripts/qualify_r223_sky.py'
       - 'tools/climate_analyzer/scripts/r223_sky_browser.mjs'
+      - 'tools/climate_analyzer/scripts/compare_r223_sky.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/heatmap_controls.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/r143_scientific_parity.py'
       - 'tools/climate_analyzer/tests/test_i18n_explorer.py'
 permissions:
   contents: read
@@ -63,6 +66,7 @@ jobs:
         env:
           IGE_R143_PERSISTENT_APP: ${{ matrix.persistent }}
           IGE_R143_PARITY: '1'
+          IGE_FQ5_SKY_TRACE: '1'
           IGE_R14_BROWSER_QUALIFICATION: '1'
         run: |
           set -euo pipefail
@@ -83,17 +87,14 @@ jobs:
     needs: browser
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           pattern: r223-sky-browser-*
           path: qualification
-      - run: |
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          a,b=[json.loads(Path(f"qualification/r223-sky-browser-{i}/summary.json").read_text()) for i in (0,1)]
-          assert not a["failed"] and not b["failed"]
-          assert len(a["cases"])==len(b["cases"])==52
-          assert a["cases"]==b["cases"], [k for k in a["cases"] if a["cases"][k]!=b["cases"].get(k)]
-          print("PASS 52/52 exact cross-runtime sky cases")
-          PY
+      - run: python tools/climate_analyzer/scripts/compare_r223_sky.py qualification --output sky-diagnostics.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r223-sky-cross-runtime-diagnostics
+          path: sky-diagnostics.json

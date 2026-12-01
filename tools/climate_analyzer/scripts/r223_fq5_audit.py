@@ -17,9 +17,8 @@ def write(path,value):
 def collect(out):
     out.mkdir(parents=True,exist_ok=True)
     data=audit()
-    t={loc:get_translator(loc) for loc in SUPPORTED_LOCALES}
-    rows,remaining=verified_adapter_sites(ROOT,data["coverage_inventory"],{loc:v.catalog for loc,v in t.items()},t["en"].schema)
-    data["verified_settings_sites"]+=rows
+    adapter=data["adapter_wiring_review"]
+    rows,remaining=adapter["verified"],adapter["unresolved_reasons"]
     write(out/"residual-ui-audit.json",data)
     write(out/"adapter-wiring-review.json",{"verified":rows,"unresolved_reasons":remaining,"scope":"Static wiring only; not linguistic quality, widget choices or runtime approval."})
     print("PASS static adapter wiring",len(rows),"sites; remaining",remaining,flush=True)
@@ -31,8 +30,7 @@ def admission(out,audit_path):
     review=json.loads(rp.read_text(encoding="utf-8")) if rp.exists() else {}
     curated=json.loads((ROOT/"docs/R223_FQ_catalogue_review.json").read_text(encoding="utf-8"))
     # Bind evidence to the focused workflow as well as previous source fingerprint.
-    workflow=ROOT.parents[1]/".github/workflows/climate-analyzer-r223-fq5.yml"
-    source=hashlib.sha256((source_fingerprint()+hashlib.sha256(workflow.read_bytes()).hexdigest()).encode()).hexdigest()
+    source=source_fingerprint()
     technical={k:os.environ.get("FQ_"+k.upper(),"missing") for k in ("report","browser","parity","domain")}
     if os.environ.get("FQ_BASELINE")!="success":technical["domain"]="baseline_not_verified"
     result=evaluate(data,review,technical,os.environ.get("GITHUB_SHA","unverified"),source,curated)

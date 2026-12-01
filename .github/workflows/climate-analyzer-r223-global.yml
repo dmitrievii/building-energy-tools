@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F-Q4 UTCI adjudication and residual source review
+name: Climate Analyzer R2.23 F-Q5 HF4 integrated technical and residual review
 on:
   workflow_dispatch:
   push:
@@ -30,6 +30,7 @@ on:
       - 'tools/climate_analyzer/app.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/p6_report_structure.py'
       - 'tools/climate_analyzer/scripts/audit_r223_global.py'
+      - 'tools/climate_analyzer/scripts/r223_adapter_review.py'
       - 'tools/climate_analyzer/scripts/r223_coverage_inventory.py'
       - 'tools/climate_analyzer/scripts/r223_final_admission.py'
       - 'tools/climate_analyzer/tests/test_i18n_final_admission.py'
