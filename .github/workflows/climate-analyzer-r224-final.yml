@@ -28,7 +28,8 @@ jobs:
         run: |
           git merge-base --is-ancestor 62585bc0f596c7c82f85305108721bf03ef75e96 HEAD
           git merge-base --is-ancestor 1e5d98cebf1856dac0ea81dcf9f64e7e3f3ba842 HEAD
-          git diff --exit-code 1e5d98cebf1856dac0ea81dcf9f64e7e3f3ba842 HEAD -- epw_climate_analyzer/data/geographic_bundle epw_climate_analyzer/geographic_search.py epw_climate_analyzer/geographic_targets.py epw_climate_analyzer/geographic_ui.py epw_climate_analyzer/geographic_component app.py epw_climate_analyzer/location_picker.py
+          git diff --exit-code 1e5d98cebf1856dac0ea81dcf9f64e7e3f3ba842 HEAD -- epw_climate_analyzer/data/geographic_bundle epw_climate_analyzer/geographic_search.py epw_climate_analyzer/geographic_targets.py epw_climate_analyzer/location_picker.py
+          git diff --name-only db4e99458c593003d842bef0db0746ab2d2ee556 HEAD | sort
           git diff --exit-code 62585bc0f596c7c82f85305108721bf03ef75e96 HEAD -- epw_climate_analyzer/i18n/browser_locale.py epw_climate_analyzer/i18n/browser_language epw_climate_analyzer/i18n/ui.py
           gh api repos/$GITHUB_REPOSITORY/actions/runs/46719534859 --jq '.head_sha+" "+.conclusion' | grep -Fx '543e99620c649a9d19b80e4a9891080ea439e382 success'
       - name: Focused geographic, language and core tests

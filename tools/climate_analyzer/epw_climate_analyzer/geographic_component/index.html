@@ -28,7 +28,7 @@ function send(type,data={}){window.parent.postMessage({isStreamlitMessage:true,t
 function height(){send("streamlit:setFrameHeight",{height:Math.ceil(document.documentElement.scrollHeight)});}
 function flush(){
   if(!args||flight||!queued||composing)return;
-  const event={...queued,namespace:args.namespace,event_id:client+"-"+(++serial)};
+  const event={...queued,namespace:args.namespace,generation:args.generation,event_id:client+"-"+(++serial)};
   queued=null;flight=event;
   send("streamlit:setComponentValue",{value:event,dataType:"json"});
 }
@@ -77,7 +77,7 @@ el("clear").addEventListener("click",()=>queue(input.value,null));
 window.addEventListener("message",event=>{
   if(event.source!==window.parent||event.data?.type!=="streamlit:render")return;
   const next=event.data.args;
-  const changed=!args||args.namespace!==next.namespace;
+  const changed=!args||args.namespace!==next.namespace||args.generation!==next.generation;
   if(changed){
     clearTimeout(timer);queued=null;flight=null;composing=false;
     input.value=next.query;main.dataset.namespace=next.namespace;
@@ -92,6 +92,8 @@ window.addEventListener("message",event=>{
   el("clear").textContent=args.labels.clear;el("note").textContent=args.labels.note;el("attribution").textContent=args.labels.attribution;
   if(!queued&&!flight&&!composing)input.value=args.query;
   main.dataset.query=args.query;
+  main.dataset.selected=args.selected===null?"":String(args.selected);
+  main.dataset.generation=args.generation;
   main.dataset.ready="true";
   input.disabled=false;
   renderResults();

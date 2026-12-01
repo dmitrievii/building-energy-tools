@@ -25,6 +25,15 @@ async function setLocale(p,code,expected=code){
  await p.waitForFunction(c=>localStorage.getItem('ige.climate-analyzer.language.v1')===c,code,{timeout:90000});
  await locale(p,expected);
  if(await b.isVisible())await p.keyboard.press('Escape');
+ if(p.viewportSize().width<600){
+   const collapse=p.getByTestId('stSidebarCollapseButton');
+   if(await collapse.isVisible())await collapse.click();
+   else {
+     const fallback=side.locator('[data-testid="stSidebarHeader"] button').filter({visible:true});
+     if(await fallback.count()===1)await fallback.click();
+   }
+   await p.waitForFunction(()=>{const s=document.querySelector('[data-testid="stSidebar"]');return !s||s.getBoundingClientRect().right<=10||s.getAttribute('aria-expanded')==='false';},{},{timeout:30000});
+ }
 }
 async function mode(p,key,loc){
  const l=p.getByText(cats[loc]['source.mode.'+key],{exact:true}).filter({visible:true});
@@ -64,7 +73,9 @@ try{
    await checkNearest(p,'de');await evidence(p,'onebuilding-auto-de',width);
    for(const l of ['es','ru','en']){
     await setLocale(p,l);
+    // Require canonical state and visible selection; do not reselect the city.
     f=await picker(p,'onebuilding',l);
+    await f.locator('main[data-selected="524901"][data-query="Москва"]').waitFor({timeout:90000});
     await f.locator('#results button[data-geonameid="524901"][aria-pressed="true"]').waitFor({timeout:90000});
     await checkNearest(p,l);await evidence(p,'onebuilding-'+l,width);
    }
@@ -91,7 +102,15 @@ try{
    // checked on the actual application by the independent R2.25 suite.
    await p.reload();await locale(p,'de');
    await evidence(p,'reload-auto',width);
-  }catch(e){await p.screenshot({path:out+'/'+width+'-failure.png',fullPage:true});throw e;}
+  }catch(e){
+   await p.screenshot({path:out+'/'+width+'-failure.png',fullPage:true});
+   const info={error:String(e),body:(await p.locator('body').innerText()).slice(0,20000),frames:[]};
+   for(const f of p.frames().filter(f=>f.url().includes('geographic_autocomplete'))){
+     try{info.frames.push(await f.locator('main').evaluate(el=>({data:{...el.dataset},text:el.innerText,input:el.querySelector('input')?.value})));}catch{}
+   }
+   await fs.writeFile(out+'/'+width+'-failure.json',JSON.stringify(info,null,2));
+   throw e;
+  }
   finally{await context.close();}
  }
  // Actual comparison page, with existing reviewed EPW fixture, desktop.

@@ -1690,7 +1690,8 @@ def render_climate_file_source() -> None:
             st.rerun()
 
     st.divider()
-    source_mode = st.radio(
+    from epw_climate_analyzer.i18n.widgets import localized_radio
+    source_mode = localized_radio(st,state,
         "Climate source",
         ["Upload EPW", "Find climate", "GeoSphere Austria", "Generate climate"],
         format_func=lambda value: source_label(value, locale),
