@@ -326,6 +326,15 @@ try{
    await assertTransparentPlot(a,loc);
    await filterRange(a,loc,'year');
    await verifyMonths(a,loc);
+   const overlay=a.getByTestId('stSidebar').locator('.st-key-_r220_page_Time_Series_and_Overlay button');
+   if(!(await overlay.filter({visible:true}).count()))await nav(a,'_r219_group_Explore');
+   await nav(a,'_r220_page_Time_Series_and_Overlay');
+   await unique(a,a.getByRole('heading',{name:catalogs[loc]['public.overlay_header'],exact:true}),'overlay heading '+loc);
+   const overlayHost=a.locator('.st-key-overlay_display_mode__i18n_'+loc);
+   await unique(a,overlayHost.getByText(catalogs[loc]['public.display_mode'],{exact:true}),'overlay display label '+loc);
+   await unique(a,a.locator('.st-key-overlay_variable_0__i18n_'+loc).getByRole('combobox'),'overlay series selector '+loc);
+   await unique(a,a.getByText(catalogs[loc]['public.overlay_note'],{exact:true}),'overlay interpretation '+loc);
+   await a.screenshot({path:out+'/overlay-'+loc+'.png',fullPage:true});
    await nav(a,'_r219_nav_Report_button');
    await unique(a,a.getByRole('heading',{name:catalogs[loc]['report.global.title'],exact:true}),'report title');
    await unique(a,a.getByRole('button',{name:catalogs[loc]['report.global.generate_html'],exact:true}),'HTML generation control');

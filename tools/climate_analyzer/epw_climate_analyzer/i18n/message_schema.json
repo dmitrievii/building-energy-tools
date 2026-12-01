@@ -17288,5 +17288,933 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "public.analysis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.overlay_header": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.overlay_view": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.multivariate": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.event_viewer": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.monthly_resolution": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.native_resolution": {
+    "kind": "text",
+    "fields": {
+      "minutes": "text"
+    },
+    "status": "draft_review"
+  },
+  "public.no_series": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.from_month": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.through_month": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.from_date": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.from_time": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.through_date": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.through_time": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.date_order": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.date_bounds": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.no_variables": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.display_mode": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.axes": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.meteogram": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.number_series": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.series": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.series_variable": {
+    "kind": "text",
+    "fields": {
+      "number": "text"
+    },
+    "status": "draft_review"
+  },
+  "public.series_resolution": {
+    "kind": "text",
+    "fields": {
+      "number": "text"
+    },
+    "status": "draft_review"
+  },
+  "public.series_style": {
+    "kind": "text",
+    "fields": {
+      "number": "text"
+    },
+    "status": "draft_review"
+  },
+  "public.line_style": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.solid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.dashed": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.dotted": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.dash_dot": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.line_width": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.line_color": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.opacity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.unit_error": {
+    "kind": "text",
+    "fields": {
+      "reason": "text"
+    },
+    "status": "draft_review"
+  },
+  "public.no_interval": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.construction_error": {
+    "kind": "text",
+    "fields": {
+      "reason": "text"
+    },
+    "status": "draft_review"
+  },
+  "public.aggregation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.two_axes": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.overlay_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.overlay_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.meteogram_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.overview": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.first_month": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.last_month": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.monthly_records": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.loaded_variables": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.actual_coverage": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.coverage_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.quality": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.per_variable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.metadata": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.no_flags": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.loaded_flags": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.empty_monthly": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.monthly_count": {
+    "kind": "text",
+    "fields": {
+      "count": "text"
+    },
+    "status": "draft_review"
+  },
+  "public.doi": {
+    "kind": "text",
+    "fields": {
+      "doi": "text"
+    },
+    "status": "draft_review"
+  },
+  "public.native_monthly": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.retained_monthly": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.monthly_capability": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.no_monthly_variables": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.variable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.provider": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.unit": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.description": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.first_available": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.last_available": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.available_months": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.rows": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.coverage": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.quality_state": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.months": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.missing": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.temp_explorer": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.humidity_explorer": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.solar_explorer": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.sky_explorer": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.wind_explorer": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.precip_explorer": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.variable_explorer": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.temp_precip": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.temp_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.humidity_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.solar_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.sky_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.wind_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.precip_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.climate_summary": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.annual_dashboard": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.design_dashboard": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.dashboard_year": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.no_dashboard": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.selected_records": {
+    "kind": "text",
+    "fields": {
+      "count": "text"
+    },
+    "status": "draft_review"
+  },
+  "public.dashboard_scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.unavailable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.monthly_temperature_mean": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.mean_air_temp": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.monthly_temperature_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.mean_observations": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.ghi_total": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.ghi_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.mean_wind": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.wind_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.rain_total": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.rain_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.monthly_extrema": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.sample_extrema": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.monthly_extrema_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.sample_extrema_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.mean_rh": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.rh_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.mean_w": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.w_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.temp_profile": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.sample_min": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.sample_max": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.temp_profile_note": {
+    "kind": "text",
+    "fields": {
+      "cold": "text",
+      "high": "text",
+      "low": "text",
+      "warm": "text"
+    },
+    "status": "draft_review"
+  },
+  "public.monthly_rain": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.depth_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.rain_note": {
+    "kind": "text",
+    "fields": {
+      "month": "text",
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "public.seasonal_moisture": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.moisture_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.monthly_ghi": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.ghi_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.wind_distribution": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.facade_error": {
+    "kind": "text",
+    "fields": {
+      "reason": "text"
+    },
+    "status": "draft_review"
+  },
+  "public.facade_note": {
+    "kind": "text",
+    "fields": {
+      "orientation": "text",
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "public.variable_coverage": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.valid_records": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.selected_records_header": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.design_assumptions": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.nv_min": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.nv_max": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.nv_w": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.night_hot": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.night_cool": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.heat_i": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.heat_l": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.cool_i": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.cool_l": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.screening_scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.check_limits": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.degree_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.candidate_help": {
+    "kind": "text",
+    "fields": {
+      "valid": "text"
+    },
+    "status": "draft_review"
+  },
+  "public.degree_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.degree_note": {
+    "kind": "text",
+    "fields": {
+      "ci": "text",
+      "cl": "text",
+      "hi": "text",
+      "hl": "text"
+    },
+    "status": "draft_review"
+  },
+  "public.natural_ventilation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.night_flushing": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.solar_screening": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.availability_title": {
+    "kind": "text",
+    "fields": {
+      "strategy": "text"
+    },
+    "status": "draft_review"
+  },
+  "public.candidate_note": {
+    "kind": "text",
+    "fields": {
+      "total": "text",
+      "valid": "text"
+    },
+    "status": "draft_review"
+  },
+  "public.no_candidate": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.nv_note": {
+    "kind": "text",
+    "fields": {
+      "high": "text",
+      "low": "text",
+      "w": "text"
+    },
+    "status": "draft_review"
+  },
+  "public.night_note": {
+    "kind": "text",
+    "fields": {
+      "cool": "text",
+      "hot": "text"
+    },
+    "status": "draft_review"
+  },
+  "public.solar_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.include_utci": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.wind_multiplier": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.utci_scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.utci_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.utci_note": {
+    "kind": "text",
+    "fields": {
+      "factor": "text",
+      "hours": "text"
+    },
+    "status": "draft_review"
+  },
+  "public.include_loads": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.airflow": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.loads_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.loads_note": {
+    "kind": "text",
+    "fields": {
+      "ci": "text",
+      "flow": "text",
+      "hi": "text",
+      "w": "text"
+    },
+    "status": "draft_review"
+  },
+  "public.load_limits": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.valid_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.temperature_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.rh_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.w_axis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.sensible_heating": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.sensible_cooling": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.humidification": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.dehumidification": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.latent_humidification": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "public.latent_dehumidification": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

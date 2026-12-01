@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F-Q9 deterministic daylight and verified adapter qualification
+name: Climate Analyzer R2.23 F-Q10 public interface qualification
 on:
   workflow_dispatch:
   push:
@@ -15,6 +15,9 @@ on:
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/design.py'
       - 'tools/climate_analyzer/tests/test_i18n_fq8.py'
       - 'tools/climate_analyzer/tests/test_i18n_fq9.py'
+      - 'tools/climate_analyzer/tests/test_i18n_fq10.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/p6_dashboard.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/source_parity_monthly_canonical.py'
       - 'tools/climate_analyzer/scripts/r223_verified_contracts.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/source_parity_ui.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/daylight.py'
@@ -63,6 +66,9 @@ jobs:
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_fq7.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_fq8.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_fq9.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_fq10.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_time_series_overlay.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_geosphere_monthly_canonical_ui_0_7_5_3.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_design.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_final_admission.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_chart_identity.py'

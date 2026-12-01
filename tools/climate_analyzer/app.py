@@ -5333,11 +5333,15 @@ def render_hvac_passive(df: pd.DataFrame) -> None:
 
 def render_time_series_overlay(df: pd.DataFrame) -> None:
     """Render aligned variable-resolution series on one absolute time axis."""
-    st.header("Time series and overlay")
+    from epw_climate_analyzer.i18n.public_surface import message,shown,overlay_display
+    from epw_climate_analyzer.i18n.widgets import localized_selectbox
+    def m(key,**values):return message(st.session_state,key,**values)
+    def label(value):return shown(st.session_state,value)
+    st.header(m("overlay_header"))
     native_minutes = native_resolution_minutes(pd.DatetimeIndex(df.index))
     native_calendar = str(df.attrs.get("canonical_native_resolution", "")).strip().lower()
     options=["Time series overlay","Multivariate analysis"]+(["Critical event viewer"] if native_calendar!="monthly" else [])
-    view=st.selectbox("Analysis type",options,key="p4_overlay_analysis")
+    view=localized_selectbox(st,st.session_state,m("analysis"),options,key="p4_overlay_analysis",format_func=label)
     if view=="Multivariate analysis":
         from epw_climate_analyzer.p4_ui import multivariate_panel
         multivariate_panel(df,render_plot)
@@ -5348,18 +5352,16 @@ def render_time_series_overlay(df: pd.DataFrame) -> None:
         return
     if native_calendar == "monthly":
         st.caption(
-            "Source resolution: calendar month. Choose whole published months and overlay up to six series. "
-            "No sub-monthly timestamps are reconstructed or interpolated."
+            m("monthly_resolution")
         )
     else:
         st.caption(
-            f"Source resolution: {native_minutes} min. Choose an exact time window and overlay up to six series. "
-            "Resolutions finer than the source are intentionally unavailable; no temporal interpolation is performed."
+            m("native_resolution",minutes=str(native_minutes))
         )
 
     index = pd.DatetimeIndex(df.index).sort_values()
     if index.empty:
-        st.info("No time-series records are available.")
+        st.info(m("no_series"))
         return
 
     default_start = pd.Timestamp(index.min())
@@ -5369,14 +5371,14 @@ def render_time_series_overlay(df: pd.DataFrame) -> None:
         month_options = list(dict.fromkeys(pd.Timestamp(value) for value in index))
         c1, c2 = st.columns(2)
         start = pd.Timestamp(c1.selectbox(
-            "From month",
+            m("from_month"),
             month_options,
             index=0,
             format_func=lambda value: pd.Timestamp(value).strftime("%Y-%m"),
             key="overlay_start_month",
         ))
         selected_end = pd.Timestamp(c2.selectbox(
-            "Through month",
+            m("through_month"),
             month_options,
             index=len(month_options) - 1,
             format_func=lambda value: pd.Timestamp(value).strftime("%Y-%m"),
@@ -5390,27 +5392,27 @@ def render_time_series_overlay(df: pd.DataFrame) -> None:
 
         c1, c2, c3, c4 = st.columns(4)
         start_date = c1.date_input(
-            "From date",
+            m("from_date"),
             value=default_start.date(),
             min_value=date_min,
             max_value=date_max,
             key="overlay_start_date",
         )
         start_time = c2.time_input(
-            "From time",
+            m("from_time"),
             value=default_start.time(),
             step=step_seconds,
             key="overlay_start_time",
         )
         end_date = c3.date_input(
-            "Through date",
+            m("through_date"),
             value=default_end.date(),
             min_value=date_min,
             max_value=date_max,
             key="overlay_end_date",
         )
         end_time = c4.time_input(
-            "Through time",
+            m("through_time"),
             value=default_end.time(),
             step=step_seconds,
             key="overlay_end_time",
@@ -5427,11 +5429,11 @@ def render_time_series_overlay(df: pd.DataFrame) -> None:
         end = selected_end + pd.Timedelta(minutes=native_minutes)
 
     if selected_end < start:
-        st.error("The end timestamp must not be earlier than the start timestamp.")
+        st.error(m("date_order"))
         return
 
     if start < pd.Timestamp(index.min()) or selected_end > pd.Timestamp(index.max()):
-        st.error("The selected time range must stay inside the loaded source calendar.")
+        st.error(m("date_bounds"))
         return
 
 
@@ -5441,12 +5443,12 @@ def render_time_series_overlay(df: pd.DataFrame) -> None:
         if column in df.columns and pd.to_numeric(df[column], errors="coerce").notna().any()
     ]
     if not available_variables:
-        st.info("No numeric climate variables are available for overlay.")
+        st.info(m("no_variables"))
         return
 
-    display=st.selectbox("Display mode",["Overlaid axes","Multi-panel meteogram"],key="overlay_display_mode")
+    display=localized_selectbox(st,st.session_state,m("display_mode"),["Overlaid axes","Multi-panel meteogram"],key="overlay_display_mode",format_func=label)
     resolutions = available_resolution_labels(df)
-    n_series = st.slider("Number of series", min_value=1, max_value=6, value=2, step=1)
+    n_series = st.slider(m("number_series"), min_value=1, max_value=6, value=2, step=1,key="overlay_number_series")
     preferred = [
         "Dry-bulb temperature",
         "Global horizontal radiation",
@@ -5458,36 +5460,36 @@ def render_time_series_overlay(df: pd.DataFrame) -> None:
     defaults = [item for item in preferred if item in available_variables]
     specs: list[OverlaySeries] = []
 
-    st.markdown("#### Series")
+    st.markdown("#### "+m("series"))
     for i in range(n_series):
         col_variable, col_resolution = st.columns([3, 2])
         default_label = defaults[i] if i < len(defaults) else available_variables[min(i, len(available_variables) - 1)]
-        variable_label = col_variable.selectbox(
-            f"Series {i + 1} variable",
+        variable_label = localized_selectbox(col_variable,st.session_state,
+            m("series_variable",number=str(i+1)),
             available_variables,
             index=available_variables.index(default_label),
-            key=f"overlay_variable_{i}",
+            key=f"overlay_variable_{i}",format_func=label,
         )
         default_resolution = "Native" if i == 0 else ("Daily" if "Daily" in resolutions else "Native")
-        resolution = col_resolution.selectbox(
-            f"Series {i + 1} resolution",
+        resolution = localized_selectbox(col_resolution,st.session_state,
+            m("series_resolution",number=str(i+1)),
             resolutions,
             index=resolutions.index(default_resolution),
-            key=f"overlay_resolution_{i}",
+            key=f"overlay_resolution_{i}",format_func=label,
         )
         column, unit = VARIABLES[variable_label]
         style_labels = ["Solid", "Dashed", "Dotted", "Dash-dot"]
         style_to_dash = {"Solid": "solid", "Dashed": "dash", "Dotted": "dot", "Dash-dot": "dashdot"}
-        with st.expander(f"Series {i + 1} style", expanded=False):
+        with st.expander(m("series_style",number=str(i+1)), expanded=False):
             style_col1, style_col2, style_col3, style_col4 = st.columns([1.25, 1.0, 1.0, 1.0])
-            line_style = style_col1.selectbox(
-                "Line style",
+            line_style = localized_selectbox(style_col1,st.session_state,
+                m("line_style"),
                 style_labels,
                 index=i % len(style_labels),
-                key=f"overlay_line_style_{i}",
+                key=f"overlay_line_style_{i}",format_func=label,
             )
             line_width = style_col2.slider(
-                "Line width",
+                m("line_width"),
                 min_value=0.5,
                 max_value=6.0,
                 value=2.0,
@@ -5495,12 +5497,12 @@ def render_time_series_overlay(df: pd.DataFrame) -> None:
                 key=f"overlay_line_width_{i}",
             )
             line_color = style_col3.color_picker(
-                "Line color",
+                m("line_color"),
                 value=metric_color(column),
                 key=f"overlay_line_color_{i}",
             )
             line_opacity = style_col4.slider(
-                "Opacity",
+                m("opacity"),
                 min_value=0.2,
                 max_value=1.0,
                 value=1.0,
@@ -5523,13 +5525,13 @@ def render_time_series_overlay(df: pd.DataFrame) -> None:
     try:
         families = validate_unit_families(specs) if display=="Overlaid axes" else []
     except ValueError as exc:
-        st.error(str(exc) + " Remove a physical quantity or choose variables from the same unit family.")
+        st.error(m("unit_error",reason=str(exc)))
         return
 
     raw_view = df.loc[(df.index >= start) & (df.index < end)].copy()
     st.session_state["_active_filtered_export_df"] = raw_view
     if raw_view.empty:
-        st.warning("The selected interval contains no source records.")
+        st.warning(m("no_interval"))
         return
 
 
@@ -5540,21 +5542,17 @@ def render_time_series_overlay(df: pd.DataFrame) -> None:
         else:
             fig, tables = build_overlay_figure(df, specs, start, end, title="Climate time-series overlay")
     except (ValueError, KeyError) as exc:
-        st.error(f"The requested overlay could not be constructed: {exc}")
+        st.error(m("construction_error",reason=str(exc)))
         return
 
     st.caption(
-        "All series share the same absolute X-axis. Aggregated series use calendar-aligned complete bins before the "
-        "selected viewport is applied. Extensive interval quantities are summed, state/intensive quantities are averaged, "
-        "and wind direction uses a circular mean."
+        m("aggregation")
     )
     if len(families) == 2:
-        st.caption("Two physical unit families are shown on separate left and right Y-axes.")
+        st.caption(m("two_axes"))
     render_plot(
-        fig,
-        "The overlay preserves one common time axis for every series. Different temporal resolutions are displayed without "
-        "upsampling or interpolation; complete aggregation bins retain their physical meaning even when only part of a bin "
-        "falls inside the visible range.",
+        overlay_display(fig,st.session_state),
+        m("overlay_note"),
     )
 
 

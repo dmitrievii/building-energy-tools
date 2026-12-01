@@ -14,6 +14,10 @@ from typing import Any, Mapping
 import pandas as pd
 
 from . import geosphere
+from .i18n.public_surface import message,shown,table_display
+from .i18n.widgets import localized_selectbox
+from .i18n.formatting import format_number
+from .i18n import get_locale,tr
 from .geosphere_monthly import (
     MONTHLY_DOI,
     MONTHLY_RESOURCE_ID,
@@ -335,7 +339,7 @@ def _monthly_interpretation(_df: pd.DataFrame, _column: str, label: str, unit: s
 
 def _render_monthly_generic(legacy: Any, df: pd.DataFrame, labels: list[str], title: str) -> None:
     if not labels:
-        legacy.st.info("No variables for this analysis are available in the active monthly dataset.")
+        legacy.st.info(message(legacy.st.session_state,"no_monthly_variables"))
         return
     st = legacy.st
     real_selectbox = st.selectbox
@@ -373,26 +377,26 @@ def _render_monthly_generic(legacy: Any, df: pd.DataFrame, labels: list[str], ti
 
 def _render_monthly_overview(legacy: Any, dataset: Any, filtered: pd.DataFrame) -> None:
     st = legacy.st
-    st.header("Climate overview")
+    st.header(message(st.session_state,"overview"))
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("First month", pd.Timestamp(filtered.index.min()).strftime("%Y-%m"))
-    c2.metric("Last month", pd.Timestamp(filtered.index.max()).strftime("%Y-%m"))
-    c3.metric("Monthly records", f"{len(filtered):,}")
+    c1.metric(message(st.session_state,"first_month"), pd.Timestamp(filtered.index.min()).strftime("%Y-%m"))
+    c2.metric(message(st.session_state,"last_month"), pd.Timestamp(filtered.index.max()).strftime("%Y-%m"))
+    c3.metric(message(st.session_state,"monthly_records"), format_number(len(filtered),locale=get_locale(st.session_state),decimals=0,grouping=True))
     physical = tuple(dataset.data.attrs.get("geosphere_selected_physical_parameters", ()))
-    c4.metric("Loaded variables", len(physical))
-    st.subheader("Actual per-variable coverage")
-    st.dataframe(monthly_coverage_table(dataset.data), hide_index=True, use_container_width=True)
+    c4.metric(message(st.session_state,"loaded_variables"), len(physical))
+    st.subheader(message(st.session_state,"actual_coverage"))
+    st.dataframe(table_display(st.session_state,monthly_coverage_table(dataset.data)), hide_index=True, use_container_width=True)
     st.caption(
-        "Coverage is evaluated independently for each provider variable. A valid early sunshine series is retained even when another variable starts later."
+        message(st.session_state,"coverage_note")
     )
 
 
 def _render_monthly_quality(legacy: Any, dataset: Any) -> None:
     st = legacy.st
     data = dataset.data
-    st.header("Data quality")
-    st.subheader("Per-variable coverage")
-    st.dataframe(monthly_coverage_table(data), hide_index=True, use_container_width=True)
+    st.header(message(st.session_state,"quality"))
+    st.subheader(message(st.session_state,"per_variable"))
+    st.dataframe(table_display(st.session_state,monthly_coverage_table(data)), hide_index=True, use_container_width=True)
 
     metadata = data.attrs.get("geosphere_parameter_metadata", {})
     physical = tuple(data.attrs.get("geosphere_selected_physical_parameters", ()))
@@ -407,12 +411,12 @@ def _render_monthly_quality(legacy: Any, dataset: Any) -> None:
                 "Description": info.get("description") or "",
             }
         )
-    st.subheader("Loaded parameter metadata")
-    st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
+    st.subheader(message(st.session_state,"metadata"))
+    st.dataframe(table_display(st.session_state,pd.DataFrame(rows)), hide_index=True, use_container_width=True)
 
     flag_columns = [column for column in data.columns if str(column).startswith(geosphere.QUALITY_FLAG_COLUMN_PREFIX)]
     if not flag_columns:
-        st.info("No quality flags were loaded. Flag transfer is opt-in at source selection.")
+        st.info(message(st.session_state,"no_flags"))
         return
     codebooks = data.attrs.get(geosphere.QUALITY_CODEBOOK_ATTR, {})
     quality_rows: list[dict[str, object]] = []
@@ -422,13 +426,13 @@ def _render_monthly_quality(legacy: Any, dataset: Any) -> None:
         codebook = codebooks.get(provider, {}) if isinstance(codebooks, Mapping) else {}
         for code, count in counts.items():
             if pd.isna(code):
-                state = "missing"
+                state = message(st.session_state,"missing")
             else:
                 code_int = int(code)
                 state = str(codebook.get(code_int, code_int)) if isinstance(codebook, Mapping) else str(code_int)
             quality_rows.append({"Provider": provider, "Quality state": state, "Months": int(count)})
-    st.subheader("Loaded quality flags")
-    st.dataframe(pd.DataFrame(quality_rows), hide_index=True, use_container_width=True)
+    st.subheader(message(st.session_state,"loaded_flags"))
+    st.dataframe(table_display(st.session_state,pd.DataFrame(quality_rows)), hide_index=True, use_container_width=True)
 
 
 def render_monthly_canonical_analysis(legacy: Any, dataset: Any) -> None:
@@ -449,19 +453,19 @@ def render_monthly_canonical_analysis(legacy: Any, dataset: Any) -> None:
 
     filtered = full if page == "Data Quality" else _monthly_sidebar_filters(legacy, full)
     if filtered.empty and page!="Report":
-        st.warning("The current Data filter removes all monthly records.")
+        st.warning(message(st.session_state,"empty_monthly"))
         return
 
     climate_area=getattr(legacy,"_r219_climate_area",st.sidebar)
     climate_area.write(f"**{dataset.location.city}, {dataset.location.country}**")
-    climate_area.caption("GeoSphere Austria · monthly")
+    climate_area.caption("GeoSphere Austria · "+tr("period.monthly",locale=get_locale(st.session_state)).lower())
     if page=="Data Quality":
-        st.caption(f"Monthly records: {len(filtered):,}")
-        with st.expander("Data provenance",expanded=False):
+        st.caption(message(st.session_state,"monthly_count",count=format_number(len(filtered),locale=get_locale(st.session_state),decimals=0,grouping=True)))
+        with st.expander(tr("historical.data_provenance",locale=get_locale(st.session_state)),expanded=False):
             st.caption(dataset.provenance.dataset)
-            st.caption(f"Dataset DOI: {MONTHLY_DOI}")
-            st.caption("Native resolution: monthly")
-            st.caption("Native monthly observations are retained.")
+            st.caption(message(st.session_state,"doi",doi=MONTHLY_DOI))
+            st.caption(message(st.session_state,"native_monthly"))
+            st.caption(message(st.session_state,"retained_monthly"))
 
     from .p6_report import set_context
     set_context(st.session_state,page=page,source=dataset.display_name,location=f"{dataset.location.city}, {dataset.location.country}",df=filtered,extra={"native resolution":"monthly","provider":dataset.provenance.provider},site=dataset.location,source_id=dataset.climate_id)
@@ -496,7 +500,7 @@ def render_monthly_canonical_analysis(legacy: Any, dataset: Any) -> None:
         "Wind and Ventilation": "Wind and ventilation",
         "Precipitation and Snow": "Precipitation and snow",
     }
-    st.header(titles.get(page, page))
+    st.header(shown(st.session_state,titles.get(page, page)))
     analysis_label = {
         "Temperature": "Temperature variable explorer",
         "Humidity and Psychrometrics": "Humidity variable explorer",
@@ -509,15 +513,15 @@ def render_monthly_canonical_analysis(legacy: Any, dataset: Any) -> None:
         c in filtered and pd.to_numeric(filtered[c],errors="coerce").notna().any()
         for c in ("dry_bulb_temperature_c","liquid_precipitation_depth_mm")
     ):
-        choice=st.selectbox("Analysis type",[analysis_label,"Temperature–precipitation diagrams"],
-                            key="monthly_precipitation_diagram_analysis")
+        choice=localized_selectbox(st,st.session_state,message(st.session_state,"analysis"),[analysis_label,"Temperature–precipitation diagrams"],
+                            key="monthly_precipitation_diagram_analysis",format_func=lambda value:shown(st.session_state,value))
         if choice=="Temperature–precipitation diagrams":
             legacy.render_climate_summary_charts(filtered)
             return
     else:
-        st.selectbox("Analysis type", [analysis_label], index=0, disabled=True, key=f"monthly_locked_analysis_{page}")
+        localized_selectbox(st,st.session_state,message(st.session_state,"analysis"), [analysis_label], index=0, disabled=True, key=f"monthly_locked_analysis_{page}",format_func=lambda value:shown(st.session_state,value))
     st.caption(
-        "Native monthly source: sub-monthly analyses are unavailable. Only graph operations that remain physically meaningful for published monthly statistics are enabled."
+        message(st.session_state,"monthly_capability")
     )
     _render_monthly_generic(legacy, filtered, groups.get(page, []), titles.get(page, page))
 

@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F-Q9 integrated localization qualification
+name: Climate Analyzer R2.23 F-Q10 integrated localization qualification
 on:
   workflow_dispatch:
   push:
@@ -40,6 +40,9 @@ on:
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/design.py'
       - 'tools/climate_analyzer/tests/test_i18n_fq8.py'
       - 'tools/climate_analyzer/tests/test_i18n_fq9.py'
+      - 'tools/climate_analyzer/tests/test_i18n_fq10.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/p6_dashboard.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/source_parity_monthly_canonical.py'
       - 'tools/climate_analyzer/scripts/r223_verified_contracts.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/source_parity_ui.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/daylight.py'
