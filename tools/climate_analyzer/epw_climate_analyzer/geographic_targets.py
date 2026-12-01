@@ -58,7 +58,18 @@ def climates_for_ranked_groups(catalog: pd.DataFrame, ranked: pd.DataFrame) -> p
     }).reset_index(drop=True)
     columns=list(keys.columns)
     keys["_position"]=np.arange(len(keys))
-    lookup=ranked[columns+[DISTANCE]].copy()
+    # The reviewed production snapshot deliberately omits helper columns.
+    # Derive the same group keys from its original source fields.
+    if all(column in ranked for column in columns):
+        lookup=ranked[columns+[DISTANCE]].copy()
+    else:
+        lookup=pd.DataFrame({
+            "_country_key":ranked["country"].astype("string").fillna("").str.strip().str.lower(),
+            "_name_key":ranked["name"].astype("string").fillna("").str.strip().str.lower(),
+            "_lat_key":pd.to_numeric(ranked["latitude"],errors="coerce").round(4),
+            "_lon_key":pd.to_numeric(ranked["longitude"],errors="coerce").round(4),
+            DISTANCE:ranked[DISTANCE],
+        })
     lookup["_rank"]=np.arange(len(lookup))
     matched=keys.merge(lookup,on=columns,how="inner",validate="many_to_one")
     matched=matched.sort_values(["_rank","_position"],kind="stable")

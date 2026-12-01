@@ -1,0 +1,97 @@
+name: Climate Analyzer R2.24 Q Integrated Admission
+on:
+  push:
+    branches: [climate-r224-q-final]
+    paths-ignore:
+      - 'tools/climate_analyzer/epw_climate_analyzer/data/geographic_bundle/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    env:
+      IGE_GEOGRAPHIC_CACHE_DIR: /tmp/r224-q/cache
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install runtime and browser dependencies
+        run: |
+          pip install -r requirements.txt playwright
+          python -m playwright install --with-deps chromium
+      - name: Verify and retrieve exact B snapshot
+        run: |
+          mkdir -p /tmp/r224-q /tmp/r224-b-pinned
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/46713509773 --jq '.head_sha+" "+.conclusion' | grep -Fx 'eeb192484fdfb4a31befcb1e9eb884c5ff64487b success'
+          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/15523103820 --jq '.digest' | grep -Fx 'sha256:e52cb9675c9af74e6f84cef5e61b6bb2bdce8eddf05e8a91632362c7a9a0e183'
+          gh run download 46713509773 --name r224-b-geographic-ui-candidate --dir /tmp/r224-b-pinned
+          python scripts/package_geographic_bundle.py /tmp/r224-b-pinned/geographic_index.sqlite3 /tmp/r224-b-pinned/build.json /tmp/r224-q/geographic_bundle
+      - name: Focused A B C regression tests
+        run: |
+          python -m unittest discover -s tests -p 'test_geographic*py' -v
+          python -m compileall -q app.py epw_climate_analyzer
+      - name: Exact snapshot and resource qualification
+        run: python scripts/r224_q_qualify.py /tmp/r224-q/geographic_bundle
+      - name: Baseline vs candidate psychrometric outcomes
+        run: |
+          git worktree add --detach /tmp/r224-hf2 dc81c6cbd32c5ea6187508d8ae2fcf2456ec0a8a
+          cp scripts/r224_q_legacy.py /tmp/r224-q/legacy.py
+          (cd /tmp/r224-hf2/tools/climate_analyzer && PYTHONPATH=tests:. python /tmp/r224-q/legacy.py /tmp/r224-q/legacy-baseline.json)
+          PYTHONPATH=tests:. python /tmp/r224-q/legacy.py /tmp/r224-q/legacy-candidate.json
+          diff -u /tmp/r224-q/legacy-baseline.json /tmp/r224-q/legacy-candidate.json
+      - name: Provider adapter browser qualification
+        run: |
+          export IGE_GEOGRAPHIC_INDEX="$(find /tmp/r224-q/cache -name '*.sqlite3' -print -quit)"
+          python -m streamlit run scripts/r224_q_provider_harness.py --server.headless true --server.port 8501 > /tmp/r224-q/streamlit.log 2>&1 &
+          trap 'kill $! || true' EXIT
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8501/_stcore/health && break; sleep 1; done
+          python scripts/r224_q_browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r224-q-evidence
+          path: |
+            /tmp/r224-q/*.json
+            /tmp/r224-q/*.png
+            /tmp/r224-q/*.log
+          if-no-files-found: warn
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: r224-q-qualified-distribution
+          path: /tmp/r224-q/geographic_bundle/
+          retention-days: 30
+  stage-distribution:
+    needs: qualify
+    if: github.ref == 'refs/heads/climate-r224-q-final'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r224-q-qualified-distribution
+          path: tools/climate_analyzer/epw_climate_analyzer/data/geographic_bundle
+      - name: Stage qualified local bundle on candidate branch only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/climate_analyzer/epw_climate_analyzer/data/geographic_bundle
+          git commit -m "R2.24 Q: stage qualified offline GeoNames snapshot"
+          git push origin HEAD:refs/heads/climate-r224-q-final
+          git rev-parse HEAD

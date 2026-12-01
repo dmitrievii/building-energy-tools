@@ -33,10 +33,10 @@ def render_geographic_search(st, *, namespace: str, country_code: str | None = N
     locale=get_locale(st.session_state)
     keys=("heading","placeholder","empty","unavailable","selected","note","clear","loading","attribution","choose")
     labels={k:tr("geographic."+k,locale=locale) for k in keys}
-    path=configured_index()
     state_key=f"_ige_geographic_state_{namespace}"
     state=st.session_state.setdefault(state_key,{"query":"","selected":None})
     try:
+        path=configured_index()
         db=connect_index(path)
         db.close()
         hits=search_places(state["query"],path=path,country_code=country_code,limit=12)

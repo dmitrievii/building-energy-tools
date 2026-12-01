@@ -11,7 +11,13 @@ from .i18n.formatting import format_number
 
 
 def configured_index() -> Path:
-    return Path(os.environ.get("IGE_GEOGRAPHIC_INDEX", str(DEFAULT_PATH)))
+    override=os.environ.get("IGE_GEOGRAPHIC_INDEX")
+    if override:
+        return Path(override)
+    if DEFAULT_PATH.is_file():
+        return DEFAULT_PATH
+    from .geographic_distribution import installed_index
+    return installed_index(DEFAULT_PATH.parent / "geographic_bundle")
 
 
 @dataclass(frozen=True)
