@@ -2431,7 +2431,6 @@ def render_generic_variable_page(
     rain=title_prefix in ("Precipitation","Snow cover")
     from epw_climate_analyzer.i18n.precipitation import msg as rain_msg
     solar_locale=locale if solar or sky or rain else "en"
-    if locale!="en" and not solar and not sky and not rain:st.caption(tr("explorer.extended_partial",locale=locale))
     available_labels = [
         label
         for label in variable_labels
@@ -3538,7 +3537,6 @@ def _render_temperature_degree_days(df):
         representation_label, localize_degree_figure)
     locale=get_locale(st.session_state)
     def msg(key, **values):return tr(key,locale=locale,**values)
-    if locale!="en":st.caption(msg("temperature.degree.pilot_notice"))
     st.caption(msg("temperature.degree.intro"))
     st.markdown("**"+msg("temperature.degree.heating")+"**")
     heat_col1, heat_col2 = st.columns(2)
@@ -3667,7 +3665,6 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
         from epw_climate_analyzer.sensitivity_ui import available
         if available(df,["surface"]):chart_options.append("Surface moisture sensitivity")
     chart_group = st.selectbox(tr("common.analysis_type",locale=locale), chart_options, key="humidity_analysis_type",format_func=lambda v:analysis_label(v,locale))
-    if locale!="en":st.caption(tr("humidity.partial",locale=locale))
     if chart_group == "Humidity variable explorer":
         render_generic_variable_page(
             df,
