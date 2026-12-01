@@ -64,8 +64,12 @@ try{
     for(let i=0;i<10;i++){
      const tab=main.getByRole('tab',{name:get(16+i),exact:true});
      await visible(p,tab);await tab.click();
-     const button=main.locator('.st-key-r227_download_'+files[i].replaceAll('.','\\.')+' button').filter({visible:true});
-     // Use the canonical filename in the widget key; escaped CSS dot.
+     // Use the actual localized accessible label within the selected tab.
+     // Streamlit sanitizes widget keys into CSS classes (not a literal filename).
+     const section=i===9?get(120):get(16+i);
+     const downloadLabel=cat['overview.download'].replace('{section}',section);
+     const panel=main.getByRole('tabpanel').filter({visible:true});
+     const button=panel.getByRole('button',{name:downloadLabel,exact:true}).filter({visible:true});
      await visible(p,button);
      if(width===1280){
        const [download]=await Promise.all([p.waitForEvent('download',{timeout:90000}),button.click()]);

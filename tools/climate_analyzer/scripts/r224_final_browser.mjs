@@ -143,7 +143,13 @@ try{
   const manage=p.getByRole('tab',{name:cats.en['compare.manage'],exact:true});
   await wait(p,manage);await manage.click();
   const enable=p.locator('.st-key-comparison_enable_station_browser').getByRole('checkbox');
-  await wait(p,enable);await enable.check();
+  await wait(p,enable);
+  // React Aria's visual checkbox is its associated label, not the hidden input.
+  // Click exactly the real user-facing control and assert native checked state.
+  const label=p.locator('.st-key-comparison_enable_station_browser label').filter({visible:true});
+  await wait(p,label);
+  if(!await enable.isChecked())await label.click({timeout:90000});
+  await p.waitForFunction(()=>document.querySelector('.st-key-comparison_enable_station_browser input[type="checkbox"]')?.checked===true,{},{timeout:90000});
   await choose(p,'comparison','en','München',2867714);
   await checkNearest(p,'en');await evidence(p,'comparison',1280);
  }catch(e){await p.screenshot({path:out+'/comparison-failure.png',fullPage:true});await fs.writeFile(out+'/comparison-failure.json',JSON.stringify({error:String(e),body:(await p.locator('body').innerText()).slice(0,20000)},null,2));throw e;}
