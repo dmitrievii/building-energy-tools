@@ -263,6 +263,11 @@ def chart_display(fig,table,axis,metric,locale):
     title_key="overview.monthly_title" if axis=="Month" else "overview.seasonal_title"
     fig.update_xaxes(tickmode="array",tickvals=table[axis].tolist(),
                      ticktext=[calendar_label(v,locale) for v in table[axis]])
+    for trace in fig.data:
+        if trace.type!="bar":continue
+        trace.customdata=[[calendar_label(v,locale),number(y,locale,0 if metric=="Hours" or metric.endswith("hours") or metric.startswith(("HDD18","CDD26")) else 1)]
+                          for v,y in zip(trace.x,trace.y)]
+        trace.hovertemplate=label(axis,locale)+": %{customdata[0]}<br>"+label(metric,locale)+": %{customdata[1]}<extra></extra>"
     return mark_specific(fig,locale=locale,title_key=title_key,
         title_values={"metric":label(metric,locale)},
         labels={axis:label(axis,locale),metric:label(metric,locale)})
