@@ -37,7 +37,7 @@ FOCUSED_RUN = 46674946185
 SOLAR_RUN = 46670004367
 AUDIT_ARTIFACT = 15502494369
 RELEASE_PATHS = set([".github/workflows/climate-analyzer-r223-final.yml","tools/climate_analyzer/scripts/r223_release_freeze.py","tools/climate_analyzer/docs/R223_FINAL.md"])
-UI_PATHS = set(["tools/climate_analyzer/app.py","tools/climate_analyzer/epw_climate_analyzer/i18n/ui.py","tools/climate_analyzer/epw_climate_analyzer/sidebar_layout.py","tools/climate_analyzer/scripts/r223_adapter_review.py","tools/climate_analyzer/scripts/r223_adaptive_browser.mjs","tools/climate_analyzer/scripts/r223_comparison_browser.mjs","tools/climate_analyzer/scripts/r223_fq5_chart_local_browser.mjs","tools/climate_analyzer/scripts/r223_global_browser.mjs","tools/climate_analyzer/scripts/r223_hvac_browser.mjs","tools/climate_analyzer/scripts/r223_precipitation_browser.mjs","tools/climate_analyzer/scripts/r223_provider_browser.mjs","tools/climate_analyzer/scripts/r223_shading_browser.mjs","tools/climate_analyzer/scripts/r223_shell_browser.mjs","tools/climate_analyzer/scripts/r223_sky_browser.mjs","tools/climate_analyzer/scripts/r223_solar_browser.mjs","tools/climate_analyzer/scripts/r223_utci_browser.mjs","tools/climate_analyzer/scripts/r223_wind_nv_browser.mjs","tools/climate_analyzer/tests/test_i18n_shell.py"])
+UI_PATHS = set(["tools/climate_analyzer/app.py","tools/climate_analyzer/epw_climate_analyzer/i18n/ui.py","tools/climate_analyzer/epw_climate_analyzer/sidebar_layout.py","tools/climate_analyzer/scripts/r223_adapter_review.py","tools/climate_analyzer/scripts/r223_adaptive_browser.mjs","tools/climate_analyzer/scripts/r223_comparison_browser.mjs","tools/climate_analyzer/scripts/r223_fq5_chart_local.mjs","tools/climate_analyzer/scripts/r223_global_browser.mjs","tools/climate_analyzer/scripts/r223_hvac_browser.mjs","tools/climate_analyzer/scripts/r223_precipitation_browser.mjs","tools/climate_analyzer/scripts/r223_provider_browser.mjs","tools/climate_analyzer/scripts/r223_shading_browser.mjs","tools/climate_analyzer/scripts/r223_shell_browser.mjs","tools/climate_analyzer/scripts/r223_sky_browser.mjs","tools/climate_analyzer/scripts/r223_solar_browser.mjs","tools/climate_analyzer/scripts/r223_utci_browser.mjs","tools/climate_analyzer/scripts/r223_wind_nv_browser.mjs","tools/climate_analyzer/tests/test_i18n_shell.py"])
 FOCUSED_JOBS = {"audit":142740080967,"browser (0)":142740080986,
                 "browser (1)":142740081071,"parity":142748453997}
 
@@ -80,8 +80,8 @@ def main():
     require(repo=="dmitrievii/building-energy-tools" and git("rev-parse","HEAD")==sha,"Wrong candidate checkout")
     release_diff=diff(UI_SHA,sha)
     solar_diff=diff(SOLAR_SHA,UI_SHA)
-    require(release_diff==RELEASE_PATHS,"Release tree is not CI/documentation-only")
-    require(solar_diff==UI_PATHS,"Solar source reuse is not the reviewed selector-only delta")
+    require(release_diff==RELEASE_PATHS,"Release tree is not CI/documentation-only: "+str(sorted(release_diff^RELEASE_PATHS)))
+    require(solar_diff==UI_PATHS,"Solar source reuse is not the reviewed selector-only delta: "+str(sorted(solar_diff^UI_PATHS)))
     evidence=[run_evidence(repo,w,r,UI_SHA) for w,r in RUNS.items()]
     evidence.append(run_evidence(repo,"climate-analyzer-r223-solar-final.yml",SOLAR_RUN,
                                  SOLAR_SHA,{"solar-final":142722314953}))
