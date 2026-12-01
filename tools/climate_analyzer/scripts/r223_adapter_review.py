@@ -248,6 +248,13 @@ def prove_expression(node,scope,index,contracts,depth=0):
         return [] if STRUCTURE.fullmatch(node.value) else None
     def prove(child):
         return prove_expression(child,index.at.get(child,scope),index,contracts,depth+1)
+    if isinstance(node,ast.Name):
+        # Follow a unique lexical assignment, never an unknown parameter,
+        # ambiguous/shadowed binding, loop target or free dynamic text.
+        (kind,value),owner=scope.lookup(node.id)
+        if kind=="assignment" and value is not None:
+            return prove_expression(value,index.at.get(value,owner),index,contracts,depth+1)
+        return None
     if isinstance(node,ast.IfExp):
         a,b=prove(node.body),prove(node.orelse)
         return a+b if a and b else None

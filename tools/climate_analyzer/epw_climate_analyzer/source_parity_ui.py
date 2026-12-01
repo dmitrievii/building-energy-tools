@@ -8,6 +8,9 @@ modules, while this file only performs Streamlit routing/state management.
 
 from __future__ import annotations
 from .i18n.provider import provider_text
+from .i18n import get_locale, tr
+from .i18n.formatting import format_number
+from .i18n.explorer import option_label
 
 from dataclasses import replace
 from typing import Any, Callable
@@ -599,8 +602,7 @@ def _render_solar_capability(legacy: Any, original_full: Callable, original_hori
     if complete:
         if "direct_normal_radiation_is_calculated" in df.columns and bool(pd.Series(df["direct_normal_radiation_is_calculated"]).fillna(False).any()):
             st.caption(
-                "DNI is calculated where it was not measured: DNI = max(GHI − DHI, 0) / cos(zenith), with a near-horizon stability guard. "
-                "Measured GHI/DHI remain unchanged."
+                tr("source_parity.dni_calculated",locale=get_locale(st.session_state))
             )
         original_full(df)
     else:
@@ -623,8 +625,8 @@ def _render_sky_with_atmosphere(legacy: Any, original: Callable, df: pd.DataFram
     ]
     available = [label for label in extras if label in legacy.VARIABLES and _numeric(df, legacy.VARIABLES[label][0])]
     if available:
-        with st.expander("Additional atmospheric context", expanded=False):
-            selected = st.selectbox("Atmospheric quantity", available, key="extended_atmospheric_quantity")
+        with st.expander(tr("source_parity.atmosphere_context",locale=get_locale(st.session_state)), expanded=False):
+            selected = st.selectbox(tr("source_parity.atmosphere_quantity",locale=get_locale(st.session_state)), available, key="extended_atmospheric_quantity", format_func=lambda value: option_label(value,get_locale(st.session_state)))
             legacy.render_generic_variable_page(df, [selected], selected, "Atmospheric context", None, fixed_variable_label=selected)
 
 
@@ -726,13 +728,18 @@ def _render_quality_decoded(legacy: Any, original: Callable, dataset: CanonicalC
             rows.append({
                 "Provider parameter": provider,
                 "Code": numeric_code,
-                "Meaning": codebook.get(numeric_code, "Unknown / not in current provider code list"),
+                "Meaning": codebook.get(numeric_code),
                 "Records": int(count),
             })
     if rows:
-        st.subheader("Decoded provider quality flags")
-        st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
-        st.caption("Flag meanings come from the live GeoSphere metadata code_list_ref/code_lists contract; unknown future codes remain explicit rather than being guessed.")
+        locale=get_locale(st.session_state)
+        table=pd.DataFrame(rows)
+        table["Meaning"]=table["Meaning"].map(lambda value: tr("source_parity.unknown_code",locale=locale) if value is None else value)
+        table=table.rename(columns={key:tr("source_parity."+msg,locale=locale) for key,msg in
+            (("Provider parameter","parameter"),("Code","code"),("Meaning","meaning"),("Records","records"))})
+        st.subheader(tr("source_parity.quality_flags",locale=locale))
+        st.dataframe(table, hide_index=True, use_container_width=True)
+        st.caption(tr("source_parity.quality_help",locale=locale))
 
 
 def _render_geosphere_resource_selector(legacy: Any, original: Callable) -> None:
@@ -986,7 +993,7 @@ def _render_canonical_analysis(legacy: Any, dataset: CanonicalClimateDataset) ->
         closure_report = filtered_df.attrs.get("psychrometric_physical_closure")
 
     if filtered_df.empty and page!="Report":
-        st.warning("The current filters remove all data. Adjust the date, month or hour filter.")
+        st.warning(tr("source_parity.filters_empty",locale=get_locale(st.session_state)))
         return
 
     source_interval = float(prepared_dataset.temporal.native_interval_minutes)
@@ -995,8 +1002,9 @@ def _render_canonical_analysis(legacy: Any, dataset: CanonicalClimateDataset) ->
     climate_area.write(f"**{prepared_dataset.location.city}, {prepared_dataset.location.country}**")
     climate_area.caption(f"{prepared_dataset.provenance.provider} · {analysis_interval:g} min")
     if page=="Data Quality":
-        st.caption(f"Source rows loaded: {len(filtered_df):,}")
-        st.caption(f"Source cadence {source_interval:g} min; analysis clock: {full_df.attrs.get('canonical_analysis_timezone_name',prepared_dataset.temporal.timezone_name)}")
+        locale=get_locale(st.session_state)
+        st.caption(tr("source_parity.rows_loaded",locale=locale,count=format_number(len(filtered_df),locale=locale,decimals=0,grouping=True)))
+        st.caption(tr("source_parity.cadence_clock",locale=locale,interval=f"{source_interval:g}",clock=str(full_df.attrs.get("canonical_analysis_timezone_name",prepared_dataset.temporal.timezone_name))))
 
     from .p6_report import set_context
     set_context(st.session_state,page=page,source=prepared_dataset.display_name,location=f"{prepared_dataset.location.city}, {prepared_dataset.location.country}",df=filtered_df,

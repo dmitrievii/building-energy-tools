@@ -9,6 +9,7 @@ from pathlib import Path
 from scripts.audit_r223_global import audit,ROOT
 from scripts.r223_dynamic_review import render_dynamic_templates
 from scripts.r223_final_admission import evaluate,source_fingerprint,queue
+from scripts.r223_verified_contracts import route_scope
 from epw_climate_analyzer.i18n import SUPPORTED_LOCALES,get_translator
 
 def write(path,value):
@@ -24,6 +25,8 @@ def collect(out):
     dynamic=render_dynamic_templates()
     write(out/"dynamic-template-rendering.json",dynamic)
     write(out/"widget-option-review.json",data["widget_review"])
+    write(out/"verified-contract-review.json",data["verified_contract_review"])
+    print("PASS exact reviewed contracts",len(data["verified_contract_review"]["ui"]),len(data["verified_contract_review"]["figure"]),flush=True)
     print("PASS dynamic template renderings",dynamic["render_count"],"keys",dynamic["distinct_keys"],flush=True)
     print("PASS finite widget option sites",len(data["verified_widget_sites"]),flush=True)
     print("PASS static adapter wiring",len(rows),"sites; remaining",remaining,flush=True)
@@ -48,12 +51,13 @@ def admission(out,audit_path):
     summary.sort(key=lambda x:(-x["count"],x["group"],x["file"]))
     write(out/"admission.json",result)
     write(out/"residual-priority.json",summary)
+    write(out/"residual-route-scope.json",dict(Counter(route_scope(row["site"]) for row in remaining)))
     with (out/"residual-worklist.csv").open("w",encoding="utf-8-sig",newline="") as stream:
-        writer=csv.DictWriter(stream,fieldnames=("id","group","file","function","line","classification","expression","key","disposition","evidence"))
+        writer=csv.DictWriter(stream,fieldnames=("id","group","file","function","line","classification","route_scope","expression","key","disposition","evidence"))
         writer.writeheader()
         for row in remaining:
             site=row["site"]
-            writer.writerow({"id":row["id"],"group":row["group"],"file":site.get("file",""),"function":site.get("function",""),"line":site.get("line",""),"classification":site.get("classification",site.get("kind","")),"expression":site.get("expression",""),"key":site.get("key",""),"disposition":"","evidence":""})
+            writer.writerow({"id":row["id"],"group":row["group"],"file":site.get("file",""),"function":site.get("function",""),"line":site.get("line",""),"classification":site.get("classification",site.get("kind","")),"route_scope":route_scope(site),"expression":site.get("expression",""),"key":site.get("key",""),"disposition":"","evidence":""})
     print(json.dumps({k:v for k,v in result.items() if k!="unresolved_items"},ensure_ascii=False,indent=2),flush=True)
     print("Largest residual groups:",json.dumps(summary[:20],ensure_ascii=False),flush=True)
     if not result["production_admitted"]:raise SystemExit("NOT ADMITTED: unresolved residual source/runtime evidence")

@@ -3104,5 +3104,18 @@
   "provider.map_donor_detail": "{name} · {id} · {distance} km · T/RH altitude {height} m · {status}",
   "provider.map_epw_detail": "{filename} · {height} m · uploaded candidate; not yet admitted",
   "provider.map_grid_label": "ERA5 background · returned grid point",
-  "provider.map_grid_detail": "ERA5 via Open-Meteo · {lat}°, {lon}° · provider height {height} m; no local height correction"
+  "provider.map_grid_detail": "ERA5 via Open-Meteo · {lat}°, {lon}° · provider height {height} m; no local height correction",
+  "source_parity.quality_flags": "Decoded provider quality flags",
+  "source_parity.quality_help": "Flag meanings come from the live GeoSphere metadata code_list_ref/code_lists contract; unknown future codes remain explicit rather than being guessed.",
+  "source_parity.parameter": "Provider parameter",
+  "source_parity.code": "Code",
+  "source_parity.meaning": "Meaning",
+  "source_parity.records": "Records",
+  "source_parity.unknown_code": "Unknown / not in current provider code list",
+  "source_parity.filters_empty": "The current filters remove all data. Adjust the date, month or hour filter.",
+  "source_parity.rows_loaded": "Source rows loaded: {count}",
+  "source_parity.cadence_clock": "Source cadence {interval} min; analysis clock: {clock}",
+  "source_parity.dni_calculated": "DNI is calculated where it was not measured: DNI = max(GHI − DHI, 0) / cos(zenith), with a near-horizon stability guard. Measured GHI/DHI remain unchanged.",
+  "source_parity.atmosphere_context": "Additional atmospheric context",
+  "source_parity.atmosphere_quantity": "Atmospheric quantity"
 }

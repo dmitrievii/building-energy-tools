@@ -23,15 +23,32 @@ def daylight_duration_hours(latitude_deg: float, day_of_year: int | np.ndarray) 
     included; the result is therefore a calculated astronomical quantity.
     """
     latitude = math.radians(float(latitude_deg))
+    latitude_tangent = math.tan(latitude)
     n = np.asarray(day_of_year, dtype=float)
-    declination = np.deg2rad(23.45) * np.sin(2.0 * np.pi * (284.0 + n) / 365.0)
-    argument = -np.tan(latitude) * np.tan(declination)
-    daylight = np.empty_like(argument, dtype=float)
-    daylight[argument <= -1.0] = 24.0
-    daylight[argument >= 1.0] = 0.0
-    middle = (argument > -1.0) & (argument < 1.0)
-    daylight[middle] = 24.0 / np.pi * np.arccos(argument[middle])
-    return daylight
+    # Only one value per calendar day is required. Avoid architecture- and
+    # array-length-dependent NumPy transcendental SIMD dispatch. Preserve the
+    # original Cooper equation, operation order, and polar-day/night branches.
+    return np.fromiter((_daylight_scalar(latitude_tangent, float(day))[-1]
+                       for day in n.flat), dtype=float, count=n.size).reshape(n.shape)
+
+
+def _daylight_scalar(latitude_tangent: float, day: float) -> tuple[float, ...]:
+    """Ordered scalar stages, also available to qualification diagnostics."""
+    phase = (2.0 * math.pi) * (284.0 + day) / 365.0
+    sine = math.sin(phase)
+    declination = math.radians(23.45) * sine
+    tangent = math.tan(declination)
+    argument = -latitude_tangent * tangent
+    if math.isnan(argument):
+        arc, hours = math.nan, math.nan
+    elif argument <= -1.0:
+        arc, hours = math.pi, 24.0
+    elif argument >= 1.0:
+        arc, hours = 0.0, 0.0
+    else:
+        arc = math.acos(argument)
+        hours = (24.0 / math.pi) * arc
+    return phase, sine, declination, tangent, argument, arc, hours
 
 
 def daily_daylight_table(index: pd.DatetimeIndex, latitude_deg: float) -> pd.DataFrame:

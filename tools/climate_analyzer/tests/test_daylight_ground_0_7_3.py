@@ -14,6 +14,24 @@ from epw_climate_analyzer.historical_capabilities import available_historical_pa
 
 
 class DaylightGround073Tests(unittest.TestCase):
+    def test_daylight_scalar_shape_polar_and_original_equation(self):
+        days=np.arange(1.,367.)
+        for lat in (-90.,-75.,-66.5,-47.,0.,47.0707,66.5,75.,90.):
+            phase=2.*np.pi*(284.+days)/365.
+            arg=-np.tan(np.deg2rad(lat))*np.tan(np.deg2rad(23.45)*np.sin(phase))
+            expected=24./np.pi*np.arccos(np.clip(arg,-1.,1.))
+            actual=daylight_duration_hours(lat,days)
+            # Original mathematical equation remains authoritative; the
+            # old SIMD evaluation itself is not a bit-exact reference.
+            np.testing.assert_allclose(actual,expected,rtol=0.,atol=2e-12)
+            np.testing.assert_array_equal(actual,np.array([float(daylight_duration_hours(lat,d)) for d in days]))
+            np.testing.assert_array_equal(actual.reshape(2,183),daylight_duration_hours(lat,days.reshape(2,183)))
+            self.assertEqual(daylight_duration_hours(lat,np.array([])).shape,(0,))
+            self.assertEqual(daylight_duration_hours(lat,80).shape,())
+        self.assertTrue(np.isnan(daylight_duration_hours(47.,float("nan"))))
+        self.assertEqual(float(daylight_duration_hours(90.,172)),24.)
+        self.assertEqual(float(daylight_duration_hours(90.,355)),0.)
+
     def test_equinox_daylight_is_about_twelve_hours(self) -> None:
         hours = float(daylight_duration_hours(47.0, np.array([80]))[0])
         self.assertAlmostEqual(hours, 12.0, delta=0.25)

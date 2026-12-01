@@ -3104,5 +3104,18 @@
   "provider.map_donor_detail": "{name} · {id} · {distance} km · altitud T/HR {height} m · {status}",
   "provider.map_epw_detail": "{filename} · {height} m · candidato cargado; aún no admitido",
   "provider.map_grid_label": "Fondo ERA5 · punto de malla devuelto",
-  "provider.map_grid_detail": "ERA5 a través de Open-Meteo · {lat}°, {lon}° · altitud del proveedor {height} m; sin corrección local de altitud"
+  "provider.map_grid_detail": "ERA5 a través de Open-Meteo · {lat}°, {lon}° · altitud del proveedor {height} m; sin corrección local de altitud",
+  "source_parity.quality_flags": "Indicadores de calidad del proveedor decodificados",
+  "source_parity.quality_help": "El significado de los indicadores procede de los metadatos actuales de GeoSphere (code_list_ref/code_lists); los códigos futuros desconocidos se indican explícitamente.",
+  "source_parity.parameter": "Parámetro del proveedor",
+  "source_parity.code": "Código",
+  "source_parity.meaning": "Significado",
+  "source_parity.records": "Registros",
+  "source_parity.unknown_code": "Desconocido / ausente de la lista actual de códigos del proveedor",
+  "source_parity.filters_empty": "Los filtros actuales excluyen todos los datos. Ajuste el filtro de fechas, meses u horas.",
+  "source_parity.rows_loaded": "Registros de origen cargados: {count}",
+  "source_parity.cadence_clock": "Intervalo de origen {interval} min; base temporal del análisis: {clock}",
+  "source_parity.dni_calculated": "La DNI se calcula cuando no se ha medido: DNI = max(GHI − DHI, 0) / cos(ángulo cenital), con una protección de estabilidad cerca del horizonte. La GHI/DHI medida no se modifica.",
+  "source_parity.atmosphere_context": "Contexto atmosférico adicional",
+  "source_parity.atmosphere_quantity": "Magnitud atmosférica"
 }

@@ -17218,5 +17218,75 @@
       "lon": "text"
     },
     "status": "draft_review"
+  },
+  "source_parity.quality_flags": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.quality_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.parameter": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.code": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.meaning": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.records": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.unknown_code": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.filters_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.rows_loaded": {
+    "kind": "text",
+    "fields": {
+      "count": "text"
+    },
+    "status": "draft_review"
+  },
+  "source_parity.cadence_clock": {
+    "kind": "text",
+    "fields": {
+      "clock": "text",
+      "interval": "text"
+    },
+    "status": "draft_review"
+  },
+  "source_parity.dni_calculated": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.atmosphere_context": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.atmosphere_quantity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

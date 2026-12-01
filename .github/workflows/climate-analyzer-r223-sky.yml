@@ -15,6 +15,8 @@ on:
       - 'tools/climate_analyzer/epw_climate_analyzer/residual_findings.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/cumulative_resources.py'
       - 'tools/climate_analyzer/scripts/qualify_r223_sky.py'
+      - 'tools/climate_analyzer/scripts/qualify_r223_daylight_dispatch.py'
+      - 'tools/climate_analyzer/tests/test_daylight_ground_0_7_3.py'
       - 'tools/climate_analyzer/scripts/r223_sky_browser.mjs'
       - 'tools/climate_analyzer/scripts/compare_r223_sky.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/heatmap_controls.py'
@@ -39,6 +41,7 @@ jobs:
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_sky_r25.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_daylight_ground*.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_event_cumulative_r221.py'
+      - run: PYTHONPATH=. python scripts/qualify_r223_daylight_dispatch.py --output artifacts/i18n/sky-report/daylight-dispatch.json
       - run: PYTHONPATH=. python scripts/qualify_r223_sky.py --out artifacts/i18n/sky-report --source ../../research/ige_cmip6/at_graz2021_point_original_output_20261102.epw
       - uses: actions/upload-artifact@v4
         if: always()

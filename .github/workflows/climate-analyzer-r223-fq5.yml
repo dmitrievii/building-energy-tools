@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F-Q8 module-wide future and point source qualification
+name: Climate Analyzer R2.23 F-Q9 deterministic daylight and verified adapter qualification
 on:
   workflow_dispatch:
   push:
@@ -14,6 +14,10 @@ on:
       - 'tools/climate_analyzer/epw_climate_analyzer/climate_maps.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/design.py'
       - 'tools/climate_analyzer/tests/test_i18n_fq8.py'
+      - 'tools/climate_analyzer/tests/test_i18n_fq9.py'
+      - 'tools/climate_analyzer/scripts/r223_verified_contracts.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/source_parity_ui.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/daylight.py'
       - 'tools/climate_analyzer/tests/test_i18n_design.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/future_selected_ui.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/point_interpolation_ui.py'
@@ -58,6 +62,7 @@ jobs:
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_fq6.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_fq7.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_fq8.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_fq9.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_design.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_final_admission.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_chart_identity.py'

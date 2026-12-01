@@ -3104,5 +3104,18 @@
   "provider.map_donor_detail": "{name} · {id} · {distance} km · Höhe T/RF {height} m · {status}",
   "provider.map_epw_detail": "{filename} · {height} m · hochgeladener Kandidat; noch nicht zugelassen",
   "provider.map_grid_label": "ERA5-Hintergrund · zurückgegebener Gitterpunkt",
-  "provider.map_grid_detail": "ERA5 über Open-Meteo · {lat}°, {lon}° · Anbieterhöhe {height} m; keine lokale Höhenkorrektur"
+  "provider.map_grid_detail": "ERA5 über Open-Meteo · {lat}°, {lon}° · Anbieterhöhe {height} m; keine lokale Höhenkorrektur",
+  "source_parity.quality_flags": "Dekodierte Qualitätskennzeichen des Datenanbieters",
+  "source_parity.quality_help": "Die Bedeutung der Kennzeichen stammt aus den aktuellen GeoSphere-Metadaten (code_list_ref/code_lists); unbekannte zukünftige Codes bleiben ausdrücklich gekennzeichnet.",
+  "source_parity.parameter": "Anbieterparameter",
+  "source_parity.code": "Code",
+  "source_parity.meaning": "Bedeutung",
+  "source_parity.records": "Datensätze",
+  "source_parity.unknown_code": "Unbekannt / nicht in der aktuellen Codeliste des Anbieters",
+  "source_parity.filters_empty": "Die aktuellen Filter schließen alle Daten aus. Passen Sie den Datums-, Monats- oder Stundenfilter an.",
+  "source_parity.rows_loaded": "Geladene Quelldatensätze: {count}",
+  "source_parity.cadence_clock": "Quellzeitintervall {interval} min; Analysezeitbasis: {clock}",
+  "source_parity.dni_calculated": "DNI wird berechnet, wenn keine Messung vorliegt: DNI = max(GHI − DHI, 0) / cos(Zenitwinkel), mit einer Stabilitätsbegrenzung nahe dem Horizont. Gemessene GHI/DHI bleiben unverändert.",
+  "source_parity.atmosphere_context": "Zusätzlicher atmosphärischer Kontext",
+  "source_parity.atmosphere_quantity": "Atmosphärische Größe"
 }

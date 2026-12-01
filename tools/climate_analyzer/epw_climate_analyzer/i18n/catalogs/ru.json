@@ -3108,5 +3108,18 @@
   "provider.map_donor_detail": "{name} · {id} · {distance} км · высота измерения T/RH {height} м · {status}",
   "provider.map_epw_detail": "{filename} · {height} м · загруженный кандидат; ещё не допущен",
   "provider.map_grid_label": "Фон ERA5 · полученная точка сетки",
-  "provider.map_grid_detail": "ERA5 через Open-Meteo · {lat}°, {lon}° · высота по данным поставщика {height} м; без локальной высотной коррекции"
+  "provider.map_grid_detail": "ERA5 через Open-Meteo · {lat}°, {lon}° · высота по данным поставщика {height} м; без локальной высотной коррекции",
+  "source_parity.quality_flags": "Расшифрованные флаги качества поставщика",
+  "source_parity.quality_help": "Значения флагов получены из актуальных метаданных GeoSphere (code_list_ref/code_lists); неизвестные коды обозначаются явно, без предположений.",
+  "source_parity.parameter": "Параметр поставщика",
+  "source_parity.code": "Код",
+  "source_parity.meaning": "Значение",
+  "source_parity.records": "Записи",
+  "source_parity.unknown_code": "Неизвестен / отсутствует в текущем списке кодов поставщика",
+  "source_parity.filters_empty": "Текущие фильтры исключают все данные. Измените фильтр дат, месяцев или часов.",
+  "source_parity.rows_loaded": "Загружено исходных записей: {count}",
+  "source_parity.cadence_clock": "Интервал исходных данных {interval} мин; временная шкала анализа: {clock}",
+  "source_parity.dni_calculated": "При отсутствии измерений DNI вычисляется: DNI = max(GHI − DHI, 0) / cos(зенитного угла), с ограничением для численной устойчивости вблизи горизонта. Измеренные GHI/DHI не изменяются.",
+  "source_parity.atmosphere_context": "Дополнительные атмосферные параметры",
+  "source_parity.atmosphere_quantity": "Атмосферная величина"
 }
