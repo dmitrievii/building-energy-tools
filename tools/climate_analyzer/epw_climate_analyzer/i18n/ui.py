@@ -3,8 +3,10 @@
 Language choices never replace canonical page/source option values.
 No Streamlit import or process-global active locale.
 """
-from .locale import get_locale, set_locale, SUPPORTED_LOCALES
+from .locale import get_locale, SUPPORTED_LOCALES
 from .translator import tr
+from .browser_locale import (AUTO, automatic_label, initialize_language,
+                             preference, select_preference)
 
 LANGUAGE_WIDGET_KEY = "_ige_i18n_language"
 LANGUAGE_NAMES = {"en": "English", "de": "Deutsch", "es": "Español", "ru": "Русский"}
@@ -47,7 +49,7 @@ def source_label(source, locale):
 
 
 def _choose_language(state, locale):
-    set_locale(state, locale)
+    locale = select_preference(state, locale)
     # Retain the former radio state key as a scalar compatibility mirror.
     state[LANGUAGE_WIDGET_KEY] = locale
 
@@ -55,15 +57,21 @@ def _choose_language(state, locale):
 def render_language_selector(st, title="Climate Analyzer"):
     """Title and compact native popover; callback commits only locale state."""
     state = st.session_state
+    initialize_language(st)
     locale = get_locale(state)
     state[LANGUAGE_WIDGET_KEY] = locale
     header = st.sidebar.container(key="_ige_language_header")
     title_area, action_area = header.columns([3, 1.25], gap="small", vertical_alignment="center")
     title_area.markdown("### " + title)
     menu = action_area.popover(f"{LANGUAGE_FLAGS[locale]} {locale.upper()}", use_container_width=True)
+    auto_label = automatic_label(locale)
+    if preference(state) == AUTO:
+        auto_label += " ✓"
+    menu.button(auto_label, key="_ige_i18n_choose_auto", use_container_width=True,
+                on_click=_choose_language, args=(state, AUTO))
     for code in SUPPORTED_LOCALES:
         label = f"{LANGUAGE_FLAGS[code]} {LANGUAGE_NAMES[code]}"
-        if code == locale:
+        if code == preference(state):
             label += " ✓"
         menu.button(label, key=f"_ige_i18n_choose_{code}", use_container_width=True,
                     on_click=_choose_language, args=(state, code))

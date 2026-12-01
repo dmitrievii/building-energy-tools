@@ -81,7 +81,7 @@ class ShellTests(unittest.TestCase):
         self.assertEqual(render_language_selector(again), "de")
         self.assertEqual(again.sidebar.trigger, LANGUAGE_FLAGS["de"] + " DE")
         self.assertTrue(again.sidebar.buttons["_ige_i18n_choose_de"].endswith(" ✓"))
-        self.assertEqual(len(again.sidebar.buttons), len(LANGUAGE_NAMES))
+        self.assertEqual(len(again.sidebar.buttons), len(LANGUAGE_NAMES) + 1)
         self.assertFalse(a.sidebar.captions)
         self.assertFalse(again.sidebar.captions)
         for code in LANGUAGE_NAMES:

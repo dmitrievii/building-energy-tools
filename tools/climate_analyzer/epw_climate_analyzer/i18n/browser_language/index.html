@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Language preference</title></head>
+<body style="margin:0;padding:0">
+<script>
+"use strict";
+const KEY = "ige.climate-analyzer.language.v1";
+const supported = ["en", "de", "es", "ru"];
+const valid = mode => mode === "auto" || supported.includes(mode);
+let args = null, last = null, memoryMode = "auto";
+function send(type, extra = {}) {
+    window.parent.postMessage({isStreamlitMessage: true, type, ...extra}, "*");
+}
+function browserLocale() {
+    const tags = Array.from(navigator.languages || []);
+    if (navigator.language) tags.push(navigator.language);
+    return tags.map(tag => String(tag).trim().toLowerCase().split("-")[0])
+               .find(code => supported.includes(code)) || "en";
+}
+function sync() {
+    if (!args) return;
+    if (valid(args.mode)) {
+        memoryMode = args.mode;
+        try { localStorage.setItem(KEY, memoryMode); } catch (_) {}
+    } else {
+        try {
+            const stored = localStorage.getItem(KEY);
+            if (valid(stored)) memoryMode = stored;
+        } catch (_) {}
+    }
+    const value = {mode: memoryMode, browser_locale: browserLocale(), revision: args.revision};
+    const encoded = JSON.stringify(value);
+    if (encoded !== last) {
+        last = encoded;
+        send("streamlit:setComponentValue", {value, dataType: "json"});
+    }
+}
+window.addEventListener("message", event => {
+    if (event.source !== window.parent || event.data?.type !== "streamlit:render") return;
+    args = event.data.args;
+    send("streamlit:setFrameHeight", {height: 0});
+    sync();
+});
+window.addEventListener("languagechange", sync);
+send("streamlit:componentReady", {apiVersion: 1});
+send("streamlit:setFrameHeight", {height: 0});
+</script></body></html>
