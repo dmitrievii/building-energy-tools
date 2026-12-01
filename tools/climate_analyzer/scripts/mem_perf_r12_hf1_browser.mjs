@@ -469,11 +469,17 @@ finally{
  const idle=[...new Map(rows.filter(r=>r.stage==='idle-observer').map(r=>r.reaper.last_idle_server_sample).filter(Boolean).map(x=>[x.captured_at_utc,x])).values()];
  const warm=idle.slice(3).map(x=>x.memory.process_anon).filter(Number.isFinite);
  const warmDrift=warm.length>=2?warm.at(-1)-warm[0]:null;
+ const drift=(values)=>values.length>=2?values.at(-1)-values[0]:null;
+ const warmAllocator=idle.slice(3).map(x=>x.allocator).filter(x=>x?.status==='sampled');
+ const allocated=warmAllocator.map(x=>x.allocated_arena_bytes).filter(Number.isFinite);
+ const free=warmAllocator.map(x=>x.free_arena_bytes).filter(Number.isFinite);
+ const allocatorEvidence={sampleCount:warmAllocator.length,allocatedDrift:drift(allocated),freeDrift:drift(free),
+   warmRssRange:warm.length?Math.max(...warm)-Math.min(...warm):null};
  // Provisional CI tolerance, not a platform-independent proof of no leak.
  const warmGate=warmDrift!==null&&warmDrift<=64*1024**2;
  if(!preflightOnly&&!error&&completed===cycles&&!warmGate)error='Provisional warm anonymous RSS drift gate failed';
- console.log('HF3D warm memory gate '+JSON.stringify({completed,cycles,warmDrift,warmGate,error}));
+ console.log('HF3D warm memory gate '+JSON.stringify({completed,cycles,warmDrift,warmGate,allocatorEvidence,error}));
  if(parity&&!preflightOnly)await fs.writeFile(path.join(dir,'scientific-parity.json'),JSON.stringify({schema:'R143-EF',completed,cycles,error,observations:parityRows},null,2));
- await fs.writeFile(path.join(dir,'summary.json'),JSON.stringify({schema:'R13',preflight:preflightResult,preflightOnly,scope:parity?'Real app.py, second EPW dry bulb/dew point +2 K synthetic, exact capture and concurrent reset':'Real app.py, two EPW identities, native reset/reload alternating, no PDF or UTCI; second EPW changes location label only',completed,cycles,error,baseline,lastIdle,idle,warmDrift,warmGate,rows},null,2));
+ await fs.writeFile(path.join(dir,'summary.json'),JSON.stringify({schema:'R13',preflight:preflightResult,preflightOnly,scope:parity?'Real app.py, second EPW dry bulb/dew point +2 K synthetic, exact capture and concurrent reset':'Real app.py, two EPW identities, native reset/reload alternating, no PDF or UTCI; second EPW changes location label only',completed,cycles,error,baseline,lastIdle,idle,warmDrift,warmGate,allocatorEvidence,rows},null,2));
 }
 if(error||preflightResult.status!=='passed'||(!preflightOnly&&completed!==cycles))process.exit(1);

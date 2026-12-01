@@ -131,7 +131,8 @@ def capture_atlas(d,df,context):
     if k=="illumination":
         return _capture(df,"illuminance_panel",{"p3_lux_quantity":{"global_horizontal_illuminance_lux":"Global horizontal",
              "diffuse_horizontal_illuminance_lux":"Diffuse horizontal","direct_normal_illuminance_lux":"Direct normal"}[c],
-             "p3_lux_threshold":300.,"p3_lux_period":a[0],"p3_lux_view":"Availability hours"})
+             "p3_lux_threshold":float(a[1]) if len(a)>1 else 300.,
+             "p3_lux_period":a[0],"p3_lux_view":"Availability percentage" if len(a)>2 and a[2] else "Availability hours"})
     if k=="utci" or k.startswith("utci_"):
         settings={"p3_otc_year":"All selected years","p3_otc_model":"Open-sky screening"}
         if k=="utci":

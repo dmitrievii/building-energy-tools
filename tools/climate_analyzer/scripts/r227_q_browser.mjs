@@ -78,7 +78,13 @@ try{
     const observed=[];
     for(let i=0;i<10;i++){
      const tab=main.getByRole('tab',{name:get(16+i),exact:true});
-     await visible(p,tab);await tab.click();
+     await visible(p,tab);
+     // Plotly/Streamlit hover toolbars can overlap the tab strip. Use the
+     // actual accessible React Aria tab activation, never a forced click.
+     await p.mouse.move(1,1);
+     await tab.focus();
+     await tab.press('Enter');
+     await p.waitForFunction(el=>el.getAttribute('aria-selected')==='true',await tab.elementHandle(),{timeout:30000});
      // Use the actual localized accessible label within the selected tab.
      // Streamlit sanitizes widget keys into CSS classes (not a literal filename).
      const section=i===9?get(120):get(16+i);

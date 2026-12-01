@@ -47,6 +47,9 @@ CURRENT_COMPATIBILITY_PATHS = frozenset({
 # Map/location/provider changes are presentation or explicit geographic target
 # transfer; distribution uses the previously qualified deterministic reduction.
 CURRENT_REVIEWED_BLOBS = {
+    # HF5B/C: exact test-only migration to locale-specific widget IDs.
+    "tools/climate_analyzer/tests/test_ige_location_workspace.py": "93692063e873ab27c9794de49b5a786dc60ad864",
+    "tools/climate_analyzer/tests/test_ige_s1_point_ui.py": "f4a3c7896ebd5697f759a807d93059098dcdbf52",
     "tools/climate_analyzer/epw_climate_analyzer/climate_maps.py": "e5d94089b9a749f12a60cabf1d1afe7777b556a1",
     "tools/climate_analyzer/epw_climate_analyzer/future_selected_ui.py": "91c4fe1a832a92d09ad8aaf1c7e23a2a56538799",
     "tools/climate_analyzer/epw_climate_analyzer/location_picker.py": "24b3899a206b8ca6f0164832e33aba7e460b8cf8",

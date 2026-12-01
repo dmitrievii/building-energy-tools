@@ -39,7 +39,7 @@ class F1UITests(unittest.TestCase):
             navigate_app(app,"Climate File Source")
         app.radio(key="climate_source_mode__i18n_en").set_value("Generate climate").run()
         assert app.session_state["climate_source_mode"] == "Generate climate"
-        app.radio(key="ige_climate_task").set_value("Future climate from selected base").run()
+        app.radio(key="ige_climate_task__i18n_en").set_value("Future climate from selected base").run()
         self.clean(app);return app
 
     def test_empty_workspace_cannot_generate_arbitrary_future(self):
@@ -159,7 +159,7 @@ class F1UITests(unittest.TestCase):
         app.session_state["ige_engine_completed_product"]=invalid
         app.radio(key="climate_source_mode__i18n_en").set_value("Generate climate").run()
         assert app.session_state["climate_source_mode"] == "Generate climate"
-        app.radio(key="ige_climate_task").set_value("Future climate from selected base").run();self.clean(app)
+        app.radio(key="ige_climate_task__i18n_en").set_value("Future climate from selected base").run();self.clean(app)
         self.assertTrue(any("not admitted for F1" in w.value for w in app.warning))
         self.assertTrue(app.button(key="ige_f1_build").disabled)
 
