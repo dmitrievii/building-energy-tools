@@ -1246,6 +1246,11 @@ def render_geosphere_source() -> None:
         st.error(provider_message(st.session_state,"metadata_failed",error=exc))
         return
 
+    from epw_climate_analyzer.geographic_ui import render_geographic_search
+    geographic_target = render_geographic_search(st, namespace="geosphere", country_code="AT")
+    from epw_climate_analyzer.i18n.locale import get_locale
+    from epw_climate_analyzer.geographic_targets import refresh_target_view, DISTANCE, distance_label
+    from epw_climate_analyzer.geographic_provider_ui import nearest_candidates, show_nearest
     col_filter1, col_filter2 = st.columns([2, 1])
     search = col_filter1.text_input(provider_text(st.session_state, "Search GeoSphere station"), value="", key="geosphere_station_search")
     states = sorted(value for value in catalog["state"].dropna().astype(str).unique().tolist() if value.strip())
@@ -1261,6 +1266,11 @@ def render_geosphere_source() -> None:
         filtered = filtered[mask]
     if selected_states:
         filtered = filtered[filtered["state"].isin(selected_states)]
+    refresh_target_view(st.session_state,"geosphere",geographic_target,
+                        epoch_key="geosphere_map_view_epoch",selection_key="geosphere_selected_station_id")
+    if geographic_target is not None:
+        filtered = nearest_candidates(st,filtered,geographic_target,id_column="station_id")
+        show_nearest(st,filtered,id_column="station_id")
     st.caption(provider_message(st.session_state,"visible_stations",visible=len(filtered),total=len(catalog)))
     if filtered.empty:
         st.warning(provider_text(st.session_state, "No GeoSphere stations match the current filter."))
@@ -1275,7 +1285,12 @@ def render_geosphere_source() -> None:
     def station_label(station_id: str) -> str:
         station = station_by_id[station_id]
         state = f" — {station.state}" if station.state else ""
-        return f"{station.name}{state} — ID {station.station_id}"
+        label = f"{station.name}{state} — ID {station.station_id}"
+        if DISTANCE in filtered:
+            hit=filtered.loc[filtered["station_id"].astype(str)==str(station_id),DISTANCE]
+            if not hit.empty:
+                label += " · " + distance_label(hit.iloc[0],get_locale(st.session_state))
+        return label
 
     selected_id = str(st.session_state.get("geosphere_selected_station_id", option_ids[0]))
     if selected_id not in option_ids:
@@ -1311,8 +1326,9 @@ def render_geosphere_source() -> None:
 
     if "geosphere_map_view_epoch" not in st.session_state:
         st.session_state["geosphere_map_view_epoch"] = 0
-    default_center = [float(map_groups["latitude"].mean()), float(map_groups["longitude"].mean())]
-    initial_zoom = 7 if len(map_groups) > 25 else 9
+    default_center = ([geographic_target.latitude,geographic_target.longitude] if geographic_target is not None
+                      else [float(map_groups["latitude"].mean()), float(map_groups["longitude"].mean())])
+    initial_zoom = 7 if geographic_target is not None or len(map_groups) > 25 else 9
 
     left, right = st.columns([2, 1])
     with left:
@@ -1720,6 +1736,10 @@ def render_climate_file_source() -> None:
         st.error(m("catalog_empty"))
         return
 
+    from epw_climate_analyzer.geographic_ui import render_geographic_search
+    geographic_target = render_geographic_search(st, namespace="onebuilding")
+    from epw_climate_analyzer.geographic_targets import refresh_target_view, target_identity, DISTANCE, distance_label
+    from epw_climate_analyzer.geographic_provider_ui import nearest_candidates, show_nearest
     col_filter1, col_filter2, col_filter3 = st.columns([2, 1, 1])
     search_text = col_filter1.text_input(provider_text(st.session_state, "Search station, country, region, dataset or ID"), value="")
     catalog_version = str(catalog["catalog_version"].iloc[0])
@@ -1755,6 +1775,13 @@ def render_climate_file_source() -> None:
             station_groups_all = _cached_grouped_station_catalog(map_cache_key, filtered_catalog)
     else:
         station_groups_all = _cached_grouped_station_catalog(map_cache_key, filtered_catalog)
+    refresh_target_view(st.session_state,"onebuilding",geographic_target,
+                        epoch_key="station_map_view_epoch",selection_key="selected_station_group_id")
+    if geographic_target is not None and not station_groups_all.empty:
+        station_groups_all = nearest_candidates(st,station_groups_all,geographic_target,id_column="station_group_id")
+        show_nearest(st,station_groups_all,id_column="station_group_id")
+        # Only derived view caches depend on the target; the full catalog/group cache does not.
+        map_cache_key += "|target=" + repr(target_identity(geographic_target))
     if station_groups_all.empty:
         st.warning(m("catalog_no_groups"))
         return
@@ -1763,8 +1790,9 @@ def render_climate_file_source() -> None:
     # zoom or bounds to Streamlit: those values change continuously and used to
     # trigger Python reruns that could race with a freshly rendered Leaflet view.
     # A reset is explicit and remounts only the map component via a view epoch.
-    default_center = [float(station_groups_all["latitude"].mean()), float(station_groups_all["longitude"].mean())]
-    initial_zoom = 2 if len(station_groups_all) > 25 else 6
+    default_center = ([geographic_target.latitude,geographic_target.longitude] if geographic_target is not None
+                      else [float(station_groups_all["latitude"].mean()), float(station_groups_all["longitude"].mean())])
+    initial_zoom = 6 if geographic_target is not None else (2 if len(station_groups_all) > 25 else 6)
     if "station_map_view_epoch" not in st.session_state:
         st.session_state["station_map_view_epoch"] = 0
 
@@ -1848,6 +1876,9 @@ def render_climate_file_source() -> None:
         selected_group,
     )
     if selected_climates.empty:
+        if geographic_target is not None:
+            st.warning(m("no_downloads"))
+            return
         selected_climates = filtered_catalog.head(1).copy()
 
     with right:
@@ -1920,7 +1951,12 @@ def render_climate_file_source() -> None:
                 st.error(m("station_download_error",reason=str(exc)))
 
         st.markdown(provider_text(st.session_state, "#### Manual station selection"))
-        station_group_options = _cached_station_group_options(map_cache_key, 10000, station_groups_all)
+        if geographic_target is not None:
+            station_group_options = {
+                f"{row['name']} — {row['country']} · {distance_label(row[DISTANCE],locale)} · {row['station_group_id']}":str(row["station_group_id"])
+                for _,row in station_groups_all.iterrows()}
+        else:
+            station_group_options = _cached_station_group_options(map_cache_key, 10000, station_groups_all)
         if station_group_options:
             selected_label = st.selectbox(m("station_groups"), list(station_group_options.keys()),key="onebuilding_manual_station_group")
             if st.button(m("use_group"),key="onebuilding_use_manual_group"):
@@ -2720,6 +2756,11 @@ def render_r223_epw_comparison_basket(active_file: ClimateFilePayload | None) ->
             st.warning(m("no_catalog"))
         else:
             st.caption(catalog_runtime_summary(catalog))
+            from epw_climate_analyzer.geographic_ui import render_geographic_search
+            geographic_target = render_geographic_search(st, namespace="comparison")
+            from epw_climate_analyzer.i18n.locale import get_locale
+            from epw_climate_analyzer.geographic_targets import climates_for_ranked_groups, DISTANCE, distance_label
+            from epw_climate_analyzer.geographic_provider_ui import nearest_candidates, show_nearest
             c1, c2, c3 = st.columns([2, 1, 1])
             search_text = c1.text_input(m("station_search"), value="", key="comparison_station_search")
             countries = sorted([value for value in catalog["country"].dropna().unique().tolist() if str(value).strip()])
@@ -2732,11 +2773,27 @@ def render_r223_epw_comparison_basket(active_file: ClimateFilePayload | None) ->
                 countries=selected_countries if selected_countries else None,
                 datasets=selected_datasets if selected_datasets else None,
             )
+            if geographic_target is not None and not filtered_catalog.empty:
+                if not search_text.strip() and not selected_countries and not selected_datasets:
+                    try:
+                        groups = _cached_station_group_snapshot(str(catalog["catalog_version"].iloc[0]),str(catalog["catalog_sha256"].iloc[0]))
+                    except Exception:
+                        groups = grouped_station_catalog(filtered_catalog)
+                else:
+                    groups = grouped_station_catalog(filtered_catalog)
+                ranked = nearest_candidates(st,groups,geographic_target,id_column="station_group_id")
+                show_nearest(st,ranked,id_column="station_group_id")
+                filtered_catalog = climates_for_ranked_groups(filtered_catalog,ranked)
             st.caption(m("matching",count=str(len(filtered_catalog))))
             if not filtered_catalog.empty:
-                station_options = station_options_from_catalog(filtered_catalog, limit=10000)
+                if geographic_target is not None:
+                    station_options = {
+                        f"{station_label(row)} · {distance_label(row[DISTANCE],get_locale(st.session_state))} · {row['station_id']}":str(row["station_id"])
+                        for _,row in filtered_catalog.iterrows()}
+                else:
+                    station_options = station_options_from_catalog(filtered_catalog, limit=10000)
                 label = st.selectbox(m("station"), list(station_options.keys()), key="comparison_station_select")
-                selected = filtered_catalog[filtered_catalog["station_id"] == station_options[label]].iloc[0]
+                selected = filtered_catalog[filtered_catalog["station_id"].astype(str) == station_options[label]].iloc[0]
                 if st.button(m("download_station"), type="primary"):
                     try:
                         with st.spinner(m("downloading")):

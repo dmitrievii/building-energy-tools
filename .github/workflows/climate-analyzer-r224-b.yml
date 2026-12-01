@@ -1,0 +1,79 @@
+name: Climate Analyzer R2.24 B Geographic UI
+on:
+  push:
+    branches: [climate-r224-b-geographic-ui]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Offline search and localization qualification
+        run: |
+          python -m unittest discover -s tests -p 'test_geographic*py' -v
+          python -m py_compile app.py epw_climate_analyzer/location_picker.py
+      - name: Build worldwide schema 2 candidate
+        run: |
+          mkdir -p /tmp/r224-b
+          python scripts/build_geographic_index.py --download --source-dir /tmp/geonames --output /tmp/r224-b/geographic_index.sqlite3 > /tmp/r224-b/build.json
+      - name: Real localized search and identity
+        run: |
+          python - <<'PY'
+          import json,time
+          from pathlib import Path
+          from epw_climate_analyzer.geographic_search import search_places
+          from epw_climate_analyzer.geographic_presentation import localize_places
+          path=Path('/tmp/r224-b/geographic_index.sqlite3')
+          groups=[('RU',524901,['Moscow','Москва','Moskau','Moscú']),('AT',2761369,['Vienna','Wien','Viena','Вена']),('DE',2867714,['Munich','München','Múnich','Мюнхен','Munchen']),('IT',3169070,['Rome','Rom','Roma','Рим']),('CN',1816670,['Beijing','Peking','Pekín','Пекин','北京']),('PL',756135,['Warsaw','Warschau','Varsovia','Варшава','Warszawa']),('AT',2778067,['Graz','Грац'])]
+          results=[]
+          for cc,gid,queries in groups:
+              for q in queries:
+                  start=time.perf_counter()
+                  hits=search_places(q,path=path,country_code=cc)
+                  assert any(h.geonameid==gid for h in hits),(q,gid)
+                  for locale in ('en','de','es','ru'):
+                      items=localize_places(hits,locale=locale,path=path)
+                      assert [x.place.geonameid for x in items]==[x.geonameid for x in hits]
+                      item=next(x for x in items if x.place.geonameid==gid)
+                      results.append(dict(query=q,locale=locale,id=gid,title=item.title,detail=item.detail,ms=(time.perf_counter()-start)*1000))
+          Path('/tmp/r224-b/search-evidence.json').write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding='utf-8')
+          print(f'{len(results)} localized real-data cases PASS')
+          PY
+      - name: Install browser test dependencies
+        run: |
+          python -m pip install streamlit==1.63.0 playwright
+          python -m playwright install --with-deps chromium
+      - name: Prepare offline browser fixture
+        run: |
+          PYTHONPATH=tests python - <<'PY'
+          from test_geographic_search_r224 import GeographicSearchTest
+          from shutil import copy2
+          fixture=GeographicSearchTest()
+          fixture.setUp()
+          copy2(fixture.db,'/tmp/r224-b/browser-fixture.sqlite3')
+          fixture.doCleanups()
+          PY
+      - name: Mobile browser qualification
+        env:
+          IGE_GEOGRAPHIC_INDEX: /tmp/r224-b/browser-fixture.sqlite3
+        run: |
+          python -m streamlit run scripts/r224_geographic_browser_harness.py --server.headless true --server.port 8501 > /tmp/r224-b/streamlit.log 2>&1 &
+          trap 'kill $! || true' EXIT
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8501/_stcore/health && break; sleep 1; done
+          python scripts/r224_geographic_browser_check.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r224-b-geographic-ui-candidate
+          path: /tmp/r224-b/
+          if-no-files-found: warn
+          retention-days: 14

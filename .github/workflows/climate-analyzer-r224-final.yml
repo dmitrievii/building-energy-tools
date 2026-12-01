@@ -1,0 +1,94 @@
+name: Climate Analyzer R2.24 FINAL integration
+on:
+  push:
+    branches: [climate-r224-final-production]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source-and-bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    env:
+      IGE_GEOGRAPHIC_CACHE_DIR: /tmp/r224-final-cache
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Confirm provenance and disjoint integration
+        run: |
+          git merge-base --is-ancestor 62585bc0f596c7c82f85305108721bf03ef75e96 HEAD
+          git merge-base --is-ancestor 1e5d98cebf1856dac0ea81dcf9f64e7e3f3ba842 HEAD
+          git diff --exit-code 1e5d98cebf1856dac0ea81dcf9f64e7e3f3ba842 HEAD -- epw_climate_analyzer/data/geographic_bundle epw_climate_analyzer/geographic_search.py epw_climate_analyzer/geographic_targets.py epw_climate_analyzer/geographic_ui.py epw_climate_analyzer/geographic_component app.py epw_climate_analyzer/location_picker.py
+          git diff --exit-code 62585bc0f596c7c82f85305108721bf03ef75e96 HEAD -- epw_climate_analyzer/i18n/browser_locale.py epw_climate_analyzer/i18n/browser_language epw_climate_analyzer/i18n/ui.py
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/46719534859 --jq '.head_sha+" "+.conclusion' | grep -Fx '543e99620c649a9d19b80e4a9891080ea439e382 success'
+      - name: Focused geographic, language and core tests
+        run: |
+          python -m unittest discover -s tests -p 'test_geographic*py' -v
+          for p in test_i18n_core.py test_i18n_shell.py test_i18n_browser_locale.py; do python -m unittest discover -s tests -p "$p" -v; done
+          python -m compileall -q app.py epw_climate_analyzer
+      - name: Default offline bundle production resolution
+        run: |
+          mkdir -p /tmp/r224-q
+          unset IGE_GEOGRAPHIC_INDEX IGE_GEOGRAPHIC_BUNDLE
+          python - <<'PY'
+          from epw_climate_analyzer.geographic_presentation import configured_index
+          from epw_climate_analyzer.geographic_distribution import digest
+          from epw_climate_analyzer.geographic_search import search_places
+          path=configured_index()
+          assert digest(path)=='99f69f73b6966b2161f99fc5a42990b8cf18b1208d9c15f7e346275df0f50cfb'
+          assert any(x.geonameid==524901 for x in search_places('Москва',path=path))
+          PY
+          python scripts/r224_q_qualify.py epw_climate_analyzer/data/geographic_bundle
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r224-final-bundle-evidence
+          path: /tmp/r224-q/*.json
+  full-app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    env:
+      IGE_GEOGRAPHIC_CACHE_DIR: /tmp/r224-final-cache
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: pip install -r requirements.txt
+      - run: npm install --no-save playwright-core@1.55.0
+      - run: node --check scripts/r224_final_browser.mjs
+      - name: R2.25 preference and R2.24 actual application integration
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/r224-final
+          cd ../..
+          STREAMLIT_SERVER_DISCONNECTED_SESSION_TTL=0 python tools/climate_analyzer/scripts/run_managed_climate.py --server.headless=true --server.port=8513 > tools/climate_analyzer/artifacts/r224-final/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+          cd tools/climate_analyzer
+          node scripts/r225_browser_locale.mjs
+          node scripts/r224_final_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r224-final-real-app-evidence
+          path: |
+            tools/climate_analyzer/artifacts/r224-final/
+            tools/climate_analyzer/artifacts/i18n/r225/

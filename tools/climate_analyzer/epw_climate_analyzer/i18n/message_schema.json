@@ -19415,5 +19415,120 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "geographic.heading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.placeholder": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.unavailable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.selected": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.clear": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.loading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.attribution": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.choose": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.nearest_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.nearest_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.distance": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.station_identity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.apply_coordinates": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.apply_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.column_name": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.column_country": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.column_region": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.column_state": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.column_latitude": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.column_longitude": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.column_climate_count": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

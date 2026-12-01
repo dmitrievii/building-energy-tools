@@ -1,0 +1,122 @@
+// Real app smoke test: native R2.25 language bridge and R2.24 geographic picker.
+import {chromium} from 'playwright-core';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+const out='artifacts/r224-final';
+await fs.mkdir(out,{recursive:true});
+const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
+const rows=[];
+const cats={};
+for(const l of ['en','de','es','ru'])cats[l]=JSON.parse(await fs.readFile('epw_climate_analyzer/i18n/catalogs/'+l+'.json','utf8'));
+const root='http://127.0.0.1:8513';
+const frame=p=>p.frameLocator('iframe[title*="geographic_autocomplete"]');
+const trigger=p=>p.locator('.st-key-_ige_language_header').getByTestId('stPopoverButton');
+async function wait(p,loc){await loc.waitFor({state:'visible',timeout:120000});assert.equal(await p.getByTestId('stException').count(),0);}
+async function locale(p,code){await p.waitForFunction(c=>document.querySelector('.st-key-_ige_language_header [data-testid="stPopoverButton"]')?.textContent.includes(c),code.toUpperCase(),{timeout:120000});}
+async function setLocale(p,code,expected=code){
+ const side=p.getByTestId('stSidebar');
+ const box=await side.boundingBox();
+ if(!box||box.x+box.width<10||await side.getAttribute('aria-expanded')==='false'){
+   await p.locator('[data-testid="stSidebarCollapsedControl"] button,[data-testid="stExpandSidebarButton"],[data-testid="stSidebarCollapsedControl"]').filter({visible:true}).first().click({timeout:30000});
+ }
+ const b=p.locator('.st-key-_ige_i18n_choose_'+code+' button');
+ if(!(await b.isVisible()))await trigger(p).click();
+ await b.click();
+ await p.waitForFunction(c=>localStorage.getItem('ige.climate-analyzer.language.v1')===c,code,{timeout:90000});
+ await locale(p,expected);
+ if(await b.isVisible())await p.keyboard.press('Escape');
+}
+async function mode(p,key,loc){
+ const l=p.getByText(cats[loc]['source.mode.'+key],{exact:true}).filter({visible:true});
+ await wait(p,l);await l.click();
+}
+async function picker(p,namespace,loc){
+ const f=frame(p);
+ await f.locator('main[data-namespace="'+namespace+'"][data-ready="true"]').waitFor({timeout:120000});
+ await f.locator('html[lang="'+loc+'"]').waitFor({state:'attached',timeout:90000});
+ return f;
+}
+async function choose(p,ns,l,q,id){
+ const f=await picker(p,ns,l);
+ await f.locator('#query').fill(q);
+ const result=f.locator('#results button[data-geonameid="'+id+'"]');
+ await result.waitFor({timeout:90000});
+ await result.click();
+ await f.locator('#results button[data-geonameid="'+id+'"][aria-pressed="true"]').waitFor({timeout:90000});
+ return f;
+}
+async function checkNearest(p,l){await wait(p,p.getByText(cats[l]['geographic.nearest_note'],{exact:true}));}
+async function evidence(p,label,width){
+ assert.equal(await p.getByTestId('stException').count(),0);
+ await p.screenshot({path:out+'/'+width+'-'+label+'.png',fullPage:true});
+ rows.push({width,label,status:'PASS'});
+ await fs.writeFile(out+'/full-app.json',JSON.stringify(rows,null,2));
+}
+try{
+ for(const width of [390,1280]){
+  const context=await browser.newContext({locale:'de-AT',viewport:{width,height:900},hasTouch:width<600});
+  const p=await context.newPage();
+  try{
+   await p.goto(root);
+   await locale(p,'de');
+   await mode(p,'find','de');
+   let f=await choose(p,'onebuilding','de','Москва',524901);
+   await checkNearest(p,'de');await evidence(p,'onebuilding-auto-de',width);
+   for(const l of ['es','ru','en']){
+    await setLocale(p,l);
+    f=await picker(p,'onebuilding',l);
+    await f.locator('#results button[data-geonameid="524901"][aria-pressed="true"]').waitFor({timeout:90000});
+    await checkNearest(p,l);await evidence(p,'onebuilding-'+l,width);
+   }
+   await mode(p,'generate','en');
+   f=await choose(p,'point_background','en','Wien',2761369);
+   await wait(p,p.getByRole('button',{name:cats.en['geographic.apply_coordinates'],exact:true}));
+   await p.getByRole('button',{name:cats.en['geographic.apply_coordinates'],exact:true}).click();
+   await p.waitForFunction(()=>Math.abs(Number(document.querySelector('.st-key-ige_point_latitude input')?.value)-48.208)<.02&&Math.abs(Number(document.querySelector('.st-key-ige_point_longitude input')?.value)-16.373)<.02,{},{timeout:120000});
+   await evidence(p,'generate-coordinates',width);
+   const method=p.getByText(cats.en['provider.interpolation'],{exact:true}).filter({visible:true});
+   await wait(p,method);await method.click();
+   await choose(p,'point_interpolation','en','北京',1816670);
+   await p.getByRole('button',{name:cats.en['geographic.apply_coordinates'],exact:true}).click();
+   await p.waitForFunction(()=>Math.abs(Number(document.querySelector('.st-key-ige_point_latitude input')?.value)-39.904)<.03&&Math.abs(Number(document.querySelector('.st-key-ige_point_longitude input')?.value)-116.407)<.03,{},{timeout:120000});
+   await evidence(p,'interpolation-coordinates',width);
+   await mode(p,'find','en');
+   f=await picker(p,'onebuilding','en');
+   await f.locator('#results button[data-geonameid="524901"][aria-pressed="true"]').waitFor({timeout:90000});
+   await evidence(p,'restore-city',width);
+   await setLocale(p,'auto','de');
+   await picker(p,'onebuilding','de');
+   await evidence(p,'restore-auto',width);
+   // Reload must preserve automatic mode. A manually selected locale is
+   // checked on the actual application by the independent R2.25 suite.
+   await p.reload();await locale(p,'de');
+   await evidence(p,'reload-auto',width);
+  }catch(e){await p.screenshot({path:out+'/'+width+'-failure.png',fullPage:true});throw e;}
+  finally{await context.close();}
+ }
+ // Actual comparison page, with existing reviewed EPW fixture, desktop.
+ const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900}});
+ const p=await context.newPage();
+ try{
+  await p.goto(root);await locale(p,'en');
+  await mode(p,'upload','en');
+  const uploader=p.getByTestId('stFileUploader');
+  await wait(p,uploader);
+  await uploader.locator('input[type=file]').setInputFiles('../../research/ige_cmip6/at_graz2021_point_original_output_20261102.epw');
+  await p.locator('.st-key-_r223_analyze_epw button').click({timeout:90000});
+  const group=p.locator('.st-key-_r219_group_Explore button');
+  await wait(p,group);await group.click();
+  const nav=p.locator('.st-key-_r220_page_Compare_Climates button');
+  await wait(p,nav);await nav.click();
+  const manage=p.getByRole('tab',{name:cats.en['compare.manage'],exact:true});
+  await wait(p,manage);await manage.click();
+  const enable=p.locator('.st-key-comparison_enable_station_browser').getByRole('checkbox');
+  await wait(p,enable);await enable.check();
+  await choose(p,'comparison','en','München',2867714);
+  await checkNearest(p,'en');await evidence(p,'comparison',1280);
+ }catch(e){await p.screenshot({path:out+'/comparison-failure.png',fullPage:true});throw e;}
+ finally{await context.close();}
+}finally{
+ await fs.writeFile(out+'/full-app.json',JSON.stringify(rows,null,2));
+ await browser.close();
+}
