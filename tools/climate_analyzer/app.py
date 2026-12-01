@@ -1876,6 +1876,9 @@ def render_climate_file_source() -> None:
         selected_group,
     )
     if selected_climates.empty:
+        if geographic_target is not None:
+            st.warning(m("no_downloads"))
+            return
         selected_climates = filtered_catalog.head(1).copy()
 
     with right:

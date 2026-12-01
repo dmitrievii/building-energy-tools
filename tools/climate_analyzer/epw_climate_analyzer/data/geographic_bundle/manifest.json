@@ -1,0 +1,118 @@
+{
+  "aliases": 1549995,
+  "built_at_utc": "2026-12-01T18:21:03.687631+00:00",
+  "complete": "1",
+  "coverage": "cities500.zip",
+  "database_bytes": 299089920,
+  "database_sha256": "99f69f73b6966b2161f99fc5a42990b8cf18b1208d9c15f7e346275df0f50cfb",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "parts": [
+    {
+      "bytes": 6080450,
+      "name": "part-000.gz",
+      "sha256": "a910cedb1c66fb6a0f6218f488b885933eb211db306bf1ca9ee0a8e8eab12a10"
+    },
+    {
+      "bytes": 6372471,
+      "name": "part-001.gz",
+      "sha256": "445a8f5c98cfa08b1f0a9389d09b38f17c5bc428c7b62c49de98aafb37822cde"
+    },
+    {
+      "bytes": 6267459,
+      "name": "part-002.gz",
+      "sha256": "b46d6c9575ed9877008f1b54695db0169d78257544855661ca7e1f11e990c0ff"
+    },
+    {
+      "bytes": 5706837,
+      "name": "part-003.gz",
+      "sha256": "fb56350bf6aeb9df0dc4f82f39e8f4bccd5524e8695dbfc26ea709933fcc8876"
+    },
+    {
+      "bytes": 5580977,
+      "name": "part-004.gz",
+      "sha256": "b52347c68e3159601ca7a99bc78cd3555e83ed654e2c6267b62699a5759933f7"
+    },
+    {
+      "bytes": 5639150,
+      "name": "part-005.gz",
+      "sha256": "2ecbec0988eff8bf61a606f43e8fa5119d4003d39e66d540f84ac232416ea9b2"
+    },
+    {
+      "bytes": 5632899,
+      "name": "part-006.gz",
+      "sha256": "7da3d99f9940050169d40a34aa332161a45c88b25e1697576ae80aaee1ce8910"
+    },
+    {
+      "bytes": 5561122,
+      "name": "part-007.gz",
+      "sha256": "c04d1b23da61092906e486f1020f413f780e4f8c80fbae0ae83ccdd6fc41e51e"
+    },
+    {
+      "bytes": 4849951,
+      "name": "part-008.gz",
+      "sha256": "e55da298e36a77b34605067927477e9d0b927d3c629278d4b4aed930e101f9ce"
+    },
+    {
+      "bytes": 4926785,
+      "name": "part-009.gz",
+      "sha256": "e150c0b6d1740af4cf3595f7dec1b1733c0dbc271ffba0960582984e909673d5"
+    },
+    {
+      "bytes": 6827514,
+      "name": "part-010.gz",
+      "sha256": "12393b20791c60dd733165e6b9bca34f2cacb1f0d96291f3f6c05a8cbb6e2670"
+    },
+    {
+      "bytes": 6503771,
+      "name": "part-011.gz",
+      "sha256": "f996254227ef861760817b2d6aec4ac152fefeb20f08bb53e9995111ad88ece9"
+    },
+    {
+      "bytes": 6612298,
+      "name": "part-012.gz",
+      "sha256": "c6eb02b356c96581fad38f5bcfccbcd39aeee57842579eaa5cb9c15425b49372"
+    },
+    {
+      "bytes": 6038541,
+      "name": "part-013.gz",
+      "sha256": "a08048335c779fc8ac235cc3b58e0eb8f67f930814354dc64efaeaf038cc72fd"
+    },
+    {
+      "bytes": 4090175,
+      "name": "part-014.gz",
+      "sha256": "f174ff75ca454e300abb297823c6415aeaa8a8d1a4443a39db1869f1d5147ed9"
+    },
+    {
+      "bytes": 7461683,
+      "name": "part-015.gz",
+      "sha256": "e2a52715ee867fadd1e47099461e95de9034a35913f4f8f29656fe9707ad9e92"
+    },
+    {
+      "bytes": 6995183,
+      "name": "part-016.gz",
+      "sha256": "4390e9046eeb1238c19c846f8a29c3fbc110cef26c6b44ebb798334eb5e6063c"
+    },
+    {
+      "bytes": 5795835,
+      "name": "part-017.gz",
+      "sha256": "c83494039fbca2cd64bd54c0b5b5d49ae9a64963ab4aa01f53acd932aaf1c182"
+    }
+  ],
+  "places": 237572,
+  "provider": "GeoNames",
+  "region_aliases": 59877,
+  "region_refs": 51869,
+  "schema_version": 2,
+  "source_artifact": 15523103820,
+  "source_run": 46713509773,
+  "source_sha256": {
+    "admin1CodesASCII.txt": "2e4867f5397acb056ea26377601b57af37cb4c81399770225018e9e439e91ad3",
+    "admin2Codes.txt": "228a4a693be0fb2f17b7f027508c20f25d15157a9eb60d26b18019dba8c8ed8e",
+    "alternateNamesV2.zip": "9372e0a8fdf6678f65a12129b7bc87fd5350dae110a5315008b97126133ff477",
+    "cities500.zip": "a059822a281aff0e8cf2635d2f31b29a51cd83fd8437b48dad433528d26b5154",
+    "countryInfo.txt": "79f8f59ea01cbb40438bf1856dd6c2ff201f03f8fc72d0530b2646aaf603ef04"
+  },
+  "source_url": "https://download.geonames.org/export/dump/",
+  "unicode_version": "15.0.0"
+}

@@ -27,16 +27,28 @@ def apply_event(current, event, allowed):
     return current
 
 
+def consume_event(current, event, allowed, namespace, last_event):
+    """Reject stale namespace events and replayed component values."""
+    if not isinstance(event,dict) or event.get("namespace")!=namespace:
+        return current,last_event
+    token=event.get("event_id")
+    if not isinstance(token,str) or not 1<=len(token)<=128 or token==last_event:
+        return current,last_event
+    return apply_event(current,event,allowed),token
+
+
 def render_geographic_search(st, *, namespace: str, country_code: str | None = None):
     """Return canonical selected GeographicPlace or None; C owns provider wiring."""
     from streamlit.components.v1 import declare_component
     locale=get_locale(st.session_state)
     keys=("heading","placeholder","empty","unavailable","selected","note","clear","loading","attribution","choose")
     labels={k:tr("geographic."+k,locale=locale) for k in keys}
-    path=configured_index()
     state_key=f"_ige_geographic_state_{namespace}"
     state=st.session_state.setdefault(state_key,{"query":"","selected":None})
+    ack_key=f"_ige_geographic_ack_{namespace}"
+    ack=st.session_state.get(ack_key)
     try:
+        path=configured_index()
         db=connect_index(path)
         db.close()
         hits=search_places(state["query"],path=path,country_code=country_code,limit=12)
@@ -50,9 +62,11 @@ def render_geographic_search(st, *, namespace: str, country_code: str | None = N
     choices=[{"id":x.place.geonameid,"title":x.title,"detail":x.detail,
               "coordinates":x.coordinates,"matched":x.place.matched_name} for x in items]
     event=component(query=state["query"],selected=state["selected"],items=choices,
-                    labels=labels,locale=locale,key=f"_ige_geographic_widget_{namespace}",default=None)
-    new_state=apply_event(state,event,{p.geonameid for p in hits})
-    if new_state!=state:
+                    namespace=namespace,ack=ack,labels=labels,locale=locale,
+                    key=f"_ige_geographic_widget_{namespace}",default=None)
+    new_state,new_ack=consume_event(state,event,{p.geonameid for p in hits},namespace,ack)
+    if new_ack!=ack:
         st.session_state[state_key]=new_state
+        st.session_state[ack_key]=new_ack
         st.rerun()
     return next((p for p in hits if p.geonameid==state["selected"]),None)
