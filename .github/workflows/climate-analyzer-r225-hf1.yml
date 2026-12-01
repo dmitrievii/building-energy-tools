@@ -1,0 +1,75 @@
+name: Climate Analyzer R2.25 HF1A remaining SVG browser qualification
+on:
+  push:
+    branches: [climate-r225-hf1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  flags:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: firefox
+            theme: light
+          - browser: webkit
+            theme: light
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: pip install -r requirements.txt
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_flag_icons.py' -v
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_shell.py' -v
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_browser_locale.py' -v
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_fq14.py' -v
+      - run: npm install --no-save playwright-core@1.55.0
+      - name: Record pinned browser environment
+        run: |
+          cat /etc/os-release
+          node --version
+          npx playwright-core --version
+      - run: npx playwright-core install --with-deps ${{ matrix.browser }}
+      - run: node --check scripts/r223_hf2_responsive_browser.mjs
+      - name: SVG decoding, viewport geometry, native interaction
+        env:
+          HF2_THEME: ${{ matrix.theme }}
+          FLAG_BROWSER: ${{ matrix.browser }}
+          FLAG_EVIDENCE_DIR: artifacts/i18n/r225-hf1
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/i18n/r225-hf1
+          cd ../..
+          STREAMLIT_SERVER_DISCONNECTED_SESSION_TTL=0 python tools/climate_analyzer/scripts/run_managed_climate.py --server.headless=true --server.port=8513 --theme.base="$HF2_THEME" > tools/climate_analyzer/artifacts/i18n/r225-hf1/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+          cd tools/climate_analyzer
+          node scripts/r223_hf2_responsive_browser.mjs
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          data = json.loads(Path('artifacts/i18n/r225-hf1/summary.json').read_text())
+          assert data['engine'] == os.environ['FLAG_BROWSER']
+          assert data['theme'] == 'light'
+          rows = data['rows']
+          assert len(rows) == 20
+          assert {(r['width'], r['locale']) for r in rows} == {(w,l) for w in (320,360,390,768,1440) for l in ('en','de','es','ru')}
+          assert all(r['flag'] and r['noticeAbsent'] and r['clickable'] for r in rows)
+          print('PASS 20 complete SVG responsive cases for', data['engine'])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r225-hf1a-${{ matrix.browser }}-${{ matrix.theme }}
+          path: tools/climate_analyzer/artifacts/i18n/r225-hf1/

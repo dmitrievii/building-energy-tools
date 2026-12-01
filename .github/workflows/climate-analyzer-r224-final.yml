@@ -26,18 +26,19 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Confirm provenance and disjoint integration
         run: |
+          git merge-base --is-ancestor c2f5bcb8fd61eb9787bd2627697f8e364be3dc3c HEAD
           git merge-base --is-ancestor c4509df00fe00ee662c4780852efc2f2474238fb HEAD
           git merge-base --is-ancestor b46d0c1ca32a1a720d8358b300dd3b1f516142f3 HEAD
           git merge-base --is-ancestor 62585bc0f596c7c82f85305108721bf03ef75e96 HEAD
           git merge-base --is-ancestor 1e5d98cebf1856dac0ea81dcf9f64e7e3f3ba842 HEAD
           git diff --exit-code 1e5d98cebf1856dac0ea81dcf9f64e7e3f3ba842 HEAD -- epw_climate_analyzer/data/geographic_bundle epw_climate_analyzer/geographic_search.py epw_climate_analyzer/geographic_targets.py epw_climate_analyzer/location_picker.py
           git diff --name-only db4e99458c593003d842bef0db0746ab2d2ee556 HEAD | sort
-          git diff --exit-code 62585bc0f596c7c82f85305108721bf03ef75e96 HEAD -- epw_climate_analyzer/i18n/browser_locale.py epw_climate_analyzer/i18n/browser_language epw_climate_analyzer/i18n/ui.py
+          git diff --exit-code c2f5bcb8fd61eb9787bd2627697f8e364be3dc3c HEAD -- epw_climate_analyzer/i18n/browser_locale.py epw_climate_analyzer/i18n/browser_language epw_climate_analyzer/i18n/ui.py epw_climate_analyzer/i18n/flag_icons.py epw_climate_analyzer/i18n/flags
           gh api repos/$GITHUB_REPOSITORY/actions/runs/46719534859 --jq '.head_sha+" "+.conclusion' | grep -Fx '543e99620c649a9d19b80e4a9891080ea439e382 success'
       - name: Focused geographic, language and core tests
         run: |
           python -m unittest discover -s tests -p 'test_geographic*py' -v
-          for p in test_i18n_core.py test_i18n_shell.py test_i18n_browser_locale.py; do python -m unittest discover -s tests -p "$p" -v; done
+          for p in test_i18n_core.py test_i18n_shell.py test_i18n_browser_locale.py test_i18n_flag_icons.py; do python -m unittest discover -s tests -p "$p" -v; done
           python -m unittest discover -s tests -p 'test_r226_polar_heatmaps.py' -v
           python -m compileall -q app.py epw_climate_analyzer
       - name: Default offline bundle production resolution

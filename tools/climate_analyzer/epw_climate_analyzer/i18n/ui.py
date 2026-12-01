@@ -5,12 +5,13 @@ No Streamlit import or process-global active locale.
 """
 from .locale import get_locale, SUPPORTED_LOCALES
 from .translator import tr
+from .flag_icons import language_flag_css
 from .browser_locale import (AUTO, automatic_label, initialize_language,
                              preference, select_preference)
 
 LANGUAGE_WIDGET_KEY = "_ige_i18n_language"
 LANGUAGE_NAMES = {"en": "English", "de": "Deutsch", "es": "Español", "ru": "Русский"}
-LANGUAGE_FLAGS = {"en": "🇬🇧", "de": "🇩🇪", "es": "🇪🇸", "ru": "🇷🇺"}
+
 GROUP_MESSAGES = {
     "Climate source": "nav.group.source", "Overview": "nav.group.overview",
     "Climate": "nav.group.climate", "Explore": "nav.group.explore",
@@ -60,17 +61,20 @@ def render_language_selector(st, title="Climate Analyzer"):
     initialize_language(st)
     locale = get_locale(state)
     state[LANGUAGE_WIDGET_KEY] = locale
+    # Style-only HTML is placed in the event container by Streamlit, not the sidebar grid.
+    if callable(getattr(st, "html", None)):
+        st.html(language_flag_css(locale))
     header = st.sidebar.container(key="_ige_language_header")
     title_area, action_area = header.columns([3, 1.25], gap="small", vertical_alignment="center")
     title_area.markdown("### " + title)
-    menu = action_area.popover(f"{LANGUAGE_FLAGS[locale]} {locale.upper()}", use_container_width=True)
+    menu = action_area.popover(locale.upper(), use_container_width=True)
     auto_label = automatic_label(locale)
     if preference(state) == AUTO:
         auto_label += " ✓"
     menu.button(auto_label, key="_ige_i18n_choose_auto", use_container_width=True,
                 on_click=_choose_language, args=(state, AUTO))
     for code in SUPPORTED_LOCALES:
-        label = f"{LANGUAGE_FLAGS[code]} {LANGUAGE_NAMES[code]}"
+        label = LANGUAGE_NAMES[code]
         if code == preference(state):
             label += " ✓"
         menu.button(label, key=f"_ige_i18n_choose_{code}", use_container_width=True,
