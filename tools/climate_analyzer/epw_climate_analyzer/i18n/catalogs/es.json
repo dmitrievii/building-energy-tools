@@ -3490,5 +3490,19 @@
   "journey.summary_insufficient": "Los climas seleccionados no comparten suficientes magnitudes para un resumen automático.",
   "settings.native_reset_unavailable": "No se puede reiniciar la sesión de forma nativa. Recargue la página.",
   "filters.monthly_native_note": "Resolución temporal nativa: mensual. Los filtros de horas y días no son aplicables.",
-  "filters.monthly_basis_help": "El modo cronológico mantiene cada mes publicado en orden temporal. El perfil de calendario combina meses equivalentes según las reglas de perfil existentes. La superposición interanual mantiene cada año real por separado y alinea las observaciones mensuales publicadas en un eje común de enero a diciembre, sin promediar entre años."
+  "filters.monthly_basis_help": "El modo cronológico mantiene cada mes publicado en orden temporal. El perfil de calendario combina meses equivalentes según las reglas de perfil existentes. La superposición interanual mantiene cada año real por separado y alinea las observaciones mensuales publicadas en un eje común de enero a diciembre, sin promediar entre años.",
+  "extended.hourly_request_extent": "Las fechas de consulta horaria se ajustan al intervalo del recurso GeoSphere. La vigencia de los metadatos de la estación es orientativa; la cobertura real de mediciones se evalúa tras la carga.",
+  "fq14.rows_view": "Filas en la vista actual: {selected} de {total}",
+  "fq14.source_file": "Archivo de origen: {name}",
+  "fq14.epw_pressure": "Presión: valores horarios de estación EPW; mediana de respaldo {value} Pa",
+  "fq14.monthly_unknown_semantics": "No se conocen reglas normalizadas de agregación estacional/anual para esta estadística del proveedor.",
+  "fq14.monthly_aggregation": "El modo mensual conserva los valores publicados. La agregación estacional y anual depende de la magnitud: medias ponderadas por días, sumas de totales y recuentos, extremos para valores extremos y medias circulares para direcciones.",
+  "fq14.monthly_psych_required": "Los puntos psicrométricos mensuales requieren medias mensuales de temperatura de bulbo seco y humedad relativa.",
+  "fq14.pressure_mean": "presión media de estación publicada",
+  "fq14.pressure_altitude": "valor de respaldo derivado de la altitud",
+  "fq14.pressure_standard": "valor de respaldo de atmósfera estándar",
+  "fq14.monthly_psych_pressure": "Hasta 12 estados representativos de meses naturales a una presión común ({pressure} Pa; {origin}). {note}",
+  "fq14.monthly_representative": "Las propiedades psicrométricas mensuales calculadas corresponden al estado de temperatura, humedad relativa y presión medias mensuales publicadas. Son estados mensuales representativos, no medias aritméticas de la razón de humedad, entalpía o temperatura de bulbo húmedo horarias no observadas.",
+  "fq14.monthly_temp_empty": "No hay variables mensuales de temperatura disponibles.",
+  "fq14.monthly_events": "Estadísticas mensuales de eventos y recuentos publicadas por el proveedor; no se reconstruyen a partir de la temperatura media mensual."
 }

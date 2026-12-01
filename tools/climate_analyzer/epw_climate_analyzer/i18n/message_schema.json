@@ -19302,5 +19302,86 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "extended.hourly_request_extent": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "fq14.rows_view": {
+    "kind": "text",
+    "fields": {
+      "selected": "text",
+      "total": "text"
+    },
+    "status": "draft_review"
+  },
+  "fq14.source_file": {
+    "kind": "text",
+    "fields": {
+      "name": "text"
+    },
+    "status": "draft_review"
+  },
+  "fq14.epw_pressure": {
+    "kind": "text",
+    "fields": {
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "fq14.monthly_unknown_semantics": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "fq14.monthly_aggregation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "fq14.monthly_psych_required": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "fq14.pressure_mean": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "fq14.pressure_altitude": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "fq14.pressure_standard": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "fq14.monthly_psych_pressure": {
+    "kind": "text",
+    "fields": {
+      "pressure": "text",
+      "origin": "text",
+      "note": "text"
+    },
+    "status": "draft_review"
+  },
+  "fq14.monthly_representative": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "fq14.monthly_temp_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "fq14.monthly_events": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

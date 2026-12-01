@@ -1452,7 +1452,7 @@ def render_geosphere_source() -> None:
         preferred_start = max(min_date, parsed_from.date()) if pd.notna(parsed_from) else min_date
         default_start = max(min(preferred_start, default_end),
                             (pd.Timestamp(default_end) - pd.Timedelta(days=30)).date())
-        st.caption("Hourly request dates use the GeoSphere resource extent. Station metadata validity is advisory; actual measurement coverage is assessed after loading.")
+        st.caption(public_message(st.session_state,"hourly_request_extent"))
     else:
         min_date = parsed_from.date() if pd.notna(parsed_from) else pd.Timestamp("1900-01-01").date()
         provider_max = parsed_to.date() if pd.notna(parsed_to) else today
@@ -1931,7 +1931,8 @@ def render_climate_file_source() -> None:
 
 def render_interpretation(text: str) -> None:
     """Render an automatic interpretation block below a chart."""
-    st.markdown("#### Automatic interpretation")
+    from epw_climate_analyzer.i18n.ui import ui_text
+    st.markdown("#### "+ui_text(st.session_state,"common.automatic_interpretation"))
     st.info(text)
 
 
@@ -6460,20 +6461,24 @@ def main() -> None:
         full_df=attach_adaptive(full_df)
     filtered_df = sidebar_filters(full_df)
     if filtered_df.empty and page!="Report":
-        st.warning("The current filters remove all data. Adjust the date, month or hour filter.")
+        st.warning(ui_text(st.session_state,"historical.empty_filter"))
         return
 
     climate_area=globals().get("_r219_climate_area",st.sidebar)
     climate_area.write(f"**{epw.location.city}, {epw.location.country}**")
     if page=="Data Quality":
-        st.caption(f"Rows in current view: {len(filtered_df):,} of {len(full_df):,}")
-        with st.expander("Data provenance", expanded=False):
-            st.caption(f"Source file: {epw.name}")
+        from epw_climate_analyzer.i18n import get_locale
+        from epw_climate_analyzer.i18n.formatting import format_number
+        locale=get_locale(st.session_state)
+        def fmt(value):return format_number(value,locale=locale,decimals=0,grouping=True)
+        st.caption(ui_text(st.session_state,"fq14.rows_view",selected=fmt(len(filtered_df)),total=fmt(len(full_df))))
+        with st.expander(ui_text(st.session_state,"historical.data_provenance"), expanded=False):
+            st.caption(ui_text(st.session_state,"fq14.source_file",name=epw.name))
             st.caption(active_file.source)
             if pressure_mode == "EPW station pressure with fallback median":
-                st.caption(f"Pressure: hourly EPW station values; fallback median {active_pressure:,.0f} Pa")
+                st.caption(ui_text(st.session_state,"fq14.epw_pressure",value=fmt(active_pressure)))
             else:
-                st.caption(f"Calculation pressure: {active_pressure:,.0f} Pa")
+                st.caption(ui_text(st.session_state,"historical.pressure_calc",value=fmt(active_pressure)))
 
     from epw_climate_analyzer.p6_report import set_context
     import hashlib

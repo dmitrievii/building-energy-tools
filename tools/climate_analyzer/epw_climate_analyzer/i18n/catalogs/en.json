@@ -3490,5 +3490,19 @@
   "journey.summary_insufficient": "The selected climates do not share enough variables for an automatic summary.",
   "settings.native_reset_unavailable": "Native session reset unavailable. Reload the page.",
   "filters.monthly_native_note": "Native temporal resolution: monthly. Hour/day filters are not applicable.",
-  "filters.monthly_basis_help": "Chronological keeps every published month in sequence. Calendar profile combines equivalent calendar months according to the existing profile rules. Interannual overlay keeps every real year independent and aligns its published monthly observations on the common Jan–Dec axis without cross-year averaging."
+  "filters.monthly_basis_help": "Chronological keeps every published month in sequence. Calendar profile combines equivalent calendar months according to the existing profile rules. Interannual overlay keeps every real year independent and aligns its published monthly observations on the common Jan–Dec axis without cross-year averaging.",
+  "extended.hourly_request_extent": "Hourly request dates use the GeoSphere resource extent. Station metadata validity is advisory; actual measurement coverage is assessed after loading.",
+  "fq14.rows_view": "Rows in current view: {selected} of {total}",
+  "fq14.source_file": "Source file: {name}",
+  "fq14.epw_pressure": "Pressure: hourly EPW station values; fallback median {value} Pa",
+  "fq14.monthly_unknown_semantics": "No normalized seasonal/annual semantics are known for this provider statistic.",
+  "fq14.monthly_aggregation": "Monthly preserves published values. Seasonal/Annual use quantity-aware semantics: day-weighted means, sums for totals/counts, extrema for extrema, circular means for directions.",
+  "fq14.monthly_psych_required": "Monthly psychrometric points require monthly-mean dry-bulb temperature and relative humidity.",
+  "fq14.pressure_mean": "mean published station pressure",
+  "fq14.pressure_altitude": "altitude-derived fallback",
+  "fq14.pressure_standard": "standard-atmosphere fallback",
+  "fq14.monthly_psych_pressure": "Up to 12 representative calendar-month states at one common pressure ({pressure} Pa; {origin}). {note}",
+  "fq14.monthly_representative": "Calculated monthly psychrometric properties are properties of the published monthly-mean temperature / relative-humidity / pressure state. They are representative monthly states, not arithmetic means of unobserved hourly humidity ratio, enthalpy or wet-bulb temperature.",
+  "fq14.monthly_temp_empty": "No monthly temperature variables are available.",
+  "fq14.monthly_events": "Provider-published monthly event/count statistics; they are not reconstructed from monthly mean temperature."
 }

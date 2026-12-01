@@ -8,6 +8,23 @@ import numpy as np
 import pandas as pd
 
 from . import aggregations as agg, charts, timeseries
+from .i18n.ui import ui_text
+from .i18n.widgets import localized_selectbox
+from .i18n import get_locale
+from .i18n.formatting import format_number
+
+_MONTHLY_ANALYSIS_LABELS={
+    "Temperature variable explorer":"temperature.analysis.variable",
+    "Ground temperature":"temperature.analysis.ground",
+    "Threshold conditions":"temperature.analysis.threshold",
+    "Humidity variable explorer":"humidity.analysis.explorer",
+    "Psychrometric chart":"humidity.analysis.chart",
+}
+
+def _monthly_analysis_choice(st,options,key):
+    state=st.session_state
+    return localized_selectbox(st,state,ui_text(state,"common.analysis_type"),options,key=key,
+        format_func=lambda value:ui_text(state,_MONTHLY_ANALYSIS_LABELS[value]))
 from . import source_parity_longterm_hotfix as longterm
 from . import source_parity_monthly_canonical as monthly_ui
 from . import source_parity_monthly_cleanup as monthly_cleanup
@@ -209,7 +226,7 @@ def _ensure_label(groups: dict[str, list[str]], page: str, label: str, legacy: A
 
 
 def _render_monthly_generic(legacy: Any, df: pd.DataFrame, labels: list[str], title: str) -> None:
-    if not labels: legacy.st.info("No variables for this analysis are available in the active monthly dataset."); return
+    if not labels: legacy.st.info(ui_text(legacy.st.session_state,"public.no_monthly_variables")); return
     st, real_selectbox = legacy.st, legacy.st.selectbox; selected = {"column": None}
     def selectbox(label: str, options: Iterable[Any], *args: Any, **kwargs: Any):
         values = list(options)
@@ -219,14 +236,14 @@ def _render_monthly_generic(legacy: Any, df: pd.DataFrame, labels: list[str], ti
         elif label == "Aggregation":
             semantics = _monthly_semantics(selected["column"]) if selected["column"] else None
             values = ["Monthly"] if semantics is None else ["Monthly", "Seasonal", "Annual"]
-            if semantics is None: kwargs["help"] = "No normalized seasonal/annual semantics are known for this provider statistic."
+            if semantics is None: kwargs["help"] = ui_text(st.session_state,"fq14.monthly_unknown_semantics")
         elif label == "Heat-map aggregation": values, kwargs["disabled"] = ["Month"], True
         elif label == "Compare across": values, kwargs["disabled"] = ["Year"], True
         kwargs["index"] = min(int(kwargs.get("index", 0)), max(len(values)-1, 0)); return real_selectbox(label, values, *args, **kwargs)
     st.selectbox = selectbox
     try:
         legacy.render_generic_variable_page(df, labels, labels[0], title, monthly_ui._monthly_interpretation, temperature_thresholds=(18.0, 26.0) if title.startswith("Temperature") else None)
-        st.caption("Monthly preserves published values. Seasonal/Annual use quantity-aware semantics: day-weighted means, sums for totals/counts, extrema for extrema, circular means for directions.")
+        st.caption(ui_text(st.session_state,"fq14.monthly_aggregation"))
     finally: st.selectbox = real_selectbox
 
 
@@ -237,14 +254,18 @@ def _render_monthly_psychrometric(legacy: Any, df: pd.DataFrame) -> None:
     else:
         reference = float(df.attrs.get("canonical_monthly_psychrometric_fallback_pressure_pa", 101325.0)); origin = "altitude-derived fallback" if "canonical_monthly_psychrometric_fallback_pressure_pa" in df.attrs else "standard-atmosphere fallback"
     profile = monthly_psychrometric_profile(df, reference)
-    if profile.empty: st.info("Monthly psychrometric points require monthly-mean dry-bulb temperature and relative humidity."); return
+    if profile.empty: st.info(ui_text(st.session_state,"fq14.monthly_psych_required")); return
     display = profile.copy(); display["atmospheric_station_pressure_pa"] = reference
     display = add_psychrometric_properties(display, fallback_pressure_pa=reference)
     display["month_index"], display["month_name"] = display.index.month, display.index.month_name().str.slice(stop=3)
-    axes = st.radio("Psychrometric axes", ["T-d", "i-d"], horizontal=True, key="monthly_psych_axes")
-    givoni = st.checkbox("Show Givoni-Milne bioclimatic overlay", True, key="monthly_psych_givoni")
+    axes = st.radio(ui_text(st.session_state,"psych.axes"), ["T-d", "i-d"], horizontal=True, key="monthly_psych_axes")
+    givoni = st.checkbox(ui_text(st.session_state,"psych.givoni"), True, key="monthly_psych_givoni")
     fig = legacy.psychrometric_chart(display, chart_type=axes, pressure_pa=reference, show_rh_curves=True, show_comfort_zone=givoni, data_mode="Monthly points", selected_months=list(range(1, 13)), color_mode="Month")
-    legacy.render_plot(fig, f"Up to 12 representative calendar-month states at one common pressure ({reference:,.0f} Pa; {origin}). {MONTHLY_REPRESENTATIVE_STATE_NOTE}")
+    state=st.session_state
+    origin_key={"mean published station pressure":"fq14.pressure_mean","altitude-derived fallback":"fq14.pressure_altitude","standard-atmosphere fallback":"fq14.pressure_standard"}[origin]
+    legacy.render_plot(fig,ui_text(state,"fq14.monthly_psych_pressure",
+        pressure=format_number(reference,locale=get_locale(state),decimals=0,grouping=True),
+        origin=ui_text(state,origin_key),note=ui_text(state,"fq14.monthly_representative")))
 
 
 def _render_monthly_temperature(legacy: Any, df: pd.DataFrame, labels: list[str], title: str) -> None:
@@ -253,11 +274,11 @@ def _render_monthly_temperature(legacy: Any, df: pd.DataFrame, labels: list[str]
     explorer = [l for l in labels if l not in thresholds and l not in ground]
     if _numeric(df, "dew_point_temperature_c") and "Dew-point temperature" not in explorer: explorer.append("Dew-point temperature")
     options = (["Temperature variable explorer"] if explorer else []) + (["Ground temperature"] if ground else []) + (["Threshold conditions"] if thresholds else [])
-    if not options: st.info("No monthly temperature variables are available."); return
-    choice = st.selectbox("Analysis type", options, key="monthly_temperature_analysis_type")
+    if not options: st.info(ui_text(st.session_state,"fq14.monthly_temp_empty")); return
+    choice = _monthly_analysis_choice(st,options,"monthly_temperature_analysis_type")
     if choice == "Ground temperature": legacy.render_ground_temperature_page(df, source_label="GeoSphere monthly measured", native_df=df)
     elif choice == "Threshold conditions":
-        st.caption("Provider-published monthly event/count statistics; they are not reconstructed from monthly mean temperature."); _render_monthly_generic(legacy, df, thresholds, "Temperature threshold conditions")
+        st.caption(ui_text(st.session_state,"fq14.monthly_events")); _render_monthly_generic(legacy, df, thresholds, "Temperature threshold conditions")
     else: _render_monthly_generic(legacy, df, explorer, title)
 
 
@@ -266,8 +287,8 @@ def _render_monthly_humidity(legacy: Any, df: pd.DataFrame, labels: list[str], t
     for label in ("Relative humidity", "Humidity ratio", "Moist-air enthalpy", "Wet-bulb temperature", "Specific volume", "Moist-air density", "Station pressure"):
         if label in legacy.VARIABLES and _numeric(df, legacy.VARIABLES[label][0]) and label not in explorer: explorer.append(label)
     options = ["Humidity variable explorer"] + (["Psychrometric chart"] if _numeric(df, "dry_bulb_temperature_c") and _numeric(df, "relative_humidity_pct") else [])
-    choice = st.selectbox("Analysis type", options, key="monthly_humidity_analysis_type")
-    if choice == "Psychrometric chart": st.caption(MONTHLY_REPRESENTATIVE_STATE_NOTE); _render_monthly_psychrometric(legacy, df)
+    choice = _monthly_analysis_choice(st,options,"monthly_humidity_analysis_type")
+    if choice == "Psychrometric chart": st.caption(ui_text(st.session_state,"fq14.monthly_representative")); _render_monthly_psychrometric(legacy, df)
     else: _render_monthly_generic(legacy, df, explorer, title)
 
 

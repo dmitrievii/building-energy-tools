@@ -175,6 +175,36 @@ class Contracts:
                 if imported(scope,call.keywords[0].value.func)!=(PACKAGE+".locale","get_locale"):return None
                 return ("map",mappings(tree,mapping))
             return None
+        # F-Q14: exact reviewed production adapter blobs. These contracts
+        # describe only literal dictionary hits or zero-field message calls.
+        # A changed implementation must be reviewed again, not silently trusted.
+        reviewed={
+            "ui":("4eac348fe9e56b8772f4e344517d6b6ee8d87349",{
+                "ui_text":("direct_state",""),"group_label":("map_locale","GROUP_MESSAGES"),
+                "page_label":("map_locale","PAGE_MESSAGES"),"source_label":("map_locale","SOURCE_MESSAGES")}),
+            "filters":("8628642af0caa196594397412b45d6880bfe2bcf",{
+                "filter_option":("map","_OPTIONS")}),
+            "explorer":("07af32d7611cd82505b6103d4d769e50222150dd",{
+                "label":("map_locale","LABELS")}),
+            "settings":("49f406085ed0e1352bc064b6e13d6919eaa140b5",{
+                "setting_message":("prefix_state","settings.")}),
+            "runtime":("c82f049b7b4f05f427fd090810aeff2cd347b132",{
+                "historical_message":("prefix_state","historical."),
+                "diagnostics_text":("prefix_state","diagnostics.")}),
+            "provider":("5953f58897a57f1db07b6186de32afe72fa1a99b",{
+                "provider_message":("prefix_state","provider.")}),
+        }.get(module.rsplit(".",1)[-1])
+        if reviewed and name in reviewed[1]:
+            data=file.read_bytes()
+            sha=hashlib.sha1(b"blob "+str(len(data)).encode()+b"\x00"+data).hexdigest()
+            if sha!=reviewed[0]:return None
+            typ,value=reviewed[1][name]
+            if typ in ("map","map_locale"):
+                mapped=mappings(tree,value)
+                if not mapped:return None
+                if module==PACKAGE+".filters":mapped={k:"filters."+v for k,v in mapped.items()}
+                return typ,mapped
+            return typ,value
         # F-Q13: admit only literal hits in exact reviewed shared label maps.
         # Fallback chains are deliberately not inferred. Each direct map hit
         # bypasses the fallback, while the English fast path preserves the
@@ -286,7 +316,7 @@ def resolve(node,scope,index,contracts,override=None,depth=0):
     else:
         if len(node.args)!=2 or not session_state(node.args[0],scope):return None
         part=get_literal(node.args[1])
-        key=mapping.get(part) if typ=="map" else mapping+part if part is not None else None
+        key=mapping.get(part) if typ=="map" else part if typ=="direct_state" else mapping+part if part is not None else None
     if not isinstance(key,str):return None
     explicit_fields=[k.arg for k in node.keywords if k.arg not in ("locale",None)]
     if explicit_fields:return None

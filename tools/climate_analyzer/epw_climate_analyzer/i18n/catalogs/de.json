@@ -3490,5 +3490,19 @@
   "journey.summary_insufficient": "Die gewählten Klimata besitzen nicht genügend gemeinsame Größen für eine automatische Zusammenfassung.",
   "settings.native_reset_unavailable": "Das native Zurücksetzen der Sitzung ist nicht verfügbar. Laden Sie die Seite neu.",
   "filters.monthly_native_note": "Native Zeitauflösung: monatlich. Stunden- und Tagesfilter sind nicht anwendbar.",
-  "filters.monthly_basis_help": "Die chronologische Darstellung behält jeden veröffentlichten Monat in zeitlicher Reihenfolge bei. Das Kalenderprofil fasst entsprechende Kalendermonate nach den bestehenden Profilregeln zusammen. Die jahresübergreifende Überlagerung stellt jedes reale Jahr separat auf der gemeinsamen Achse Januar–Dezember dar, ohne über die Jahre zu mitteln."
+  "filters.monthly_basis_help": "Die chronologische Darstellung behält jeden veröffentlichten Monat in zeitlicher Reihenfolge bei. Das Kalenderprofil fasst entsprechende Kalendermonate nach den bestehenden Profilregeln zusammen. Die jahresübergreifende Überlagerung stellt jedes reale Jahr separat auf der gemeinsamen Achse Januar–Dezember dar, ohne über die Jahre zu mitteln.",
+  "extended.hourly_request_extent": "Die stündlichen Abfragedaten richten sich nach dem Zeitraum der GeoSphere-Ressource. Die Gültigkeit der Stationsmetadaten dient als Hinweis; die tatsächliche Messdatenabdeckung wird nach dem Laden geprüft.",
+  "fq14.rows_view": "Zeilen in der aktuellen Ansicht: {selected} von {total}",
+  "fq14.source_file": "Quelldatei: {name}",
+  "fq14.epw_pressure": "Druck: stündliche EPW-Stationswerte; Ersatzmedian {value} Pa",
+  "fq14.monthly_unknown_semantics": "Für diese Anbieterstatistik sind keine normierten saisonalen/jährlichen Aggregationsregeln bekannt.",
+  "fq14.monthly_aggregation": "Monatlich behält veröffentlichte Werte bei. Saisonale und jährliche Aggregation erfolgt größenspezifisch: tagesgewichtete Mittelwerte, Summen für Gesamtmengen und Anzahlen, Extremwerte für Extrema und zirkuläre Mittelwerte für Richtungen.",
+  "fq14.monthly_psych_required": "Monatliche psychrometrische Punkte erfordern Monatsmittel der Trockenkugeltemperatur und relativen Luftfeuchte.",
+  "fq14.pressure_mean": "mittlerer veröffentlichter Stationsdruck",
+  "fq14.pressure_altitude": "höhenabhängiger Ersatzwert",
+  "fq14.pressure_standard": "Ersatzwert der Standardatmosphäre",
+  "fq14.monthly_psych_pressure": "Bis zu 12 repräsentative Kalendermonatszustände bei einem gemeinsamen Druck ({pressure} Pa; {origin}). {note}",
+  "fq14.monthly_representative": "Berechnete monatliche psychrometrische Eigenschaften beziehen sich auf den veröffentlichten Monatsmittelzustand aus Temperatur, relativer Luftfeuchte und Druck. Sie stellen repräsentative Monatszustände dar, keine arithmetischen Mittelwerte unbeobachteter stündlicher Feuchtegehalte, Enthalpien oder Feuchtkugeltemperaturen.",
+  "fq14.monthly_temp_empty": "Keine monatlichen Temperaturgrößen verfügbar.",
+  "fq14.monthly_events": "Vom Anbieter veröffentlichte monatliche Ereignis- und Häufigkeitsstatistiken; sie werden nicht aus Monatsmitteltemperaturen rekonstruiert."
 }
