@@ -3488,5 +3488,7 @@
   "journey.summary_solar": "Mayor GHI del periodo representado: {name} ({value} kWh/m²).",
   "journey.summary_delta": "Mayor diferencia de temperatura media respecto a {reference}: {name} ({delta} K).",
   "journey.summary_insufficient": "Los climas seleccionados no comparten suficientes magnitudes para un resumen automático.",
-  "settings.native_reset_unavailable": "No se puede reiniciar la sesión de forma nativa. Recargue la página."
+  "settings.native_reset_unavailable": "No se puede reiniciar la sesión de forma nativa. Recargue la página.",
+  "filters.monthly_native_note": "Resolución temporal nativa: mensual. Los filtros de horas y días no son aplicables.",
+  "filters.monthly_basis_help": "El modo cronológico mantiene cada mes publicado en orden temporal. El perfil de calendario combina meses equivalentes según las reglas de perfil existentes. La superposición interanual mantiene cada año real por separado y alinea las observaciones mensuales publicadas en un eje común de enero a diciembre, sin promediar entre años."
 }

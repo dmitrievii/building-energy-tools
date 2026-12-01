@@ -15,7 +15,8 @@ import pandas as pd
 
 from . import geosphere
 from .i18n.public_surface import message,shown,table_display
-from .i18n.widgets import localized_selectbox
+from .i18n.widgets import localized_selectbox,localized_multiselect
+from .i18n.filters import filter_text,filter_option,filter_month
 from .i18n.formatting import format_number
 from .i18n import get_locale,tr
 from .geosphere_monthly import (
@@ -238,14 +239,17 @@ def _monthly_sidebar_filters(legacy: Any, df: pd.DataFrame) -> pd.DataFrame:
     source_end = pd.Timestamp(df.index.max())
     years = legacy.available_years(df)
     layout.restore_filters(st.session_state,source_start,source_end,years)
-    panel.caption(f"Available: {source_start.strftime('%b %Y')} → {source_end.strftime('%b %Y')}")
-    panel.caption("Native temporal resolution: monthly. Hour/day filters are not applicable.")
+    state=st.session_state
+    panel.caption(filter_text(state,"available",
+        start=f"{filter_month(state,source_start.month)} {source_start.year}",
+        end=f"{filter_month(state,source_end.month)} {source_end.year}"))
+    panel.caption(filter_text(state,"monthly_native_note"))
 
-    range_mode = panel.selectbox(
-        "Range",
+    range_mode = localized_selectbox(
+        panel,state,filter_text(state,"range"),
         ["All available", "Year", "Custom"],
-        index=0,
-        key="global_data_range_mode",
+        index=0,key="global_data_range_mode",
+        format_func=lambda value:filter_option(state,value),
     )
     ranged = df
     selected_year: int | None = None
@@ -254,7 +258,7 @@ def _monthly_sidebar_filters(legacy: Any, df: pd.DataFrame) -> pd.DataFrame:
     if range_mode == "Year":
         selected_year = int(
             panel.selectbox(
-                "Year",
+                filter_text(state,"year"),
                 years,
                 index=max(len(years) - 1, 0),
                 key="global_data_range_year",
@@ -264,14 +268,14 @@ def _monthly_sidebar_filters(legacy: Any, df: pd.DataFrame) -> pd.DataFrame:
     elif range_mode == "Custom":
         cols = panel.columns(2)
         start_date = cols[0].date_input(
-            "From date",
+            filter_text(state,"from_date"),
             value=source_start.date(),
             min_value=source_start.date(),
             max_value=source_end.date(),
             key="global_data_range_start_date",
         )
         end_date = cols[1].date_input(
-            "To date",
+            filter_text(state,"to_date"),
             value=source_end.date(),
             min_value=source_start.date(),
             max_value=source_end.date(),
@@ -280,33 +284,30 @@ def _monthly_sidebar_filters(legacy: Any, df: pd.DataFrame) -> pd.DataFrame:
         start_value = pd.Timestamp(start_date)
         end_value = pd.Timestamp(end_date) + pd.Timedelta(days=1) - pd.Timedelta(microseconds=1)
         if start_value > end_value:
-            panel.error("From must not be later than To.")
+            panel.error(filter_text(state,"invalid_range"))
             ranged = df.iloc[0:0].copy()
         else:
             ranged = legacy.filter_datetime_range(df, start=start_value, end=end_value)
 
     ranged_years = legacy.available_years(ranged) if not ranged.empty else []
     if len(ranged_years) > 1:
-        basis = panel.selectbox(
-            "Time basis",
+        basis = localized_selectbox(
+            panel,state,filter_text(state,"basis"),
             [legacy.CHRONOLOGICAL, legacy.CALENDAR_PROFILE, legacy.INTERANNUAL_OVERLAY],
-            index=0,
-            key="global_time_basis",
-            help=(
-                "Chronological keeps every published month in sequence. Calendar profile combines equivalent calendar months "
-                "according to the existing profile rules. Interannual overlay keeps every real year independent and "
-                "aligns its published monthly observations on the common Jan–Dec axis without cross-year averaging."
-            ),
+            index=0,key="global_time_basis",
+            format_func=lambda value:filter_option(state,value),
+            help=filter_text(state,"monthly_basis_help"),
         )
     else:
         basis = legacy.CHRONOLOGICAL
     ranged = legacy.with_time_basis(ranged, basis)
 
-    selected_names = panel.multiselect(
-        "Months",
+    selected_names = localized_multiselect(
+        panel,state,filter_text(state,"months"),
         list(legacy.MONTHS.keys()),
         default=list(legacy.MONTHS.keys()),
         key="global_months_monthly_source",
+        format_func=lambda value:filter_month(state,legacy.MONTHS[value]),
     )
     months = [legacy.MONTHS[name] for name in selected_names]
     index = pd.DatetimeIndex(ranged.index)
@@ -325,7 +326,7 @@ def _monthly_sidebar_filters(legacy: Any, df: pd.DataFrame) -> pd.DataFrame:
     }
     st.session_state["_active_filtered_export_df"] = filtered
     layout.remember_filters(st.session_state)
-    layout.filter_summary(area,st.session_state["_active_global_filter_spec"])
+    layout.filter_summary(area,st.session_state["_active_global_filter_spec"],state)
     return filtered
 
 

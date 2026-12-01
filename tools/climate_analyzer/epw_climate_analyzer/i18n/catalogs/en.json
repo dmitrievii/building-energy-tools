@@ -3488,5 +3488,7 @@
   "journey.summary_solar": "Highest represented-period GHI: {name} ({value} kWh/m²).",
   "journey.summary_delta": "Largest mean-temperature offset from {reference}: {name} ({delta} K).",
   "journey.summary_insufficient": "The selected climates do not share enough variables for an automatic summary.",
-  "settings.native_reset_unavailable": "Native session reset unavailable. Reload the page."
+  "settings.native_reset_unavailable": "Native session reset unavailable. Reload the page.",
+  "filters.monthly_native_note": "Native temporal resolution: monthly. Hour/day filters are not applicable.",
+  "filters.monthly_basis_help": "Chronological keeps every published month in sequence. Calendar profile combines equivalent calendar months according to the existing profile rules. Interannual overlay keeps every real year independent and aligns its published monthly observations on the common Jan–Dec axis without cross-year averaging."
 }

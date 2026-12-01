@@ -69,4 +69,50 @@ def render(st,raw):
         self.assertEqual(len(set(values)),4)
         self.assertTrue(all(values))
 
+    def test_native_monthly_filter_preserves_canonical_state_and_rows(self):
+        import calendar
+        from types import SimpleNamespace
+        import pandas as pd
+        from epw_climate_analyzer.source_parity_monthly_canonical import _monthly_sidebar_filters
+        from epw_climate_analyzer.i18n.filters import filter_text,filter_option,filter_month,filter_summary_text
+        from epw_climate_analyzer.temporal_filtering import CHRONOLOGICAL,CALENDAR_PROFILE,INTERANNUAL_OVERLAY
+        state={"global_data_range_mode":"All available","global_months_monthly_source":["Jan","Mar"],
+               "global_time_basis":CHRONOLOGICAL}
+        class Area:
+            def __init__(self):self.labels=[];self.choices={};self.captions=[]
+            def caption(self,value):self.captions.append(value)
+            def selectbox(self,label,options,**kw):
+                self.labels.append(label)
+                self.choices[label]=[kw["format_func"](v) for v in options]
+                return state[kw["key"]]
+            def multiselect(self,label,options,**kw):
+                self.labels.append(label)
+                self.choices[label]=[kw["format_func"](v) for v in options]
+                return state[kw["key"]]
+        area=Area();st=SimpleNamespace(session_state=state,sidebar=area)
+        legacy=SimpleNamespace(st=st,_r219_filter_panel=area,
+            MONTHS={calendar.month_abbr[i]:i for i in range(1,13)},
+            CHRONOLOGICAL=CHRONOLOGICAL,CALENDAR_PROFILE=CALENDAR_PROFILE,
+            INTERANNUAL_OVERLAY=INTERANNUAL_OVERLAY,
+            available_years=lambda df:sorted(set(df.index.year)),
+            with_time_basis=lambda df,basis:df)
+        data=pd.DataFrame({"value":range(24)},index=pd.date_range("2020-01-01",periods=24,freq="MS"))
+        previous=None
+        for loc in LOCALES:
+            set_locale(state,loc)
+            result=_monthly_sidebar_filters(legacy,data)
+            pd.testing.assert_frame_equal(result,data.loc[data.index.month.isin((1,3))])
+            self.assertEqual(state["global_data_range_mode"],"All available")
+            self.assertEqual(state["global_months_monthly_source"],["Jan","Mar"])
+            self.assertEqual(state["global_time_basis"],CHRONOLOGICAL)
+            self.assertEqual(area.choices[filter_text(state,"range")],
+                             [filter_option(state,v) for v in ("All available","Year","Custom")])
+            self.assertEqual(area.choices[filter_text(state,"months")],
+                             [filter_month(state,v) for v in range(1,13)])
+            summary=filter_summary_text(state,state["_active_global_filter_spec"])
+            self.assertEqual(area.captions[-1],summary)
+            self.assertIn(filter_text(state,"monthly_native_note"),area.captions)
+            if previous is not None:self.assertNotEqual(summary,previous)
+            previous=summary
+
 if __name__=="__main__":unittest.main()

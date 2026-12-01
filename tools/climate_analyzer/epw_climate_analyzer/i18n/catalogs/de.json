@@ -3488,5 +3488,7 @@
   "journey.summary_solar": "Höchste GHI im dargestellten Zeitraum: {name} ({value} kWh/m²).",
   "journey.summary_delta": "Größte mittlere Temperaturabweichung von {reference}: {name} ({delta} K).",
   "journey.summary_insufficient": "Die gewählten Klimata besitzen nicht genügend gemeinsame Größen für eine automatische Zusammenfassung.",
-  "settings.native_reset_unavailable": "Das native Zurücksetzen der Sitzung ist nicht verfügbar. Laden Sie die Seite neu."
+  "settings.native_reset_unavailable": "Das native Zurücksetzen der Sitzung ist nicht verfügbar. Laden Sie die Seite neu.",
+  "filters.monthly_native_note": "Native Zeitauflösung: monatlich. Stunden- und Tagesfilter sind nicht anwendbar.",
+  "filters.monthly_basis_help": "Die chronologische Darstellung behält jeden veröffentlichten Monat in zeitlicher Reihenfolge bei. Das Kalenderprofil fasst entsprechende Kalendermonate nach den bestehenden Profilregeln zusammen. Die jahresübergreifende Überlagerung stellt jedes reale Jahr separat auf der gemeinsamen Achse Januar–Dezember dar, ohne über die Jahre zu mitteln."
 }

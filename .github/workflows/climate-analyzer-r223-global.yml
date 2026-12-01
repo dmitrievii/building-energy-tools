@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F-Q12 multilingual journey qualification
+name: Climate Analyzer R2.23 F-Q13 integrated localization qualification
 on:
   workflow_dispatch:
     inputs:
@@ -49,6 +49,7 @@ on:
       - 'tools/climate_analyzer/tests/test_i18n_fq10.py'
       - 'tools/climate_analyzer/tests/test_i18n_fq11.py'
       - 'tools/climate_analyzer/tests/test_i18n_fq12.py'
+      - 'tools/climate_analyzer/tests/test_i18n_fq13.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/p3_comfort.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/p4_ui.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/anomaly_ui.py'

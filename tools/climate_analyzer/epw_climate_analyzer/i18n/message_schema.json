@@ -19292,5 +19292,15 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "filters.monthly_native_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "filters.monthly_basis_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }
