@@ -1,3 +1,4 @@
+import {execFileSync} from "node:child_process";
 // R2.23 C: actual browser session shell qualification; no arbitrary duplicate selection.
 import {chromium} from 'playwright-core';
 import fs from 'node:fs/promises';
@@ -362,8 +363,35 @@ try{
    await unique(a,a.getByRole('button',{name:catalogs[loc]['report.global.generate_html'],exact:true}),'HTML generation control');
    const after=await inspect(a,'report-'+loc);
    assert.deepEqual(after.saved,saved.saved,'saved diagrams changed '+loc);
+   // Export the actual saved diagram; do not generate fixture-only reports.
+   // The captured diagram remains immutable while the report shell follows locale.
+   const mainReport=a.getByTestId('stMain');
+   async function downloadReport(format){
+     const key='report.global.generate_'+format,downloadKey='report.global.download_'+format;
+     const generate=mainReport.getByRole('button',{name:catalogs[loc][key],exact:true});
+     const download=mainReport.getByRole('button',{name:catalogs[loc][downloadKey],exact:true});
+     if(await generate.filter({visible:true}).count()){
+       await (await unique(a,generate,'generate '+format+' '+loc)).click();
+     }
+     const target=await unique(a,download,'download '+format+' '+loc,180000);
+     const [event]=await Promise.all([a.waitForEvent('download',{timeout:120000}),target.click()]);
+     const file=out+'/journey-'+loc+'.'+format;await event.saveAs(file);
+     return fs.readFile(file);
+   }
+   const htmlBytes=await downloadReport('html');
+   const html=htmlBytes.toString('utf8');
+   assert.ok(html.includes("<html lang='"+loc+"'>"),'wrong HTML locale '+loc);
+   assert.ok(html.includes("<title>"+catalogs[loc]['report.global.assessment']+"</title>"),'wrong localized report title '+loc);
+   assert.ok(html.includes(catalogs[loc]['report.global.print']),'missing localized print control '+loc);
+   const pdf=await downloadReport('pdf');
+   assert.equal(pdf.subarray(0,5).toString('ascii'),'%PDF-','invalid PDF '+loc);
+   assert.ok(pdf.length>1000,'empty PDF '+loc);
+   const pdfText=execFileSync('pdftotext',['-enc','UTF-8',out+'/journey-'+loc+'.pdf','-'],{encoding:'utf8'}).normalize('NFC').replace(/\s+/gu,' ');
+   assert.ok(pdfText.includes(catalogs[loc]['report.global.assessment'].normalize('NFC')),'missing localized PDF title '+loc);
+   const exported=await inspect(a,'after-export-'+loc);
+   assert.deepEqual(exported.saved,saved.saved,'export mutated frozen diagrams '+loc);
    await heading(other,'en');
-   rows[loc]={saved:after.saved.length,unchanged:true,concurrentEnglish:true,transparentRetained:true,transparentRendered:true,filterRangeRetained:true,monthsRetained:true};
+   rows[loc]={saved:after.saved.length,unchanged:true,concurrentEnglish:true,transparentRetained:true,transparentRendered:true,filterRangeRetained:true,monthsRetained:true,htmlDownloaded:true,pdfDownloaded:true,pdfLocalizedTitle:true,capturePreservedAfterExport:true};
    await a.screenshot({path:out+'/report-'+loc+'.png',fullPage:true});
    await nav(a,'_r219_service_button');
    await unique(a,a.getByRole('heading',{name:catalogs[loc]['nav.service'],exact:true}),'service heading');

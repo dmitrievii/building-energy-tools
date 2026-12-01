@@ -137,12 +137,23 @@ def full_daily_temperature(df):
     expected=pd.Series([(d+pd.DateOffset(days=1)-d).total_seconds()/3600 for d in daily.index],index=daily.index)
     return daily.where(np.isclose(observed,expected,atol=1e-8,rtol=0))
 
+def adaptive_weights():
+    """Normalized seven-day alpha=4/5 weights, independent of SIMD pow.
+
+    Integer numerators represent the same geometric series exactly; each
+    division converts one rational value to binary64. No decimal rounding.
+    """
+    numerators=tuple(4**i*5**(6-i) for i in range(7))
+    total=sum(numerators)
+    return np.asarray([n/total for n in numerators],dtype=np.float64)
+
+
 def adaptive_bands(df):
     """Seven previous complete daily means; normalized alpha=.8; no lookahead.
     EN 16798-1 screening on 10..30 C only; not indoor compliance.
     """
     daily=full_daily_temperature(df)
-    weights=.8**np.arange(7);weights/=weights.sum()
+    weights=adaptive_weights()
     previous=pd.concat([daily.shift(i+1) for i in range(7)],axis=1)
     products=previous.mul(weights,axis=1)
     rm=products.sum(axis=1,min_count=7)

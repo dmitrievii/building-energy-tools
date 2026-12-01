@@ -12,7 +12,9 @@ from .i18n import get_locale, tr
 from .i18n.formatting import format_number
 from .i18n.explorer import option_label
 from .i18n.extended_surface import message as extended_message, shown as extended_label, table_display as extended_table, overview_statistic_display
-from .i18n.widgets import localized_selectbox
+from .i18n.widgets import localized_selectbox,localized_multiselect,localized_radio
+from .i18n.journey import message as journey_message,shown as journey_label,historical_summary
+from .i18n.comparison import table_display as comparison_table
 
 from dataclasses import replace
 from typing import Any, Callable
@@ -125,19 +127,19 @@ def _analysis_clock_contract(dataset: CanonicalClimateDataset, area=None) -> tup
     except (TypeError, ValueError):
         standard_offset = None
     if local_timezone:
-        mode = area.selectbox(
-            provider_text(st.session_state, "Analysis clock"),
+        state=st.session_state
+        mode = localized_selectbox(area,state,
+            provider_text(state, "Analysis clock"),
             [LOCAL_CIVIL_TIME, LOCAL_STANDARD_TIME, UTC_TIME],
             index=0,
             format_func=lambda value: {
-                LOCAL_CIVIL_TIME: f"Station local civil time ({local_timezone})",
-                LOCAL_STANDARD_TIME: f"Local standard time (UTC{standard_offset:+g})" if standard_offset is not None else "Local standard time",
-                UTC_TIME: "UTC / provider time",
+                LOCAL_CIVIL_TIME: journey_message(state,"clock_local",zone=local_timezone),
+                LOCAL_STANDARD_TIME: journey_message(state,"clock_offset",offset=f"{standard_offset:+g}") if standard_offset is not None else journey_message(state,"clock_standard"),
+                UTC_TIME: journey_message(state,"clock_utc"),
             }[value],
             key="historical_analysis_clock",
             help=(
-                "Provider timestamps remain unchanged. This selection only defines the clock used for hour-of-day, "
-                "occupancy, day/night, calendar heatmaps and other building-design analyses."
+                journey_message(state,"clock_help")
             ),
         )
         if mode == LOCAL_STANDARD_TIME and standard_offset is None:
@@ -167,15 +169,15 @@ def _quality_policy_control(dataset: CanonicalClimateDataset, area=None) -> str:
     flag_columns = [name for name in dataset.data.columns if str(name).startswith("quality_flag__")]
     if not flag_columns:
         return QUALITY_POLICY_ALL
-    return area.selectbox(
-        provider_text(st.session_state, "Observation quality"),
+    state=st.session_state
+    return localized_selectbox(area,state,
+        provider_text(state, "Observation quality"),
         [QUALITY_POLICY_ALL, QUALITY_POLICY_CHECKED, QUALITY_POLICY_MANUAL],
         index=0,
-        format_func=quality_policy_label,
+        format_func=lambda value:journey_label(state,quality_policy_label(value)),
         key="historical_quality_policy",
         help=(
-            "All observations preserves the provider series. Restrictive modes mask only physical variables whose "
-            "matching provider quality flag is not in the selected checked class; unrelated variables remain available."
+            journey_message(state,"quality_help")
         ),
     )
 
@@ -291,13 +293,15 @@ def _safe_render_plot(legacy: Any, builder: Callable[[], Any], text: str) -> Non
 
 def _render_compare_ui(legacy: Any, active_file: Any, pressure_mode: str, custom_pressure_pa: float | None, active_pressure: float) -> None:
     legacy._ensure_analysis_dependencies(include_solar=True, include_comparison=True)
-    st.header("Compare climates")
+    state=st.session_state;locale=get_locale(state)
+    def label(value):return journey_label(state,value)
+    def m(key,**values):return journey_message(state,key,**values)
+    st.header(label("Compare climates"))
     st.caption(
-        "Source-neutral comparison: EPW typical years and measured GeoSphere historical climates share the same canonical hourly engines. "
-        "Measured and calculated quantities retain their provenance."
+        m("compare_scope")
     )
 
-    st.subheader("Comparison basket")
+    st.subheader(m("basket"))
     # Preserve the mature EPW upload/catalog basket UI and add canonical measured
     # climates alongside it rather than duplicating the station browser.
     legacy.render_comparison_basket_manager(active_file)
@@ -305,9 +309,9 @@ def _render_compare_ui(legacy: Any, active_file: Any, pressure_mode: str, custom
     active_canonical = legacy.get_active_canonical_climate()
     canonical_basket = _comparison_basket()
     if active_canonical is not None:
-        if st.button("Add current measured climate to comparison", key="add_current_canonical_compare"):
+        if st.button(m("add_measured"), key="add_current_canonical_compare"):
             if any(item.climate_id == active_canonical.climate_id for item in canonical_basket):
-                st.info("The current measured climate is already in the comparison basket.")
+                st.info(m("already_measured"))
             else:
                 clock_mode, local_tz, standard_offset = _analysis_clock_contract(active_canonical,st)
                 policy = _quality_policy_control(active_canonical,st)
@@ -324,11 +328,11 @@ def _render_compare_ui(legacy: Any, active_file: Any, pressure_mode: str, custom
                 st.rerun()
 
     if canonical_basket:
-        st.caption("Measured/canonical climates in basket")
+        st.caption(m("measured_basket"))
         for index, climate in enumerate(list(canonical_basket)):
             c1, c2 = st.columns([5, 1])
             c1.write(f"**{climate.display_name}** — {climate.source}")
-            if c2.button("Remove", key=f"remove_canonical_compare_{climate.climate_id}_{index}"):
+            if c2.button(label("Remove"), key=f"remove_canonical_compare_{climate.climate_id}_{index}"):
                 _save_comparison_basket([item for item in canonical_basket if item.climate_id != climate.climate_id])
                 st.rerun()
 
@@ -367,7 +371,7 @@ def _render_compare_ui(legacy: Any, active_file: Any, pressure_mode: str, custom
                 )
             )
         except Exception as exc:
-            st.error(f"Failed to prepare EPW comparison climate `{item.get('display_name', item.get('name', 'unknown'))}`: {exc}")
+            st.error(m("compare_error",name=str(item.get("display_name",item.get("name","unknown"))),reason=str(exc)))
 
     # Deduplicate by stable identity while preserving basket order.
     unique: list[ComparisonClimate] = []
@@ -379,18 +383,15 @@ def _render_compare_ui(legacy: Any, active_file: Any, pressure_mode: str, custom
         unique.append(climate)
     climates = unique
     if len(climates) < 2:
-        st.warning("Add at least two climates (EPW and/or GeoSphere) to enable comparison charts.")
+        st.warning(m("compare_min"))
         return
 
     if any(climate.calendar_mode == "historical" and len(set(pd.DatetimeIndex(climate.data.index).year)) > 1 for climate in climates):
-        basis = st.radio(
-            "Historical comparison basis",
+        basis = localized_radio(st,state,
+            m("compare_basis"),
             ["Calendar mean year", "Latest available year"],
-            horizontal=True,
-            help=(
-                "Calendar mean year averages equivalent calendar hours across real years before annual totals are calculated. "
-                "Latest available year keeps one real year. EPW typical-year climates are unchanged."
-            ),
+            horizontal=True,key="canonical_compare_basis",format_func=label,
+            help=m("compare_basis_help"),
         )
         climates = [
             _calendar_mean_year(climate) if basis == "Calendar mean year" else _latest_year(climate)
@@ -398,10 +399,10 @@ def _render_compare_ui(legacy: Any, active_file: Any, pressure_mode: str, custom
             for climate in climates
         ]
 
-    reference_name = st.selectbox("Reference climate", [c.display_name for c in climates], index=0)
+    reference_name = st.selectbox(label("Reference climate"), [c.display_name for c in climates], index=0,key="canonical_compare_reference")
     c1, c2 = st.columns(2)
-    selected_months = c1.multiselect("Comparison months", list(range(1, 13)), default=list(range(1, 13)))
-    hour_range = c2.slider("Comparison hour range", 0, 23, (0, 23))
+    selected_months = localized_multiselect(c1,state,label("Comparison months"),list(range(1,13)),default=list(range(1,13)),key="canonical_compare_months",format_func=lambda v:tr(f"calendar.month_{v}_long",locale=locale))
+    hour_range = c2.slider(label("Comparison hour range"), 0, 23, (0, 23),key="canonical_compare_hours")
     filtered: list[ComparisonClimate] = []
     for climate in climates:
         frame = climate.data[
@@ -412,7 +413,7 @@ def _render_compare_ui(legacy: Any, active_file: Any, pressure_mode: str, custom
         filtered.append(replace(climate, data=frame))
     climates = filtered
     if any(climate.data.empty for climate in climates):
-        st.warning("The comparison filters remove all data for at least one climate.")
+        st.warning(m("compare_empty_filter"))
         return
 
     from .p6_report import set_context
@@ -422,22 +423,22 @@ def _render_compare_ui(legacy: Any, active_file: Any, pressure_mode: str, custom
                 extra={"compared sources":compared,"reference":reference_name,"months":selected_months,
                        "hour range":hour_range,"pressure mode":pressure_mode})
     metrics = climate_summary_metrics(climates)
-    tabs = st.tabs([
+    tabs = st.tabs([label(v) for v in [
         "Summary", "Temperature", "Humidity / Psychrometrics", "Solar", "Wind",
         "Natural ventilation", "Passive / HVAC", "Difference to reference", "Data quality",
-    ])
-    interpretation = comparison_interpretation(metrics, reference_name)
+    ]])
+    interpretation = historical_summary(metrics,reference_name,locale)
 
     with tabs[0]:
-        st.dataframe(metrics, hide_index=True, use_container_width=True)
+        st.dataframe(comparison_table(metrics,locale), hide_index=True, use_container_width=True)
         if {"HDD18 [K·h]", "CDD26 [K·h]"}.issubset(metrics.columns):
             legacy.render_plot(hdd_cdd_grouped_chart(metrics), interpretation)
 
     with tabs[1]:
         if not _common_numeric(climates, "dry_bulb_temperature_c"):
-            st.info("Temperature comparison requires dry-bulb temperature in every climate.")
+            st.info(m("temp_required"))
         else:
-            chart = st.selectbox("Temperature chart", ["Monthly mean", "Duration curve", "Heatmap", "Ranking"], key="canonical_compare_temperature")
+            chart = localized_selectbox(st,state,label("Temperature chart"), ["Monthly mean", "Duration curve", "Heatmap", "Ranking"], key="canonical_compare_temperature",format_func=label)
             if chart == "Monthly mean":
                 table = monthly_profile_table(climates, "dry_bulb_temperature_c")
                 legacy.render_plot(overlay_monthly_chart(table, "Monthly mean dry-bulb temperature", "°C"), interpretation)
@@ -450,14 +451,14 @@ def _render_compare_ui(legacy: Any, active_file: Any, pressure_mode: str, custom
 
     with tabs[2]:
         if not all(_common_numeric(climates, column) for column in ("dry_bulb_temperature_c", "relative_humidity_pct", "humidity_ratio_g_kg")):
-            st.info("Psychrometric comparison requires T, RH and derived humidity ratio in every climate.")
+            st.info(m("psych_required"))
         else:
-            chart = st.selectbox("Moisture chart", ["Psychrometric chart", "Humidity-ratio ranking"], key="canonical_compare_humidity")
+            chart = localized_selectbox(st,state,m("moisture_chart"), ["Psychrometric chart", "Humidity-ratio ranking"], key="canonical_compare_humidity",format_func=label)
             if chart == "Psychrometric chart":
                 reference = next(c for c in climates if c.display_name == reference_name)
                 pressure = pd.to_numeric(reference.data.get("atmospheric_station_pressure_pa"), errors="coerce").dropna()
                 common_pressure = float(pressure.median()) if not pressure.empty else pressure_from_altitude_m(float(reference.location.elevation_m or 0.0))
-                representation = st.radio("Representation", ["Points", "Distribution grid", "Climate contour"], horizontal=True, key="canonical_compare_psych_repr")
+                representation = localized_radio(st,state,label("Representation"), ["Points", "Distribution grid", "Climate contour"], horizontal=True, key="canonical_compare_psych_repr",format_func=label)
                 legacy.render_plot(
                     psychrometric_comparison_chart(
                         climates,
@@ -479,42 +480,42 @@ def _render_compare_ui(legacy: Any, active_file: Any, pressure_mode: str, custom
         ]
         available = [item for item in radiation_options if _common_numeric(climates, item[1])]
         chart_options = ["Monthly radiation", "Sun path", "Façade orientation", "Orientation-tilt heatmap", "Solar ranking"]
-        chart = st.selectbox("Solar chart", chart_options, key="canonical_compare_solar")
+        chart = localized_selectbox(st,state,label("Solar chart"), chart_options, key="canonical_compare_solar",format_func=label)
         if chart == "Monthly radiation":
             if not available:
-                st.info("No common radiation component is available across all climates.")
+                st.info(m("rad_required"))
             else:
-                label, column, _metric = st.selectbox("Radiation component", available, format_func=lambda item: item[0], key="canonical_compare_rad_component")
+                rad_label, column, _metric = st.selectbox(label("Radiation component"), available, format_func=lambda item: item[0], key="canonical_compare_rad_component")
                 table = solar_monthly_comparison(climates, column)
-                legacy.render_plot(overlay_monthly_chart(table, f"Monthly {label} irradiation", "kWh/m²"), interpretation)
+                legacy.render_plot(overlay_monthly_chart(table, f"Monthly {rad_label} irradiation", "kWh/m²"), interpretation)
         elif chart == "Sun path":
             if all(_numeric(c.data, "solar_elevation_deg") for c in climates):
                 legacy.render_plot(sun_path_comparison_chart(climates, "Overlay", ["12-21", "03-21", "06-21"]), interpretation)
             else:
-                st.info("Solar geometry is unavailable for at least one climate.")
+                st.info(m("solar_geometry_required"))
         elif chart == "Façade orientation":
             if all(_common_numeric(climates, col) for col in ("global_horizontal_radiation_wh_m2", "diffuse_horizontal_radiation_wh_m2", "direct_normal_radiation_wh_m2")):
                 legacy.render_plot(facade_radiation_comparison_chart(climates, 90.0), interpretation)
             else:
-                st.info("Façade irradiation requires GHI, DHI and measured/calculated DNI in every climate.")
+                st.info(m("facade_required"))
         elif chart == "Orientation-tilt heatmap":
             if all(_common_numeric(climates, col) for col in ("global_horizontal_radiation_wh_m2", "diffuse_horizontal_radiation_wh_m2", "direct_normal_radiation_wh_m2")):
                 legacy.render_plot(orientation_tilt_small_multiples(climates), interpretation)
             else:
-                st.info("Orientation-tilt analysis requires GHI, DHI and measured/calculated DNI in every climate.")
+                st.info(m("tilt_required"))
         else:
             metric_options = [metric for _label, _column, metric in available]
             if metric_options:
-                metric = st.selectbox("Solar metric", metric_options, key="canonical_compare_solar_metric")
+                metric = localized_selectbox(st,state,label("Solar metric"), metric_options, key="canonical_compare_solar_metric",format_func=label)
                 legacy.render_plot(ranked_metric_chart(metrics, metric), interpretation)
             else:
-                st.info("No common solar ranking metric is available.")
+                st.info(m("solar_metric_empty"))
 
     with tabs[4]:
         if not all(_common_numeric(climates, col) for col in ("wind_speed_m_s", "wind_direction_deg")):
-            st.info("Wind comparison requires paired wind speed and direction in every climate.")
+            st.info(m("wind_required"))
         else:
-            chart = st.selectbox("Wind chart", ["Monthly profile", "Duration curve", "Wind rose", "Ranking"], key="canonical_compare_wind")
+            chart = localized_selectbox(st,state,label("Wind chart"), ["Monthly profile", "Duration curve", "Wind rose", "Ranking"], key="canonical_compare_wind",format_func=label)
             if chart == "Monthly profile":
                 legacy.render_plot(overlay_monthly_chart(monthly_profile_table(climates, "wind_speed_m_s"), "Monthly mean wind speed", "m/s"), interpretation)
             elif chart == "Duration curve":
@@ -527,24 +528,24 @@ def _render_compare_ui(legacy: Any, active_file: Any, pressure_mode: str, custom
     with tabs[5]:
         required = ("dry_bulb_temperature_c", "humidity_ratio_g_kg")
         if not all(_common_numeric(climates, col) for col in required):
-            st.info("Natural-ventilation comparison requires temperature and humidity ratio in every climate.")
+            st.info(m("nv_required"))
         else:
             c1, c2, c3 = st.columns(3)
-            t_min = c1.number_input("NV Tmin [°C]", value=16.0, step=0.5, key="canonical_compare_nv_min")
-            t_max = c2.number_input("NV Tmax [°C]", value=26.0, step=0.5, key="canonical_compare_nv_max")
-            d_max = c3.number_input("NV dmax [g/kg]", value=9.0, step=0.5, key="canonical_compare_nv_d")
-            chart = st.selectbox("NV chart", ["Monthly hours", "Difference heatmap"], key="canonical_compare_nv_chart")
+            t_min = c1.number_input(label("NV Tmin [°C]"), value=16.0, step=0.5, key="canonical_compare_nv_min")
+            t_max = c2.number_input(label("NV Tmax [°C]"), value=26.0, step=0.5, key="canonical_compare_nv_max")
+            d_max = c3.number_input(label("NV dmax [g/kg]"), value=9.0, step=0.5, key="canonical_compare_nv_d")
+            chart = localized_selectbox(st,state,label("NV chart"), ["Monthly hours", "Difference heatmap"], key="canonical_compare_nv_chart",format_func=label)
             if chart == "Monthly hours":
                 table = natural_ventilation_monthly_table(climates, t_min, t_max, d_max)
                 legacy.render_plot(overlay_monthly_chart(table, "Monthly natural-ventilation suitable hours", "h"), interpretation)
             else:
                 targets = [c for c in climates if c.display_name != reference_name]
-                target = st.selectbox("Target climate", targets, format_func=lambda c: c.display_name, key="canonical_compare_nv_target")
+                target = st.selectbox(label("Target climate"), targets, format_func=lambda c: c.display_name, key="canonical_compare_nv_target")
                 reference = next(c for c in climates if c.display_name == reference_name)
                 legacy.render_plot(natural_ventilation_difference_heatmap(reference, target, t_min, t_max, d_max), interpretation)
 
     with tabs[6]:
-        chart = st.selectbox("Passive/HVAC chart", ["Strategy totals", "Strategy calendar", "HVAC ranking"], key="canonical_compare_passive")
+        chart = localized_selectbox(st,state,m("passive_chart"), ["Strategy totals", "Strategy calendar", "HVAC ranking"], key="canonical_compare_passive",format_func=label)
         if chart == "Strategy totals":
             _safe_render_plot(legacy, lambda: passive_strategy_stacked_comparison(climates), interpretation)
         elif chart == "Strategy calendar":
@@ -552,7 +553,7 @@ def _render_compare_ui(legacy: Any, active_file: Any, pressure_mode: str, custom
         else:
             available_metrics = [name for name in ["HDD18 [K·h]", "CDD26 [K·h]", "Economizer hours [h]", "Dehumidification hours [h]"] if name in metrics.columns and metrics[name].notna().any()]
             if available_metrics:
-                metric = st.selectbox("HVAC metric", available_metrics, key="canonical_compare_hvac_metric")
+                metric = localized_selectbox(st,state,m("hvac_metric"), available_metrics, key="canonical_compare_hvac_metric",format_func=label)
                 legacy.render_plot(ranked_metric_chart(metrics, metric), interpretation)
 
     with tabs[7]:
@@ -565,21 +566,21 @@ def _render_compare_ui(legacy: Any, active_file: Any, pressure_mode: str, custom
         ]
         common = [item for item in variables if _common_numeric(climates, item[1])]
         if not common:
-            st.info("No common difference variable is available.")
+            st.info(m("difference_empty"))
         else:
-            label, column, unit, extensive = st.selectbox("Difference variable", common, format_func=lambda item: item[0], key="canonical_compare_diff_var")
-            target = st.selectbox("Difference target", [c for c in climates if c.display_name != reference_name], format_func=lambda c: c.display_name, key="canonical_compare_diff_target")
+            variable_label, column, unit, extensive = st.selectbox(label("Difference variable"), common, format_func=lambda item:option_label(item[0],locale), key="canonical_compare_diff_var")
+            target = st.selectbox(m("difference_target"), [c for c in climates if c.display_name != reference_name], format_func=lambda c: c.display_name, key="canonical_compare_diff_target")
             reference = next(c for c in climates if c.display_name == reference_name)
-            mode = st.radio("Difference view", ["Monthly", "Day × hour heatmap"], horizontal=True, key="canonical_compare_diff_mode")
+            mode = localized_radio(st,state,m("difference_view"), ["Monthly", "Day × hour heatmap"], horizontal=True, key="canonical_compare_diff_mode",format_func=label)
             if mode == "Monthly":
                 table = monthly_profile_table([reference, target], column, extensive=extensive)
-                legacy.render_plot(monthly_difference_chart(table, reference.display_name, f"{label} difference", unit), interpretation)
+                legacy.render_plot(monthly_difference_chart(table, reference.display_name, f"{variable_label} difference", unit), interpretation)
             else:
-                legacy.render_plot(difference_heatmap_chart(reference, target, column, "day", f"{label}: {target.display_name} minus {reference.display_name}", f"Δ {unit}"), interpretation)
+                legacy.render_plot(difference_heatmap_chart(reference, target, column, "day", f"{variable_label}: {target.display_name} minus {reference.display_name}", f"Δ {unit}"), interpretation)
 
     with tabs[8]:
         matrix = data_quality_matrix(climates)
-        st.dataframe(matrix, hide_index=True, use_container_width=True)
+        st.dataframe(comparison_table(matrix,locale), hide_index=True, use_container_width=True)
 
 
 def _render_humidity_capability(legacy: Any, original: Callable, df: pd.DataFrame, pressure_pa: float, **kwargs: Any) -> None:
@@ -930,14 +931,16 @@ def _render_canonical_analysis(legacy: Any, dataset: CanonicalClimateDataset) ->
         filtered_df = full_df
         st.session_state["_active_filtered_export_df"] = full_df
     elif page == "Time Series and Overlay":
-        resolution = filter_area.radio(
-            "Time-series resolution",
+        state=st.session_state
+        resolution = localized_radio(filter_area,state,
+            journey_message(state,"timeseries_resolution"),
             ["Canonical hourly", f"Native source ({prepared_dataset.temporal.native_interval_minutes:g} min)"],
             index=0,
             key="historical_timeseries_resolution",
+            format_func=lambda value:journey_message(state,"native_source",minutes=f"{prepared_dataset.temporal.native_interval_minutes:g}") if value.startswith("Native") else journey_message(state,"canonical_hourly"),
         )
         if resolution.startswith("Native"):
-            include_native_derived = filter_area.checkbox("Derived psychrometrics / solar on native series", value=False, key="historical_native_derived")
+            include_native_derived = filter_area.checkbox(journey_message(state,"native_derived"), value=False, key="historical_native_derived")
             full_df = prepare_historical_native_analysis_frame(
                 prepared_dataset,
                 analysis_clock_mode=clock_mode,

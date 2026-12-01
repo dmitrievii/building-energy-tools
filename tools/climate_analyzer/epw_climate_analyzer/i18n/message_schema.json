@@ -18976,5 +18976,316 @@
       "resource": "text"
     },
     "status": "draft_review"
+  },
+  "journey.clock_local": {
+    "kind": "text",
+    "fields": {
+      "zone": "text"
+    },
+    "status": "draft_review"
+  },
+  "journey.clock_standard": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.clock_offset": {
+    "kind": "text",
+    "fields": {
+      "offset": "text"
+    },
+    "status": "draft_review"
+  },
+  "journey.clock_utc": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.clock_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.quality_all": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.quality_checked": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.quality_manual": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.quality_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.timeseries_resolution": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.canonical_hourly": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.native_source": {
+    "kind": "text",
+    "fields": {
+      "minutes": "text"
+    },
+    "status": "draft_review"
+  },
+  "journey.native_derived": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.compare_scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.basket": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.add_measured": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.already_measured": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.measured_basket": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.compare_error": {
+    "kind": "text",
+    "fields": {
+      "name": "text",
+      "reason": "text"
+    },
+    "status": "draft_review"
+  },
+  "journey.compare_min": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.compare_basis": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.calendar_mean": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.latest_year": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.compare_basis_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.compare_empty_filter": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.temp_required": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.psych_required": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.monthly_mean": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.ranking": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.moisture_chart": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.moisture_ranking": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.monthly_radiation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.facade": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.solar_ranking": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.rad_required": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.solar_geometry_required": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.facade_required": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.tilt_required": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.solar_metric_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.wind_required": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.monthly_profile": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.nv_required": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.monthly_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.difference_heatmap": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.passive_chart": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.strategy_totals": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.strategy_calendar": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.hvac_ranking": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.hvac_metric": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.difference_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.difference_target": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.difference_view": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.day_hour": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.summary_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "journey.summary_temp": {
+    "kind": "text",
+    "fields": {
+      "cold": "text",
+      "high": "text",
+      "low": "text",
+      "warm": "text"
+    },
+    "status": "draft_review"
+  },
+  "journey.summary_solar": {
+    "kind": "text",
+    "fields": {
+      "name": "text",
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "journey.summary_delta": {
+    "kind": "text",
+    "fields": {
+      "delta": "text",
+      "name": "text",
+      "reference": "text"
+    },
+    "status": "draft_review"
+  },
+  "journey.summary_insufficient": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

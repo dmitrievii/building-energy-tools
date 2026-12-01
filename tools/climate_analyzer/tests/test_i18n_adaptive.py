@@ -22,6 +22,16 @@ def physical(fig):
     return [{k:t[k] for k in ("x","y","customdata","line","marker","fill","fillcolor","connectgaps","legendrank") if k in t} for t in raw["data"]]
 
 class TestAdaptive(unittest.TestCase):
+    def test_exact_rational_weights(self):
+        from fractions import Fraction
+        from unittest.mock import patch
+        exact=[Fraction(4,5)**i for i in range(7)]
+        expected=np.array([float(w/sum(exact)) for w in exact])
+        with patch.object(np,"power",side_effect=AssertionError("vector power not permitted")):
+            actual=p.adaptive_weights()
+        np.testing.assert_array_equal(actual,expected)
+        np.testing.assert_allclose(actual,.8**np.arange(7)/(.8**np.arange(7)).sum(),rtol=2e-15,atol=0)
+
     def test_running_mean_history_and_cadence(self):
         ref=None
         for minutes in (60,30,15):
