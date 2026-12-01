@@ -3524,5 +3524,18 @@
   "geographic.clear": "Сбросить выбор",
   "geographic.loading": "Поиск…",
   "geographic.attribution": "Названия: GeoNames (CC BY 4.0)",
-  "geographic.choose": "Выберите населённый пункт из результатов поиска"
+  "geographic.choose": "Выберите населённый пункт из результатов поиска",
+  "geographic.nearest_note": "Ближайшие доступные станции в отфильтрованном каталоге (до 20 физических станций). Расстояние по дуге большого круга; полнота данных и пригодность проверяются отдельно.",
+  "geographic.nearest_empty": "Нет станций с действительными координатами, соответствующих фильтрам.",
+  "geographic.distance": "Расстояние",
+  "geographic.station_identity": "Идентификатор станции",
+  "geographic.apply_coordinates": "Использовать координаты города",
+  "geographic.apply_note": "Переносит выбранные географические координаты; может выполняться существующий запрос высоты. Климатические данные при этом не запрашиваются.",
+  "geographic.column_name": "Название",
+  "geographic.column_country": "Страна",
+  "geographic.column_region": "Регион",
+  "geographic.column_state": "Федеральная земля",
+  "geographic.column_latitude": "Широта",
+  "geographic.column_longitude": "Долгота",
+  "geographic.column_climate_count": "Климатические файлы"
 }

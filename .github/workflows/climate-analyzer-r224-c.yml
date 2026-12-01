@@ -1,0 +1,55 @@
+name: Climate Analyzer R2.24 C Provider Integration
+on:
+  push:
+    branches: [climate-r224-c-provider-integration]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install focused dependencies
+        run: python -m pip install numpy==1.26.4 pandas==2.3.3
+      - name: Search, localization and geographic target tests
+        run: |
+          python -m unittest discover -s tests -p 'test_geographic*py' -v
+          python -m py_compile app.py epw_climate_analyzer/location_picker.py epw_climate_analyzer/geographic_provider_ui.py
+      - name: Verify actual reviewed EPW station group snapshot
+        run: |
+          mkdir -p /tmp/r224-c
+          python - <<'PY'
+          import json, time
+          from pathlib import Path
+          import pandas as pd
+          from epw_climate_analyzer.geographic_targets import rank_stations,DISTANCE
+          root=Path('epw_climate_analyzer/data')
+          paths=list(root.rglob('*station*group*.csv'))+list(root.rglob('*station*group*.csv.gz'))
+          if not paths:
+              raise RuntimeError('No reviewed physical-station snapshot found')
+          groups=pd.read_csv(paths[0])
+          results=[]
+          for name,lat,lon in [('Moscow',55.7558,37.6176),('Vienna',48.2082,16.3738),('Graz',47.0707,15.4395),('Beijing',39.9042,116.4074),('Dateline',0,179.9)]:
+              start=time.perf_counter()
+              ranked=rank_stations(groups,lat,lon,id_column='station_group_id')
+              assert len(ranked)==20
+              assert ranked[DISTANCE].is_monotonic_increasing
+              assert ranked.station_group_id.is_unique
+              results.append(dict(target=name,ms=(time.perf_counter()-start)*1000,stations=ranked[['station_group_id','name',DISTANCE]].to_dict('records')))
+          Path('/tmp/r224-c/station-distance-evidence.json').write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding='utf-8')
+          print('5 real-catalog geographic target cases PASS')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r224-c-provider-evidence
+          path: /tmp/r224-c/
+          if-no-files-found: warn

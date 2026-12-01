@@ -3520,5 +3520,18 @@
   "geographic.clear": "Borrar selección",
   "geographic.loading": "Buscando…",
   "geographic.attribution": "Nombres: GeoNames (CC BY 4.0)",
-  "geographic.choose": "Seleccionar un resultado geográfico"
+  "geographic.choose": "Seleccionar un resultado geográfico",
+  "geographic.nearest_note": "Estaciones disponibles más cercanas del catálogo filtrado (hasta 20 estaciones físicas). Distancia de círculo máximo; la cobertura y la idoneidad se comprueban por separado.",
+  "geographic.nearest_empty": "Ninguna estación con coordenadas válidas coincide con los filtros.",
+  "geographic.distance": "Distancia",
+  "geographic.station_identity": "Identificador de estación",
+  "geographic.apply_coordinates": "Usar coordenadas de la localidad",
+  "geographic.apply_note": "Aplica las coordenadas elegidas; puede ejecutarse la consulta de altitud existente. Esta acción no solicita datos meteorológicos.",
+  "geographic.column_name": "Nombre",
+  "geographic.column_country": "País",
+  "geographic.column_region": "Región",
+  "geographic.column_state": "Estado federado",
+  "geographic.column_latitude": "Latitud",
+  "geographic.column_longitude": "Longitud",
+  "geographic.column_climate_count": "Archivos climáticos"
 }
