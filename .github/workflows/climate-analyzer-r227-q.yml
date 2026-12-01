@@ -37,7 +37,16 @@ jobs:
           (cd /tmp/r227-baseline/tools/climate_analyzer && PYTHONPATH=tests:. python /tmp/r227-legacy.py /tmp/r227-legacy-baseline.json)
           cp /tmp/r227-legacy-baseline.json artifacts/r227-q/legacy-baseline.json
           PYTHONPATH=tests:. python scripts/r224_q_legacy.py artifacts/r227-q/legacy-candidate.json
-          diff -u artifacts/r227-q/legacy-baseline.json artifacts/r227-q/legacy-candidate.json
+          PYTHONPATH=. python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("artifacts/r227-q")
+          before=json.loads((p/"legacy-baseline.json").read_text())
+          after=json.loads((p/"legacy-candidate.json").read_text())
+          assert before.keys()==after.keys(), "Legacy test inventory changed"
+          assert all(v=="PASS" for v in after.values()), {k:v for k,v in after.items() if v!="PASS"}
+          print("PASS all",len(after),"legacy tests; strict admission, no inherited failures accepted")
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:

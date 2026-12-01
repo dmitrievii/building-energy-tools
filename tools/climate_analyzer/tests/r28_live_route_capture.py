@@ -30,7 +30,9 @@ APP_ROUTES=frozenset({"render_sun_path","render_monthly_radiation","_render_temp
 class Controls:
     def __init__(self,settings):
         self.settings=settings
-        self.session_state={}
+        # Simulate the canonical values already committed by a user interaction.
+        # Raw widgets still use settings; localized wrappers read these keys before registration.
+        self.session_state=dict(settings)
         self.messages=[]
     def _option(self,label,options,index=0,key=None,**kw):
         opts=list(options)
@@ -174,9 +176,9 @@ def capture_atlas(d,df,context):
         if k=="snow_calendar" and a:settings["Year"]=a[0]
         return _capture(df,"precipitation_panel",settings,p4_args=(view,))
     if k=="correlation":
-        return _capture(df,"multivariate_panel",{"Multivariate analysis":"Correlation matrix","Quantities":[LABELS[v] for v in a]})
+        return _capture(df,"multivariate_panel",{"p4_multi_view":"Correlation matrix","p4_corr_quantities":[LABELS[v] for v in a]})
     if k=="joint":
-        return _capture(df,"multivariate_panel",{"Multivariate analysis":"Paired scatter" if a[1]=="scatter" else "Joint probability density","X quantity":LABELS[c],"Y quantity":LABELS[a[0]],"Bins per axis":25})
+        return _capture(df,"multivariate_panel",{"p4_multi_view":"Paired scatter" if a[1]=="scatter" else "Joint probability density","p4_density_x_False":LABELS[c],"p4_density_y_False":LABELS[a[0]],"p4_density_bins_False":25})
     raise AssertionError(f"Missing live capture for {k}")
 
 

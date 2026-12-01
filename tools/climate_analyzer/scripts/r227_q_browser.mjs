@@ -36,8 +36,15 @@ async function chart(p,l,idx){
  const metric=panel.locator('[class*="st-key-r227_metric_'+(idx===7?'Month':'Season')+'__i18n_"]');
  await visible(p,metric);
  const expected=cats[l][tag(110)];
- const selected=metric.locator('[data-baseweb="select"]').filter({hasText:expected});
- try { await selected.waitFor({state:'visible',timeout:30000}); }
+ const selected=metric.getByRole('combobox');
+ try {
+   await selected.waitFor({state:'visible',timeout:30000});
+   await p.waitForFunction(({key,value})=>{
+     const node=document.querySelector('.st-key-'+key+' [role="combobox"]');
+     return node instanceof HTMLInputElement && node.value===value;
+   },{key:'r227_metric_'+(idx===7?'Month':'Season')+'__i18n_'+l,value:expected},{timeout:30000});
+   assert.equal(await selected.inputValue(),expected);
+ }
  catch(e) { throw Error('Canonical mean dry-bulb choice lost: '+l+' '+JSON.stringify(await metric.evaluate(el=>({text:el.innerText,html:el.outerHTML.slice(0,5000)}))),{cause:e}); }
  const fig=panel.locator('[data-testid="stPlotlyChart"] .js-plotly-plot').filter({visible:true});
  await visible(p,fig);
