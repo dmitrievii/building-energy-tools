@@ -2195,11 +2195,16 @@ def apply_active_global_filter(df: pd.DataFrame) -> pd.DataFrame:
 
 def metric_cards(df: pd.DataFrame) -> None:
     """Render top-level climate summary metrics."""
-    col1, col2, col3, col4 = st.columns(4)
-    col1.metric("Mean dry-bulb temperature", f"{df['dry_bulb_temperature_c'].mean():.1f} °C")
-    col2.metric("Annual GHI", f"{df['global_horizontal_radiation_wh_m2'].sum() / 1000:.0f} kWh/m²")
-    col3.metric("Mean humidity ratio", f"{df['humidity_ratio_g_kg'].mean():.1f} g/kg")
-    col4.metric("Mean wind speed", f"{df['wind_speed_m_s'].mean():.1f} m/s")
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.overview import label,number
+    locale=get_locale(st.session_state)
+    cols=st.columns(4)
+    for col,name,value,unit,digits in zip(cols,
+        ("Mean dry-bulb temperature","Annual GHI","Mean humidity ratio","Mean wind speed"),
+        (df['dry_bulb_temperature_c'].mean(),df['global_horizontal_radiation_wh_m2'].sum()/1000,
+         df['humidity_ratio_g_kg'].mean(),df['wind_speed_m_s'].mean()),
+        ("°C","kWh/m²","g/kg","m/s"),(1,0,1,1)):
+        col.metric(label(name,locale),f"{number(value,locale,digits,grouping=False)} {unit}")
 
 
 def render_climate_summary_charts(df: pd.DataFrame) -> None:
@@ -3307,126 +3312,71 @@ render_compare_climates=render_r223_epw_comparison
 
 
 def render_calculated_epw_statistics(df: pd.DataFrame) -> None:
-    """Render calculated EPW-derived statistics inside the Overview page.
-
-    The section uses only the active EPW hourly table and columns derived from
-    that EPW file. It does not parse or depend on companion weather-package
-    files such as DDY, STAT, RAIN, CLM, WEA or PVSyst.
-    """
-    st.subheader("Calculated EPW statistics")
-    st.caption(
-        "All metrics below are calculated from the active EPW hourly data and the "
-        "derived psychrometric, solar-position and decision-indicator columns."
-    )
-
-    tables = calculated_statistics_tables(df)
-    tab_names = [
-        "Dataset",
-        "Temperature",
-        "Humidity and psychrometrics",
-        "Solar and daylight",
-        "Wind",
-        "Sky, precipitation and snow",
-        "Decision indicators",
-        "Monthly summary",
-        "Seasonal summary",
-        "Extreme days",
-    ]
-    tabs = st.tabs(tab_names)
-
-    for tab, name in zip(tabs[:7], tab_names[:7], strict=False):
+    """Render the canonical EPW statistics through the Overview locale adapter."""
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.overview import label,msg,table_display,csv_bytes,chart_display,interpretation
+    from epw_climate_analyzer.i18n.widgets import localized_selectbox
+    locale=get_locale(st.session_state)
+    def show(value):return label(value,locale)
+    st.subheader(show("Calculated EPW statistics"))
+    st.caption(show("All metrics below are calculated from the active EPW hourly data and the derived psychrometric, solar-position and decision-indicator columns."))
+    tables=calculated_statistics_tables(df)
+    tab_names=["Dataset","Temperature","Humidity and psychrometrics","Solar and daylight","Wind","Sky, precipitation and snow","Decision indicators","Monthly summary","Seasonal summary","Extreme days"]
+    tabs=st.tabs([show(n) for n in tab_names])
+    def display(table,name,filename,kind):
+        presented=table_display(table,locale,kind=kind)
+        st.dataframe(presented,hide_index=True,use_container_width=True)
+        st.download_button(msg("download",locale,section=show(name)),data=csv_bytes(presented,locale),
+                           file_name=filename,mime="text/csv",key="r227_download_"+filename)
+    for tab,name in zip(tabs[:7],tab_names[:7]):
         with tab:
-            table = tables[name]
-            st.dataframe(table, hide_index=True, use_container_width=True)
-            st.download_button(
-                f"Download {name.lower()} statistics as CSV",
-                data=table.to_csv(index=False).encode("utf-8"),
-                file_name=f"epw_{name.lower().replace(' ', '_').replace(',', '')}_statistics.csv",
-                mime="text/csv",
-            )
-
-    with tabs[7]:
-        monthly = monthly_climate_summary(df)
-        st.dataframe(monthly, hide_index=True, use_container_width=True)
-        numeric_columns = [col for col in monthly.columns if col != "Month" and pd.api.types.is_numeric_dtype(monthly[col])]
-        if numeric_columns:
-            metric = st.selectbox("Monthly chart metric", numeric_columns, index=numeric_columns.index("Mean dry-bulb [°C]") if "Mean dry-bulb [°C]" in numeric_columns else 0)
-            fig = px.bar(monthly, x="Month", y=metric, title=f"Monthly summary: {metric}",color_discrete_sequence=[semantic_color_from_text(metric)])
-            fig.update_layout(template="plotly_white", xaxis_title="Month", yaxis_title=metric)
-            st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False, "scrollZoom": True}, key=next_plot_key())
-        st.download_button(
-            "Download monthly summary as CSV",
-            data=monthly.to_csv(index=False).encode("utf-8"),
-            file_name="epw_monthly_summary.csv",
-            mime="text/csv",
-        )
-
-    with tabs[8]:
-        seasonal = seasonal_climate_summary(df)
-        st.dataframe(seasonal, hide_index=True, use_container_width=True)
-        numeric_columns = [col for col in seasonal.columns if col != "Season" and pd.api.types.is_numeric_dtype(seasonal[col])]
-        if numeric_columns:
-            metric = st.selectbox("Seasonal chart metric", numeric_columns, index=numeric_columns.index("Mean dry-bulb [°C]") if "Mean dry-bulb [°C]" in numeric_columns else 0)
-            fig = px.bar(seasonal, x="Season", y=metric, title=f"Seasonal summary: {metric}",color_discrete_sequence=[semantic_color_from_text(metric)])
-            fig.update_layout(template="plotly_white", xaxis_title="Season", yaxis_title=metric)
-            st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False, "scrollZoom": True}, key=next_plot_key())
-        st.download_button(
-            "Download seasonal summary as CSV",
-            data=seasonal.to_csv(index=False).encode("utf-8"),
-            file_name="epw_seasonal_summary.csv",
-            mime="text/csv",
-        )
-
+            display(tables[name],name,f"epw_{name.lower().replace(' ','_').replace(',','')}_statistics.csv","metrics")
+    for idx,axis,summary,filename in (
+        (7,"Month",monthly_climate_summary,"epw_monthly_summary.csv"),
+        (8,"Season",seasonal_climate_summary,"epw_seasonal_summary.csv")):
+        with tabs[idx]:
+            table=summary(df)
+            display(table,tab_names[idx],filename,"summary")
+            numeric_columns=[col for col in table.columns if col!=axis and pd.api.types.is_numeric_dtype(table[col])]
+            if numeric_columns:
+                metric=localized_selectbox(st,st.session_state,show("Monthly chart metric" if idx==7 else "Seasonal chart metric"),
+                    numeric_columns,key="r227_metric_"+axis,index=numeric_columns.index("Mean dry-bulb [°C]") if "Mean dry-bulb [°C]" in numeric_columns else 0,format_func=show)
+                fig=px.bar(table,x=axis,y=metric,title=f"{tab_names[idx]}: {metric}",color_discrete_sequence=[semantic_color_from_text(metric)])
+                fig.update_layout(template="plotly_white",xaxis_title=axis,yaxis_title=metric)
+                fig=chart_display(fig,table,axis,metric,locale)
+                st.plotly_chart(fig,use_container_width=True,config={"displaylogo":False,"scrollZoom":True},key=next_plot_key())
     with tabs[9]:
-        extremes = extreme_day_summary(df)
-        mode = st.selectbox("Extreme-day ranking", list(extremes.keys()))
-        table = extremes[mode].reset_index().rename(columns={"index": "Date"})
-        st.dataframe(table, hide_index=True, use_container_width=True)
-        st.download_button(
-            "Download selected extreme-day table as CSV",
-            data=table.to_csv(index=False).encode("utf-8"),
-            file_name=f"epw_{mode.lower().replace('-', '_').replace(' ', '_')}.csv",
-            mime="text/csv",
-        )
-
-    render_interpretation(climate_statistics_interpretation(df))
+        extremes=extreme_day_summary(df)
+        mode=localized_selectbox(st,st.session_state,show("Extreme-day ranking"),list(extremes),key="r227_extreme_mode",format_func=show)
+        table=extremes[mode].reset_index().rename(columns={"index":"Date"})
+        display(table,mode,f"epw_{mode.lower().replace('-','_').replace(' ','_')}.csv","summary")
+    render_interpretation(interpretation(df,locale))
 
 
 def render_overview(epw, df: pd.DataFrame, full_df: pd.DataFrame, issues: list[object]) -> None:
-    """Render the landing dashboard."""
+    """Render the localized climate-summary landing dashboard."""
     from epw_climate_analyzer.p6_dashboard import select_overview
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.overview import label,table_display,CHART_FAMILIES,quality
     if select_overview(df,render_plot,location=f"{epw.location.city}, {epw.location.country}",source=epw.name,reference_df=full_df):
         return
-    st.header("EPW Climate Analyzer")
-    st.write("Interactive climate-analysis dashboard for architecture and HVAC decision support.")
-    # Overview follows the same global data selection as every analysis page.
+    locale=get_locale(st.session_state)
+    def show(value):return label(value,locale)
+    st.header(show("EPW Climate Analyzer"))
+    st.write(show("Interactive climate-analysis dashboard for architecture and HVAC decision support."))
     metric_cards(df)
-
-    col1, col2 = st.columns([1, 2])
+    col1,col2=st.columns([1,2])
     with col1:
-        st.subheader("Location")
-        st.dataframe(pd.DataFrame(location_summary(epw.location).items(), columns=["Field", "Value"]), hide_index=True)
+        st.subheader(show("Location"))
+        table=pd.DataFrame(location_summary(epw.location).items(),columns=["Field","Value"])
+        st.dataframe(table_display(table,locale,kind="location"),hide_index=True)
     with col2:
-        st.subheader("Supported chart families")
-        st.markdown(
-            """
-            - Time-series profiles with hourly, daily, weekly, monthly and seasonal aggregation
-            - Min/mean/max ribbons and percentile bands
-            - Day-hour, week-hour and month-hour heatmaps
-            - Duration curves, histograms, boxplots and violin plots
-            - Psychrometric T-d and i-d charts
-            - Wind roses, sun-path plots and façade-radiation charts
-            - Precipitation totals, precipitation-record occurrence, snow depth and snow-cover occurrence
-            - Natural-ventilation, night-flushing, shading, economizer and latent-load indicators
-            - EPW data-quality diagnostics
-            """
-        )
-
+        st.subheader(show("Supported chart families"))
+        st.markdown("\n".join("- "+show(v) for v in CHART_FAMILIES))
     render_calculated_epw_statistics(df)
-
-    issue_count = len(issues)
-    error_count = sum(1 for issue in issues if getattr(issue, "severity", "") == "error")
-    st.info(data_quality_interpretation(issue_count, error_count))
+    issue_count=len(issues)
+    error_count=sum(1 for issue in issues if getattr(issue,"severity","")=="error")
+    st.info(quality(issue_count,error_count,locale))
 
 
 def render_temperature(
