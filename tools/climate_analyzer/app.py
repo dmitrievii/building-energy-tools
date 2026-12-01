@@ -1246,6 +1246,8 @@ def render_geosphere_source() -> None:
         st.error(provider_message(st.session_state,"metadata_failed",error=exc))
         return
 
+    from epw_climate_analyzer.geographic_ui import render_geographic_search
+    render_geographic_search(st, namespace="geosphere", country_code="AT")
     col_filter1, col_filter2 = st.columns([2, 1])
     search = col_filter1.text_input(provider_text(st.session_state, "Search GeoSphere station"), value="", key="geosphere_station_search")
     states = sorted(value for value in catalog["state"].dropna().astype(str).unique().tolist() if value.strip())
@@ -1720,6 +1722,8 @@ def render_climate_file_source() -> None:
         st.error(m("catalog_empty"))
         return
 
+    from epw_climate_analyzer.geographic_ui import render_geographic_search
+    render_geographic_search(st, namespace="onebuilding")
     col_filter1, col_filter2, col_filter3 = st.columns([2, 1, 1])
     search_text = col_filter1.text_input(provider_text(st.session_state, "Search station, country, region, dataset or ID"), value="")
     catalog_version = str(catalog["catalog_version"].iloc[0])
@@ -2720,6 +2724,8 @@ def render_r223_epw_comparison_basket(active_file: ClimateFilePayload | None) ->
             st.warning(m("no_catalog"))
         else:
             st.caption(catalog_runtime_summary(catalog))
+            from epw_climate_analyzer.geographic_ui import render_geographic_search
+            render_geographic_search(st, namespace="comparison")
             c1, c2, c3 = st.columns([2, 1, 1])
             search_text = c1.text_input(m("station_search"), value="", key="comparison_station_search")
             countries = sorted([value for value in catalog["country"].dropna().unique().tolist() if str(value).strip()])

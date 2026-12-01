@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box} body{margin:0;font:inherit;font-family:system-ui,sans-serif;color:var(--text,#262730);background:transparent}
+main{width:100%;padding:2px 2px 8px} label{display:block;font-size:.88rem;margin:0 0 6px}
+input{width:100%;min-width:0;border:1px solid var(--border,#b9bbc4);background:var(--bg,#fff);color:inherit;border-radius:8px;padding:10px;font:inherit;font-size:16px}
+input:focus,button:focus-visible{outline:2px solid var(--primary,#3478c8);outline-offset:1px}
+#results{display:grid;gap:4px;margin-top:6px;max-height:300px;overflow:auto}
+button{color:inherit;font:inherit;text-align:left;background:var(--bg,#fff);border:1px solid var(--border,#b9bbc4);border-radius:8px;padding:8px;width:100%;cursor:pointer;overflow-wrap:anywhere}
+button:hover,button[aria-pressed=true]{border-color:var(--primary,#3478c8)}
+button span{display:block;font-size:.75rem;opacity:.8;margin-top:3px}
+#selection{margin-top:7px;overflow-wrap:anywhere} #clear{margin-top:5px;width:auto;max-width:100%}
+small{display:block;font-size:.75rem;line-height:1.4;margin-top:5px;overflow-wrap:anywhere} #status{min-height:0}
+[hidden]{display:none!important}
+</style></head>
+<body><main><label id="heading" for="query"></label><input id="query" type="search" maxlength="256" autocomplete="off" aria-controls="results">
+<div id="status" role="status" aria-live="polite"></div><div id="results" role="group"></div>
+<div id="selection" hidden><strong id="selectedTitle"></strong><small id="selectedDetails"></small><button id="clear" type="button"></button></div>
+<small id="note"></small><small id="attribution"></small></main>
+<script>
+"use strict";
+const el=id=>document.getElementById(id);
+const input=el("query"), results=el("results"), status=el("status");
+let args=null, timer=null, pending=null, initialized=false;
+function send(type,data={}){window.parent.postMessage({isStreamlitMessage:true,type,...data},"*");}
+function height(){send("streamlit:setFrameHeight",{height:Math.ceil(document.documentElement.scrollHeight)});}
+function emit(query,selected){send("streamlit:setComponentValue",{value:{query,selected},dataType:"json"});}
+function renderResults(){
+  if(!args)return;
+  const labels=args.labels;
+  results.replaceChildren();
+  status.textContent="";
+  el("selection").hidden=true;
+  if(pending!==null&&args.query!==pending){status.textContent=labels.loading;height();return;}
+  if(input.value!==args.query){height();return;}
+  if(args.query.trim()&&!args.items.length)status.textContent=labels.empty;
+  for(const item of args.items){
+    const button=document.createElement("button");
+    button.type="button";button.setAttribute("aria-pressed",String(args.selected===item.id));
+    const title=document.createElement("strong");title.textContent=item.title;button.append(title);
+    const detail=document.createElement("span");detail.textContent=item.detail+" · "+item.coordinates;button.append(detail);
+    if(item.matched&&item.matched!==item.title){const alias=document.createElement("span");alias.textContent=item.matched;button.append(alias);}
+    button.addEventListener("click",()=>{clearTimeout(timer);emit(input.value,item.id);});
+    results.append(button);
+    if(args.selected===item.id){el("selection").hidden=false;el("selectedTitle").textContent=labels.selected+": "+item.title;el("selectedDetails").textContent=item.detail+" · "+item.coordinates;}
+  }
+  height();
+}
+input.addEventListener("input",()=>{
+  clearTimeout(timer);pending=input.value;results.replaceChildren();el("selection").hidden=true;
+  status.textContent=args?args.labels.loading:"";height();
+  timer=setTimeout(()=>emit(input.value,null),280);
+});
+input.addEventListener("keydown",event=>{
+  if(event.key==="ArrowDown"){const first=results.querySelector("button");if(first){event.preventDefault();first.focus();}}
+  if(event.key==="Enter"&&pending!==null){event.preventDefault();clearTimeout(timer);emit(input.value,null);}
+});
+results.addEventListener("keydown",event=>{
+  const buttons=Array.from(results.querySelectorAll("button"));const i=buttons.indexOf(document.activeElement);
+  if(event.key==="ArrowDown"&&i<buttons.length-1){event.preventDefault();buttons[i+1].focus();}
+  if(event.key==="ArrowUp"){event.preventDefault();if(i>0)buttons[i-1].focus();else input.focus();}
+  if(event.key==="Escape")input.focus();
+});
+el("clear").addEventListener("click",()=>{clearTimeout(timer);emit(input.value,null);});
+window.addEventListener("message",event=>{
+  if(event.source!==window.parent||event.data?.type!=="streamlit:render")return;
+  args=event.data.args;
+  const t=event.data.theme||{};
+  for(const [key,value] of Object.entries({text:t.textColor,bg:t.secondaryBackgroundColor,primary:t.primaryColor,border:t.textColor? t.textColor+"55":null})){if(value)document.documentElement.style.setProperty("--"+key,value);}
+  document.documentElement.lang=args.locale;
+  el("heading").textContent=args.labels.heading;input.placeholder=args.labels.placeholder;
+  results.setAttribute("aria-label",args.labels.choose);
+  el("clear").textContent=args.labels.clear;el("note").textContent=args.labels.note;el("attribution").textContent=args.labels.attribution;
+  if(!initialized){input.value=args.query;initialized=true;}
+  if(pending===args.query){pending=null;}
+  if(pending===null&&input.value!==args.query)input.value=args.query;
+  renderResults();
+});
+new ResizeObserver(height).observe(document.querySelector("main"));
+send("streamlit:componentReady",{apiVersion:1});height();
+</script></body></html>
