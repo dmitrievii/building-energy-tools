@@ -6,7 +6,7 @@ from pathlib import Path
 import sqlite3
 import unicodedata as ud
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 DEFAULT_PATH = Path(__file__).parent / "data" / "geographic_index.sqlite3"
 
 
@@ -129,7 +129,8 @@ def search_places(query: str, *, path: str | Path = DEFAULT_PATH,
              admin1_name,admin2_code,admin2_name,latitude,longitude,population,
              feature_code,matched_name,matched_language,rank
       FROM best WHERE rn=1
-      ORDER BY rank, priority, population DESC, geonameid LIMIT ?
+      ORDER BY rank, CASE WHEN priority >= 4 THEN 1 ELSE 0 END,
+               population DESC, priority, geonameid LIMIT ?
     """
     db = connect_index(path)
     try:

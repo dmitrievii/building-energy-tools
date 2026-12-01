@@ -145,6 +145,8 @@ def resolve_point_elevation(state: MutableMapping) -> None:
 
 def render_point_picker(st, *, purpose: str = "background", sources: tuple | list = ()) -> tuple[float, float, float | None, str]:
     initialize_point(st.session_state)
+    from .geographic_ui import render_geographic_search
+    render_geographic_search(st, namespace=f"point_{purpose}")
     resolve_point_elevation(st.session_state)
     left, right = st.columns([2, 1])
     # Render the widgets before the component, so map callbacks can update their

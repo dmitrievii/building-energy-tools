@@ -19415,5 +19415,55 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "geographic.heading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.placeholder": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.unavailable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.selected": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.clear": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.loading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.attribution": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.choose": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

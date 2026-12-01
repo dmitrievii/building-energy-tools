@@ -3510,5 +3510,15 @@
   "fq16.month_order": "El mes final no puede ser anterior al mes inicial.",
   "fq16.resolution_help": "La resolución nativa conserva cada valor mensual publicado. El modo mensual mantiene los meses naturales sin reconstruir datos más finos. Los modos estacional y anual agregan únicamente registros mensuales publicados según las reglas conocidas de la magnitud ({semantics}).",
   "fq16.no_monthly_records": "El intervalo seleccionado no contiene registros mensuales publicados.",
-  "fq16.overlay_note": "La superposición conserva un eje temporal de calendario común y utiliza el motor de agregación canónico compartido. Los valores mensuales siguen siendo observaciones o estadísticas publicadas; la agregación anual no genera muestras diarias ni horarias."
+  "fq16.overlay_note": "La superposición conserva un eje temporal de calendario común y utiliza el motor de agregación canónico compartido. Los valores mensuales siguen siendo observaciones o estadísticas publicadas; la agregación anual no genera muestras diarias ni horarias.",
+  "geographic.heading": "Buscar ciudad o localidad",
+  "geographic.placeholder": "Buscar en cualquier idioma",
+  "geographic.empty": "No se encontraron localidades.",
+  "geographic.unavailable": "Índice geográfico no disponible; la búsqueda de estaciones y las coordenadas manuales siguen disponibles.",
+  "geographic.selected": "Localidad geográfica seleccionada",
+  "geographic.note": "Coordenadas de la localidad, no de la estación meteorológica. Aquí no se solicitan datos meteorológicos.",
+  "geographic.clear": "Borrar selección",
+  "geographic.loading": "Buscando…",
+  "geographic.attribution": "Nombres: GeoNames (CC BY 4.0)",
+  "geographic.choose": "Seleccionar un resultado geográfico"
 }
