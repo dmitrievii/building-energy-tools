@@ -45,6 +45,27 @@ def prepare_grid(admitted, layout_meta, arrangement):
     return x, y, data, angular_count, radial_count, periodic
 
 
+def angular_cell_edges(x, grid, angular_count, periodic):
+    """Cover the complete angular cell domain without adding weather samples.
+
+    A pooled full-cycle profile interpolates the shared seam midpoint.
+    Chronological/filtered grids keep independent half-cell end caps.
+    Missing endpoints remain masked; never bridge an absent seam neighbour.
+    This display extension is applied only after canonical quad admission.
+    """
+    core = grid[:, :angular_count]
+    first, last = core[:, :1], core[:, -1:]
+    left, right = first, last
+    if periodic:
+        both = np.isfinite(first) & np.isfinite(last)
+        midpoint = np.full_like(first, np.nan)
+        np.add(first * .5, last * .5, out=midpoint, where=both)
+        left = np.where(both, midpoint, first)
+        right = np.where(both, midpoint, last)
+    return (np.r_[0., x[:angular_count], float(angular_count)],
+            np.concatenate((left, core, right), axis=1))
+
+
 def has_valid_quad(z):
     v = np.isfinite(z)
     return bool((v[:-1,:-1] & v[1:,:-1] & v[:-1,1:] & v[1:,1:]).any())
@@ -100,6 +121,7 @@ def build_layers(fig, admitted, arrangement, *, mode, levels, labels, width, con
     t, z, _, _, _ = admitted
     x,y,grid,angular_count,radial_count,periodic = prepare_grid(admitted,_meta(fig.layout),arrangement)
     if not has_valid_quad(grid):raise ValueError("No complete neighbouring cells for circular contours.")
+    x,grid = angular_cell_edges(x,grid,angular_count,periodic)
     g = contourpy.contour_generator(x=x,y=y,z=np.ma.masked_invalid(grid),
         name="serial",corner_mask=False,line_type="Separate",fill_type="OuterOffset")
     finite = z[np.isfinite(z)]

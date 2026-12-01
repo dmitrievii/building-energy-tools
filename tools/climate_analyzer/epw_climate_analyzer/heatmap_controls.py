@@ -19,7 +19,7 @@ from .circular_heatmap import CARTESIAN, CIRCULAR, ARRANGEMENTS, CALENDAR_ANGLE,
 STORE="_r219_heatmap_settings"
 COUNTERS="_r219_heatmap_occurrences"
 MAX_PREFERENCES=128
-DEFAULT={"mode":CONTOURS,"interval":0.,"labels":True,"width":CONTOUR_DEFAULT_WIDTH,"contrast":"Auto","geometry":CARTESIAN,"arrangement":CALENDAR_ANGLE}
+DEFAULT={"mode":CONTOURS,"interval":0.,"labels":True,"width":CONTOUR_DEFAULT_WIDTH,"contrast":"Auto","geometry":CARTESIAN,"arrangement":CALENDAR_ANGLE,"boundary_guides":True}
 
 def semantic_key(fig,page):
     # Include chart family, physical quantity and axes, not variable dates,
@@ -117,6 +117,8 @@ def local_heatmap_settings(st,fig):
         values={**saved,"mode":mode,"labels":labels,"geometry":geometry,"arrangement":arrangement}
         if mode!=TILES:
             with st.expander(setting_text(st.session_state,"Contour settings"),expanded=False):
+                if geometry==CIRCULAR and arrangement==CALENDAR_ANGLE:
+                    values["boundary_guides"]=control(st,"boundary_guides","checkbox","Calendar boundary guides")
                 values["interval"]=control(st,"interval","number_input","Contour interval (0 = automatic)",min_value=0.,step=.5)
                 values["width"]=control(st,"width","slider","Contour line thickness [px]",min_value=CONTOUR_MIN_WIDTH,
                                           max_value=CONTOUR_MAX_WIDTH,step=.25)

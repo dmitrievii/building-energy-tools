@@ -73,6 +73,7 @@ _LABELS = {
     "Tiles + contour lines": "settings.hybrid",
     "This setting applies only to this diagram.": "settings.local_help",
     "Contour labels": "settings.contour_labels",
+    "Calendar boundary guides": "settings.boundary_guides",
     "Contour settings": "settings.contour_settings",
     "Contour interval (0 = automatic)": "settings.contour_interval",
     "Contour line thickness [px]": "settings.contour_width",
