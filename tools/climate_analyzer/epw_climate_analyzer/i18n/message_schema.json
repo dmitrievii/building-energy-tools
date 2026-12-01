@@ -19287,5 +19287,10 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "settings.native_reset_unavailable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

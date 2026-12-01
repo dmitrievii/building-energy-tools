@@ -3487,5 +3487,6 @@
   "journey.summary_temp": "{warm} tiene la mayor temperatura media de bulbo seco ({high} °C); {cold} la menor ({low} °C).",
   "journey.summary_solar": "Mayor GHI del periodo representado: {name} ({value} kWh/m²).",
   "journey.summary_delta": "Mayor diferencia de temperatura media respecto a {reference}: {name} ({delta} K).",
-  "journey.summary_insufficient": "Los climas seleccionados no comparten suficientes magnitudes para un resumen automático."
+  "journey.summary_insufficient": "Los climas seleccionados no comparten suficientes magnitudes para un resumen automático.",
+  "settings.native_reset_unavailable": "No se puede reiniciar la sesión de forma nativa. Recargue la página."
 }

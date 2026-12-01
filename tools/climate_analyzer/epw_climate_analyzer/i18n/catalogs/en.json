@@ -3487,5 +3487,6 @@
   "journey.summary_temp": "{warm} has the highest mean dry-bulb temperature ({high} °C); {cold} has the lowest ({low} °C).",
   "journey.summary_solar": "Highest represented-period GHI: {name} ({value} kWh/m²).",
   "journey.summary_delta": "Largest mean-temperature offset from {reference}: {name} ({delta} K).",
-  "journey.summary_insufficient": "The selected climates do not share enough variables for an automatic summary."
+  "journey.summary_insufficient": "The selected climates do not share enough variables for an automatic summary.",
+  "settings.native_reset_unavailable": "Native session reset unavailable. Reload the page."
 }

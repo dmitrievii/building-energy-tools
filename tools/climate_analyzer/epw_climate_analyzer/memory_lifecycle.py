@@ -296,7 +296,8 @@ def reset_session(state):
         from .session_reaper import request_native_reset
         import streamlit as st
         if not request_native_reset():
-            st.error("Native session reset unavailable. Reload the page.")
+            from .i18n import tr, get_locale
+            st.error(tr("settings.native_reset_unavailable", locale=get_locale(st.session_state)))
         else:
             # A fixed, trusted script; never interpolate user content. The
             # full document reload clears browser widget state as well.

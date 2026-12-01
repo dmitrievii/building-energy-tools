@@ -3487,5 +3487,6 @@
   "journey.summary_temp": "{warm} hat die höchste mittlere Trockenkugeltemperatur ({high} °C); {cold} die niedrigste ({low} °C).",
   "journey.summary_solar": "Höchste GHI im dargestellten Zeitraum: {name} ({value} kWh/m²).",
   "journey.summary_delta": "Größte mittlere Temperaturabweichung von {reference}: {name} ({delta} K).",
-  "journey.summary_insufficient": "Die gewählten Klimata besitzen nicht genügend gemeinsame Größen für eine automatische Zusammenfassung."
+  "journey.summary_insufficient": "Die gewählten Klimata besitzen nicht genügend gemeinsame Größen für eine automatische Zusammenfassung.",
+  "settings.native_reset_unavailable": "Das native Zurücksetzen der Sitzung ist nicht verfügbar. Laden Sie die Seite neu."
 }

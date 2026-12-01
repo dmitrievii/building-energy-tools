@@ -175,6 +175,63 @@ class Contracts:
                 if imported(scope,call.keywords[0].value.func)!=(PACKAGE+".locale","get_locale"):return None
                 return ("map",mappings(tree,mapping))
             return None
+        # F-Q13: admit only literal hits in exact reviewed shared label maps.
+        # Fallback chains are deliberately not inferred. Each direct map hit
+        # bypasses the fallback, while the English fast path preserves the
+        # supplied canonical English label.
+        spec={
+            (PACKAGE+".journey","shown"):("LABELS","",[
+                "if not isinstance(value, str):\n    return value",
+                "locale = get_locale(state)",
+                "if locale == 'en':\n    return value",
+                "if value in LABELS:\n    return tr(LABELS[value], locale=locale)",
+                "label = comparison_label(value, locale)",
+                "return extended_label(state, value) if label == value else label"]),
+            (PACKAGE+".extended_surface","shown"):("LABELS","",[
+                "if not isinstance(value, str):\n    return value",
+                "locale = get_locale(state)",
+                "if locale == 'en':\n    return value",
+                "key = LABELS.get(value)",
+                "return tr(key, locale=locale) if key else public_label(state, value)"]),
+            (PACKAGE+".public_surface","shown"):("_LABELS","public.",[
+                "if not isinstance(value, str) or get_locale(state) == 'en':\n    return value",
+                "key = _LABELS.get(value)",
+                "return message(state, key) if key else option_label(value, get_locale(state))"]),
+            (PACKAGE+".comparison","shown"):("LABELS","compare.",[
+                "return msg(LABELS[value], locale) if value in LABELS else calendar_label(value, locale)"]),
+        }.get((module,name))
+        if spec is not None:
+            map_name,prefix,expected=spec
+            if [unparse(n) for n in body]!=expected:return None
+            args=fn.args
+            is_locale=module==PACKAGE+".comparison"
+            if [a.arg for a in args.args]!=(["value","locale"] if is_locale else ["state","value"]):return None
+            if args.posonlyargs or args.kwonlyargs or args.vararg or args.kwarg:return None
+            for n in ast.walk(fn):
+                if not isinstance(n,ast.Call):continue
+                if unparse(n.func)=="get_locale" and imported(index.at[n],n.func) not in ((PACKAGE,"get_locale"),(PACKAGE+".locale","get_locale")):return None
+                if unparse(n.func)=="tr" and imported(index.at[n],n.func) not in ((PACKAGE,"tr"),(PACKAGE+".translator","tr")):return None
+            # Verify local prefix forwarder rather than trusting its name.
+            if prefix:
+                forwarder="msg" if is_locale else "message"
+                expected_type="prefix_locale" if is_locale else "prefix_state"
+                if self.contract(module,forwarder)!=(expected_type,prefix):return None
+                for n in ast.walk(fn):
+                    if isinstance(n,ast.Call) and unparse(n.func)==forwarder:
+                        binding,_=index.at[n].lookup(forwarder)
+                        if binding!=("function",function_def(tree,forwarder)):return None
+            # No map rebinding or subscript/attribute mutation may invalidate
+            # the literal dictionary. Existing comparison LABELS.update calls
+            # are explicitly parsed by mappings().
+            for n in ast.walk(tree):
+                if isinstance(n,ast.Name) and n.id==map_name and isinstance(n.ctx,(ast.Store,ast.Del)):
+                    if not any(isinstance(top,ast.Assign) and len(top.targets)==1 and top.targets[0] is n for top in tree.body):return None
+                if isinstance(n,(ast.Attribute,ast.Subscript)) and isinstance(n.value,ast.Name) and n.value.id==map_name and isinstance(n.ctx,(ast.Store,ast.Del)):return None
+                if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and unparse(n.func.value)==map_name and n.func.attr not in ("get","update"):return None
+                if isinstance(n,ast.Call) and unparse(n.func)==map_name+".update" and not any(isinstance(top,ast.Expr) and top.value is n for top in tree.body):return None
+            mapped=mappings(tree,map_name)
+            if not mapped or any(not isinstance(k,str) or not isinstance(v,str) for k,v in mapped.items()):return None
+            return ("map_locale" if is_locale else "map",{k:prefix+v for k,v in mapped.items()})
         # A simple message adapter returns tr("prefix."+key, locale=locale)
         # or tr(..., locale=get_locale(state)); permit empty **kwargs forwarding.
         if len(body)!=1 or not isinstance(body[0],ast.Return) or not isinstance(body[0].value,ast.Call):return None
@@ -188,7 +245,7 @@ class Contracts:
         loc=next((k.value for k in call.keywords if k.arg=="locale"),None)
         if unparse(loc)==pos[1].arg and call.args[0].right.id==pos[0].arg:return ("prefix_locale",prefix)
         if unparse(loc)==f"get_locale({pos[0].arg})" and call.args[0].right.id==pos[1].arg:
-            if imported(scope,loc.func)!=(PACKAGE+".locale","get_locale"):return None
+            if imported(scope,loc.func) not in ((PACKAGE+".locale","get_locale"),(PACKAGE,"get_locale")):return None
             return ("prefix_state",prefix)
         return None
 
@@ -223,9 +280,9 @@ def resolve(node,scope,index,contracts,override=None,depth=0):
         key=get_literal(node.args[0])
         loc=next((k.value for k in node.keywords if k.arg=="locale"),None)
         if not session_locale(loc,scope):return None
-    elif typ=="prefix_locale":
+    elif typ in ("prefix_locale","map_locale"):
         if len(node.args)!=2 or not session_locale(node.args[1],scope):return None
-        part=get_literal(node.args[0]);key=mapping+part if part is not None else None
+        part=get_literal(node.args[0]);key=(mapping.get(part) if typ=="map_locale" else mapping+part) if part is not None else None
     else:
         if len(node.args)!=2 or not session_state(node.args[0],scope):return None
         part=get_literal(node.args[1])
