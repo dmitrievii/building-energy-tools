@@ -1,6 +1,6 @@
 """Admission must fail closed on missing evidence or stale review."""
 import unittest
-from scripts.r223_final_admission import evaluate,queue,digest,GROUPS
+from scripts.r223_final_admission import evaluate,queue,digest,GROUPS,qualification_status,enforce_gate
 
 class AdmissionContract(unittest.TestCase):
     def fixture(self):
@@ -36,3 +36,42 @@ class AdmissionContract(unittest.TestCase):
         self.assertFalse(result["production_admitted"])
         a["coverage_inventory"]["ui_sites"][0]={**site,"line":2}
         self.assertEqual(evaluate(a,{},t,"fixture","source")["reviewed"],0)
+
+    def test_candidate_pass_does_not_imply_release_admission(self):
+        a,r,t=self.fixture()
+        result=evaluate(a,{},t,"fixture","source")
+        candidate=qualification_status(result,"candidate")
+        self.assertTrue(candidate["gate_pass"])
+        self.assertTrue(candidate["candidate_qualified"])
+        self.assertFalse(candidate["release_admitted"])
+        self.assertFalse(result["production_admitted"])
+        self.assertEqual(candidate["qualification_status"],"TECHNICALLY_QUALIFIED_REVIEW_OPEN")
+        self.assertFalse(qualification_status(result)["gate_pass"])
+        enforce_gate({**result,**candidate})
+        with self.assertRaises(SystemExit):
+            enforce_gate({**result,**qualification_status(result,"release")})
+
+    def test_candidate_requires_technical_success_and_known_keys(self):
+        a,r,t=self.fixture()
+        for group in GROUPS:
+            result=evaluate(a,r,{**t,group:"failure"},"fixture","source")
+            self.assertFalse(qualification_status(result,"candidate")["gate_pass"])
+        self.assertFalse(qualification_status({"error":"missing artifact"},"candidate")["gate_pass"])
+        a["coverage_inventory"]["unknown_literal_message_keys"]=[{"key":"missing"}]
+        result=evaluate(a,{},t,"fixture","source")
+        self.assertFalse(qualification_status(result,"candidate")["gate_pass"])
+        r["inventory_sha256"]=digest(queue(a))
+        r["decisions"]={k:{"disposition":"localized_verified","evidence":"fixture"} for k in queue(a)}
+        result=evaluate(a,r,t,"fixture","source")
+        self.assertFalse(qualification_status(result,"candidate")["gate_pass"])
+
+    def test_candidate_does_not_override_strict_release(self):
+        a,r,t=self.fixture()
+        result=evaluate(a,r,t,"fixture","source")
+        self.assertTrue(qualification_status(result,"release")["gate_pass"])
+        self.assertEqual(qualification_status(result,"release")["qualification_status"],"RELEASE_ADMITTED")
+        stale=evaluate(a,r,t,"fixture","changed")
+        self.assertTrue(qualification_status(stale,"candidate")["gate_pass"])
+        self.assertFalse(qualification_status(stale,"release")["gate_pass"])
+        with self.assertRaises(ValueError):
+            qualification_status(result,"invalid")

@@ -1,0 +1,115 @@
+name: Climate Analyzer R2.23 F-Q9 HF1 qualification gate separation
+on:
+  push:
+    branches: [climate-r223-fq9-hf1]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Verify unchanged scientific/UI sources and exact prior technical evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          prior="645f65e2428f0d49ca8cb4275660b2247618986e"
+          repo=os.environ["GITHUB_REPOSITORY"]
+          sha=os.environ["GITHUB_SHA"]
+          subprocess.run(["git","merge-base","--is-ancestor",prior,sha],check=True)
+          changed=set(subprocess.check_output(["git","diff","--name-only",prior,sha],text=True).splitlines())
+          allowed={
+              ".github/workflows/climate-analyzer-r223-fq5.yml",
+              ".github/workflows/climate-analyzer-r223-global.yml",
+              ".github/workflows/climate-analyzer-r223-fq9-hf1.yml",
+              "tools/climate_analyzer/scripts/r223_final_admission.py",
+              "tools/climate_analyzer/scripts/r223_fq5_audit.py",
+              "tools/climate_analyzer/tests/test_i18n_final_admission.py",
+              "tools/climate_analyzer/docs/R223_FQ5.md",
+          }
+          assert changed==allowed,changed
+          def gh(path):
+              return json.loads(subprocess.check_output(["gh","api",path],text=True))
+          runs=[46627724050,46627723984,46627724048,46627723940,46627723912,46627723896,46627723991,
+                46627724018,46627723879,46627723628,46627723722,46627723633,46627723890,46627723733,
+                46627723866,46627723647,46627723835,46627723782,46627723712,46627723585,46627723584]
+          admission_only={
+              46627724018:("admission",{"browser (0)","browser (1)","baseline","audit","parity"}),
+              46627723712:("F-Q admission evidence",{"report","browser (0)","browser (1)","parity",
+                 "domain (design-comparison)","domain (report-humidity)","domain (precipitation-utci)",
+                 "domain (solar-sky)","domain (wind-nv)"}),
+          }
+          evidence=[]
+          for run_id in runs:
+              run=gh(f"repos/{repo}/actions/runs/{run_id}")
+              assert run["head_sha"]==prior and run["status"]=="completed",run_id
+              jobs=gh(f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100")["jobs"]
+              assert jobs and all(j["status"]=="completed" for j in jobs),run_id
+              if run_id in admission_only:
+                  gate,names=admission_only[run_id]
+                  assert run["conclusion"]=="failure",run_id
+                  assert {j["name"] for j in jobs}==names|{gate},run_id
+                  assert all(j["conclusion"]==("failure" if j["name"]==gate else "success") for j in jobs),run_id
+              else:
+                  assert run["conclusion"]=="success" and all(j["conclusion"]=="success" for j in jobs),run_id
+              evidence.append({"run_id":run_id,"head_sha":prior,"jobs":[{"name":j["name"],"id":j["id"],"conclusion":j["conclusion"]} for j in jobs]})
+          out=Path("fq9-hf1-evidence");out.mkdir()
+          (out/"prior-evidence.json").write_text(json.dumps({"candidate_sha":sha,"prior_sha":prior,"verified_diff":sorted(changed),"runs":evidence},indent=2))
+          print("PASS 21 prior source runs; only two original final-admission failures; no scientific or UI source changes")
+          PY
+      - name: Install audit dependencies
+        working-directory: tools/climate_analyzer
+        run: pip install -r requirements.txt
+      - name: Gate contract tests and fresh residual audit
+        working-directory: tools/climate_analyzer
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m unittest discover -s tests -p test_i18n_final_admission.py
+          python scripts/r223_fq5_audit.py collect --out ../../fq9-hf1-evidence/audit
+      - name: Qualify development candidate and verify strict release remains blocked
+        working-directory: tools/climate_analyzer
+        env:
+          PYTHONPATH: .
+          FQ_REPORT: success
+          FQ_BROWSER: success
+          FQ_PARITY: success
+          FQ_DOMAIN: success
+          FQ_BASELINE: success
+        run: |
+          set -euo pipefail
+          python scripts/r223_fq5_audit.py admission --out ../../fq9-hf1-evidence/candidate --audit ../../fq9-hf1-evidence/audit/residual-ui-audit.json --gate candidate
+          if python scripts/r223_fq5_audit.py admission --out ../../fq9-hf1-evidence/release --audit ../../fq9-hf1-evidence/audit/residual-ui-audit.json; then
+            echo "Unexpected release admission"; exit 1
+          fi
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path("../../fq9-hf1-evidence")
+          a=json.loads((root/"candidate/admission.json").read_text())
+          b=json.loads((root/"release/admission.json").read_text())
+          assert a["candidate_count"]==b["candidate_count"]==2713
+          assert a["reviewed"]==b["reviewed"]==905
+          assert a["unresolved"]==b["unresolved"]==1808
+          assert a["unresolved_items"]==b["unresolved_items"]
+          assert a["gate_pass"] and a["candidate_qualified"] and not a["production_admitted"]
+          assert not b["gate_pass"] and not b["production_admitted"]
+          assert a["qualification_status"]==b["qualification_status"]=="TECHNICALLY_QUALIFIED_REVIEW_OPEN"
+          print("PASS technical candidate; strict production release remains blocked; unchanged residual ledger")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r223-fq9-hf1-evidence
+          path: fq9-hf1-evidence/

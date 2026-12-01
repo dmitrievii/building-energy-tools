@@ -1,6 +1,12 @@
 name: Climate Analyzer R2.23 F-Q9 deterministic daylight and verified adapter qualification
 on:
   workflow_dispatch:
+    inputs:
+      gate:
+        description: Qualification gate (release is strict and requires complete linguistic evidence)
+        type: choice
+        options: [release, candidate]
+        default: release
   push:
     branches: [climate-r223-i18n]
     paths:
@@ -134,6 +140,7 @@ jobs:
           print("PASS four chart-local runtime pairs")
           PY
   admission:
+    name: F-Q qualification gate (${{ inputs.gate || 'candidate' }})
     needs: [baseline,audit,browser,parity]
     if: always()
     runs-on: ubuntu-latest
@@ -150,8 +157,9 @@ jobs:
         with:
           name: r223-fq5-audit
           path: tools/climate_analyzer/fq5-audit
-      - run: PYTHONPATH=. python scripts/r223_fq5_audit.py admission --out fq5-admission --audit fq5-audit/residual-ui-audit.json
+      - run: PYTHONPATH=. python scripts/r223_fq5_audit.py admission --out fq5-admission --audit fq5-audit/residual-ui-audit.json --gate "$FQ_GATE"
         env:
+          FQ_GATE: ${{ inputs.gate || 'candidate' }}
           FQ_BASELINE: ${{ needs.baseline.result }}
           FQ_DOMAIN: ${{ needs.baseline.result }}
           FQ_REPORT: ${{ needs.audit.result }}

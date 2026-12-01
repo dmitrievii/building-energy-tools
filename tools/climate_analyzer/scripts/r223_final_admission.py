@@ -102,11 +102,49 @@ def evaluate(audit,review,technical,sha,source_sha,curated=None):
             "runtime_review_complete":bool(runtime_pass),"production_admitted":bool(admitted),
             "unresolved_items":[{"id":key,**items[key]} for key in unresolved]}
 
+def qualification_status(result,gate="release"):
+    """Candidate qualification is distinct from final production admission.
+
+    Missing, failed or invalid technical evidence blocks both modes.
+    Open residual review is allowed only in explicit candidate mode.
+    The existing release decision and complete evidence ledger remain intact.
+    """
+    if gate not in ("candidate","release"):
+        raise ValueError("Unknown qualification gate")
+    residual=result.get("unresolved_items")
+    unknown=result.get("invalid_unknown")
+    technical=result.get("technical")
+    evidence_valid=(isinstance(residual,list) and isinstance(unknown,list)
+                    and isinstance(technical,dict)
+                    and type(result.get("unresolved")) is int
+                    and result["unresolved"]==len(residual)
+                    and all(isinstance(item,dict) and "group" in item for item in residual))
+    candidate=(evidence_valid and result.get("technical_pass") is True
+               and all(technical.get(k)=="success" for k in GROUPS)
+               and not unknown and not any(item["group"]=="unknown_key" for item in residual)
+               and "error" not in result)
+    release=(candidate and result.get("production_admitted") is True
+             and not residual and result.get("runtime_review_complete") is True)
+    status=("RELEASE_ADMITTED" if release else
+            "TECHNICALLY_QUALIFIED_REVIEW_OPEN" if candidate else
+            "TECHNICAL_OR_EVIDENCE_BLOCKED")
+    return {"gate_mode":gate,"candidate_qualified":bool(candidate),
+            "release_admitted":bool(release),"qualification_status":status,
+            "gate_pass":bool(candidate if gate=="candidate" else release)}
+
+def enforce_gate(result):
+    if not result.get("gate_pass"):
+        raise SystemExit("QUALIFICATION BLOCKED: "+result.get("qualification_status","MISSING_EVIDENCE"))
+    print("PASS "+result["gate_mode"]+" gate: "+result["qualification_status"],flush=True)
+    if not result["release_admitted"]:
+        print("PRODUCTION NOT ADMITTED: residual linguistic/runtime review remains open",flush=True)
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--audit",type=Path,required=True)
     parser.add_argument("--review",type=Path,required=True)
     parser.add_argument("--output",type=Path,required=True)
+    parser.add_argument("--gate",choices=("candidate","release"),default="release")
     args=parser.parse_args()
     args.output.mkdir(parents=True,exist_ok=True)
     technical={k:os.environ.get("FQ_"+k.upper(),"missing") for k in GROUPS}
@@ -120,10 +158,10 @@ def main():
     except (OSError,ValueError,KeyError,TypeError,subprocess.CalledProcessError) as exc:
         result={"candidate_sha":sha,"technical":technical,"production_admitted":False,
                 "error":str(exc)}
+    result.update(qualification_status(result,args.gate))
     (args.output/"admission.json").write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps({k:v for k,v in result.items() if k!="unresolved_items"},ensure_ascii=False,indent=2))
-    if not result["production_admitted"]:
-        raise SystemExit("NOT ADMITTED: technical and residual runtime review gates must all close")
+    enforce_gate(result)
 
 if __name__=="__main__":
     main()

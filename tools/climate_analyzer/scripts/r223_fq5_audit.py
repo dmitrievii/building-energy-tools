@@ -8,7 +8,7 @@ from collections import Counter,defaultdict
 from pathlib import Path
 from scripts.audit_r223_global import audit,ROOT
 from scripts.r223_dynamic_review import render_dynamic_templates
-from scripts.r223_final_admission import evaluate,source_fingerprint,queue
+from scripts.r223_final_admission import evaluate,source_fingerprint,queue,qualification_status,enforce_gate
 from scripts.r223_verified_contracts import route_scope
 from epw_climate_analyzer.i18n import SUPPORTED_LOCALES,get_translator
 
@@ -31,7 +31,7 @@ def collect(out):
     print("PASS finite widget option sites",len(data["verified_widget_sites"]),flush=True)
     print("PASS static adapter wiring",len(rows),"sites; remaining",remaining,flush=True)
 
-def admission(out,audit_path):
+def admission(out,audit_path,gate="release"):
     out.mkdir(parents=True,exist_ok=True)
     data=json.loads(audit_path.read_text(encoding="utf-8"))
     rp=ROOT/"docs/R223_FQ_review.json"
@@ -42,6 +42,7 @@ def admission(out,audit_path):
     technical={k:os.environ.get("FQ_"+k.upper(),"missing") for k in ("report","browser","parity","domain")}
     if os.environ.get("FQ_BASELINE")!="success":technical["domain"]="baseline_not_verified"
     result=evaluate(data,review,technical,os.environ.get("GITHUB_SHA","unverified"),source,curated)
+    result.update(qualification_status(result,gate))
     remaining=result["unresolved_items"]
     groups=defaultdict(list)
     for row in remaining:
@@ -60,13 +61,14 @@ def admission(out,audit_path):
             writer.writerow({"id":row["id"],"group":row["group"],"file":site.get("file",""),"function":site.get("function",""),"line":site.get("line",""),"classification":site.get("classification",site.get("kind","")),"route_scope":route_scope(site),"expression":site.get("expression",""),"key":site.get("key",""),"disposition":"","evidence":""})
     print(json.dumps({k:v for k,v in result.items() if k!="unresolved_items"},ensure_ascii=False,indent=2),flush=True)
     print("Largest residual groups:",json.dumps(summary[:20],ensure_ascii=False),flush=True)
-    if not result["production_admitted"]:raise SystemExit("NOT ADMITTED: unresolved residual source/runtime evidence")
+    enforce_gate(result)
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("mode",choices=("collect","admission"))
     p.add_argument("--out",type=Path,required=True)
     p.add_argument("--audit",type=Path)
+    p.add_argument("--gate",choices=("candidate","release"),default="release")
     a=p.parse_args()
     if a.mode=="collect":collect(a.out)
-    else:admission(a.out,a.audit)
+    else:admission(a.out,a.audit,a.gate)
