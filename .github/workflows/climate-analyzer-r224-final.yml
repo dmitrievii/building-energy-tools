@@ -41,6 +41,9 @@ jobs:
           python -m unittest discover -s tests -p 'test_geographic*py' -v
           for p in test_i18n_core.py test_i18n_shell.py test_i18n_browser_locale.py test_i18n_flag_icons.py; do python -m unittest discover -s tests -p "$p" -v; done
           python -m pytest -q tests/test_r226_polar_heatmaps.py tests/test_r227_overview.py
+          python -m unittest discover -s tests -p 'test_i18n_widgets.py' -v
+          python -m unittest discover -s tests -p 'test_chart_presentation_global.py' -v
+          python -m unittest discover -s tests -p 'test_r219_sidebar_chart_state.py' -v
           python -m compileall -q app.py epw_climate_analyzer
       - name: Default offline bundle production resolution
         run: |

@@ -32,7 +32,11 @@ async function setLocale(p,l){
  await sidebar(p,false);
 }
 async function chart(p,l,idx){
- const fig=p.locator('[data-testid="stPlotlyChart"] .js-plotly-plot').filter({visible:true});
+ const panel=p.getByTestId('stMainBlockContainer').getByRole('tabpanel').filter({visible:true});
+ const metric=panel.locator('[class*="st-key-r227_metric_'+(idx===7?'Month':'Season')+'__i18n_"]');
+ await visible(p,metric);
+ assert.ok((await metric.innerText()).includes(cats[l][tag(110)]),'Canonical mean dry-bulb choice lost: '+l);
+ const fig=panel.locator('[data-testid="stPlotlyChart"] .js-plotly-plot').filter({visible:true});
  await visible(p,fig);
  const d=await fig.evaluate(e=>({x:[...e.data[0].x],y:[...e.data[0].y],title:e.layout.title?.text,xlabel:e.layout.xaxis?.title?.text,ylabel:e.layout.yaxis?.title?.text,hover:e.data[0].hovertemplate}));
  assert.ok(d.y.length>0&&d.y.every(x=>x===null||typeof x==='number'),JSON.stringify(d));
@@ -80,7 +84,7 @@ try{
      if(i===7||i===8){
        const data=await chart(p,l,i);
        if(l==='en')charts[width+'-'+i]=data;
-       else assert.deepEqual(data.y,charts[width+'-'+i].y,'Chart numeric parity');
+       else assert.deepEqual(data.y,charts[width+'-'+i].y,'Chart numeric parity for identical canonical metric');
      }
      observed.push(get(16+i));
     }
