@@ -3520,5 +3520,18 @@
   "geographic.clear": "Clear selection",
   "geographic.loading": "Searching…",
   "geographic.attribution": "Names: GeoNames (CC BY 4.0)",
-  "geographic.choose": "Select a geographic result"
+  "geographic.choose": "Select a geographic result",
+  "geographic.nearest_note": "Nearest available stations in the filtered catalogue (up to 20 physical stations). Distance is great-circle distance; coverage and suitability must be checked separately.",
+  "geographic.nearest_empty": "No stations with valid coordinates match the current filters.",
+  "geographic.distance": "Distance",
+  "geographic.station_identity": "Station identity",
+  "geographic.apply_coordinates": "Use city coordinates",
+  "geographic.apply_note": "Applies the selected geographic coordinates; the existing elevation lookup may run. No weather data are requested by this action.",
+  "geographic.column_name": "Name",
+  "geographic.column_country": "Country",
+  "geographic.column_region": "Region",
+  "geographic.column_state": "Federal state",
+  "geographic.column_latitude": "Latitude",
+  "geographic.column_longitude": "Longitude",
+  "geographic.column_climate_count": "Climate files"
 }
