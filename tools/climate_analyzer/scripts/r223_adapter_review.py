@@ -195,7 +195,7 @@ class Contracts:
             "passive":("a911f5772ba2839637684494e0af688a5b96d052",{"shown":("map_locale","LABELS")}),
             "shading_geometry":("b33854ec48c92b7903b908275299c7e7df602548",{"shown":("map_locale","LABELS")}),
             "solar_final":("1c63a9e902655fe24ac65a2b6541d79cb392c2c9",{"label":("map_locale","LABELS")}),
-            "ui":("610beada5b73a77c86bf8b4e53b4c3614e7feb60",{
+            "ui":("2ef2a41cac70c5261879809a01a296636e52d321",{
                 "ui_text":("direct_state",""),"group_label":("map_locale","GROUP_MESSAGES"),
                 "page_label":("map_locale","PAGE_MESSAGES"),"source_label":("map_locale","SOURCE_MESSAGES")}),
             "filters":("8628642af0caa196594397412b45d6880bfe2bcf",{
