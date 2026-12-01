@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F-Q6 residual public source and widget qualification
+name: Climate Analyzer R2.23 F-Q7 module-wide future and point source qualification
 on:
   workflow_dispatch:
   push:
@@ -9,6 +9,9 @@ on:
       - 'tools/climate_analyzer/scripts/r223_dynamic_review.py'
       - 'tools/climate_analyzer/scripts/r223_widget_review.py'
       - 'tools/climate_analyzer/tests/test_i18n_fq6.py'
+      - 'tools/climate_analyzer/tests/test_i18n_fq7.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/future_selected_ui.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/point_interpolation_ui.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/engine_ui.py'
       - 'tools/climate_analyzer/app.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/i18n/**'
@@ -48,6 +51,7 @@ jobs:
       - run: pip install -r requirements.txt
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_adapter_review.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_fq6.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_fq7.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_final_admission.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_chart_identity.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_widgets.py'

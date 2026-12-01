@@ -44,22 +44,17 @@ VARIABLES = {
 def _scope(st, product: EngineProduct) -> None:
     if product.report.get("product_kind") == "F1_SELECTED_BASE_FUTURE":
         r = product.report["future_request"]; d = product.report["diagnostics"]
-        st.info(f"{r['model']} / {r['member']} / {r['scenario']} · {r['future_window'][0]}–{r['future_window'][1]} · "
-            f"reference {r['reference_window'][0]}–{r['reference_window'][1]} · selected pattern {product.report['pattern_year']}. "
-            "Dates identify the inherited hourly pattern, not future event dates.")
-        st.caption(f"Base EPW SHA256: {product.report['base']['EPW_sha256']}")
-        st.caption(f"Water convention: {d['water_curve']}. Pressure: {d['pressure_contract']}. "
-            f"Selected base geometry and NASA source cell: {product.report['source_geometry']}")
-        st.warning("Research future climate: independent local accuracy and production readiness are not qualified. "
-            "NASA hurs is diagnostic; cloud cover, wind direction and event timing are inherited.")
+        st.info(provider_message(st.session_state,"f1_scope_period",model=r["model"],member=r["member"],scenario=r["scenario"],future=f"{r['future_window'][0]}–{r['future_window'][1]}",reference=f"{r['reference_window'][0]}–{r['reference_window'][1]}",pattern=product.report["pattern_year"]))
+        st.caption(provider_message(st.session_state,"f1_epw_hash",hash=product.report["base"]["EPW_sha256"]))
+        st.caption(provider_message(st.session_state,"f1_scope_conventions",water=provider_text(st.session_state,d["water_curve"]),pressure=provider_text(st.session_state,d["pressure_contract"]),geometry=product.report["source_geometry"]))
+        st.warning(provider_text(st.session_state,"Research future climate: independent local accuracy and production readiness are not qualified. NASA hurs is diagnostic; cloud cover, wind direction and event timing are inherited."))
         reference_rounding = sum(row.get("source_rounding_admission", {}).get("hours", 0)
                                  for row in d.get("reference", {}).get("years", []))
         base_rounding = product.report["base"].get("source_rounding_admission", {}).get("hours", 0)
         if base_rounding or reference_rounding:
-            st.warning(f"Bounded source-rounding admission: {base_rounding} base hours and {reference_rounding} reference hours. "
-                       "Derived vapour was projected to saturation at the unchanged source temperature; original EPWs and provider values were retained. Every adjustment is in the quality report.")
+            st.warning(provider_message(st.session_state,"f1_scope_rounding",base=base_rounding,reference=reference_rounding))
         if not d["total_precipitation_available"]:
-            st.caption("Liquid-rain proxy mode: the total-precipitation climate ratio scales liquid rain. Total precipitation and future snow are unknown.")
+            st.caption(provider_text(st.session_state,"Liquid-rain proxy mode: the total-precipitation climate ratio scales liquid rain. Total precipitation and future snow are unknown."))
         return
     future = product.report["calendar_mode"] == "climatology"
     station = product.report.get("product_kind") == "SAVED_STATION_T_RECONSTRUCTION"

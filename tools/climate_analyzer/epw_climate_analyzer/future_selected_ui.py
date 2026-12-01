@@ -1,6 +1,8 @@
 """F1 explicit base choice; no data requests on map edits, uploads or rerenders."""
 from __future__ import annotations
-from .i18n.provider import provider_text
+from .i18n.provider import provider_text, provider_message
+from .i18n import get_locale
+from .i18n.formatting import format_number
 
 from hashlib import sha256
 
@@ -21,7 +23,7 @@ def _session_bases(st):
         try:
             base = factory(); saved[base.sha256] = (base, sources)
         except (ValueError, KeyError, TypeError) as exc:
-            st.warning(f"{label} is not admitted for F1: {exc}")
+            st.warning(provider_message(st.session_state,"f1_not_admitted",label=provider_text(st.session_state,label),reason=exc))
     engine = st.session_state.get("ige_engine_completed_product")
     if isinstance(engine, EngineProduct) and engine.report.get("calendar_mode") == "historical" and not engine.report.get("product_kind"):
         add("Completed background", lambda: base_from_engine(engine), {"selected_base.sources.zip": engine.files["sources.zip"]})
@@ -39,6 +41,9 @@ def _session_bases(st):
 
 
 def render_future_source(st, activate):
+    locale=get_locale(st.session_state)
+    def n(value,decimals=0,grouping=False):return format_number(value,locale=locale,decimals=decimals,grouping=grouping)
+    def m(key,**fields):return provider_message(st.session_state,key,**fields)
     st.subheader(provider_text(st.session_state, "Future climate from a selected base"))
     st.write(provider_text(st.session_state, "Choose a complete annual weather pattern and its local climate reference. NASA monthly climate changes are applied to that reference while retaining the selected pattern's event sequence."))
     bases = _session_bases(st)
@@ -49,16 +54,16 @@ def render_future_source(st, activate):
         b = bases[key][0]
         kind = {"IGE_B0_BACKGROUND": "Grid background", "IGE_S1_INTERPOLATED_POINT": "Interpolated point",
                 "IGE_H1_STATION_YEAR": "Observed station year"}.get(b.identity["source_kind"], "EPW base")
-        return f"{b.request.label} · {b.request.year} · {kind}"
+        return f"{b.request.label} · {b.request.year} · {provider_text(st.session_state,kind)}"
     map_column, selection_column = st.columns([2, 1])
     choice = selection_column.selectbox(provider_text(st.session_state, "Selected annual base"), choices, format_func=label, key="ige_f1_base_choice")
     base, retained, errors = None, {}, []
     body = None
     if choice in bases:
         base, retained = bases[choice]
-        st.caption("The selected completed product supplies its own pressure and water conventions; its original EPW is retained unchanged.")
+        st.caption(provider_text(st.session_state,"The selected completed product supplies its own pressure and water conventions; its original EPW is retained unchanged."))
         if base.identity["source_kind"] == "IGE_H1_STATION_YEAR":
-            st.caption("The station method uses Buck liquid-water humidity and the published pressure level as a collocated proxy. Unconfirmed sensor heights remain recorded in the source report.")
+            st.caption(provider_text(st.session_state,"The station method uses Buck liquid-water humidity and the published pressure level as a collocated proxy. Unconfirmed sensor heights remain recorded in the source report."))
     else:
         if choice == "UPLOAD_EPW":
             upload = st.file_uploader(provider_text(st.session_state, "Base EPW"), type=["epw"], key="ige_f1_base_upload")
@@ -68,10 +73,10 @@ def render_future_source(st, activate):
             if active is not None: body = active.payload
             else: st.info(provider_text(st.session_state,"Load / find an EPW first, upload one here, or complete a historical background / S1 point year."))
         kind = st.selectbox(provider_text(st.session_state, "Base chronology"), ["Representative / typical year", "Actual observed year"], key="ige_f1_calendar", format_func=lambda value: provider_text(st.session_state,value))
-        curve = st.selectbox(provider_text(st.session_state, "Declared liquid-water convention"), [MK, BUCK], key="ige_f1_curve")
-        pressure_kind = st.selectbox(provider_text(st.session_state, "Pressure interpretation"), [COLLOCATED, SURFACE], key="ige_f1_pressure")
-        confirmed = st.checkbox("Accept the stated water convention and pressure interpretation as source assumptions; source sensor heights may be unconfirmed", key="ige_f1_source_assumptions")
-        st.caption("For uploaded EPWs, q is derived from the declared water RH, T and pressure. Rounded source dew point is retained in the ledger. A surface proxy receives the conditional 0-to-2m adapter once; collocated pressure receives none.")
+        curve = st.selectbox(provider_text(st.session_state, "Declared liquid-water convention"), [MK, BUCK], key="ige_f1_curve",format_func=lambda v:provider_text(st.session_state,v))
+        pressure_kind = st.selectbox(provider_text(st.session_state, "Pressure interpretation"), [COLLOCATED, SURFACE], key="ige_f1_pressure",format_func=lambda v:provider_text(st.session_state,v))
+        confirmed = st.checkbox(provider_text(st.session_state,"Accept the stated water convention and pressure interpretation as source assumptions; source sensor heights may be unconfirmed"), key="ige_f1_source_assumptions")
+        st.caption(provider_text(st.session_state,"For uploaded EPWs, q is derived from the declared water RH, T and pressure. Rounded source dew point is retained in the ledger. A surface proxy receives the conditional 0-to-2m adapter once; collocated pressure receives none."))
         if body is not None and confirmed:
             try:
                 base = admit_base(body, calendar_kind="REPRESENTATIVE_YEAR" if kind.startswith("Representative") else "ACTUAL_YEAR",
@@ -81,35 +86,34 @@ def render_future_source(st, activate):
     if base is not None:
         rounding = base.identity.get("source_rounding_admission")
         if rounding:
-            st.warning(f"Source rounding was reconciled in {rounding['hours']} hours for future-climate calculations. "
-                       "Only the derived vapour was lowered to saturation at the original temperature; the original EPW is unchanged. The quality report retains every adjustment.")
+            st.warning(m("f1_rounding",hours=rounding["hours"]))
         provenance = base.identity.get("source_provenance", {})
         markers = grid_markers({"source_geometry": provenance.get("geometry", {})})
         markers += donor_markers(provenance.get("donor_admission", []))
         signal_lat, signal_lon = base.identity["signal_site"]
         with map_column:
-            st.caption("Same map and source colours as historical climate. The marker follows the selected annual base.")
+            st.caption(provider_text(st.session_state,"Same map and source colours as historical climate. The marker follows the selected annual base."))
             render_source_map(st, signal_lat, signal_lon, base.location.elevation_m,
                               markers, key="future_base_"+base.sha256[:12])
         with selection_column:
-            st.write(f"Latitude: {base.location.latitude:.5f}°")
-            st.write(f"Longitude: {base.location.longitude:.5f}°")
-            st.write(f"Elevation: {base.location.elevation_m:g} m")
+            st.write(m("f1_lat",value=n(base.location.latitude,5)))
+            st.write(m("f1_lon",value=n(base.location.longitude,5)))
+            st.write(m("f1_height",value=n(base.location.elevation_m,2)))
             if (signal_lat, signal_lon) != (base.location.latitude, base.location.longitude):
-                st.caption(f"Selected request / NASA signal point: {signal_lat:.5f}°, {signal_lon:.5f}°. The base weather remains at the returned grid point shown in violet.")
-            st.caption("The base fixes the location and elevation. Choose or generate another historical base to change them.")
+                st.caption(m("f1_signal_point",lat=n(signal_lat,5),lon=n(signal_lon,5)))
+            st.caption(provider_text(st.session_state,"The base fixes the location and elevation. Choose or generate another historical base to change them."))
     else:
         with map_column:
             st.info(provider_text(st.session_state,"Choose an admitted annual base to display its location and sources on the map."))
     cols = st.columns(2)
-    cols[0].selectbox("GCM / member", ["CanESM5 / r1i1p1f1"], key="ige_f1_model")
-    scenario = cols[1].selectbox("SSP scenario", SCENARIOS, index=1, format_func=SCENARIO_LABELS.get, key="ige_f1_ssp",
-        help="SSP describes a socioeconomic and emissions pathway. The final number is approximate radiative forcing in W/m² in 2100, not a temperature increase or a probability.")
-    st.caption("All four NASA NEX-GDDP-CMIP6 Tier-1 SSPs can be requested for CanESM5 / r1i1p1f1. Each request must pass the original-source, calendar and variable-definition checks before export. The retained full-year replay covers SSP2-4.5; the other pathways are not independently qualified by that example.")
+    cols[0].selectbox(provider_text(st.session_state,"GCM / member"), ["CanESM5 / r1i1p1f1"], key="ige_f1_model")
+    scenario = cols[1].selectbox(provider_text(st.session_state,"SSP scenario"), SCENARIOS, index=1, format_func=lambda v:provider_text(st.session_state,SCENARIO_LABELS[v]), key="ige_f1_ssp",
+        help=provider_text(st.session_state,"SSP describes a socioeconomic and emissions pathway. The final number is approximate radiative forcing in W/m² in 2100, not a temperature increase or a probability."))
+    st.caption(provider_text(st.session_state,"All four NASA NEX-GDDP-CMIP6 Tier-1 SSPs can be requested for CanESM5 / r1i1p1f1. Each request must pass the original-source, calendar and variable-definition checks before export. The retained full-year replay covers SSP2-4.5; the other pathways are not independently qualified by that example."))
     with st.expander(provider_text(st.session_state, "What do the SSP scenarios mean?")):
-        st.write("SSP1-2.6: sustainability with low emissions. SSP2-4.5: an intermediate pathway. SSP3-7.0: regional rivalry with high emissions. SSP5-8.5: fossil-fuel-intensive development with very high emissions. These are alternative conditional futures; none is assigned a probability here.")
-        st.write("The number indicates approximate radiative forcing by 2100 relative to pre-industrial conditions. Local warming depends on model, location and period. SSP1-1.9 and other CMIP6 experiments are not part of the four-scenario NEX product used here.")
-        st.caption("NASA source documentation: https://www.nasa.gov/ames/earth-science/nasa-earth-exchange-nex/gddp/downscaled-climate-projections-nex-gddp-cmip6/")
+        st.write(provider_text(st.session_state,"SSP1-2.6: sustainability with low emissions. SSP2-4.5: an intermediate pathway. SSP3-7.0: regional rivalry with high emissions. SSP5-8.5: fossil-fuel-intensive development with very high emissions. These are alternative conditional futures; none is assigned a probability here."))
+        st.write(provider_text(st.session_state,"The number indicates approximate radiative forcing by 2100 relative to pre-industrial conditions. Local warming depends on model, location and period. SSP1-1.9 and other CMIP6 experiments are not part of the four-scenario NEX product used here."))
+        st.caption(provider_text(st.session_state,"NASA source documentation: https://www.nasa.gov/ames/earth-science/nasa-earth-exchange-nex/gddp/downscaled-climate-projections-nex-gddp-cmip6/"))
     c = st.columns(4)
     r0 = int(c[0].number_input(provider_text(st.session_state, "Reference first year"), 1950, 2025, 2002, key="ige_f1_ref_first"))
     r1 = int(c[1].number_input(provider_text(st.session_state, "Reference last year"), 1950, 2025, 2014, key="ige_f1_ref_last"))
@@ -133,30 +137,30 @@ def render_future_source(st, activate):
     mode = st.selectbox(provider_text(st.session_state, "Local climate reference"), modes, key="ige_f1_reference_mode", format_func=lambda value: provider_text(st.session_state,value))
     reference_base, evidence = None, ""
     if mode == POINT_GAP_LABEL:
-        st.caption("Missing episodes of at most two consecutive hours may be reconstructed from the same station network, after accuracy and physical checks. Every estimated value is recorded in the download. Longer gaps, rejected quality flags and unsupported years still block export. Independent accuracy qualification remains incomplete.")
+        st.caption(provider_text(st.session_state,"Missing episodes of at most two consecutive hours may be reconstructed from the same station network, after accuracy and physical checks. Every estimated value is recorded in the download. Longer gaps, rejected quality flags and unsupported years still block export. Independent accuracy qualification remains incomplete."))
     elif mode == POINT_LABEL:
-        st.caption("Builds each requested year with the same four stations and background grid cell. Missing or incompatible years block the result; completed years can be reused on Retry.")
+        st.caption(provider_text(st.session_state,"Builds each requested year with the same four stations and background grid cell. Missing or incompatible years block the result; completed years can be reused on Retry."))
     elif mode != "Same-chain multi-year background reference":
-        evidence = st.text_input("Evidence for the local reference period (provider, file documentation or source record)", key="ige_f1_period_evidence")
-        st.caption("TMY row-year labels do not establish its climatic reference period. An actual year outside the reference cannot be treated as its climate normal.")
+        evidence = st.text_input(provider_text(st.session_state,"Evidence for the local reference period (provider, file documentation or source record)"), key="ige_f1_period_evidence")
+        st.caption(provider_text(st.session_state,"TMY row-year labels do not establish its climatic reference period. An actual year outside the reference cannot be treated as its climate normal."))
         if mode == "Separate compatible reference EPW":
-            uploaded = st.file_uploader("Local reference EPW — same point, elevation and fixed UTC offset", type=["epw"], key="ige_f1_reference_upload")
+            uploaded = st.file_uploader(provider_text(st.session_state,"Local reference EPW — same point, elevation and fixed UTC offset"), type=["epw"], key="ige_f1_reference_upload")
             if uploaded is not None and base is not None:
                 try:
                     reference_base = admit_base(uploaded.getvalue(), calendar_kind="REPRESENTATIVE_YEAR",
                         pressure_contract=base.pressure_contract, water_curve=base.water_curve)
                 except (ValueError, TypeError, UnicodeError) as exc: errors.append(str(exc))
     else:
-        st.caption("Uses complete source years at this background cell and height. A missing year or a changed source geometry blocks the reference. Other points require fresh source acquisition; the old Graz reference is reused only for an exact matching request.")
-    liquid_proxy = st.checkbox("Allow the model total-precipitation change to scale liquid rain if total precipitation is unavailable; do not infer snowfall or total precipitation", key="ige_f1_liquid_proxy")
+        st.caption(provider_text(st.session_state,"Uses complete source years at this background cell and height. A missing year or a changed source geometry blocks the reference. Other points require fresh source acquisition; the old Graz reference is reused only for an exact matching request."))
+    liquid_proxy = st.checkbox(provider_text(st.session_state,"Allow the model total-precipitation change to scale liquid rain if total precipitation is unavailable; do not infer snowfall or total precipitation"), key="ige_f1_liquid_proxy")
     source_mode = st.selectbox(provider_text(st.session_state, "NASA sources"), ["Acquire original data / reuse matching completed request", "Use a saved original NASA source packet"], key="ige_f1_nasa_source_mode", format_func=lambda value: provider_text(st.session_state,value))
     source_upload = st.file_uploader(provider_text(st.session_state, "Original F1 NASA source ZIP"), type=["zip"], key="ige_f1_nasa_upload") if source_mode.startswith("Use") else None
     nex_packet = source_upload.getvalue() if source_upload is not None else None
     nex_sha = sha256(nex_packet).hexdigest() if nex_packet is not None else None
     request, identity = None, None
     if base is not None:
-        st.write(f"Selected base: {base.location.latitude:.5f}°, {base.location.longitude:.5f}° · {base.location.elevation_m:g} m · {len(base.data):,} hours")
-        st.caption(f"Original EPW SHA256: {base.sha256}")
+        st.write(m("f1_selected_base",lat=n(base.location.latitude,5),lon=n(base.location.longitude,5),height=n(base.location.elevation_m,2),hours=n(len(base.data),grouping=True)))
+        st.caption(m("f1_epw_hash",hash=base.sha256))
         try:
             request = SignalRequest(*base.identity["signal_site"], (r0, r1), (f0, f1), scenario=scenario)
             if mode in (POINT_LABEL, POINT_GAP_LABEL):
@@ -166,22 +170,22 @@ def render_future_source(st, activate):
                     epw_reference(base, base if mode == "Selected representative base" else reference_base,
                         request.reference_window, evidence)
                 else:
-                    errors.append("A compatible local reference EPW is required.")
-            elif not 2002 <= r0 <= r1 <= 2025: errors.append("Background reference source window is 2002–2025.")
+                    errors.append(provider_text(st.session_state,"A compatible local reference EPW is required."))
+            elif not 2002 <= r0 <= r1 <= 2025: errors.append(provider_text(st.session_state,"Background reference source window is 2002–2025."))
             if source_mode.startswith("Use"):
-                if nex_packet is None: errors.append("Upload the original NASA packet for this exact point, model, scenario and periods.")
-                elif len(nex_packet) > MAX_PACKET: errors.append("NASA packet exceeds the 120 MiB source budget.")
+                if nex_packet is None: errors.append(provider_text(st.session_state,"Upload the original NASA packet for this exact point, model, scenario and periods."))
+                elif len(nex_packet) > MAX_PACKET: errors.append(provider_text(st.session_state,"NASA packet exceeds the 120 MiB source budget."))
                 else:
                     try: admit_nex_packet(nex_packet, nex_sha, request)
-                    except Exception as exc: errors.append("NASA packet is not admitted: "+str(exc))
+                    except Exception as exc: errors.append(m("f1_packet_error",reason=exc))
             if not liquid_proxy and ("total_precipitation_depth_mm" not in base.data or mode != "Same-chain multi-year background reference"):
-                errors.append("Total precipitation is unavailable for this base/reference pair; explicitly allow the liquid-rain proxy or supply a reference with known total precipitation.")
+                errors.append(provider_text(st.session_state,"Total precipitation is unavailable for this base/reference pair; explicitly allow the liquid-rain proxy or supply a reference with known total precipitation."))
             identity = {"base": base.identity, "request": request.to_dict(), "reference_mode": mode,
                 "reference_sha256": reference_base.sha256 if reference_base is not None else None, "period_evidence": evidence,
                 "liquid_proxy": liquid_proxy, "NASA_source_mode": source_mode, "NASA_upload_sha256": nex_sha}
         except (ValueError, TypeError) as exc: errors.append(str(exc))
     for error in errors: st.warning(error)
-    st.caption("Build acquires the NASA sources for this exact request. Completed responses are saved for 24 hours on this app instance, so Retry can resume after a timeout. Matching retained original packets can be reused; other points, scenarios and periods require their own sources. NASA acquisition alone can take about 15 minutes; a new station reference requires additional downloads. The ZIP retains all original data for reuse.")
+    st.caption(provider_text(st.session_state,"Build acquires the NASA sources for this exact request. Completed responses are saved for 24 hours on this app instance, so Retry can resume after a timeout. Matching retained original packets can be reused; other points, scenarios and periods require their own sources. NASA acquisition alone can take about 15 minutes; a new station reference requires additional downloads. The ZIP retains all original data for reuse."))
     retry_current = st.session_state.get("ige_f1_error", (None,))[0] == identity and identity is not None
     if st.button(provider_text(st.session_state,"Retry future climate from this base" if retry_current else "Build future climate from this base"), type="primary", key="ige_f1_build", disabled=base is None or request is None or bool(errors)):
         st.session_state.pop("ige_f1_error", None)
@@ -190,47 +194,46 @@ def render_future_source(st, activate):
             if nex_packet is None and isinstance(previous, EngineProduct) and previous.report["future_request"] == request.to_dict():
                 nex_packet = previous.files["source_packets/NASA_NEX_original.sources.zip"]
                 nex_sha = sha256(nex_packet).hexdigest()
-            with st.status("Checking the selected base and local reference", expanded=True) as status:
-                def progress(message): status.update(label=str(message)); st.write(str(message))
+            with st.status(provider_text(st.session_state,"Checking the selected base and local reference"), expanded=True) as status:
+                def progress(message):
+                    display=provider_text(st.session_state,str(message))
+                    status.update(label=display); st.write(display)
                 completed = run_selected_future(base, request,
                     reference_mode={"Selected representative base": "REPRESENTATIVE_BASE", "Separate compatible reference EPW": "SEPARATE_REFERENCE_EPW",
                         "Same-chain multi-year background reference": "BACKGROUND_REFERENCE", POINT_LABEL: POINT_MODE, POINT_GAP_LABEL: POINT_GAP_MODE}[mode],
                     period_evidence=evidence, reference_base=reference_base,
                     nex_packet=nex_packet, nex_packet_sha256=nex_sha,
                     allow_liquid_precipitation_proxy=liquid_proxy, retained_sources=retained, progress=progress)
-                status.update(label="Full future year and exports verified", state="complete", expanded=False)
+                status.update(label=provider_text(st.session_state,"Full future year and exports verified"), state="complete", expanded=False)
             st.session_state[PRODUCT_KEY] = completed; st.session_state[REQUEST_KEY] = identity
         except Exception as exc:
             st.session_state["ige_f1_error"] = (identity, f"{type(exc).__name__}: {exc}")
         st.rerun()
     if st.session_state.get("ige_f1_error"):
         failed, error = st.session_state["ige_f1_error"]
+        request_label=provider_text(st.session_state,"Current request" if failed==identity else "Previous request")
         if "VAPOUR_ABOVE_SATURATION" in error or "DEWPOINT_OR_RADIATION_INCONSISTENT" in error:
-            st.error(("Current request" if failed == identity else "Previous request")+" could not be admitted: "
-                "the base or reference has inconsistent temperature and dew point. Known ERA5-derived 0.1°C rounding is handled with an explicit adjustment log; other supersaturation needs a separate source check. "
-                "The previous completed result remains available.")
+            st.error(m("f1_saturation_error",request=request_label))
             with st.expander(provider_text(st.session_state, "Source diagnostic")):
                 st.code(error)
         elif "F1_POINT_REFERENCE_YEAR_BLOCKED" in error or "F1_POINT_REFERENCE_BACKGROUND_BLOCKED" in error:
-            st.error(("Current request" if failed == identity else "Previous request")+
-                " could not build the station point reference. Every year must pass the same station and background checks.")
+            st.error(m("f1_station_error",request=request_label))
             with st.expander(provider_text(st.session_state, "Blocked year and source details"), expanded=True):
                 st.code(error)
         elif "F1_SOURCE_UNAVAILABLE" in error:
-            st.error(("Current request" if failed == identity else "Previous request")+" could not finish: NASA's data service did not respond. "
-                "Use Retry to resume from completed source downloads, or load a saved original NASA packet for this exact request. The previous completed climate is still available.")
+            st.error(m("f1_nasa_error",request=request_label))
             with st.expander(provider_text(st.session_state, "NASA connection diagnostic")):
                 st.code(error)
         else:
-            st.error(("Current request" if failed == identity else "Previous request")+" failed: "+error)
+            st.error(m("request_failed",request=request_label,reason=error))
     product = st.session_state.get(PRODUCT_KEY)
     if not isinstance(product, EngineProduct): return
     from .engine_ui import _scope, _downloads
     st.divider()
-    if st.session_state.get(REQUEST_KEY) != identity: st.warning("The downloads belong to the previous completed base and climate request.")
-    st.success(f"{len(product.dataset.data):,} hourly records; full future research year verified")
+    if st.session_state.get(REQUEST_KEY) != identity: st.warning(provider_text(st.session_state,"The downloads belong to the previous completed base and climate request."))
+    st.success(m("f1_hours",hours=n(len(product.dataset.data),grouping=True)))
     _scope(st, product); _downloads(st, product)
-    st.caption(f"Complete ZIP SHA256 for offline replay: {sha256(product.archive).hexdigest()}")
+    st.caption(m("f1_zip_hash",hash=sha256(product.archive).hexdigest()))
     st.download_button(provider_text(st.session_state, "Download all hourly adjustments"), product.files["adjustment_ledger.csv.gz"],
         file_name=product.download_stem+"_adjustments.csv.gz", key="ige_f1_ledger")
     with st.expander(provider_text(st.session_state, "Source contracts and qualification")):

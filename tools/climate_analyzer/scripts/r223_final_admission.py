@@ -48,7 +48,7 @@ def source_fingerprint():
         "tools/climate_analyzer/requirements.txt",".github/workflows/climate-analyzer-r223-global.yml",
         ".github/workflows/climate-analyzer-r223-inventory.yml",".github/workflows/climate-analyzer-r223-shell.yml",
         ".github/workflows/climate-analyzer-r223-utci-q.yml",".github/workflows/climate-analyzer-r223-sky.yml",
-        ".github/workflows/climate-analyzer-r223-fq5.yml","tools/climate_analyzer/docs/R223_FQ_catalogue_review.json",
+        ".github/workflows/climate-analyzer-r223-fq5.yml",".github/workflows/climate-analyzer-r223-solar-final.yml","tools/climate_analyzer/docs/R223_FQ_catalogue_review.json",
         "tools/climate_analyzer/docs/R223_FQ_settings_review.json"],cwd=root)
     if not content:raise ValueError("Missing candidate source tree")
     return hashlib.sha256(content).hexdigest()

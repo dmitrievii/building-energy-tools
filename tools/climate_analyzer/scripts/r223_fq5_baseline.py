@@ -9,6 +9,7 @@ REQUIRED={
     "climate-analyzer-r223-global.yml":{"report","browser (0)","browser (1)","parity","domain (report-humidity)","domain (wind-nv)","domain (solar-sky)","domain (precipitation-utci)","domain (design-comparison)"},
     "climate-analyzer-r223-utci-q.yml":{"utci-report","browser (0)","browser (1)","compare"},
     "climate-analyzer-r223-sky.yml":{"sky-report","browser (0)","browser (1)","compare"},
+    "climate-analyzer-r223-solar-final.yml":{"solar-final"},
     "climate-analyzer-r223-inventory.yml":{"inventory"},
     "climate-analyzer-r223-shell.yml":{"shell (0)","shell (1)","compare"},
 }
@@ -77,5 +78,5 @@ def main():
         if not pending:break
         if time.monotonic()>=deadline:raise SystemExit("Current-SHA evidence incomplete")
         time.sleep(60)
-    print("PASS integrated, Sky, UTCI, shell and inventory technical jobs on current or explicitly source-identical evidence; final admission remains independent")
+    print("PASS integrated, Solar, Sky, UTCI, shell and inventory technical jobs on current or explicitly source-identical evidence; final admission remains independent")
 if __name__=="__main__":main()

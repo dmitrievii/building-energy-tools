@@ -15,6 +15,7 @@ on:
       - 'tools/climate_analyzer/epw_climate_analyzer/p66_render.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/p6_report_structure.py'
       - 'tools/climate_analyzer/scripts/qualify_r223_solar_final.py'
+      - 'tools/climate_analyzer/tests/test_p2_directional_solar.py'
 permissions:
   contents: read
 jobs:

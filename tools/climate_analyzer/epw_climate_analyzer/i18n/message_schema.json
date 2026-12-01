@@ -16416,5 +16416,632 @@
       "height": "text"
     },
     "status": "draft_review"
+  },
+  "provider.point_intro_full": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_load_locations": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_locations_failed": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_actual_confirm": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_file_limits": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_buck": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_gradients": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_mixed": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_station_search": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_upload_ready": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_build_guidance": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_checking": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_completed": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_old_downloads": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_vertical": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_horizontal": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_try_other": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_ledger_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_coverage_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_epw_ok": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_progress_background": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_base_contract": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_station_contract": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_assumptions": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_uploaded_contract": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_map_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_location_fixed": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_model": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_scenario": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_scenario_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_scenarios_admission": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_scenario_meaning": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_forcing": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_nasa_docs": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_gap_reference": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_point_reference_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_period_evidence": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_tmy_reference": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_reference_upload": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_background_reference": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_liquid_proxy": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_reference_required": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_reference_window": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_packet_required": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_packet_budget": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_precip_missing": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_build_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_checking": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_verified": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_old_downloads": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_progress_reuse": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_progress_acquire": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_progress_check": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_progress_apply": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_scope_warning": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_scope_rain": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.request_current": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.request_previous": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_interpolated": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_observed": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_epw_base": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_completed_background": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_completed_point": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_completed_station": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_mk": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_buck": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_collocated": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_surface": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_ssp126": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_ssp245": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_ssp370": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f1_ssp585": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_mean_t": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_mean_p": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_mean_rh": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_donor": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_distance": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_trh_height": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_pressure_height": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_admitted": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_selected": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_admission_failures": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_station": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_year": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_expected_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_temperature_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_humidity_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_pressure_hours": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_donor_admitted": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.point_coverage_blockers": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.request_failed": {
+    "kind": "text",
+    "fields": {
+      "request": "text",
+      "reason": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.point_invalid": {
+    "kind": "text",
+    "fields": {
+      "reason": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.point_hours": {
+    "kind": "text",
+    "fields": {
+      "hours": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.point_correction": {
+    "kind": "text",
+    "fields": {
+      "temp": "text",
+      "pressure": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.point_donor_failure": {
+    "kind": "text",
+    "fields": {
+      "admitted": "text",
+      "total": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.point_epw_missing": {
+    "kind": "text",
+    "fields": {
+      "reason": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.f1_not_admitted": {
+    "kind": "text",
+    "fields": {
+      "label": "text",
+      "reason": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.f1_rounding": {
+    "kind": "text",
+    "fields": {
+      "hours": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.f1_lat": {
+    "kind": "text",
+    "fields": {
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.f1_lon": {
+    "kind": "text",
+    "fields": {
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.f1_height": {
+    "kind": "text",
+    "fields": {
+      "value": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.f1_signal_point": {
+    "kind": "text",
+    "fields": {
+      "lat": "text",
+      "lon": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.f1_selected_base": {
+    "kind": "text",
+    "fields": {
+      "lat": "text",
+      "lon": "text",
+      "height": "text",
+      "hours": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.f1_epw_hash": {
+    "kind": "text",
+    "fields": {
+      "hash": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.f1_packet_error": {
+    "kind": "text",
+    "fields": {
+      "reason": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.f1_saturation_error": {
+    "kind": "text",
+    "fields": {
+      "request": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.f1_station_error": {
+    "kind": "text",
+    "fields": {
+      "request": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.f1_nasa_error": {
+    "kind": "text",
+    "fields": {
+      "request": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.f1_hours": {
+    "kind": "text",
+    "fields": {
+      "hours": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.f1_zip_hash": {
+    "kind": "text",
+    "fields": {
+      "hash": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.f1_scope_period": {
+    "kind": "text",
+    "fields": {
+      "model": "text",
+      "member": "text",
+      "scenario": "text",
+      "future": "text",
+      "reference": "text",
+      "pattern": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.f1_scope_conventions": {
+    "kind": "text",
+    "fields": {
+      "water": "text",
+      "pressure": "text",
+      "geometry": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.f1_scope_rounding": {
+    "kind": "text",
+    "fields": {
+      "base": "text",
+      "reference": "text"
+    },
+    "status": "draft_review"
   }
 }

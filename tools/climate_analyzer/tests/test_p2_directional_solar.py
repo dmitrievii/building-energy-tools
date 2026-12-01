@@ -309,7 +309,13 @@ class P2Tests(unittest.TestCase):
         self.assertIn("render_temporal_shading(df,geometry=geometry,has_energy=has_energy)",funcs["render_shading_design"])
         self.assertIn("render_shading_analysis(df,_active_solar_ground_albedo(df),geometry=geometry)",funcs["render_shading_design"])
         self.assertIn("shading_frame(data,geometry=geometry",funcs["render_temporal_shading"])
-        self.assertIn("shading_calendar(frame,metric",funcs["render_temporal_shading"])
+        self.assertIn("calendar_result(frame,metric",funcs["render_temporal_shading"])
+        # The localized wrapper must still route to the original physical operator.
+        calendar=ast.parse((root/"epw_climate_analyzer/shading_calendar.py").read_text(encoding="utf-8"))
+        wrapper=next(n for n in calendar.body if isinstance(n,ast.FunctionDef) and n.name=="calendar_result")
+        calls=[n for n in ast.walk(wrapper) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=="shading_calendar"]
+        self.assertEqual(len(calls),1)
+        self.assertEqual([ast.unparse(a) for a in calls[0].args],["frame","metric","period","dimension","statistic"])
         self.assertIn("geometry=geometry",funcs["render_shading_design"])
         self.assertIn('"Shading analysis"',funcs["page_derivation_flags"])
         for route in ("main","render_generated_climate_analysis","render_canonical_climate_analysis"):
