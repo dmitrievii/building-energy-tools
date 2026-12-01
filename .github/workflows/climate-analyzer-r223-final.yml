@@ -1,0 +1,57 @@
+name: Climate Analyzer R2.23 FINAL admission and baseline freeze
+on:
+  push:
+    branches: [climate-r223-i18n]
+    paths:
+      - '.github/workflows/climate-analyzer-r223-final.yml'
+      - 'tools/climate_analyzer/scripts/r223_release_freeze.py'
+      - 'tools/climate_analyzer/docs/R223_FINAL.md'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Reconcile exact existing evidence and admit technical production
+        run: python tools/climate_analyzer/scripts/r223_release_freeze.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r223-final-release-evidence
+          path: release-evidence/
+          retention-days: 90
+  freeze:
+    needs: reconcile
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: r223-final-release-evidence
+          path: evidence
+      - name: Freeze exact admitted SHA without force
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          x=json.loads(Path("evidence/admission.json").read_text())
+          assert x["candidate_sha"]==os.environ["GITHUB_SHA"]
+          assert x["production_admitted"] is True and x["technical_pass"] is True
+          PY
+          git push origin "${GITHUB_SHA}:refs/tags/climate-r223-final"
+          git ls-remote --exit-code origin refs/tags/climate-r223-final
