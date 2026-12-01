@@ -6298,9 +6298,8 @@ def main() -> None:
     if os.environ.get("IGE_R14_DEGREE_FRAGMENT")=="1":
         st.session_state["_r14_full_runs"]=st.session_state.get("_r14_full_runs",0)+1
     st.sidebar.caption("Building Energy Tools")
-    st.sidebar.title(APP_NAME)
     from epw_climate_analyzer.i18n.ui import render_language_selector, ui_text
-    render_language_selector(st)
+    render_language_selector(st, APP_NAME)
     _sidebar_layout.render_nav_style(st)
     global _r219_nav_area, _r219_climate_area, _r219_filter_area, _r219_filter_panel
     _r219_climate_area=st.sidebar.container()

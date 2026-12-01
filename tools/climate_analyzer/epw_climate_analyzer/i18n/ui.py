@@ -8,6 +8,7 @@ from .translator import tr
 
 LANGUAGE_WIDGET_KEY = "_ige_i18n_language"
 LANGUAGE_NAMES = {"en": "English", "de": "Deutsch", "es": "Español", "ru": "Русский"}
+LANGUAGE_FLAGS = {"en": "🇬🇧", "de": "🇩🇪", "es": "🇪🇸", "ru": "🇷🇺"}
 GROUP_MESSAGES = {
     "Climate source": "nav.group.source", "Overview": "nav.group.overview",
     "Climate": "nav.group.climate", "Explore": "nav.group.explore",
@@ -45,18 +46,28 @@ def source_label(source, locale):
     return tr(SOURCE_MESSAGES[source], locale=locale)
 
 
-def render_language_selector(st):
+def _choose_language(state, locale):
+    set_locale(state, locale)
+    # Retain the former radio state key as a scalar compatibility mirror.
+    state[LANGUAGE_WIDGET_KEY] = locale
+
+
+def render_language_selector(st, title="Climate Analyzer"):
+    """Title and compact native popover; callback commits only locale state."""
     state = st.session_state
     locale = get_locale(state)
-    # Stable label and option vocabulary prevent widget identity changes.
-    # A separate scalar survives reruns even if the widget is later unmounted.
-    if LANGUAGE_WIDGET_KEY not in state:
-        state[LANGUAGE_WIDGET_KEY] = locale
-    selected = st.sidebar.radio("Language", SUPPORTED_LOCALES,
-                                key=LANGUAGE_WIDGET_KEY, horizontal=True,
-                                format_func=LANGUAGE_NAMES.__getitem__,
-                                label_visibility="collapsed")
-    locale = set_locale(state, selected)
+    state[LANGUAGE_WIDGET_KEY] = locale
+    header = st.sidebar.container(key="_ige_language_header")
+    title_area, action_area = header.columns([3, 1.25], gap="small", vertical_alignment="center")
+    title_area.markdown("### " + title)
+    menu = action_area.popover(f"{LANGUAGE_FLAGS[locale]} {locale.upper()}", use_container_width=True)
+    for code in SUPPORTED_LOCALES:
+        label = f"{LANGUAGE_FLAGS[code]} {LANGUAGE_NAMES[code]}"
+        if code == locale:
+            label += " ✓"
+        menu.button(label, key=f"_ige_i18n_choose_{code}", use_container_width=True,
+                    on_click=_choose_language, args=(state, code))
+    locale = get_locale(state)
     if locale != DEFAULT_LOCALE:
         st.sidebar.caption(tr("app.partial_notice", locale=locale))
     return locale

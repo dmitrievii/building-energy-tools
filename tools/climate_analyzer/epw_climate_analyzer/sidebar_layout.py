@@ -49,6 +49,22 @@ def page_button_key(page):
     return "_r220_page_"+page.replace(" ","_")
 
 NAV_CSS="""<style>
+/* Compact native language popover alongside the product title. */
+section[data-testid="stSidebar"] .st-key-_ige_language_header [data-testid="stHorizontalBlock"] {
+    gap:.4rem!important; align-items:center!important; flex-wrap:nowrap!important;
+}
+section[data-testid="stSidebar"] .st-key-_ige_language_header h3 {
+    font-size:1.13rem!important; line-height:1.22!important; padding:0!important;
+    margin:0!important; overflow-wrap:normal;
+}
+section[data-testid="stSidebar"] .st-key-_ige_language_header [data-testid="stPopoverButton"] {
+    font-size:.8rem!important; min-height:1.9rem!important;
+    padding:.2rem .25rem!important; gap:.1rem!important; white-space:nowrap!important;
+}
+section[data-testid="stSidebar"] .st-key-_ige_language_header [data-testid="stPopoverButton"] p {
+    margin:0!important; white-space:nowrap!important;
+}
+
 section[data-testid="stSidebar"] .st-key-_r220_navigation_tree,
 section[data-testid="stSidebar"] .st-key-_r220_navigation_tree [data-testid="stVerticalBlock"] {
     gap:.15rem!important;

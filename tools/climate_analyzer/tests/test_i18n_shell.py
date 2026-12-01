@@ -2,7 +2,7 @@
 import unittest
 from epw_climate_analyzer.i18n import tr, get_locale
 from epw_climate_analyzer.i18n.ui import (
-    LANGUAGE_WIDGET_KEY, LANGUAGE_NAMES, GROUP_MESSAGES, PAGE_MESSAGES,
+    LANGUAGE_WIDGET_KEY, LANGUAGE_NAMES, LANGUAGE_FLAGS, GROUP_MESSAGES, PAGE_MESSAGES,
     SOURCE_MESSAGES, render_language_selector, group_label, page_label, source_label,
 )
 from epw_climate_analyzer import sidebar_layout, ui_contract, about_content
@@ -12,10 +12,23 @@ class FakeSidebar:
     def __init__(self, selection):
         self.selection = selection
         self.captions = []
-    def radio(self, label, options, **kwargs):
-        self.options = tuple(options)
-        self.kwargs = kwargs
-        return self.selection
+        self.buttons = {}
+        self.trigger = None
+        self.heading = None
+    def container(self, **kwargs):
+        self.container_key = kwargs["key"]
+        return self
+    def columns(self, *args, **kwargs):
+        return self, self
+    def markdown(self, text):
+        self.heading = text
+    def popover(self, label, **kwargs):
+        self.trigger = label
+        return self
+    def button(self, label, **kwargs):
+        self.buttons[kwargs["key"]] = label
+        if kwargs["key"] == "_ige_i18n_choose_" + self.selection:
+            kwargs["on_click"](*kwargs["args"])
     def caption(self, text):
         self.captions.append(text)
 
@@ -59,8 +72,16 @@ class ShellTests(unittest.TestCase):
         a = FakeApp("de", state)
         self.assertEqual(render_language_selector(a), "de")
         self.assertEqual(get_locale(state), "de")
-        self.assertEqual(a.sidebar.kwargs["key"], LANGUAGE_WIDGET_KEY)
-        self.assertEqual(a.sidebar.kwargs["format_func"]("ru"), "Русский")
+        self.assertEqual(state[LANGUAGE_WIDGET_KEY], "de")
+        self.assertEqual(a.sidebar.container_key, "_ige_language_header")
+        self.assertEqual(a.sidebar.trigger, LANGUAGE_FLAGS["en"] + " EN")
+        self.assertEqual(a.sidebar.heading, "### Climate Analyzer")
+        self.assertEqual(a.sidebar.buttons["_ige_i18n_choose_ru"], LANGUAGE_FLAGS["ru"] + " Русский")
+        again = FakeApp("de", state)
+        self.assertEqual(render_language_selector(again), "de")
+        self.assertEqual(again.sidebar.trigger, LANGUAGE_FLAGS["de"] + " DE")
+        self.assertTrue(again.sidebar.buttons["_ige_i18n_choose_de"].endswith(" ✓"))
+        self.assertEqual(len(again.sidebar.buttons), len(LANGUAGE_NAMES))
         self.assertTrue(a.sidebar.captions)
         for key, value in original.items():
             self.assertIs(state[key], value)

@@ -37,10 +37,20 @@ async function settle(p){
  throw Error('Runtime did not settle');
 }
 async function switchTo(p,lang){
- const group=p.locator('.st-key-_ige_i18n_language');
- const label=await unique(p,group.getByText(langs[lang][0],{exact:true}), 'language '+lang);
+ const header=p.locator('.st-key-_ige_language_header');
+ const trigger=header.getByTestId('stPopoverButton');
+ const current=await unique(p,trigger,'language popover');
+ const code=lang.toUpperCase();
+ if((await current.innerText()).includes(code))return;
+ const option=p.locator('.st-key-_ige_i18n_choose_'+lang+' button');
+ if(!(await option.isVisible()))await current.click();
+ for(const key of Object.keys(langs)){
+   await unique(p,p.locator('.st-key-_ige_i18n_choose_'+key+' button').filter({hasText:langs[key][0]}),'language option '+key);
+ }
+ const label=await unique(p,option.filter({hasText:langs[lang][0]}),'language '+lang);
  await label.click();
  await settle(p);
+ await unique(p,trigger.filter({hasText:code}),'selected language '+code);
 }
 
 const catalogs={};
