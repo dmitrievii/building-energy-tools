@@ -35,11 +35,15 @@ async function chart(p,l,idx){
  const panel=p.getByTestId('stMainBlockContainer').getByRole('tabpanel').filter({visible:true});
  const metric=panel.locator('[class*="st-key-r227_metric_'+(idx===7?'Month':'Season')+'__i18n_"]');
  await visible(p,metric);
- assert.ok((await metric.innerText()).includes(cats[l][tag(110)]),'Canonical mean dry-bulb choice lost: '+l);
+ const expected=cats[l][tag(110)];
+ const selected=metric.locator('[data-baseweb="select"]').filter({hasText:expected});
+ try { await selected.waitFor({state:'visible',timeout:30000}); }
+ catch(e) { throw Error('Canonical mean dry-bulb choice lost: '+l+' '+JSON.stringify(await metric.evaluate(el=>({text:el.innerText,html:el.outerHTML.slice(0,5000)}))),{cause:e}); }
  const fig=panel.locator('[data-testid="stPlotlyChart"] .js-plotly-plot').filter({visible:true});
  await visible(p,fig);
  const d=await fig.evaluate(e=>({x:[...e.data[0].x],y:[...e.data[0].y],title:e.layout.title?.text,xlabel:e.layout.xaxis?.title?.text,ylabel:e.layout.yaxis?.title?.text,hover:e.data[0].hovertemplate}));
  assert.ok(d.y.length>0&&d.y.every(x=>x===null||typeof x==='number'),JSON.stringify(d));
+ assert.equal(d.ylabel,expected,'Chart quantity must match selected canonical metric');
  if(l!=='en'){assert.notEqual(d.xlabel,cats.en[tag(idx===7?43:44)]);assert.ok(d.hover&&!d.hover.includes('Mean dry-bulb'));}
  return d;
 }

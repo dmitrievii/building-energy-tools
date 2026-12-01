@@ -22,5 +22,13 @@ for locale in ("en","de","es","ru"):
             else:expected=x
             assert y==expected,(locale,file.name,x,y,expected)
         rows.append({"locale":locale,"file":file.name,"rows":len(a)-1,"status":"PASS"})
+# Cross-check browser trace against the selected canonical CSV column.
+browser=json.loads((root/"browser.json").read_text())
+for width in (1280,390):
+    for idx,filename in ((7,"epw_monthly_summary.csv"),(8,"epw_seasonal_summary.csv")):
+        table=read(root/"en"/filename)
+        column=table[0].index("Mean dry-bulb [°C]")
+        expected=[float(row[column]) if row[column] else None for row in table[1:]]
+        assert browser["charts"][f"{width}-{idx}"]["y"]==expected,(width,filename)
 (root/"csv-evidence.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2))
 print(f"PASS {len(rows)} downloaded CSVs")

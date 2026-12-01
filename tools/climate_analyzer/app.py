@@ -3372,7 +3372,7 @@ render_compare_climates=render_r223_epw_comparison
 def render_calculated_epw_statistics(df: pd.DataFrame) -> None:
     """Render the canonical EPW statistics through the Overview locale adapter."""
     from epw_climate_analyzer.i18n import get_locale
-    from epw_climate_analyzer.i18n.overview import label,msg,table_display,csv_bytes,chart_display,interpretation
+    from epw_climate_analyzer.i18n.overview import label,msg,table_display,csv_bytes,chart_display,interpretation,summary_metric_selector
     from epw_climate_analyzer.i18n.widgets import localized_selectbox
     locale=get_locale(st.session_state)
     def show(value):return label(value,locale)
@@ -3395,10 +3395,8 @@ def render_calculated_epw_statistics(df: pd.DataFrame) -> None:
         with tabs[idx]:
             table=summary(df)
             display(table,tab_names[idx],filename,"summary")
-            numeric_columns=[col for col in table.columns if col!=axis and pd.api.types.is_numeric_dtype(table[col])]
-            if numeric_columns:
-                metric=localized_selectbox(st,st.session_state,show("Monthly chart metric" if idx==7 else "Seasonal chart metric"),
-                    numeric_columns,key="r227_metric_"+axis,index=numeric_columns.index("Mean dry-bulb [°C]") if "Mean dry-bulb [°C]" in numeric_columns else 0,format_func=show)
+            metric=summary_metric_selector(st,st.session_state,table,axis,locale)
+            if metric is not None:
                 fig=px.bar(table,x=axis,y=metric,title=f"{tab_names[idx]}: {metric}",color_discrete_sequence=[semantic_color_from_text(metric)])
                 fig.update_layout(template="plotly_white",xaxis_title=axis,yaxis_title=metric)
                 fig=chart_display(fig,table,axis,metric,locale)

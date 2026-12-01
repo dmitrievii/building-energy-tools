@@ -287,3 +287,35 @@ def quality(issue_count,error_count,locale):
     if locale=="en":return data_quality_interpretation(issue_count,error_count)
     if not issue_count:return tr("extended.no_quality_issue",locale=locale)
     return tr("extended.quality_issues_note",locale=locale,count=number(issue_count,locale,0),errors=number(error_count,locale,0))
+
+# Stable semantic IDs for calendar-summary choices; statistics remain canonical.
+SUMMARY_METRIC_COLUMNS = {
+    "hours": "Hours", "temperature": "Mean dry-bulb [°C]",
+    "temperature_min": "Min dry-bulb [°C]", "temperature_max": "Max dry-bulb [°C]",
+    "daily_amplitude": "Mean daily amplitude [K]", "relative_humidity": "Mean RH [%]",
+    "humidity_ratio": "Mean humidity ratio [g/kg]", "enthalpy": "Mean enthalpy [kJ/kg]",
+    "ghi": "GHI [kWh/m²]", "dni": "DNI [kWh/m²]", "dhi": "DHI [kWh/m²]",
+    "wind_speed": "Mean wind speed [m/s]", "hdd18": "HDD18 [K·d]",
+    "cdd26": "CDD26 [K·d]", "precipitation": "Precipitation [mm]",
+    "clear_sky_hours": "Clear-sky hours", "overcast_hours": "Overcast hours",
+    "natural_ventilation_hours": "Natural-ventilation hours",
+}
+
+def summary_metric_choices(table, axis):
+    reverse = {column: metric for metric, column in SUMMARY_METRIC_COLUMNS.items()}
+    return [reverse[c] for c in table if c != axis and pd.api.types.is_numeric_dtype(table[c])]
+
+def summary_metric_selector(area, state, table, axis, locale):
+    from .widgets import localized_selectbox
+    choices = summary_metric_choices(table, axis)
+    if not choices:
+        return None
+    key = "r227_metric_" + axis
+    previous = state.get(key)
+    if previous in SUMMARY_METRIC_COLUMNS.values():
+        state[key] = next(k for k, v in SUMMARY_METRIC_COLUMNS.items() if v == previous)
+    metric = localized_selectbox(area, state,
+        label("Monthly chart metric" if axis == "Month" else "Seasonal chart metric", locale),
+        choices, key=key, index=choices.index("temperature") if "temperature" in choices else 0,
+        format_func=lambda value: label(SUMMARY_METRIC_COLUMNS[value], locale))
+    return SUMMARY_METRIC_COLUMNS[metric]

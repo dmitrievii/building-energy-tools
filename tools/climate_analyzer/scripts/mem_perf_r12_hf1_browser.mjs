@@ -266,13 +266,13 @@ async function degreePilot(p,cycle){
  // A fragment rerun intentionally does not refresh the sidebar basket
  // count. The figure's own report count reads the same authoritative
  // session report list and is rendered within the fragment.
- const localCount=p.getByTestId('stMain').getByText(/^Report: \d+ saved diagram\(s\)\.$/).first();
+ const localCount=p.getByTestId('stMain').getByText(/^\d+ captured diagrams · [\d.]+ MiB$/).first();
  const priorCount=Number((await localCount.innerText()).match(/\d+/)[0]);
  console.log('Degree pilot cycle '+cycle+': fragment-only slider PASS; report count before '+priorCount);
  await p.getByTestId('stMain').getByRole('button',{name:'Add to report',exact:true}).first().click();
  await settle(p);
  await p.waitForFunction(n=>Array.from(document.querySelectorAll('[data-testid="stMain"] [data-testid="stCaptionContainer"]')).some(el=>{
-   const m=el.innerText.match(/^Report: (\d+) saved diagram\(s\)\.$/);
+   const m=el.innerText.match(/^(\d+) captured diagrams · [\d.]+ MiB$/);
    return m&&Number(m[1])===n+1;
  }),priorCount,{timeout:30000});
  const afterSave=parse(await marker.innerText());
@@ -315,12 +315,12 @@ async function preflight(ctx,p){
      await step('Degree days dropdown, fragment slider and report capture',()=>degreePilot(p,0));
    else if(!parity)await step('report button and diagnostic snapshot',async()=>{
      const main=p.getByTestId('stMain');
-     const counter=main.getByText(/^Report: \d+ saved diagram\(s\)\.$/).filter({visible:true}).first();
+     const counter=main.getByText(/^\d+ captured diagrams · [\d.]+ MiB$/).filter({visible:true}).first();
      const prior=Number((await counter.innerText()).match(/\d+/)[0]);
      await main.getByRole('button',{name:'Add to report',exact:true}).filter({visible:true}).first().click();
      await settle(p);
      await p.waitForFunction(n=>Array.from(document.querySelectorAll('[data-testid="stMain"] [data-testid="stCaptionContainer"]')).some(el=>{
-       const m=el.innerText.match(/^Report: (\d+) saved diagram\(s\)\.$/);
+       const m=el.innerText.match(/^(\d+) captured diagrams · [\d.]+ MiB$/);
        return m&&Number(m[1])===n+1;
      }),prior,{timeout:30000});
      await snapshot(p,'report-capture',0);

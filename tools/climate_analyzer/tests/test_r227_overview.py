@@ -46,3 +46,35 @@ def test_formatted_values():
     assert local_value("8,760 (15.2%)","de")=="8.760 (15,2%)"
     assert local_value("1.2 / 3.4","ru")=="1,2 / 3,4"
     assert local_value("2024-01-02 03:00","ru")=="02.01.2024 в 03:00"
+
+
+def test_calendar_summary_metric_identity_and_locale_roundtrip():
+    from streamlit.testing.v1 import AppTest
+    source = """
+import pandas as pd
+import streamlit as st
+from epw_climate_analyzer.i18n import set_locale
+from epw_climate_analyzer.i18n.overview import summary_metric_selector
+s=st.session_state
+locale=st.radio("Locale",["en","de","es","ru"],key="test_locale")
+set_locale(s,locale)
+for axis in ("Month","Season"):
+    table=pd.DataFrame({axis:["Test"],"Hours":[100],"Mean dry-bulb [°C]":[12.5],"GHI [kWh/m²]":[50.]})
+    s["resolved_"+axis]=summary_metric_selector(st,s,table,axis,locale)
+"""
+    at=AppTest.from_string(source).run(timeout=30)
+    assert not list(at.exception)
+    for axis in ("Month","Season"):
+        assert at.session_state["r227_metric_"+axis]=="temperature"
+        assert at.session_state["resolved_"+axis]=="Mean dry-bulb [°C]"
+    at.selectbox(key="r227_metric_Month__i18n_en").select("ghi").run(timeout=30)
+    for locale in ("de","es","ru","en"):
+        at.radio(key="test_locale").set_value(locale).run(timeout=30)
+        assert not list(at.exception)
+        assert at.session_state["r227_metric_Month"]=="ghi"
+        assert at.session_state["resolved_Month"]=="GHI [kWh/m²]"
+        assert at.session_state["r227_metric_Season"]=="temperature"
+        assert at.selectbox(key="r227_metric_Month__i18n_"+locale).value=="ghi"
+    for table,axis in ((monthly_climate_summary(sample()),"Month"),(seasonal_climate_summary(sample()),"Season")):
+        from epw_climate_analyzer.i18n.overview import summary_metric_choices
+        assert len(summary_metric_choices(table,axis))==len(table.columns)-1
