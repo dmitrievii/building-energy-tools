@@ -38,7 +38,7 @@ class UxCleanup074C3Tests(unittest.TestCase):
         df.attrs["canonical_native_interval_minutes"]=60
         fig,_=extensive_total_figure(df,"sunshine_duration_s","Daily")
         self.assertAlmostEqual(float(fig.data[0].y[0]),.5)
-        self.assertIn("fixed_variable_label=quantity", block)
+        self.assertIn("fixed_variable_label=q", block)
         self.assertIn("describe complementary observed conditions", block)
 
     def test_natural_ventilation_removes_redundant_month_hour_route(self) -> None:
@@ -55,7 +55,7 @@ class UxCleanup074C3Tests(unittest.TestCase):
         self.assertNotIn('"Outdoor-air enthalpy duration curve"', hvac)
         self.assertNotIn('"Heating and cooling degree-hours"', hvac)
         self.assertIn('"Passive strategy summary"', hvac)
-        self.assertIn('["Annual totals", "Monthly strategy matrix"]', hvac)
+        self.assertIn('["Annual totals","Monthly strategy matrix"]', hvac)
 
     def test_temporary_c3_transport_is_not_part_of_release_tree(self) -> None:
         self.assertFalse((ROOT / "scripts" / "apply_v074_c3.py").exists())

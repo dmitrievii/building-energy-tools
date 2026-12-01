@@ -17,11 +17,20 @@ class Climate0105RegressionTests(unittest.TestCase):
         # (which owns Report capture and container-width layout).
         builds=[n for n in ast.walk(fn) if named_call(n,"psychrometric_chart")]
         self.assertEqual(len(builds),1)
-        calls=[n for n in ast.walk(fn) if named_call(n,"render_plot") and n.args and
-               isinstance(n.args[0],ast.Name) and n.args[0].id=="fig" and
-               len(n.args)>1 and named_call(n.args[1],"humidity_figure_interpretation")]
-        self.assertTrue(any(isinstance(n.args[1].args[0],ast.Name) and
-                            n.args[1].args[0].id=="report_df" for n in calls))
+        notes=[n for n in ast.walk(fn) if isinstance(n,ast.Assign) and
+               named_call(n.value,"humidity_figure_interpretation") and
+               len(n.value.args)>=3 and isinstance(n.value.args[0],ast.Name) and
+               n.value.args[0].id=="report_df" and isinstance(n.value.args[1],ast.Name) and
+               n.value.args[1].id=="fig" and isinstance(n.value.args[2],ast.Constant) and
+               n.value.args[2].value=="psychrometric"]
+        self.assertEqual(len(notes),1)
+        target=notes[0].targets[0]
+        self.assertIsInstance(target,ast.Name)
+        calls=[n for n in ast.walk(fn) if named_call(n,"render_plot") and len(n.args)>1 and
+               named_call(n.args[0],"psych_display") and n.args[0].args and
+               isinstance(n.args[0].args[0],ast.Name) and n.args[0].args[0].id=="fig" and
+               isinstance(n.args[1],ast.Name) and n.args[1].id==target.id]
+        self.assertEqual(len(calls),1)
         renderer=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=="render_plot")
         plots=[n for n in ast.walk(renderer) if isinstance(n,ast.Call) and
                isinstance(n.func,ast.Attribute) and n.func.attr=="plotly_chart"]

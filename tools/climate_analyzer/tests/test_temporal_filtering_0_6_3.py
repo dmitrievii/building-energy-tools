@@ -39,6 +39,9 @@ def frame(index: pd.DatetimeIndex, values: list[float]) -> pd.DataFrame:
     return df
 
 
+from localized_legacy_contract import assert_catalog_label
+
+
 class TemporalFiltering063Tests(unittest.TestCase):
     def test_available_years_and_year_filter_use_actual_source_years(self) -> None:
         idx = pd.to_datetime(["2021-01-10 00:00", "2023-06-01 12:00", "2023-07-01 12:00"])
@@ -136,12 +139,13 @@ class TemporalFiltering063Tests(unittest.TestCase):
         source = (ROOT / "app.py").read_text(encoding="utf-8")
         for token in [
             '"All available", "Year", "Custom"',
-            '"Time basis"',
+            'filter_text(state,"basis")',
             "filter_datetime_range",
             "render_historical_overview(dataset, filtered_df, full_df)",
             "render_time_series_overlay(filtered_df)",
         ]:
             self.assertIn(token, source)
+        assert_catalog_label(self, source, "filters.basis", "Time basis", source_key="basis")
         self.assertNotIn('if page in {"Time Series and Overlay", "Overview", "Data Quality"}', source)
         self.assertNotIn('if page == "Time Series and Overlay":\n        # This page owns an exact date/hour/minute viewport.', source)
 

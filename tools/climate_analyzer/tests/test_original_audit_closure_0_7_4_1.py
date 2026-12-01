@@ -21,6 +21,9 @@ def block(source: str, name: str, next_name: str) -> str:
     return source[start:end]
 
 
+from localized_legacy_contract import assert_catalog_label
+
+
 class OriginalAuditClosure0741Tests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
@@ -36,7 +39,8 @@ class OriginalAuditClosure0741Tests(unittest.TestCase):
         df.attrs["canonical_native_interval_minutes"]=60
         fig,_=temperature_threshold_figure(df,"Daily",mode="Nighttime hours > 20 °C (20:00–06:59)")
         self.assertAlmostEqual(float(fig.data[0].y[0]),2.)
-        self.assertIn('"Cooling limit [°C]",\n        10.0,\n        35.0,\n        20.0', self.source)
+        assert_catalog_label(self, self.source, "temperature.degree.cooling_limit", "Cooling limit [°C]")
+        self.assertIn('msg("temperature.degree.cooling_limit"),\n        10.0,\n        35.0,\n        20.0', self.source)
         self.assertIn("Chronological heat maps keep every real day, week or month in sequence across years", self.source)
 
         idx = pd.date_range("2025-01-01", periods=48, freq="h")

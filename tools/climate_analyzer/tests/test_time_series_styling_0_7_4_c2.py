@@ -12,6 +12,9 @@ REPO_ROOT = ROOT.parents[1]
 APP = ROOT / "app.py"
 
 
+from localized_legacy_contract import assert_catalog_label
+
+
 class TimeSeriesStyling074C2Tests(unittest.TestCase):
     def _frame(self) -> pd.DataFrame:
         index = pd.date_range("2026-01-01", periods=24, freq="h")
@@ -64,11 +67,9 @@ class TimeSeriesStyling074C2Tests(unittest.TestCase):
 
     def test_ui_exposes_independent_style_controls_for_each_series(self) -> None:
         source = APP.read_text(encoding="utf-8")
-        self.assertIn('f"Series {i + 1} style"', source)
-        self.assertIn('"Line style"', source)
-        self.assertIn('"Line width"', source)
-        self.assertIn('"Line color"', source)
-        self.assertIn('"Opacity"', source)
+        self.assertIn('m("series_style",number=str(i+1))', source)
+        for key,english in (("series_style","Series {number} style"),("line_style","Line style"),("line_width","Line width"),("line_color","Line color"),("opacity","Opacity")):
+            assert_catalog_label(self,source,"public."+key,english,source_key=key)
         self.assertIn('"Dash-dot"', source)
 
     def test_temporary_c2_patch_transport_is_not_part_of_release_tree(self) -> None:
