@@ -46,6 +46,57 @@ def chromatic_at(png, degrees, fraction):
     return float((sample.max(axis=2)-sample.min(axis=2)>18).mean())
 
 
+def adaptive_qualification(browser, page):
+    """Use production adaptive builder, global presentation and locale adapter."""
+    import pandas as pd
+    from epw_climate_analyzer.p3_comfort import adaptive_bands_from_running_mean
+    from epw_climate_analyzer.p3_adaptive_chart import adaptive_result
+    from epw_climate_analyzer.chart_presentation import ChartPresentationSettings, apply_chart_presentation
+    from epw_climate_analyzer.i18n.explorer import apply_explorer_display
+
+    days=pd.date_range("2025-01-01",periods=365)
+    running=pd.Series(13-12*np.cos(np.arange(365)*2*np.pi/365),index=days)
+    table=adaptive_bands_from_running_mean(running)
+    results=[]
+    for locale in ("en","de","es","ru"):
+        for width in (420,1000):
+            fig,_=adaptive_result(table,extrapolate=True,locale=locale)
+            assert len(fig.data)==9
+            assert sum(t.showlegend is not False for t in fig.data)==5
+            assert sum(t.line.dash=="dash" for t in fig.data)==4
+            assert fig.layout.meta["adaptive_extrapolated_days"]>0
+            assert fig.layout.meta["adaptive_standard_days"]>0
+            for group in ("adaptive-category-I","adaptive-category-II","adaptive-category-III","adaptive-neutral"):
+                assert sum(t.legendgroup==group for t in fig.data)==2
+            apply_chart_presentation(fig,ChartPresentationSettings())
+            apply_explorer_display(fig)
+            fig.update_layout(width=width,autosize=False)
+            name=f"adaptive-{locale}-{width}"
+            html=OUT/(name+".html")
+            fig.write_html(html,include_plotlyjs=True,div_id="r226-plot",auto_open=False)
+            page.set_viewport_size({"width":width+20,"height":700})
+            page.goto(html.as_uri())
+            page.wait_for_function("""() => {const e=document.getElementById('r226-plot');
+                return e && e._fullLayout && e.querySelector('g.legend');}""")
+            metrics=page.evaluate("""() => {const e=document.getElementById('r226-plot');
+                const l=e._fullLayout;
+                const legend=e.querySelector('g.legend');
+                const rect=legend.getBoundingClientRect();
+                const box=e.getBoundingClientRect();
+                return {plot_height:l._size.h, legend_height:rect.height,
+                        legend_bottom:rect.bottom-box.top, canvas_height:box.height,
+                        entries:legend.querySelectorAll('g.traces').length};}""")
+            assert metrics["plot_height"]>=220,(name,metrics)
+            assert metrics["entries"]==5,(name,metrics)
+            assert metrics["legend_bottom"]<=metrics["canvas_height"]+1,(name,metrics)
+            (OUT/(name+"-browser.png")).write_bytes(page.locator("#r226-plot").screenshot())
+            (OUT/(name+"-export.png")).write_bytes(fig.to_image(format="png",width=width,height=640))
+            html.unlink()
+            results.append(dict(case=name,**metrics))
+            print("PASS",name,metrics,flush=True)
+    return results
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     evidence=[]
@@ -98,6 +149,7 @@ def main():
                 # Retain raster and SVG evidence, not redundant multi-MB HTML.
                 html.unlink()
                 print("PASS",name,flush=True)
+        adaptive=adaptive_qualification(browser,page)
         assert not errors, errors
         browser.close()
     expected={"en":"Calendar boundary guides","de":"Kalendergrenzen anzeigen",
@@ -105,7 +157,7 @@ def main():
               "ru":"Показывать границы календарных периодов"}
     for locale,label in expected.items():
         assert setting_text({"_ige_i18n_locale":locale},"Calendar boundary guides")==label
-    (OUT/"summary.json").write_text(json.dumps({"cases":evidence,"locales":expected},ensure_ascii=False,indent=2),encoding="utf-8")
+    (OUT/"summary.json").write_text(json.dumps({"cases":evidence,"locales":expected,"adaptive":adaptive},ensure_ascii=False,indent=2),encoding="utf-8")
     print(f"PASS {len(evidence)} real browser / PNG / SVG cases; 4 locales")
 
 
