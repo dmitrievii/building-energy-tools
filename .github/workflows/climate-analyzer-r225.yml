@@ -1,0 +1,44 @@
+name: Climate Analyzer R2.25 browser locale qualification
+on:
+  push:
+    branches: [climate-r225]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  locale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: pip install -r requirements.txt
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_browser_locale.py' -v
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_shell.py' -v
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_core.py' -v
+      - run: npm install --no-save playwright-core@1.55.0
+      - run: node --check scripts/r225_browser_locale.mjs
+      - name: Real browser locale and persistent preference
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/i18n/r225
+          cd ../..
+          STREAMLIT_SERVER_DISCONNECTED_SESSION_TTL=0 python tools/climate_analyzer/scripts/run_managed_climate.py --server.headless=true --server.port=8513 > tools/climate_analyzer/artifacts/i18n/r225/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+          cd tools/climate_analyzer
+          node scripts/r225_browser_locale.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r225-browser-locale-evidence
+          path: tools/climate_analyzer/artifacts/i18n/r225/
