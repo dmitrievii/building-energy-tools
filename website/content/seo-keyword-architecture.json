@@ -1,0 +1,305 @@
+{
+  "stage": "SEO A",
+  "status": "editorial_plan_not_search_volume_data",
+  "landing": "tools/climate-analyzer/",
+  "languages": [
+    "en",
+    "de",
+    "es",
+    "ru"
+  ],
+  "clusters": [
+    {
+      "id": "epw",
+      "planned_path": "tools/climate-analyzer/epw-weather-data-analysis/",
+      "primary_en": "EPW climate analyzer",
+      "secondary_en": [
+        "EPW file viewer online",
+        "EPW weather file analysis",
+        "climate analysis for building design"
+      ],
+      "de": [
+        "EPW-Datei-Analyse",
+        "Klimaanalyse für Gebäude"
+      ],
+      "es": [
+        "visor de archivos EPW",
+        "análisis climático de edificios"
+      ],
+      "ru": [
+        "анализ файлов EPW",
+        "климатический анализ зданий"
+      ],
+      "scope": "EPW upload, climate search, source provenance and interactive charts",
+      "publication": "planned_not_published"
+    },
+    {
+      "id": "temperature",
+      "planned_path": "tools/climate-analyzer/temperature-degree-days/",
+      "primary_en": "heating and cooling degree days calculator",
+      "secondary_en": [
+        "temperature duration curve",
+        "temperature heat map",
+        "degree hours"
+      ],
+      "de": [
+        "Heizgradtage",
+        "Kühlgradtage",
+        "Temperaturdauerlinie"
+      ],
+      "es": [
+        "grados-día de calefacción y refrigeración",
+        "curva de duración de temperatura"
+      ],
+      "ru": [
+        "градусо-сутки отопления и охлаждения",
+        "график продолжительности температур"
+      ],
+      "scope": "Temperature distributions, thresholds, degree days and degree hours",
+      "publication": "planned_not_published"
+    },
+    {
+      "id": "humidity",
+      "planned_path": "tools/climate-analyzer/psychrometric-charts/",
+      "primary_en": "psychrometric chart online",
+      "secondary_en": [
+        "humidity ratio chart",
+        "Mollier diagram",
+        "dew point analysis"
+      ],
+      "de": [
+        "Mollier-h-x-Diagramm",
+        "Taupunkt",
+        "Luftfeuchte"
+      ],
+      "es": [
+        "diagrama psicrométrico",
+        "punto de rocío",
+        "humedad absoluta"
+      ],
+      "ru": [
+        "психрометрическая диаграмма",
+        "точка росы",
+        "влагосодержание"
+      ],
+      "scope": "Humidity and psychrometric T-d and i-d charts",
+      "publication": "planned_not_published"
+    },
+    {
+      "id": "solar",
+      "planned_path": "tools/climate-analyzer/solar-radiation-sun-path/",
+      "primary_en": "solar radiation analysis tool",
+      "secondary_en": [
+        "sun path diagram generator",
+        "façade solar irradiation",
+        "GHI DNI DHI"
+      ],
+      "de": [
+        "Solarstrahlungsanalyse",
+        "Sonnenstandsdiagramm",
+        "Fassadenbestrahlung"
+      ],
+      "es": [
+        "análisis de radiación solar",
+        "diagrama de trayectoria solar",
+        "irradiación de fachadas"
+      ],
+      "ru": [
+        "анализ солнечной радиации",
+        "диаграмма движения солнца",
+        "облучение фасадов"
+      ],
+      "scope": "Solar radiation, orientation and sun paths",
+      "publication": "planned_not_published"
+    },
+    {
+      "id": "wind",
+      "planned_path": "tools/climate-analyzer/wind-rose-natural-ventilation/",
+      "primary_en": "wind rose generator",
+      "secondary_en": [
+        "wind climate analysis",
+        "natural ventilation analysis tool"
+      ],
+      "de": [
+        "Windrose",
+        "Windklima",
+        "natürliche Lüftung"
+      ],
+      "es": [
+        "rosa de los vientos",
+        "ventilación natural"
+      ],
+      "ru": [
+        "роза ветров",
+        "естественная вентиляция"
+      ],
+      "scope": "Wind speed/direction distributions and natural ventilation indicators",
+      "publication": "planned_not_published"
+    },
+    {
+      "id": "sky",
+      "planned_path": "tools/climate-analyzer/sky-daylight/",
+      "primary_en": "climate daylight analysis",
+      "secondary_en": [
+        "sky cover analysis",
+        "illuminance climate data"
+      ],
+      "de": [
+        "Tageslicht-Klimaanalyse",
+        "Bewölkung",
+        "Beleuchtungsstärke"
+      ],
+      "es": [
+        "análisis climático de luz natural",
+        "nubosidad",
+        "iluminancia"
+      ],
+      "ru": [
+        "климатический анализ естественного освещения",
+        "облачность",
+        "освещённость"
+      ],
+      "scope": "Sky cover and outdoor illuminance, not indoor daylight simulation",
+      "publication": "planned_not_published"
+    },
+    {
+      "id": "precipitation",
+      "planned_path": "tools/climate-analyzer/precipitation-snow/",
+      "primary_en": "precipitation and snow climate analysis",
+      "secondary_en": [
+        "monthly precipitation chart",
+        "snow cover duration"
+      ],
+      "de": [
+        "Niederschlagsanalyse",
+        "Schneedeckendauer"
+      ],
+      "es": [
+        "análisis de precipitación y nieve",
+        "duración de la cubierta de nieve"
+      ],
+      "ru": [
+        "анализ осадков и снега",
+        "продолжительность снежного покрова"
+      ],
+      "scope": "Precipitation totals, occurrence, snow observations where available",
+      "publication": "planned_not_published"
+    },
+    {
+      "id": "comfort",
+      "planned_path": "tools/climate-analyzer/outdoor-thermal-comfort-utci/",
+      "primary_en": "UTCI thermal comfort calculator",
+      "secondary_en": [
+        "outdoor thermal comfort analysis",
+        "thermal stress index"
+      ],
+      "de": [
+        "UTCI",
+        "thermischer Komfort im Freien"
+      ],
+      "es": [
+        "UTCI",
+        "confort térmico exterior"
+      ],
+      "ru": [
+        "UTCI",
+        "тепловой комфорт на открытом воздухе"
+      ],
+      "scope": "Outdoor thermal comfort and thermal stress; do not imply indoor PMV equivalence",
+      "publication": "planned_not_published"
+    },
+    {
+      "id": "hvac",
+      "planned_path": "tools/climate-analyzer/passive-design-hvac/",
+      "primary_en": "climate analysis for architects",
+      "secondary_en": [
+        "passive design climate analysis",
+        "HVAC design conditions"
+      ],
+      "de": [
+        "klimagerechtes Bauen",
+        "passive Entwurfsstrategien",
+        "Auslegungsbedingungen"
+      ],
+      "es": [
+        "diseño bioclimático",
+        "condiciones de diseño HVAC"
+      ],
+      "ru": [
+        "биоклиматическое проектирование",
+        "расчётные климатические условия ОВК"
+      ],
+      "scope": "Early design screening, not building-specific load certification",
+      "publication": "planned_not_published"
+    },
+    {
+      "id": "shading",
+      "planned_path": "tools/climate-analyzer/architectural-shading/",
+      "primary_en": "architectural solar shading analysis",
+      "secondary_en": [
+        "sun path shading mask",
+        "façade solar protection"
+      ],
+      "de": [
+        "Sonnenschutzanalyse",
+        "Verschattungsmaske"
+      ],
+      "es": [
+        "análisis de protección solar",
+        "máscara de sombras"
+      ],
+      "ru": [
+        "анализ солнцезащиты",
+        "маска затенения"
+      ],
+      "scope": "Shading geometry and solar protection screening",
+      "publication": "planned_not_published"
+    },
+    {
+      "id": "future",
+      "planned_path": "tools/climate-analyzer/future-climate-epw/",
+      "primary_en": "future climate EPW generator",
+      "secondary_en": [
+        "future weather files",
+        "climate change building design"
+      ],
+      "de": [
+        "zukünftige EPW-Klimadaten",
+        "Klimawandel Gebäude"
+      ],
+      "es": [
+        "archivos EPW de clima futuro",
+        "cambio climático y edificios"
+      ],
+      "ru": [
+        "EPW будущего климата",
+        "изменение климата и здания"
+      ],
+      "scope": "Supported scenarios and source limitations only",
+      "publication": "planned_not_published"
+    },
+    {
+      "id": "compare",
+      "planned_path": "tools/climate-analyzer/compare-climates/",
+      "primary_en": "climate comparison tool",
+      "secondary_en": [
+        "compare EPW weather data",
+        "compare city climates"
+      ],
+      "de": [
+        "Klimavergleich",
+        "EPW-Klimadaten vergleichen"
+      ],
+      "es": [
+        "comparación de climas",
+        "comparar archivos EPW"
+      ],
+      "ru": [
+        "сравнение климатов",
+        "сравнение EPW"
+      ],
+      "scope": "Compare climates with explicit common metrics and data availability",
+      "publication": "planned_not_published"
+    }
+  ]
+}
