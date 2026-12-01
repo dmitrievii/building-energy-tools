@@ -184,13 +184,24 @@ class Contracts:
         # describe only literal dictionary hits or zero-field message calls.
         # A changed implementation must be reviewed again, not silently trusted.
         reviewed={
+            "temperature":("93c43f5c27d0be0f5fdc730e7ae37ca8dc0c37e4",{
+                "analysis_label":("map_locale","ANALYSIS_KEYS"),"metric_label":("map_locale","METRIC_KEYS"),"representation_label":("map_locale","REPRESENTATION_KEYS")}),
+            "humidity":("fce9dbc007d94ed0629f309c0e20a83c1278a911",{
+                "analysis_label":("map_locale","ANALYSES"),"psych_option":("map_locale","PSYCH_OPTIONS")}),
+            "wind":("2a9bad1597c629f3c5eb3e063465941feabb4a6a",{"label":("map_locale","LABELS")}),
+            "precipitation":("b964463d86c35138a6f4df5e00123e88cc39b517",{"label":("map_locale","LABELS")}),
+            "design":("a77e58d97d2895b39f4a96c43d8d9523db3af29a",{"shown":("map_locale","LABELS")}),
+            "hvac":("498429bfd8d9375ec5d3b68ab76f778d357fe8e8",{"shown":("map_locale","LABELS")}),
+            "passive":("a911f5772ba2839637684494e0af688a5b96d052",{"shown":("map_locale","LABELS")}),
+            "shading_geometry":("b33854ec48c92b7903b908275299c7e7df602548",{"shown":("map_locale","LABELS")}),
+            "solar_final":("1c63a9e902655fe24ac65a2b6541d79cb392c2c9",{"label":("map_locale","LABELS")}),
             "ui":("4eac348fe9e56b8772f4e344517d6b6ee8d87349",{
                 "ui_text":("direct_state",""),"group_label":("map_locale","GROUP_MESSAGES"),
                 "page_label":("map_locale","PAGE_MESSAGES"),"source_label":("map_locale","SOURCE_MESSAGES")}),
             "filters":("8628642af0caa196594397412b45d6880bfe2bcf",{
                 "filter_option":("map","_OPTIONS")}),
             "explorer":("07af32d7611cd82505b6103d4d769e50222150dd",{
-                "label":("map_locale","LABELS")}),
+                "label":("map_locale","LABELS"),"option_label":("map_locale","LABELS")}),
             "settings":("49f406085ed0e1352bc064b6e13d6919eaa140b5",{
                 "setting_message":("prefix_state","settings.")}),
             "runtime":("c82f049b7b4f05f427fd090810aeff2cd347b132",{
@@ -208,6 +219,26 @@ class Contracts:
                 mapped=mappings(tree,value)
                 if not mapped:return None
                 if module==PACKAGE+".filters":mapped={k:"filters."+v for k,v in mapped.items()}
+                prefixes={"precipitation":"precip.","design":"design.","hvac":"hvac.","passive":"passive.","shading_geometry":"shading.geometry.","solar_final":"solar.final."}
+                short=module.rsplit(".",1)[-1]
+                if short in prefixes:mapped={k:prefixes[short]+v for k,v in mapped.items()}
+                # F-Q16: actual runtime admission of direct map hits only.
+                # Verify the loaded module is byte-identical to the reviewed
+                # candidate file, including the calendar/fallback behavior.
+                if short in prefixes or short in ("temperature","humidity","wind") or (short=="explorer" and name=="option_label"):
+                    from importlib import import_module
+                    from epw_climate_analyzer.i18n import get_translator,SUPPORTED_LOCALES
+                    actual=import_module(module)
+                    if Path(actual.__file__).read_bytes()!=data:return None
+                    fn=getattr(actual,name)
+                    verified={}
+                    for canonical,key in mapped.items():
+                        try:
+                            if all(not get_translator(loc).schema[key]["fields"] and fn(canonical,loc)==get_translator(loc).render(key) for loc in SUPPORTED_LOCALES):
+                                verified[canonical]=key
+                        except (KeyError,ValueError,TypeError):
+                            continue
+                    mapped=verified
                 return typ,mapped
             return typ,value
         # F-Q13: admit only literal hits in exact reviewed shared label maps.

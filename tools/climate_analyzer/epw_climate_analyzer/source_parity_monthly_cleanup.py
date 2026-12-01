@@ -25,6 +25,11 @@ from typing import Any, Callable, Mapping
 import pandas as pd
 
 from . import chart_theme, charts, source_parity_monthly_canonical as monthly_ui, timeseries
+from .i18n import get_locale
+from .i18n.ui import ui_text
+from .i18n.public_surface import message,shown,table_display,overlay_display
+from .i18n.widgets import localized_selectbox
+from .i18n.formatting import format_number
 from .climate_model import aggregation_semantics_for
 from .geosphere_monthly import (
     MONTHLY_DATASET_PAGE,
@@ -375,42 +380,45 @@ def _render_monthly_generic(legacy: Any, df: pd.DataFrame, labels: list[str], ti
 
 def _render_monthly_overview(legacy: Any, dataset: Any, filtered: pd.DataFrame) -> None:
     st = legacy.st
-    st.header("Climate overview")
+    state=st.session_state
+    st.header(message(state,"overview"))
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("First month", pd.Timestamp(filtered.index.min()).strftime("%Y-%m"))
-    c2.metric("Last month", pd.Timestamp(filtered.index.max()).strftime("%Y-%m"))
-    c3.metric("Monthly records", f"{len(filtered):,}")
+    c1.metric(message(state,"first_month"), pd.Timestamp(filtered.index.min()).strftime("%Y-%m"))
+    c2.metric(message(state,"last_month"), pd.Timestamp(filtered.index.max()).strftime("%Y-%m"))
+    c3.metric(message(state,"monthly_records"), format_number(len(filtered),locale=get_locale(state),decimals=0,grouping=True))
     physical = tuple(dataset.data.attrs.get("geosphere_selected_physical_parameters", ()))
-    c4.metric("Loaded variables", len(physical))
-    st.subheader("Actual per-variable coverage")
-    st.dataframe(monthly_coverage_table(dataset.data), hide_index=True, use_container_width=True)
+    c4.metric(message(state,"loaded_variables"), len(physical))
+    st.subheader(message(state,"actual_coverage"))
+    st.dataframe(table_display(state,monthly_coverage_table(dataset.data)), hide_index=True, use_container_width=True)
     st.caption(
-        "Coverage is evaluated independently for each provider variable. A valid early series is retained even when another selected variable starts later."
+        ui_text(state,"fq16.coverage_note")
     )
 
 
 def _render_calendar_monthly_overlay(legacy: Any, df: pd.DataFrame) -> None:
     """Monthly capability adapter around the shared canonical overlay engine."""
     st = legacy.st
-    st.header("Time series and overlay")
+    state=st.session_state
+    def m(key,**values):return message(state,key,**values)
+    def label(value):return shown(state,value)
+    st.header(m("overlay_header"))
     st.caption(
-        "Source resolution: native calendar month. Overlay uses the same canonical OverlaySeries engine as EPW and hourly GeoSphere. "
-        "Annual is derived from the published monthly values according to each variable's aggregation semantics; no sub-monthly interpolation is performed."
+        ui_text(state,"fq16.overlay_scope")
     )
     index = pd.DatetimeIndex(df.index).sort_values()
     if index.empty:
-        st.info("No time-series records are available.")
+        st.info(m("no_series"))
         return
 
     first = pd.Timestamp(index.min()).to_period("M").to_timestamp()
     last = pd.Timestamp(index.max()).to_period("M").to_timestamp()
     c1, c2 = st.columns(2)
-    start_date = c1.date_input("From month", value=first.date(), min_value=first.date(), max_value=last.date(), key="overlay_start_date")
-    end_date = c2.date_input("Through month", value=last.date(), min_value=first.date(), max_value=last.date(), key="overlay_end_date")
+    start_date = c1.date_input(m("from_month"), value=first.date(), min_value=first.date(), max_value=last.date(), key="overlay_start_date")
+    end_date = c2.date_input(m("through_month"), value=last.date(), min_value=first.date(), max_value=last.date(), key="overlay_end_date")
     start = pd.Timestamp(start_date).to_period("M").to_timestamp()
     selected_end = pd.Timestamp(end_date).to_period("M").to_timestamp()
     if selected_end < start:
-        st.error("The end month must not be earlier than the start month.")
+        st.error(ui_text(state,"fq16.month_order"))
         return
     if index.tz is not None:
         start = start.tz_localize(index.tz)
@@ -422,42 +430,40 @@ def _render_calendar_monthly_overlay(legacy: Any, df: pd.DataFrame) -> None:
         if column in df.columns and pd.to_numeric(df[column], errors="coerce").notna().any()
     ]
     if not available_variables:
-        st.info("No numeric climate variables are available for overlay.")
+        st.info(m("no_variables"))
         return
 
-    display=st.selectbox("Display mode",["Overlaid axes","Multi-panel meteogram"],key="overlay_display_mode")
-    n_series = st.slider("Number of series", min_value=1, max_value=min(6, len(available_variables)), value=min(2, len(available_variables)), step=1)
+    display=localized_selectbox(st,state,m("display_mode"),["Overlaid axes","Multi-panel meteogram"],key="overlay_display_mode",format_func=label)
+    n_series = st.slider(m("number_series"), min_value=1, max_value=min(6, len(available_variables)), value=min(2, len(available_variables)), step=1)
     preferred = ["Dry-bulb temperature", "Relative humidity", "Liquid precipitation depth", "Sunshine duration", "Station pressure"]
     defaults = [item for item in preferred if item in available_variables]
     specs: list[timeseries.OverlaySeries] = []
-    st.markdown("#### Series")
+    st.markdown("#### "+m("series"))
 
     for i in range(n_series):
         col_variable, col_resolution = st.columns([3, 2])
         default_label = defaults[i] if i < len(defaults) else available_variables[min(i, len(available_variables) - 1)]
-        variable_label = col_variable.selectbox(
-            f"Series {i + 1} variable", available_variables,
+        variable_label = localized_selectbox(col_variable,state,
+            m("series_variable",number=str(i+1)), available_variables,format_func=label,
             index=available_variables.index(default_label), key=f"overlay_variable_{i}",
         )
         column, unit = legacy.VARIABLES[variable_label]
         semantics = monthly_semantics_from_column(column) or aggregation_semantics_for(column)
         resolution_options = list(monthly_overlay_resolution_options(column))
-        resolution = col_resolution.selectbox(
-            f"Series {i + 1} resolution", resolution_options, index=0, key=f"overlay_resolution_{i}",
+        resolution = localized_selectbox(col_resolution,state,
+            m("series_resolution",number=str(i+1)), resolution_options, index=0, key=f"overlay_resolution_{i}",format_func=label,
             help=(
-                "Native preserves each provider-published monthly value. Monthly keeps calendar-month bins without "
-                "reconstructing finer data. Seasonal and Annual aggregate only published monthly records using the "
-                f"canonical quantity semantics ({semantics}) when that semantics is known."
+                ui_text(state,"fq16.resolution_help",semantics=label(semantics))
             ),
         )
         style_labels = ["Solid", "Dashed", "Dotted", "Dash-dot"]
         style_to_dash = {"Solid": "solid", "Dashed": "dash", "Dotted": "dot", "Dash-dot": "dashdot"}
-        with st.expander(f"Series {i + 1} style", expanded=False):
+        with st.expander(m("series_style",number=str(i+1)), expanded=False):
             s1, s2, s3, s4 = st.columns([1.25, 1.0, 1.0, 1.0])
-            line_style = s1.selectbox("Line style", style_labels, index=i % len(style_labels), key=f"overlay_line_style_{i}")
-            line_width = s2.slider("Line width", 0.5, 6.0, 2.0, 0.5, key=f"overlay_line_width_{i}")
-            line_color = s3.color_picker("Line color", value=monthly_metric_color(column, chart_theme.metric_color), key=f"overlay_line_color_{i}")
-            line_opacity = s4.slider("Opacity", 0.2, 1.0, 1.0, 0.05, key=f"overlay_line_opacity_{i}")
+            line_style = localized_selectbox(s1,state,m("line_style"),style_labels,index=i % len(style_labels),key=f"overlay_line_style_{i}",format_func=label)
+            line_width = s2.slider(m("line_width"), 0.5, 6.0, 2.0, 0.5, key=f"overlay_line_width_{i}")
+            line_color = s3.color_picker(m("line_color"), value=monthly_metric_color(column, chart_theme.metric_color), key=f"overlay_line_color_{i}")
+            line_opacity = s4.slider(m("opacity"), 0.2, 1.0, 1.0, 0.05, key=f"overlay_line_opacity_{i}")
         specs.append(timeseries.OverlaySeries(
             variable_label, column, unit, resolution, color=line_color,
             dash=style_to_dash[line_style], width=float(line_width), opacity=float(line_opacity),
@@ -466,12 +472,12 @@ def _render_calendar_monthly_overlay(legacy: Any, df: pd.DataFrame) -> None:
     try:
         families = timeseries.validate_unit_families(specs) if display=="Overlaid axes" else []
     except ValueError as exc:
-        st.error(str(exc) + " Remove a physical quantity or choose variables from the same unit family.")
+        st.error(m("unit_error",reason=str(exc)))
         return
     raw_view = df.loc[(df.index >= start) & (df.index < end)].copy()
     st.session_state["_active_filtered_export_df"] = raw_view
     if raw_view.empty:
-        st.warning("The selected interval contains no published monthly records.")
+        st.warning(ui_text(state,"fq16.no_monthly_records"))
         return
     try:
         if display=="Multi-panel meteogram":
@@ -479,14 +485,13 @@ def _render_calendar_monthly_overlay(legacy: Any, df: pd.DataFrame) -> None:
         else:
             fig, _tables = timeseries.build_overlay_figure(df, specs, start, end, title="Climate time-series overlay")
     except (ValueError, KeyError) as exc:
-        st.error(f"The requested overlay could not be constructed: {exc}")
+        st.error(m("construction_error",reason=str(exc)))
         return
     if len(families) == 2:
-        st.caption("Two physical unit families are shown on separate left and right Y-axes.")
+        st.caption(m("two_axes"))
     legacy.render_plot(
-        fig,
-        "The overlay preserves one common calendar time axis and uses the shared canonical aggregation engine. "
-        "Monthly values remain provider-published observations/statistics; Annual never fabricates daily or hourly samples.",
+        overlay_display(fig,state),
+        ui_text(state,"fq16.overlay_note"),
     )
 
 

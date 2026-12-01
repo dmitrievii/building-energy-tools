@@ -3504,5 +3504,11 @@
   "fq14.monthly_psych_pressure": "Up to 12 representative calendar-month states at one common pressure ({pressure} Pa; {origin}). {note}",
   "fq14.monthly_representative": "Calculated monthly psychrometric properties are properties of the published monthly-mean temperature / relative-humidity / pressure state. They are representative monthly states, not arithmetic means of unobserved hourly humidity ratio, enthalpy or wet-bulb temperature.",
   "fq14.monthly_temp_empty": "No monthly temperature variables are available.",
-  "fq14.monthly_events": "Provider-published monthly event/count statistics; they are not reconstructed from monthly mean temperature."
+  "fq14.monthly_events": "Provider-published monthly event/count statistics; they are not reconstructed from monthly mean temperature.",
+  "fq16.coverage_note": "Coverage is evaluated independently for each provider variable. A valid early series is retained even when another selected variable starts later.",
+  "fq16.overlay_scope": "Source resolution: native calendar month. Overlay uses the same canonical OverlaySeries engine as EPW and hourly GeoSphere. Annual is derived from the published monthly values according to each variable's aggregation semantics; no sub-monthly interpolation is performed.",
+  "fq16.month_order": "The end month must not be earlier than the start month.",
+  "fq16.resolution_help": "Native preserves each provider-published monthly value. Monthly keeps calendar-month bins without reconstructing finer data. Seasonal and Annual aggregate only published monthly records using the canonical quantity semantics ({semantics}) when that semantics is known.",
+  "fq16.no_monthly_records": "The selected interval contains no published monthly records.",
+  "fq16.overlay_note": "The overlay preserves one common calendar time axis and uses the shared canonical aggregation engine. Monthly values remain provider-published observations/statistics; Annual never fabricates daily or hourly samples."
 }

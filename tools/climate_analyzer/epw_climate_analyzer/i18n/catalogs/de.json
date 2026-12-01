@@ -3504,5 +3504,11 @@
   "fq14.monthly_psych_pressure": "Bis zu 12 repräsentative Kalendermonatszustände bei einem gemeinsamen Druck ({pressure} Pa; {origin}). {note}",
   "fq14.monthly_representative": "Berechnete monatliche psychrometrische Eigenschaften beziehen sich auf den veröffentlichten Monatsmittelzustand aus Temperatur, relativer Luftfeuchte und Druck. Sie stellen repräsentative Monatszustände dar, keine arithmetischen Mittelwerte unbeobachteter stündlicher Feuchtegehalte, Enthalpien oder Feuchtkugeltemperaturen.",
   "fq14.monthly_temp_empty": "Keine monatlichen Temperaturgrößen verfügbar.",
-  "fq14.monthly_events": "Vom Anbieter veröffentlichte monatliche Ereignis- und Häufigkeitsstatistiken; sie werden nicht aus Monatsmitteltemperaturen rekonstruiert."
+  "fq14.monthly_events": "Vom Anbieter veröffentlichte monatliche Ereignis- und Häufigkeitsstatistiken; sie werden nicht aus Monatsmitteltemperaturen rekonstruiert.",
+  "fq16.coverage_note": "Die Abdeckung wird für jede Anbietervariable unabhängig ermittelt. Eine gültige frühere Messreihe bleibt erhalten, auch wenn eine andere ausgewählte Variable erst später beginnt.",
+  "fq16.overlay_scope": "Quellauflösung: Kalendermonat. Die Überlagerung verwendet dieselbe kanonische OverlaySeries-Engine wie EPW und stündliche GeoSphere-Daten. Jahreswerte werden aus veröffentlichten Monatswerten gemäß den Aggregationsregeln der jeweiligen Größe abgeleitet; es erfolgt keine untermonatliche Interpolation.",
+  "fq16.month_order": "Der Endmonat darf nicht vor dem Anfangsmonat liegen.",
+  "fq16.resolution_help": "Die native Auflösung erhält jeden veröffentlichten Monatswert. Monatlich behält Kalendermonate ohne Rekonstruktion feinerer Daten bei. Saisonale und jährliche Aggregation verwenden ausschließlich veröffentlichte Monatswerte gemäß den bekannten größenbezogenen Regeln ({semantics}).",
+  "fq16.no_monthly_records": "Das ausgewählte Intervall enthält keine veröffentlichten Monatsdaten.",
+  "fq16.overlay_note": "Die Überlagerung erhält eine gemeinsame kalendarische Zeitachse und verwendet die gemeinsame kanonische Aggregations-Engine. Monatswerte bleiben veröffentlichte Beobachtungen bzw. Statistiken; bei Jahresaggregation werden keine Tages- oder Stundenwerte erzeugt."
 }

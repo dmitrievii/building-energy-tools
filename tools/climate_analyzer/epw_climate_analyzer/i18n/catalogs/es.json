@@ -3504,5 +3504,11 @@
   "fq14.monthly_psych_pressure": "Hasta 12 estados representativos de meses naturales a una presión común ({pressure} Pa; {origin}). {note}",
   "fq14.monthly_representative": "Las propiedades psicrométricas mensuales calculadas corresponden al estado de temperatura, humedad relativa y presión medias mensuales publicadas. Son estados mensuales representativos, no medias aritméticas de la razón de humedad, entalpía o temperatura de bulbo húmedo horarias no observadas.",
   "fq14.monthly_temp_empty": "No hay variables mensuales de temperatura disponibles.",
-  "fq14.monthly_events": "Estadísticas mensuales de eventos y recuentos publicadas por el proveedor; no se reconstruyen a partir de la temperatura media mensual."
+  "fq14.monthly_events": "Estadísticas mensuales de eventos y recuentos publicadas por el proveedor; no se reconstruyen a partir de la temperatura media mensual.",
+  "fq16.coverage_note": "La cobertura se evalúa de forma independiente para cada variable del proveedor. Una serie temprana válida se conserva aunque otra variable seleccionada comience más tarde.",
+  "fq16.overlay_scope": "Resolución de origen: mes natural. La superposición utiliza el mismo motor canónico OverlaySeries que EPW y GeoSphere horario. Los valores anuales se derivan de los valores mensuales publicados según las reglas de agregación de cada variable; no se interpola a escalas inferiores al mes.",
+  "fq16.month_order": "El mes final no puede ser anterior al mes inicial.",
+  "fq16.resolution_help": "La resolución nativa conserva cada valor mensual publicado. El modo mensual mantiene los meses naturales sin reconstruir datos más finos. Los modos estacional y anual agregan únicamente registros mensuales publicados según las reglas conocidas de la magnitud ({semantics}).",
+  "fq16.no_monthly_records": "El intervalo seleccionado no contiene registros mensuales publicados.",
+  "fq16.overlay_note": "La superposición conserva un eje temporal de calendario común y utiliza el motor de agregación canónico compartido. Los valores mensuales siguen siendo observaciones o estadísticas publicadas; la agregación anual no genera muestras diarias ni horarias."
 }

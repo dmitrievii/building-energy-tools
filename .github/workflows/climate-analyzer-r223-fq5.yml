@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F-Q15 residual and candidate qualification
+name: Climate Analyzer R2.23 F-Q16 residual and candidate qualification
 on:
   workflow_dispatch:
     inputs:
@@ -27,6 +27,8 @@ on:
       - 'tools/climate_analyzer/tests/test_i18n_fq13.py'
       - 'tools/climate_analyzer/tests/test_i18n_fq14.py'
       - 'tools/climate_analyzer/tests/test_i18n_fq15.py'
+      - 'tools/climate_analyzer/tests/test_i18n_fq16.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/source_parity_monthly_cleanup.py'
       - 'tools/climate_analyzer/scripts/r223_figure_review.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/source_parity_contract_closure.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/p3_comfort.py'
@@ -89,6 +91,7 @@ jobs:
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_fq13.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_fq14.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_fq15.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_fq16.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_humidity_relationships.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_adaptive.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_time_series_overlay.py'

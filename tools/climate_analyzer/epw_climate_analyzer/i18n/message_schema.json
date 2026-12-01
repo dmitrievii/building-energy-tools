@@ -19383,5 +19383,37 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "fq16.coverage_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "fq16.overlay_scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "fq16.month_order": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "fq16.resolution_help": {
+    "kind": "text",
+    "fields": {
+      "semantics": "text"
+    },
+    "status": "draft_review"
+  },
+  "fq16.no_monthly_records": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "fq16.overlay_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }
