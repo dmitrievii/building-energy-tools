@@ -17,19 +17,25 @@ def scope_chain(scope):
         yield scope
         scope=scope.parent
 
+def builtin(scope,name):
+    return not any(name in s.bindings for s in scope_chain(scope))
+
 def finite_options(node,scope):
     try:
         values=ast.literal_eval(node)
     except (ValueError,TypeError):
-        # Only unshadowed builtin range with literal integer bounds.
-        if isinstance(node,ast.Call) and isinstance(node.func,ast.Name) and node.func.id=="range" and not node.keywords and scope.lookup("range")[1] is not None and not any("range" in s.bindings for s in scope_chain(scope)):
-            if any(not isinstance(a,ast.Constant) or type(a.value)!=int for a in node.args):return None
-            try:
-                r=range(*(a.value for a in node.args))
-                if len(r)>128:return None
-                values=list(r)
-            except (TypeError,ValueError,OverflowError):return None
-        else:return None
+        # A literal signed-integer range, optionally materialized as a list
+        # or tuple, with no shadowed builtin or arbitrary evaluated expression.
+        if isinstance(node,ast.Call) and isinstance(node.func,ast.Name) and node.func.id in ("list","tuple") and builtin(scope,node.func.id) and len(node.args)==1 and not node.keywords:
+            node=node.args[0]
+        if not (isinstance(node,ast.Call) and isinstance(node.func,ast.Name) and node.func.id=="range" and builtin(scope,"range") and not node.keywords):return None
+        try:
+            bounds=[ast.literal_eval(a) for a in node.args]
+            if any(type(v)!=int for v in bounds):return None
+            r=range(*bounds)
+            if len(r)>128:return None
+            values=list(r)
+        except (TypeError,ValueError,OverflowError):return None
     if not isinstance(values,(list,tuple)) or not values or len(values)>128:return None
     if any(type(v) not in (str,int,float) for v in values):return None
     if len(set(values))!=len(values):return None
@@ -64,6 +70,7 @@ def widget_proof(node,index,contracts,catalogs,schema,shared):
         # The substitution may only be the lambda's sole option parameter;
         # avoid treating a shadowed callable as the outer imported adapter.
         if not isinstance(fmt.body,ast.Call) or not isinstance(fmt.body.func,ast.Name) or fmt.body.func.id==param:return None
+        if sum(isinstance(n,ast.Name) and n.id==param for n in ast.walk(fmt.body))!=1:return None
         if any(not isinstance(v,str) for v in values):return None
         for value in values:
             resolved=resolve(fmt.body,index.at[fmt.body],index,contracts,(param,value))

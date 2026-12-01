@@ -26,6 +26,7 @@ def render(st,raw):
     st.radio('Other',['Historical','Untranslated'],key='bad',format_func=lambda v:provider_text(st.session_state,v))
     st.selectbox('Number',[1,2,3],key='numeric')
     st.selectbox('Number',range(-2,3),key='range')
+    st.selectbox('Offset',list(range(-12,13)),key='offset')
     st.radio('Raw',['Historical','Future'],key='raw')
     st.radio('Dynamic',raw,key='dynamic',format_func=lambda v:provider_text(st.session_state,v))
 def shadow(st,provider_text):
@@ -41,7 +42,7 @@ def fake_range(st,range):
             schema={k:{"fields":{}} for k in ("provider.task","provider.historical","provider.future")}
             cats={l:{k:l+":"+k for k in schema} for l in ("en","de","es","ru")}
             verified,remaining=verified_widget_sites(root,{"widget_sites":rows},cats,schema)
-            self.assertEqual({ast.literal_eval(r["site"]["key"]) for r in verified},{"valid","numeric","range"})
+            self.assertEqual({ast.literal_eval(r["site"]["key"]) for r in verified},{"valid","numeric","range","offset"})
             self.assertEqual(sum(remaining.values()),5)
             self.assertEqual(next(r for r in verified if ast.literal_eval(r["site"]["key"])=="valid")["options"][0]["canonical"],"Historical")
 
