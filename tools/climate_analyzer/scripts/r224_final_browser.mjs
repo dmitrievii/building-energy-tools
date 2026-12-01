@@ -40,10 +40,23 @@ async function mode(p,key,loc){
  await wait(p,l);await l.click();
 }
 async function picker(p,namespace,loc){
- const f=frame(p);
- await f.locator('main[data-namespace="'+namespace+'"][data-ready="true"]').waitFor({timeout:120000});
- await f.locator('html[lang="'+loc+'"]').waitFor({state:'attached',timeout:90000});
- return f;
+ // Streamlit can retain an outgoing component while mounting the new route.
+ // Resolve the unique live iframe by its own namespace, locale and ready receipt.
+ const deadline=Date.now()+120000;
+ while(Date.now()<deadline){
+   const matches=[];
+   for(const h of await p.locator('iframe[title*="geographic_autocomplete"]').elementHandles()){
+     try{
+       if(!await h.isVisible())continue;
+       const f=await h.contentFrame();
+       if(f&&await f.locator('html[lang="'+loc+'"] main[data-namespace="'+namespace+'"][data-ready="true"]').count()===1)matches.push(f);
+     }catch{}
+   }
+   if(matches.length===1)return matches[0];
+   if(await p.getByTestId('stException').filter({visible:true}).count())throw Error('Application exception during picker '+namespace);
+   await p.waitForTimeout(150);
+ }
+ throw Error('No unique ready geographic iframe: '+namespace+' / '+loc);
 }
 async function choose(p,ns,l,q,id){
  const f=await picker(p,ns,l);
