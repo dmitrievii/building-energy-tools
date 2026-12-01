@@ -26,6 +26,8 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Confirm provenance and disjoint integration
         run: |
+          git merge-base --is-ancestor c4509df00fe00ee662c4780852efc2f2474238fb HEAD
+          git merge-base --is-ancestor b46d0c1ca32a1a720d8358b300dd3b1f516142f3 HEAD
           git merge-base --is-ancestor 62585bc0f596c7c82f85305108721bf03ef75e96 HEAD
           git merge-base --is-ancestor 1e5d98cebf1856dac0ea81dcf9f64e7e3f3ba842 HEAD
           git diff --exit-code 1e5d98cebf1856dac0ea81dcf9f64e7e3f3ba842 HEAD -- epw_climate_analyzer/data/geographic_bundle epw_climate_analyzer/geographic_search.py epw_climate_analyzer/geographic_targets.py epw_climate_analyzer/location_picker.py
@@ -36,6 +38,7 @@ jobs:
         run: |
           python -m unittest discover -s tests -p 'test_geographic*py' -v
           for p in test_i18n_core.py test_i18n_shell.py test_i18n_browser_locale.py; do python -m unittest discover -s tests -p "$p" -v; done
+          python -m unittest discover -s tests -p 'test_r226_polar_heatmaps.py' -v
           python -m compileall -q app.py epw_climate_analyzer
       - name: Default offline bundle production resolution
         run: |

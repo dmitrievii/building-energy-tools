@@ -119,7 +119,7 @@ try{
  try{
   await p.goto(root);await locale(p,'en');
   await mode(p,'upload','en');
-  const uploader=p.getByTestId('stFileUploader');
+  const uploader=p.getByTestId('stMainBlockContainer').getByTestId('stFileUploader');
   await wait(p,uploader);
   await uploader.locator('input[type=file]').setInputFiles('../../research/ige_cmip6/at_graz2021_point_original_output_20261102.epw');
   await p.locator('.st-key-_r223_analyze_epw button').click({timeout:90000});
@@ -133,7 +133,7 @@ try{
   await wait(p,enable);await enable.check();
   await choose(p,'comparison','en','München',2867714);
   await checkNearest(p,'en');await evidence(p,'comparison',1280);
- }catch(e){await p.screenshot({path:out+'/comparison-failure.png',fullPage:true});throw e;}
+ }catch(e){await p.screenshot({path:out+'/comparison-failure.png',fullPage:true});await fs.writeFile(out+'/comparison-failure.json',JSON.stringify({error:String(e),body:(await p.locator('body').innerText()).slice(0,20000)},null,2));throw e;}
  finally{await context.close();}
 }finally{
  await fs.writeFile(out+'/full-app.json',JSON.stringify(rows,null,2));

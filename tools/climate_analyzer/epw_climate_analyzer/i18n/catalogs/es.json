@@ -3533,5 +3533,6 @@
   "geographic.column_state": "Estado federado",
   "geographic.column_latitude": "Latitud",
   "geographic.column_longitude": "Longitud",
-  "geographic.column_climate_count": "Archivos climáticos"
+  "geographic.column_climate_count": "Archivos climáticos",
+  "settings.boundary_guides": "Mostrar límites del calendario"
 }

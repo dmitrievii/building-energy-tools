@@ -19530,5 +19530,10 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "settings.boundary_guides": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

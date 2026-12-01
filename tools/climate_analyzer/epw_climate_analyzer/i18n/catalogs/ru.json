@@ -3537,5 +3537,6 @@
   "geographic.column_state": "Федеральная земля",
   "geographic.column_latitude": "Широта",
   "geographic.column_longitude": "Долгота",
-  "geographic.column_climate_count": "Климатические файлы"
+  "geographic.column_climate_count": "Климатические файлы",
+  "settings.boundary_guides": "Показывать границы календарных периодов"
 }

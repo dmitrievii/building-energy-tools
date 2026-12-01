@@ -3533,5 +3533,6 @@
   "geographic.column_state": "Bundesland",
   "geographic.column_latitude": "Breitengrad",
   "geographic.column_longitude": "Längengrad",
-  "geographic.column_climate_count": "Klimadateien"
+  "geographic.column_climate_count": "Klimadateien",
+  "settings.boundary_guides": "Kalendergrenzen anzeigen"
 }

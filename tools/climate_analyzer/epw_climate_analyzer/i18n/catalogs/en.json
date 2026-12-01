@@ -3533,5 +3533,6 @@
   "geographic.column_state": "Federal state",
   "geographic.column_latitude": "Latitude",
   "geographic.column_longitude": "Longitude",
-  "geographic.column_climate_count": "Climate files"
+  "geographic.column_climate_count": "Climate files",
+  "settings.boundary_guides": "Calendar boundary guides"
 }
