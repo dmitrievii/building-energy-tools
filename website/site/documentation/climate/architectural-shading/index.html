@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Architectural shading and solar protection analysis · Building Energy Tools</title>
+  <meta name="description" content="Explore direct-beam window shading with façade orientation, overhangs and side fins.">
+  <link rel="canonical" href="https://dmitrievii.github.io/building-energy-tools/documentation/climate/architectural-shading/">
+  <link rel="stylesheet" href="../../../assets/site.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="header-inner"><a class="brand" href="../../../">Building Energy Tools</a><nav class="site-nav" aria-label="Primary navigation"><a href="../../../">Home</a><a href="../../../tools/">Tools</a><a href="../../../teaching/">Teaching</a><a href="../../../research/">Research</a><a href="../../">Documentation</a><a href="../../../about/">About</a></nav></div></header>
+<main id="main">
+  <p class="eyebrow"><a href="../../">Documentation</a> · Climate analysis</p>
+  <h1 class="page-title">Architectural shading and solar protection analysis</h1>
+  <p class="lead">Explore direct-beam window shading with façade orientation, overhangs and side fins.</p>
+  <div class="hero-actions"><a class="button" href="https://building-climate-analyzer.streamlit.app/">Open Climate Analyzer</a><a class="button secondary" href="../../#scientific-guides">All scientific guides</a></div>
+  <article class="prose">
+    <h2>Physical meaning</h2><p>The fraction of an aperture shaded by an opaque device depends on solar direction relative to the façade and the geometry of the window and shading device. Changing the solar angle changes the projected shadow.</p>
+    <h2>Calculation and interpretation</h2><p>The application uses a parametric rectangular-aperture direct-beam model. Device shadows are projected onto the glazing and clipped to the opening; overlapping projected shadows must not be counted repeatedly. The analytical solver determines area and irradiation metrics.</p>
+    <h2>Working with Climate Analyzer</h2><p>Choose a façade orientation and window dimensions, specify overhang or fin depths, and inspect geometric and time-dependent shading results. Compare alternative geometries over the same weather period.</p>
+    <h2>Illustrative engineering example</h2><p>Example: compare a horizontal overhang with side fins for the same aperture. High solar elevation and oblique azimuth produce different shadow shapes and seasonal effectiveness.</p>
+    <h2>Limitations</h2><p>This model is not a full scene ray tracer, diffuse-sky obstruction solver or coupled indoor daylight and thermal simulation.</p>
+    <h2>Technical references</h2><ul><li><a href="https://github.com/dmitrievii/building-energy-tools/blob/0b2b785efe33771b3e318695b14c9c726b2e6762/tools/climate_analyzer/epw_climate_analyzer/architectural_shading.py">architectural_shading.py — implementation or methodology reference</a></li></ul>
+    <h2>Related scientific guides</h2><ul><li><a href="../solar-radiation-sun-path/">Solar radiation analysis and sun path diagrams</a></li><li><a href="../sky-daylight/">Sky conditions and daylight climate analysis</a></li></ul>
+  </article>
+</main>
+<footer class="site-footer"><div class="footer-inner"><div class="footer-copy"><strong>Building Energy Tools</strong><br>Independent research and teaching project. Beta climate screening is not certification or professional design advice.</div><nav class="footer-links" aria-label="Footer navigation"><a href="../../../privacy/">Privacy</a><a href="../../../accessibility/">Accessibility</a><a href="../../../legal/">Legal / disclosure</a><a href="../../../about/">About</a></nav></div></footer>
+</body></html>

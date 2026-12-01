@@ -1,0 +1,19 @@
+name: Website SEO C scientific guide qualification
+on:
+  push:
+    branches: [website-seo-c]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python website/scripts/check_static_site.py
+      - run: python -m unittest discover -s website/tests -p 'test_*.py' -v
+      - run: node --check website/scripts/browser_audit.mjs

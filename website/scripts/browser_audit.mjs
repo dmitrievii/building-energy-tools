@@ -22,6 +22,18 @@ const routes = [
   ['privacy', '/privacy/'],
   ['accessibility', '/accessibility/'],
   ['legal', '/legal/'],
+  ['climate-epw', '/documentation/climate/epw-weather-data-analysis/'],
+  ['climate-temperature', '/documentation/climate/temperature-degree-days/'],
+  ['climate-humidity', '/documentation/climate/psychrometric-charts/'],
+  ['climate-solar', '/documentation/climate/solar-radiation-sun-path/'],
+  ['climate-wind', '/documentation/climate/wind-rose-natural-ventilation/'],
+  ['climate-sky', '/documentation/climate/sky-daylight/'],
+  ['climate-precipitation', '/documentation/climate/precipitation-snow/'],
+  ['climate-comfort', '/documentation/climate/outdoor-thermal-comfort-utci/'],
+  ['climate-hvac', '/documentation/climate/passive-design-hvac/'],
+  ['climate-shading', '/documentation/climate/architectural-shading/'],
+  ['climate-future', '/documentation/climate/future-climate-epw/'],
+  ['climate-compare', '/documentation/climate/compare-climates/'],
 ];
 
 const viewports = [

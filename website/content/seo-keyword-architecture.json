@@ -1,5 +1,5 @@
 {
-  "stage": "SEO A",
+  "stage": "SEO C",
   "status": "editorial_plan_not_search_volume_data",
   "languages": [
     "en",
@@ -30,7 +30,7 @@
         "климатический анализ зданий"
       ],
       "scope": "EPW upload, climate search, source provenance and interactive charts",
-      "publication": "planned_not_published"
+      "publication": "english_candidate_not_deployed"
     },
     {
       "id": "temperature",
@@ -55,7 +55,7 @@
         "график продолжительности температур"
       ],
       "scope": "Temperature distributions, thresholds, degree days and degree hours",
-      "publication": "planned_not_published"
+      "publication": "english_candidate_not_deployed"
     },
     {
       "id": "humidity",
@@ -82,7 +82,7 @@
         "влагосодержание"
       ],
       "scope": "Humidity and psychrometric T-d and i-d charts",
-      "publication": "planned_not_published"
+      "publication": "english_candidate_not_deployed"
     },
     {
       "id": "solar",
@@ -109,7 +109,7 @@
         "облучение фасадов"
       ],
       "scope": "Solar radiation, orientation and sun paths",
-      "publication": "planned_not_published"
+      "publication": "english_candidate_not_deployed"
     },
     {
       "id": "wind",
@@ -133,7 +133,7 @@
         "естественная вентиляция"
       ],
       "scope": "Wind speed/direction distributions and natural ventilation indicators",
-      "publication": "planned_not_published"
+      "publication": "english_candidate_not_deployed"
     },
     {
       "id": "sky",
@@ -159,7 +159,7 @@
         "освещённость"
       ],
       "scope": "Sky cover and outdoor illuminance, not indoor daylight simulation",
-      "publication": "planned_not_published"
+      "publication": "english_candidate_not_deployed"
     },
     {
       "id": "precipitation",
@@ -182,7 +182,7 @@
         "продолжительность снежного покрова"
       ],
       "scope": "Precipitation totals, occurrence, snow observations where available",
-      "publication": "planned_not_published"
+      "publication": "english_candidate_not_deployed"
     },
     {
       "id": "comfort",
@@ -205,7 +205,7 @@
         "тепловой комфорт на открытом воздухе"
       ],
       "scope": "Outdoor thermal comfort and thermal stress; do not imply indoor PMV equivalence",
-      "publication": "planned_not_published"
+      "publication": "english_candidate_not_deployed"
     },
     {
       "id": "hvac",
@@ -229,7 +229,7 @@
         "расчётные климатические условия ОВК"
       ],
       "scope": "Early design screening, not building-specific load certification",
-      "publication": "planned_not_published"
+      "publication": "english_candidate_not_deployed"
     },
     {
       "id": "shading",
@@ -252,7 +252,7 @@
         "маска затенения"
       ],
       "scope": "Shading geometry and solar protection screening",
-      "publication": "planned_not_published"
+      "publication": "english_candidate_not_deployed"
     },
     {
       "id": "future",
@@ -275,7 +275,7 @@
         "изменение климата и здания"
       ],
       "scope": "Supported scenarios and source limitations only",
-      "publication": "planned_not_published"
+      "publication": "english_candidate_not_deployed"
     },
     {
       "id": "compare",
@@ -298,7 +298,7 @@
         "сравнение EPW"
       ],
       "scope": "Compare climates with explicit common metrics and data availability",
-      "publication": "planned_not_published"
+      "publication": "english_candidate_not_deployed"
     }
   ],
   "entry_strategy": {

@@ -50,10 +50,10 @@ class DirectDiscoverabilityTests(unittest.TestCase):
             self.assertIn(limit, doc)
 
     def test_no_new_landing_page_or_redirect(self):
-        self.assertEqual(len(list(SITE.rglob("*.html"))), 9)
+        self.assertEqual(len(list(SITE.rglob("*.html"))), 21)
         self.assertFalse((SITE / "tools/climate-analyzer").exists())
         root = ET.parse(SITE / "sitemap.xml").getroot()
-        self.assertEqual(len(root), 9)
+        self.assertEqual(len(root), 21)
         plan = json.loads((ROOT / "website/content/seo-keyword-architecture.json").read_text(encoding="utf-8"))
         self.assertFalse(plan["entry_strategy"]["mandatory_landing"])
         self.assertEqual(plan["entry_strategy"]["application_url"], APP)

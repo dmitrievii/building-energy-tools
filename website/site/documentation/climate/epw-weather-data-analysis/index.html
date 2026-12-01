@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EPW weather file analysis for building design · Building Energy Tools</title>
+  <meta name="description" content="Inspect EnergyPlus Weather files, understand their hourly records, and select suitable climate data for early architectural design.">
+  <link rel="canonical" href="https://dmitrievii.github.io/building-energy-tools/documentation/climate/epw-weather-data-analysis/">
+  <link rel="stylesheet" href="../../../assets/site.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="header-inner"><a class="brand" href="../../../">Building Energy Tools</a><nav class="site-nav" aria-label="Primary navigation"><a href="../../../">Home</a><a href="../../../tools/">Tools</a><a href="../../../teaching/">Teaching</a><a href="../../../research/">Research</a><a href="../../">Documentation</a><a href="../../../about/">About</a></nav></div></header>
+<main id="main">
+  <p class="eyebrow"><a href="../../">Documentation</a> · Climate analysis</p>
+  <h1 class="page-title">EPW weather file analysis for building design</h1>
+  <p class="lead">Inspect EnergyPlus Weather files, understand their hourly records, and select suitable climate data for early architectural design.</p>
+  <div class="hero-actions"><a class="button" href="https://building-climate-analyzer.streamlit.app/">Open Climate Analyzer</a><a class="button secondary" href="../../#scientific-guides">All scientific guides</a></div>
+  <article class="prose">
+    <h2>Physical meaning</h2><p>An EPW file stores weather observations or constructed representative weather records together with location information. Climate Analyzer supports uploaded EPW files and catalog-selected weather files. A typical meteorological year is not a forecast or necessarily a record of one actual year.</p>
+    <h2>Calculation and interpretation</h2><p>The application maps EPW hours 1–24 to plotting hours 0–23. Solar geometry also depends on the location and time-zone offset. Compare the selected period, time convention and missing-value diagnostics before using results.</p>
+    <h2>Working with Climate Analyzer</h2><p>Upload or select a weather file; inspect its location and data-quality summary; then examine the temperature, humidity, radiation and wind distributions. For comparisons, use equivalent time windows and explain how each file was constructed.</p>
+    <h2>Illustrative engineering example</h2><p>Example: compare an airport representative year and a measured station year for seasonal temperature profiles. A difference may reflect the station, sampling period or representative-year construction rather than a physical climate trend.</p>
+    <h2>Limitations</h2><p>Passing format checks does not prove that the file represents a particular building site. Climate Analyzer supports climate exploration, not regulatory certification.</p>
+    <h2>Technical references</h2><ul><li><a href="https://github.com/dmitrievii/building-energy-tools/blob/0b2b785efe33771b3e318695b14c9c726b2e6762/tools/climate_analyzer/METHODOLOGY.md">METHODOLOGY.md — implementation or methodology reference</a></li><li><a href="https://github.com/dmitrievii/building-energy-tools/blob/0b2b785efe33771b3e318695b14c9c726b2e6762/tools/climate_analyzer/DATA_SOURCES.md">DATA_SOURCES.md — implementation or methodology reference</a></li></ul>
+    <h2>Related scientific guides</h2><ul><li><a href="../compare-climates/">Compare EPW climate data and city climates</a></li><li><a href="../temperature-degree-days/">Heating and cooling degree days and temperature profiles</a></li></ul>
+  </article>
+</main>
+<footer class="site-footer"><div class="footer-inner"><div class="footer-copy"><strong>Building Energy Tools</strong><br>Independent research and teaching project. Beta climate screening is not certification or professional design advice.</div><nav class="footer-links" aria-label="Footer navigation"><a href="../../../privacy/">Privacy</a><a href="../../../accessibility/">Accessibility</a><a href="../../../legal/">Legal / disclosure</a><a href="../../../about/">About</a></nav></div></footer>
+</body></html>

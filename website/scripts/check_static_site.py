@@ -79,7 +79,8 @@ def validate_site():
     actual_pages={str(path.relative_to(SITE_ROOT)) for path in SITE_ROOT.rglob("*.html")}
     missing=EXPECTED_PAGES-actual_pages
     if missing: errors.append(f"missing pages: {sorted(missing)}")
-    for relative in sorted(EXPECTED_PAGES & actual_pages):
+    # Validate every static page, including scientific documentation articles.
+    for relative in sorted(actual_pages):
         page=SITE_ROOT/relative; parser=PageParser(); parser.feed(page.read_text(encoding="utf-8"))
         if parser.lang!="en": errors.append(f"{relative}: html lang must be en")
         if parser.h1_count!=1: errors.append(f"{relative}: expected exactly one h1, found {parser.h1_count}")

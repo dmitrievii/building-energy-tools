@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compare EPW climate data and city climates · Building Energy Tools</title>
+  <meta name="description" content="Compare weather files using consistent metrics, periods and data provenance.">
+  <link rel="canonical" href="https://dmitrievii.github.io/building-energy-tools/documentation/climate/compare-climates/">
+  <link rel="stylesheet" href="../../../assets/site.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="header-inner"><a class="brand" href="../../../">Building Energy Tools</a><nav class="site-nav" aria-label="Primary navigation"><a href="../../../">Home</a><a href="../../../tools/">Tools</a><a href="../../../teaching/">Teaching</a><a href="../../../research/">Research</a><a href="../../">Documentation</a><a href="../../../about/">About</a></nav></div></header>
+<main id="main">
+  <p class="eyebrow"><a href="../../">Documentation</a> · Climate analysis</p>
+  <h1 class="page-title">Compare EPW climate data and city climates</h1>
+  <p class="lead">Compare weather files using consistent metrics, periods and data provenance.</p>
+  <div class="hero-actions"><a class="button" href="https://building-climate-analyzer.streamlit.app/">Open Climate Analyzer</a><a class="button secondary" href="../../#scientific-guides">All scientific guides</a></div>
+  <article class="prose">
+    <h2>Physical meaning</h2><p>A climate comparison is meaningful only when the quantities and time bases are compatible. Representative years, actual observation years and generated scenario years have different interpretations.</p>
+    <h2>Calculation and interpretation</h2><p>Climate Analyzer applies common parsing, derived-variable and aggregation logic to selected EPW files and provides comparisons including overlays and differences relative to a reference. Source completeness and common-variable availability matter.</p>
+    <h2>Working with Climate Analyzer</h2><p>Select the climate files, choose a reference where relevant, and apply equivalent metrics, analysis periods and physical assumptions such as pressure or ground reflectance. Inspect the source quality before interpreting rankings.</p>
+    <h2>Illustrative engineering example</h2><p>Example: compare two cities by heating degree hours using the same base temperature, then compare humidity and solar radiation separately. A favorable ranking for one metric does not establish superiority for all building types.</p>
+    <h2>Limitations</h2><p>Station relocations, dataset construction, urbanization and reference periods can all influence differences. Climate comparisons do not predict the response of a specific building.</p>
+    <h2>Technical references</h2><ul><li><a href="https://github.com/dmitrievii/building-energy-tools/blob/0b2b785efe33771b3e318695b14c9c726b2e6762/tools/climate_analyzer/METHODOLOGY.md">METHODOLOGY.md — implementation or methodology reference</a></li></ul>
+    <h2>Related scientific guides</h2><ul><li><a href="../epw-weather-data-analysis/">EPW weather file analysis for building design</a></li><li><a href="../future-climate-epw/">Future climate EPW scenarios and weather patterns</a></li></ul>
+  </article>
+</main>
+<footer class="site-footer"><div class="footer-inner"><div class="footer-copy"><strong>Building Energy Tools</strong><br>Independent research and teaching project. Beta climate screening is not certification or professional design advice.</div><nav class="footer-links" aria-label="Footer navigation"><a href="../../../privacy/">Privacy</a><a href="../../../accessibility/">Accessibility</a><a href="../../../legal/">Legal / disclosure</a><a href="../../../about/">About</a></nav></div></footer>
+</body></html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Precipitation and snow climate analysis · Building Energy Tools</title>
+  <meta name="description" content="Understand precipitation totals, occurrence records, measured duration and snow-cover observations.">
+  <link rel="canonical" href="https://dmitrievii.github.io/building-energy-tools/documentation/climate/precipitation-snow/">
+  <link rel="stylesheet" href="../../../assets/site.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="header-inner"><a class="brand" href="../../../">Building Energy Tools</a><nav class="site-nav" aria-label="Primary navigation"><a href="../../../">Home</a><a href="../../../tools/">Tools</a><a href="../../../teaching/">Teaching</a><a href="../../../research/">Research</a><a href="../../">Documentation</a><a href="../../../about/">About</a></nav></div></header>
+<main id="main">
+  <p class="eyebrow"><a href="../../">Documentation</a> · Climate analysis</p>
+  <h1 class="page-title">Precipitation and snow climate analysis</h1>
+  <p class="lead">Understand precipitation totals, occurrence records, measured duration and snow-cover observations.</p>
+  <div class="hero-actions"><a class="button" href="https://building-climate-analyzer.streamlit.app/">Open Climate Analyzer</a><a class="button secondary" href="../../#scientific-guides">All scientific guides</a></div>
+  <article class="prose">
+    <h2>Physical meaning</h2><p>Precipitation depth measures the amount accumulated over an interval and is summed across periods. Snow depth is a state observation in centimetres and is not an interval amount to be summed.</p>
+    <h2>Calculation and interpretation</h2><p>Climate Analyzer keeps precipitation occurrence counts separate from measured precipitation duration. A wet record does not establish how many minutes it rained within that interval. Snow-cover duration uses the declared cadence and relevant observed state.</p>
+    <h2>Working with Climate Analyzer</h2><p>Select precipitation and snow variables available in the climate source. Inspect chronological totals or calendar profiles, then examine occurrence and snow conditions with the appropriate thresholds and data coverage.</p>
+    <h2>Illustrative engineering example</h2><p>Example: two hourly records containing rainfall establish two wet records; without an independent duration measurement they do not establish two hours of continuous rain.</p>
+    <h2>Limitations</h2><p>Missing snow or precipitation observations must not be interpreted as measured zero. Climate screening does not determine project-specific drainage design or structural snow loads.</p>
+    <h2>Technical references</h2><ul><li><a href="https://github.com/dmitrievii/building-energy-tools/blob/0b2b785efe33771b3e318695b14c9c726b2e6762/tools/climate_analyzer/epw_climate_analyzer/precipitation.py">precipitation.py — implementation or methodology reference</a></li></ul>
+    <h2>Related scientific guides</h2><ul><li><a href="../epw-weather-data-analysis/">EPW weather file analysis for building design</a></li><li><a href="../compare-climates/">Compare EPW climate data and city climates</a></li></ul>
+  </article>
+</main>
+<footer class="site-footer"><div class="footer-inner"><div class="footer-copy"><strong>Building Energy Tools</strong><br>Independent research and teaching project. Beta climate screening is not certification or professional design advice.</div><nav class="footer-links" aria-label="Footer navigation"><a href="../../../privacy/">Privacy</a><a href="../../../accessibility/">Accessibility</a><a href="../../../legal/">Legal / disclosure</a><a href="../../../about/">About</a></nav></div></footer>
+</body></html>
