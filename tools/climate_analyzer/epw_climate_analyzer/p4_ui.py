@@ -310,44 +310,57 @@ def hvac_panel(df,render):
     st.download_button(tr("temperature.event.csv",locale=locale),table.to_csv(index=True).encode("utf-8"),key+".csv","text/csv",key="p4_csv_"+key)
 
 
-def multivariate_panel(df,render,*,density_only=False,locale="en"):
-    from .i18n import tr
+def multivariate_panel(df,render,*,density_only=False,locale=None):
+    from .i18n import tr,get_locale
+    from .i18n.extended_surface import message,shown,known_error
+    from .i18n.widgets import localized_selectbox,localized_multiselect
+    state=st.session_state
+    locale=get_locale(state) if locale is None else locale
+    def m(key):return tr("extended."+key,locale=locale)
+    def label(value):return shown({"_ige_i18n_locale":locale},value)
     from .i18n.humidity import quantity_with_unit
     def msg(key):return tr(key,locale=locale)
     options=_available(df)
-    if len(options)<2:st.info("Two observable quantities are required.");return
-    view="Joint probability density" if density_only else st.selectbox("Multivariate analysis",["Correlation matrix","Joint probability density","Paired scatter"],key="p4_multi_view")
+    if len(options)<2:st.info(m("two_quantities"));return
+    view="Joint probability density" if density_only else localized_selectbox(st,state,msg("public.multivariate"),["Correlation matrix","Joint probability density","Paired scatter"],key="p4_multi_view",format_func=label)
     if view=="Correlation matrix":
-        selected=st.multiselect("Quantities",list(options),default=list(options)[:min(6,len(options))],key="p4_corr_quantities")
-        if len(selected)<2:st.info("Select at least two quantities.");return
-        render(*correlation_chart(df,[options[x] for x in selected]))
+        selected=localized_multiselect(st,state,m("quantities"),list(options),default=list(options)[:min(6,len(options))],key="p4_corr_quantities",format_func=lambda v:quantity_with_unit(v,locale))
+        if len(selected)<2:st.info(m("select_two"));return
+        render(*correlation_chart(df,[options[x] for x in selected],locale=locale))
     else:
-        x=st.selectbox(msg("humidity.relation.x_quantity"),list(options),key="p4_density_x_"+str(density_only),format_func=lambda v:quantity_with_unit(v,locale))
+        x=localized_selectbox(st,state,msg("humidity.relation.x_quantity"),list(options),key="p4_density_x_"+str(density_only),format_func=lambda v:quantity_with_unit(v,locale))
         others=[k for k in options if k!=x]
-        y=st.selectbox(msg("humidity.relation.y_quantity"),others,key="p4_density_y_"+str(density_only),format_func=lambda v:quantity_with_unit(v,locale))
+        y=localized_selectbox(st,state,msg("humidity.relation.y_quantity"),others,key="p4_density_y_"+str(density_only),format_func=lambda v:quantity_with_unit(v,locale))
         style="scatter" if view=="Paired scatter" else "density"
         bins=st.slider(msg("humidity.relation.bins"),10,60,25,5,key="p4_density_bins_"+str(density_only)) if style=="density" else 25
         try:render(*joint_chart(df,options[x],options[y],style=style,bins=bins,locale=locale))
-        except ValueError as exc:st.info(str(exc))
+        except ValueError as exc:st.info(known_error({"_ige_i18n_locale":locale},exc))
 
 
 def event_viewer(df,render):
+    from .i18n import get_locale,tr
+    from .i18n.extended_surface import message,shown,known_error,event_display,event_option
+    from .i18n.humidity import quantity_with_unit
+    from .i18n.widgets import localized_selectbox,localized_multiselect,localized_radio
+    state=st.session_state
+    locale=get_locale(state)
+    def m(key):return message(state,key)
     options=_available(df)
-    if not options:st.info("No observable variables.");return
-    label=st.selectbox("Event governing quantity",list(options),key="p4_viewer_quantity")
+    if not options:st.info(m("no_observable"));return
+    label=localized_selectbox(st,state,m("event_quantity"),list(options),key="p4_viewer_quantity",format_func=lambda v:quantity_with_unit(v,locale))
     s=p.valid_values(df,options[label])
-    if s.dropna().empty:st.info("No valid values.");return
-    above=st.radio("Event type",["High","Low"],horizontal=True,key="p4_viewer_direction")=="High"
-    threshold=st.number_input("Threshold",value=float(s.quantile(.95 if above else .05)),key="p4_viewer_threshold_"+label+str(above))
-    minimum=st.number_input("Minimum event duration [h]",min_value=.1,value=3.,step=.5,key="p4_viewer_min")
+    if s.dropna().empty:st.info(m("no_valid_values"));return
+    above=localized_radio(st,state,m("event_type"),["High","Low"],horizontal=True,key="p4_viewer_direction",format_func=lambda v:shown(state,v))=="High"
+    threshold=st.number_input(tr("humidity.persistence.threshold",locale=locale),value=float(s.quantile(.95 if above else .05)),key="p4_viewer_threshold_"+label+str(above))
+    minimum=st.number_input(m("event_minimum"),min_value=.1,value=3.,step=.5,key="p4_viewer_min")
     try:a=p.events(s,threshold=threshold,above=above,minimum=minimum,step=p.cadence(df))
-    except ValueError as exc:st.warning(str(exc));return
-    if a.empty:st.info("No qualifying events.");return
+    except ValueError as exc:st.warning(known_error(state,exc));return
+    if a.empty:st.info(m("no_events"));return
     a=a.sort_values("excess",ascending=False).reset_index(drop=True)
-    i=st.selectbox("Event",list(a.index),format_func=lambda k:f"{a.loc[k,'start']} · {a.loc[k,'duration']:g} h",key="p4_viewer_event")
-    event=a.loc[i];padding=st.slider("Context before and after [h]",0,168,24,1,key="p4_viewer_pad")
+    i=localized_selectbox(st,state,m("event"),list(a.index),format_func=lambda k:event_option(state,a.loc[k,"start"],a.loc[k,"duration"]),key="p4_viewer_event")
+    event=a.loc[i];padding=st.slider(m("event_context"),0,168,24,1,key="p4_viewer_pad")
     window=df.loc[(df.index>=event.start-pd.Timedelta(hours=padding))&(df.index<=event.end+pd.Timedelta(hours=padding))]
-    chosen=st.multiselect("Coincident quantities",list(options),default=[label],key="p4_viewer_series")
+    chosen=localized_multiselect(st,state,m("coincident_quantities"),list(options),default=[label],key="p4_viewer_series",format_func=lambda v:quantity_with_unit(v,locale))
     if not chosen:return
     from plotly.subplots import make_subplots
     fig=make_subplots(rows=len(chosen),cols=1,shared_xaxes=True)
@@ -359,5 +372,6 @@ def event_viewer(df,render):
         fig.update_yaxes(title_text=name,row=row,col=1)
         fig.add_vrect(x0=event.start,x1=event.end+p.cadence(df),fillcolor="#D98235",opacity=.14,line_width=0,row=row,col=1)
     fig.update_layout(template="plotly_white",title="Critical event · coincident source conditions",height=max(350,210*len(chosen)))
-    render(fig,"All displayed quantities retain their coincident observed timestamps; missing slots are not interpolated. Event ranked by integrated excess relative to the selected threshold.")
-    _show_table(a,"critical_events")
+    render(event_display(fig,state),m("critical_note"))
+    columns={name:tr("extended."+key,locale=locale) for name,key in {"start":"event_start","end":"event_end","duration":"event_duration","peak":"event_peak","excess":"event_excess"}.items() if name in a.columns}
+    _show_table(a,"critical_events",locale=locale,column_config=columns)

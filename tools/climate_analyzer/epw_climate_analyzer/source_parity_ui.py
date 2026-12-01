@@ -11,6 +11,8 @@ from .i18n.provider import provider_text
 from .i18n import get_locale, tr
 from .i18n.formatting import format_number
 from .i18n.explorer import option_label
+from .i18n.extended_surface import message as extended_message, shown as extended_label, table_display as extended_table, overview_statistic_display
+from .i18n.widgets import localized_selectbox
 
 from dataclasses import replace
 from typing import Any, Callable
@@ -684,12 +686,13 @@ def _render_historical_overview_enhanced(legacy: Any, original: Callable, datase
     canonical_columns = [column for column in dataset.available_canonical_variables if _numeric(df, column)]
     if not canonical_columns:
         return
-    st.subheader("Calculated climate statistics")
-    st.caption("Source-neutral statistics below are calculated from the canonical hourly analysis frame and respect the active Data filter.")
+    state=st.session_state
+    st.subheader(extended_message(state,"calculated_statistics"))
+    st.caption(extended_message(state,"statistics_scope"))
     labels = {value[0]: label for label, value in legacy.VARIABLES.items()}
     selectable = [column for column in canonical_columns if column in labels]
     if selectable:
-        column = st.selectbox("Overview statistic variable", selectable, format_func=lambda value: labels.get(value, value), key="historical_overview_stat_variable")
+        column = localized_selectbox(st,state,extended_message(state,"statistic_variable"),selectable,format_func=lambda value:option_label(labels.get(value,value),get_locale(state)),key="historical_overview_stat_variable")
         semantics = aggregation_semantics_for(column)
         if semantics == "sum":
             monthly = pd.to_numeric(df[column], errors="coerce").groupby(df["month_index"]).sum(min_count=1)
@@ -702,14 +705,15 @@ def _render_historical_overview_enhanced(legacy: Any, original: Callable, datase
         table = monthly.reindex(range(1, 13)).rename_axis("month").reset_index(name="value")
         fig = px.bar(table, x="month", y="value", title=f"Monthly {labels.get(column, column)}")
         fig.update_layout(template="plotly_white", xaxis_title="Month", yaxis_title=CANONICAL_VARIABLES[column].unit)
-        legacy.render_plot(fig, f"Monthly source-neutral {semantics} aggregation for {labels.get(column, column)}.")
+        if get_locale(state)=="en":legacy.render_plot(fig, f"Monthly source-neutral {semantics} aggregation for {labels.get(column, column)}.")
+        else:legacy.render_plot(*overview_statistic_display(fig,state,column,semantics))
     if _numeric(df, "dry_bulb_temperature_c"):
         daily = pd.to_numeric(df["dry_bulb_temperature_c"], errors="coerce").resample("D").agg(["mean", "min", "max"])
         c1, c2 = st.columns(2)
-        c1.markdown("**Hottest days**")
-        c1.dataframe(daily.sort_values("max", ascending=False).head(10), use_container_width=True)
-        c2.markdown("**Coldest days**")
-        c2.dataframe(daily.sort_values("min").head(10), use_container_width=True)
+        c1.markdown("**"+extended_message(state,"hottest_days")+"**")
+        c1.dataframe(extended_table(state,daily.sort_values("max", ascending=False).head(10)), use_container_width=True)
+        c2.markdown("**"+extended_message(state,"coldest_days")+"**")
+        c2.dataframe(extended_table(state,daily.sort_values("min").head(10)), use_container_width=True)
 
 
 def _render_quality_decoded(legacy: Any, original: Callable, dataset: CanonicalClimateDataset, df: pd.DataFrame) -> None:
@@ -749,17 +753,17 @@ def _render_geosphere_resource_selector(legacy: Any, original: Callable) -> None
         (index for index, item in enumerate(specs) if item.resource_id == preferred_id), 0
     )
     selected = st.selectbox(
-        "GeoSphere dataset",
+        provider_text(st.session_state,"GeoSphere dataset"),
         [spec.resource_id for spec in specs],
         index=preferred_index,
-        format_func=lambda resource_id: resource_spec(resource_id).label,
+        format_func=lambda resource_id: provider_text(st.session_state,resource_spec(resource_id).label),
         key=_GEOSPHERE_RESOURCE_KEY,
         help=(
-            "10-minute data are best for recent event/detail analysis. The 1-hour resource provides the long-term historical series and enters the same canonical hourly engine without resampling."
+            provider_text(st.session_state,"10-minute data are best for recent event/detail analysis. The 1-hour resource provides the long-term historical series and enters the same canonical hourly engine without resampling.")
         ),
     )
     spec = resource_spec(selected)
-    st.caption(f"Selected resource: `{spec.resource_id}` · native cadence {spec.native_interval_minutes:g} min · {spec.doi}")
+    st.caption(extended_message(st.session_state,"geo_resource_summary",resource=spec.resource_id,minutes=f"{spec.native_interval_minutes:g}",doi=str(spec.doi)))
 
     legacy._ensure_geosphere_dependencies()
     legacy.cached_geosphere_metadata_bundle = lambda: _cached_geosphere_resource_bundle(selected)

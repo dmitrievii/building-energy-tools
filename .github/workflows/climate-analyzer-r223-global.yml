@@ -1,6 +1,12 @@
-name: Climate Analyzer R2.23 F-Q10 integrated localization qualification
+name: Climate Analyzer R2.23 F-Q11 integrated localization qualification
 on:
   workflow_dispatch:
+    inputs:
+      gate:
+        description: Qualification gate (release is strict and requires complete linguistic evidence)
+        type: choice
+        options: [release, candidate]
+        default: release
   push:
     branches: [climate-r223-i18n]
     paths:
@@ -41,6 +47,10 @@ on:
       - 'tools/climate_analyzer/tests/test_i18n_fq8.py'
       - 'tools/climate_analyzer/tests/test_i18n_fq9.py'
       - 'tools/climate_analyzer/tests/test_i18n_fq10.py'
+      - 'tools/climate_analyzer/tests/test_i18n_fq11.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/p4_ui.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/anomaly_ui.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/source_parity_ui.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/p6_dashboard.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/source_parity_monthly_canonical.py'
       - 'tools/climate_analyzer/scripts/r223_verified_contracts.py'
@@ -225,7 +235,7 @@ jobs:
           name: r223-fq-domain-${{ matrix.group }}
           path: tools/climate_analyzer/artifacts/i18n/
   admission:
-    name: F-Q admission evidence
+    name: F-Q qualification gate (${{ inputs.gate || 'candidate' }})
     needs: [report, browser, parity, domain]
     if: always()
     runs-on: ubuntu-latest
@@ -241,6 +251,7 @@ jobs:
           path: fq-audit
       - name: Evaluate technical gates and residual review ledger
         env:
+          FQ_GATE: ${{ inputs.gate || 'candidate' }}
           FQ_REPORT: ${{ needs.report.result }}
           FQ_BROWSER: ${{ needs.browser.result }}
           FQ_PARITY: ${{ needs.parity.result }}
@@ -249,7 +260,7 @@ jobs:
           python tools/climate_analyzer/scripts/r223_final_admission.py \
             --audit fq-audit/residual-ui-audit.json \
             --review tools/climate_analyzer/docs/R223_FQ_review.json \
-            --output fq-admission
+            --output fq-admission --gate "$FQ_GATE"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

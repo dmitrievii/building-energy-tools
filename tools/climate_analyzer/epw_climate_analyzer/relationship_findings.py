@@ -18,7 +18,7 @@ VARS={"Air temperature [°C]":p.T,"Relative humidity [%]":p.RH,
 LABELS={v:k for k,v in VARS.items()}
 
 
-def correlation_chart(df,columns):
+def correlation_chart(df,columns,*,locale="en"):
     columns=list(columns)
     r,n=p.correlation(df,columns)
     labels=[LABELS[c] for c in columns]
@@ -34,6 +34,9 @@ def correlation_chart(df,columns):
         note+=f" The strongest displayed absolute association is {labels[i]} and {labels[j]} (r = {r.iloc[i,j]:.3f}; {int(n.iloc[i,j]):,} paired records)."
     else:
         note+=" The selected quantities contain insufficient variation or coincident observations for a finite off-diagonal correlation."
+    if locale!="en":
+        from .i18n.extended_surface import correlation_display
+        return correlation_display(fig,labels,r,n,pairs,locale)
     return fig,note
 
 
@@ -64,5 +67,13 @@ def joint_chart(df,x,y,*,style="density",bins=25,locale="en"):
     else:raise ValueError("Unknown relationship chart.")
     if locale!="en":
         from .i18n.humidity import joint_display
-        return joint_display(f,values,labels,monthly,native_interval_hours(df) if not monthly else None,style,bins,locale)
+        f,note=joint_display(f,values,labels,monthly,native_interval_hours(df) if not monthly else None,style,bins,locale)
+        if style=="density":
+            from .i18n.extended_surface import message
+            from .i18n import tr
+            state={"_ige_i18n_locale":locale}
+            trace=f.data[0]
+            trace.colorbar.title.text=message(state,"paired_records_pct" if monthly else "paired_hours_pct")
+            trace.hovertemplate=trace.hovertemplate.replace("Probability mass",message(state,"probability_mass")).replace("Records",tr("public.rows",locale=locale)).replace("Hours",tr("explorer.hours",locale=locale))
+        return f,note
     return f,note

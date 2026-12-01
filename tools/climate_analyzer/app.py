@@ -1233,6 +1233,7 @@ def filter_groups_to_bounds(
 
 def render_geosphere_source() -> None:
     """Render GeoSphere Austria historical station selection and bounded loading."""
+    from epw_climate_analyzer.i18n.extended_surface import message as public_message
     _ensure_geosphere_dependencies()
     st.subheader(provider_text(st.session_state, "GeoSphere Austria — measured historical station data"))
     st.caption(
@@ -1268,7 +1269,7 @@ def render_geosphere_source() -> None:
     station_by_id = {station.station_id: station for station in stations}
     option_ids = [str(value) for value in filtered["station_id"].tolist() if str(value) in station_by_id]
     if not option_ids:
-        st.error("GeoSphere metadata contain no selectable stations after normalization.")
+        st.error(public_message(st.session_state,"geosphere_no_selectable"))
         return
 
     def station_label(station_id: str) -> str:
@@ -1321,7 +1322,7 @@ def render_geosphere_source() -> None:
                 st.session_state["geosphere_map_view_epoch"] = int(st.session_state.get("geosphere_map_view_epoch", 0)) + 1
                 st.rerun()
         with map_note_col:
-            st.caption("Clustered GeoSphere station map · click a station bubble to select it.")
+            st.caption(provider_text(st.session_state,"Clustered GeoSphere station map · click a station bubble to select it."))
         with st.expander(provider_text(st.session_state, "Advanced map settings"), expanded=False):
             detail_zoom_threshold = st.slider(
                 provider_text(st.session_state, "Show individual stations from zoom level"),
@@ -1457,16 +1458,16 @@ def render_geosphere_source() -> None:
         provider_max = parsed_to.date() if pd.notna(parsed_to) else today
         max_date = min(provider_max, today)
         if max_date < min_date:
-            st.error("The station validity interval does not overlap the available historical date range.")
+            st.error(public_message(st.session_state,"station_validity_empty"))
             return
         default_end = max_date
         default_start = max(min_date, (pd.Timestamp(default_end) - pd.Timedelta(days=30)).date())
     c1, c2 = st.columns(2)
     start_date = c1.date_input(
-        "From date (UTC)", value=default_start, min_value=min_date, max_value=max_date, key="geosphere_start_date"
+        provider_text(st.session_state,"From date (UTC)"), value=default_start, min_value=min_date, max_value=max_date, key="geosphere_start_date"
     )
     end_date = c2.date_input(
-        "Through date (UTC)", value=default_end, min_value=min_date, max_value=max_date, key="geosphere_end_date"
+        provider_text(st.session_state,"Through date (UTC)"), value=default_end, min_value=min_date, max_value=max_date, key="geosphere_end_date"
     )
     if end_date < start_date:
         st.error(provider_text(st.session_state,"GeoSphere end date must not be earlier than start date."))
@@ -1544,7 +1545,7 @@ def render_geosphere_source() -> None:
     )
     st.caption("Source: GeoSphere Austria `klima-v2-10min` · CC BY 4.0 · DOI 10.60669/8fya-7x87")
     if not provider_parameters:
-        st.warning("Select at least one measured GeoSphere variable to load.")
+        st.warning(provider_text(st.session_state,"Select at least one measured GeoSphere variable to load."))
         return
 
     start_ts = pd.Timestamp(start_date, tz="UTC")
@@ -1582,7 +1583,7 @@ def render_geosphere_source() -> None:
             "unavailable unless a later load contains measured temperature observations."
         )
 
-    if st.button("Load measured GeoSphere interval", type="primary", key="load_geosphere_interval"):
+    if st.button(provider_text(st.session_state,"Load measured GeoSphere interval"), type="primary", key="load_geosphere_interval"):
         progress_state = {"completed": 0, "total": max(1, len(batches))}
         progress_bar = st.progress(
             0.0,
@@ -1643,7 +1644,10 @@ def render_climate_file_source() -> None:
     st.title(APP_NAME)
     from epw_climate_analyzer.i18n import get_locale, tr
     from epw_climate_analyzer.i18n.ui import source_label
-    locale = get_locale(st.session_state)
+    from epw_climate_analyzer.i18n.extended_surface import message,table_display,number
+    state=st.session_state
+    locale = get_locale(state)
+    def m(key,**values):return message(state,key,**values)
     st.markdown(f"#### {tr('app.tagline', locale=locale)}")
     st.write(tr("app.intro", locale=locale))
     with st.expander(tr("about.label", locale=locale), expanded=False):
@@ -1700,16 +1704,19 @@ def render_climate_file_source() -> None:
     _ensure_map_dependencies()
     st.subheader(provider_text(st.session_state, "Find a climate from Climate.OneBuilding"))
     st.caption(
-        "Search or zoom to a station, choose one of its available climate datasets, then load the EPW for analysis."
+        m("catalog_intro")
     )
     try:
         catalog = cached_station_catalog()
     except Exception as exc:
-        st.error(f"The versioned station catalog failed integrity/provenance validation: {exc}")
+        st.error(m("catalog_integrity",reason=str(exc)))
         return
-    st.caption(catalog_runtime_summary(catalog))
+    if locale=="en":st.caption(catalog_runtime_summary(catalog))
+    else:
+        manifest=load_station_catalog_manifest()
+        st.caption(m("catalog_summary",version=str(manifest.catalog_version),count=number(len(catalog),locale),date=str(manifest.source_snapshot_date),coverage=str(manifest.coverage)))
     if catalog.empty:
-        st.error("The versioned station catalog is empty. A reviewed catalog update is required before online station selection can be used.")
+        st.error(m("catalog_empty"))
         return
 
     col_filter1, col_filter2, col_filter3 = st.columns([2, 1, 1])
@@ -1734,7 +1741,7 @@ def render_climate_file_source() -> None:
             datasets=selected_datasets if selected_datasets else None,
         )
 
-    st.caption(f"Visible catalog records after filters: {len(filtered_catalog):,} of {len(catalog):,}")
+    st.caption(m("catalog_visible",visible=number(len(filtered_catalog),locale),total=number(len(catalog),locale)))
     if filtered_catalog.empty:
         st.warning(provider_text(st.session_state, "No stations match the current filters."))
         return
@@ -1743,12 +1750,12 @@ def render_climate_file_source() -> None:
         try:
             station_groups_all = _cached_station_group_snapshot(catalog_version, catalog_sha256)
         except Exception as exc:
-            st.warning(f"Pre-grouped station snapshot is unavailable; rebuilding the map index once: {exc}")
+            st.warning(m("catalog_rebuild",reason=str(exc)))
             station_groups_all = _cached_grouped_station_catalog(map_cache_key, filtered_catalog)
     else:
         station_groups_all = _cached_grouped_station_catalog(map_cache_key, filtered_catalog)
     if station_groups_all.empty:
-        st.warning("No grouped station records are available for the current filters.")
+        st.warning(m("catalog_no_groups"))
         return
 
     # Leaflet/browser owns ordinary pan and zoom state. Do not return center,
@@ -1771,22 +1778,18 @@ def render_climate_file_source() -> None:
             max_value=12,
             value=int(st.session_state.get("station_detail_zoom_threshold", 8)),
             help=(
-                "The clustered overview remains visible at lower zoom levels. "
-                "At this zoom level or closer, Leaflet disables clustering and shows "
-                "clickable violet station bubbles. This is handled inside one stable map, "
-                "not by switching between two Streamlit map components."
+                m("catalog_zoom_help")
             ),
         )
         st.session_state["station_detail_zoom_threshold"] = detail_zoom_threshold
         selectable_limit = st.slider(
-            "Maximum station groups rendered on map",
+            m("catalog_max_groups"),
             min_value=1000,
             max_value=100000,
             value=int(st.session_state.get("station_selectable_cluster_limit", 50000)),
             step=5000,
             help=(
-                "The map renders one browser-side clustered marker per physical station group. "
-                "If the filtered catalog is larger than this limit, refine the country, dataset, or search filters."
+                m("catalog_max_help")
             ),
         )
         st.session_state["station_selectable_cluster_limit"] = selectable_limit
@@ -1800,18 +1803,14 @@ def render_climate_file_source() -> None:
     station_groups_for_map = station_groups_all
     if len(station_groups_for_map) > int(st.session_state.get("station_selectable_cluster_limit", 50000)):
         st.warning(
-            f"The current filter returns {len(station_groups_for_map):,} physical station groups. "
-            "This is too many for a responsive selectable browser map. Refine the country, dataset, or search filters. "
-            "The table selector on the right remains available for filtered results."
+            m("catalog_too_many",count=number(len(station_groups_for_map),locale))
         )
         station_groups_for_map = station_groups_for_map.head(0)
 
     left, right = st.columns([2, 1])
     with left:
         st.caption(
-            f"Clustered overview is active. At zoom {int(st.session_state.get('station_detail_zoom_threshold', 8))} "
-            "or closer, the same map reveals clickable violet station bubbles. "
-            "Pan and zoom stay in the browser and do not trigger a Streamlit rerun; only station selection or an explicit reset returns control to the app."
+            m("catalog_map_note",zoom=str(int(st.session_state.get("station_detail_zoom_threshold",8))))
         )
         marker_payload = _cached_station_marker_payload(map_cache_key, station_groups_for_map)
         base_map, marker_group = station_catalog_persistent_map_layers(
@@ -1853,7 +1852,7 @@ def render_climate_file_source() -> None:
     with right:
         st.markdown(provider_text(st.session_state, "#### Selected station"))
         st.dataframe(
-            pd.DataFrame(
+            table_display(state,pd.DataFrame(
                 {
                     "Field": ["Name", "Country", "Region", "Datasets", "Latitude", "Longitude", "Elevation", "Available climates"],
                     "Value": [
@@ -1867,7 +1866,7 @@ def render_climate_file_source() -> None:
                         int(selected_group.get("climate_count", len(selected_climates))),
                     ],
                 }
-            ),
+            ),label_columns=("Field",)),
             hide_index=True,
             use_container_width=True,
         )
@@ -1875,7 +1874,7 @@ def render_climate_file_source() -> None:
         st.markdown(provider_text(st.session_state, "#### Available climates at this station"))
         climate_labels = [climate_option_label(row) for _, row in selected_climates.iterrows()]
         if not climate_labels:
-            st.warning("No downloadable climates were found for this station.")
+            st.warning(m("no_downloads"))
             selected = filtered_catalog.iloc[0]
         else:
             climate_index = st.selectbox(
@@ -1887,7 +1886,7 @@ def render_climate_file_source() -> None:
             selected = selected_climates.iloc[int(climate_index)]
 
         st.dataframe(
-            pd.DataFrame(
+            table_display(state,pd.DataFrame(
                 {
                     "Field": ["Station ID", "Dataset", "Source", "Region", "Catalog version", "Catalog snapshot", "Download URL"],
                     "Value": [
@@ -1900,14 +1899,14 @@ def render_climate_file_source() -> None:
                         selected.get("download_url", ""),
                     ],
                 }
-            ),
+            ),label_columns=("Field",)),
             hide_index=True,
             use_container_width=True,
         )
 
-        if st.button("Select and download this climate EPW", type="primary"):
+        if st.button(m("select_download"), type="primary",key="onebuilding_download_epw"):
             try:
-                with st.spinner("Downloading and extracting EPW file..."):
+                with st.spinner(m("downloading")):
                     result = download_station_epw(selected)
                 source_text = station_provenance_text(
                     selected,
@@ -1917,19 +1916,17 @@ def render_climate_file_source() -> None:
                 set_active_climate_file(result.file_name, result.payload, source_text)
                 st.rerun()
             except Exception as exc:
-                st.error(f"Station download failed: {exc}")
+                st.error(m("station_download_error",reason=str(exc)))
 
         st.markdown(provider_text(st.session_state, "#### Manual station selection"))
         station_group_options = _cached_station_group_options(map_cache_key, 10000, station_groups_all)
         if station_group_options:
-            selected_label = st.selectbox("Search-result station groups", list(station_group_options.keys()))
-            if st.button("Use station group from list"):
+            selected_label = st.selectbox(m("station_groups"), list(station_group_options.keys()),key="onebuilding_manual_station_group")
+            if st.button(m("use_group"),key="onebuilding_use_manual_group"):
                 st.session_state["selected_station_group_id"] = station_group_options[selected_label]
                 st.rerun()
     st.info(
-        "Source note: the public app reads a reviewed, versioned station catalog bundled with this release. "
-        "Catalog crawling and refresh are maintenance operations outside user sessions. Selected EPW files are "
-        "downloaded on demand from Climate.OneBuilding and are not bundled with this repository."
+        m("catalog_source_note")
     )
 
 def render_interpretation(text: str) -> None:
@@ -5558,28 +5555,32 @@ def render_time_series_overlay(df: pd.DataFrame) -> None:
 
 def render_data_quality(epw, df: pd.DataFrame, issues: list[object]) -> None:
     """Render data-quality diagnostics and EPW metadata."""
-    st.header("Data quality and EPW diagnostics")
-    st.subheader("EPW location header")
-    st.dataframe(pd.DataFrame(location_summary(epw.location).items(), columns=["Field", "Value"]), hide_index=True, use_container_width=True)
+    from epw_climate_analyzer.i18n import get_locale,tr
+    from epw_climate_analyzer.i18n.extended_surface import message,table_display,quality_display,quality_note
+    state=st.session_state
+    st.header(message(state,"quality_epw"))
+    st.subheader(message(state,"epw_location"))
+    st.dataframe(table_display(state,pd.DataFrame(location_summary(epw.location).items(), columns=["Field", "Value"]),label_columns=("Field",)), hide_index=True, use_container_width=True)
 
-    st.subheader("Diagnostics")
+    st.subheader(message(state,"diagnostics"))
     rows = [{"field": i.field, "issue": i.issue, "count": i.count, "severity": i.severity} for i in issues]
     if rows:
         issue_df = pd.DataFrame(rows)
-        st.dataframe(issue_df, hide_index=True, use_container_width=True)
+        st.dataframe(table_display(state,issue_df,label_columns=("issue","severity")), hide_index=True, use_container_width=True)
         fig = px.bar(issue_df, x="field", y="count", color="severity", title="Data-quality issue counts")
         fig.update_layout(template="plotly_white", xaxis_title="Field", yaxis_title="Count")
-        render_plot(fig,data_quality_interpretation(len(rows), int((issue_df["severity"] == "error").sum())))
+        render_plot(quality_display(fig,state),quality_note(state,len(rows),int((issue_df["severity"] == "error").sum())))
     else:
-        render_interpretation(data_quality_interpretation(0, 0))
+        st.markdown("#### "+tr("common.automatic_interpretation",locale=get_locale(state)))
+        st.info(quality_note(state,0,0))
 
-    st.subheader("Missing values by field")
+    st.subheader(message(state,"missing_field"))
     missing = df.isna().sum().reset_index()
     missing.columns = ["field", "missing_count"]
     missing = missing[missing["missing_count"] > 0].sort_values("missing_count", ascending=False)
-    st.dataframe(missing, hide_index=True, use_container_width=True)
+    st.dataframe(table_display(state,missing), hide_index=True, use_container_width=True)
 
-    st.subheader("Header lines")
+    st.subheader(message(state,"header_lines"))
     for line in epw.header_lines:
         st.code(line)
 
@@ -6504,8 +6505,10 @@ def main() -> None:
     elif page == "Time Series and Overlay":
         render_time_series_overlay(filtered_df)
     elif page == "Climate Anomalies":
-        st.header("Climate anomalies")
-        st.info("A typical-year EPW represents a reference weather year. Load a multi-year historical observation archive to calculate historical climate anomalies.")
+        from epw_climate_analyzer.i18n import get_locale,tr
+        from epw_climate_analyzer.i18n.extended_surface import message as public_message
+        st.header(tr("nav.anomalies",locale=get_locale(st.session_state)))
+        st.info(public_message(st.session_state,"anomaly_typical"))
     elif page == "Natural Ventilation":
         render_natural_ventilation(filtered_df, pressure_pa=active_pressure,reference_df=full_df)
     elif page == "HVAC and Passive Design":

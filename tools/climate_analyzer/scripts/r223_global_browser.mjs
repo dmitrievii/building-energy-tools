@@ -335,6 +335,28 @@ try{
    await unique(a,a.locator('.st-key-overlay_variable_0__i18n_'+loc).getByRole('combobox'),'overlay series selector '+loc);
    await unique(a,a.getByText(catalogs[loc]['public.overlay_note'],{exact:true}),'overlay interpretation '+loc);
    await a.screenshot({path:out+'/overlay-'+loc+'.png',fullPage:true});
+   // Select real canonical analysis routes; assert localized runtime content.
+   async function chooseAnalysis(key){
+     const host=a.locator('.st-key-p4_overlay_analysis__i18n_'+loc);
+     const combo=await unique(a,host.getByRole('combobox'),'overlay analysis '+loc);
+     await combo.click();
+     const option=a.getByRole('option',{name:catalogs[loc][key],exact:true});
+     await a.waitForTimeout(300);
+     if(!(await option.filter({visible:true}).count())&&await combo.getAttribute('aria-expanded')!=='true')await combo.press('ArrowDown');
+     await (await unique(a,option,'analysis option '+loc+' '+key,15000)).click();await settle(a);
+   }
+   await chooseAnalysis('public.multivariate');
+   await unique(a,a.locator('.st-key-p4_multi_view__i18n_'+loc).getByRole('combobox'),'multivariate selector '+loc);
+   await unique(a,a.locator('.st-key-p4_corr_quantities__i18n_'+loc).getByText(catalogs[loc]['extended.quantities'],{exact:true}),'correlation variables '+loc);
+   const main=a.getByTestId('stMain');
+   await unique(a,main.getByText(catalogs[loc]['extended.correlation_method'],{exact:false}),'correlation interpretation '+loc);
+   await a.screenshot({path:out+'/correlation-'+loc+'.png',fullPage:true});
+   await chooseAnalysis('public.event_viewer');
+   await unique(a,a.locator('.st-key-p4_viewer_quantity__i18n_'+loc).getByRole('combobox'),'critical-event quantity '+loc);
+   await unique(a,a.locator('.st-key-p4_viewer_direction__i18n_'+loc).getByText(catalogs[loc]['extended.event_type'],{exact:true}),'critical-event type '+loc);
+   await a.screenshot({path:out+'/critical-event-'+loc+'.png',fullPage:true});
+   await chooseAnalysis('public.overlay_view');
+   await unique(a,a.locator('.st-key-overlay_variable_0__i18n_'+loc).getByRole('combobox'),'restored overlay '+loc);
    await nav(a,'_r219_nav_Report_button');
    await unique(a,a.getByRole('heading',{name:catalogs[loc]['report.global.title'],exact:true}),'report title');
    await unique(a,a.getByRole('button',{name:catalogs[loc]['report.global.generate_html'],exact:true}),'HTML generation control');

@@ -143,7 +143,7 @@ def analyze(target,reference,column,start,end):
                 annual_n=len(ra),coverage=a.coverage.unstack("month"),
                 native_monthly=str(reference.attrs.get("canonical_native_resolution","")).lower()=="monthly")
 
-def figure(target,reference,column,start,end,view,*,year=None,relative=False):
+def figure(target,reference,column,start,end,view,*,year=None,relative=False,locale="en"):
     if view not in VIEWS:raise ValueError("Unknown anomaly representation.")
     q=QUANTITIES[column];a=analyze(target,reference,column,start,end)
     ref=a["reference"];an=a["anomalies"];unit=q.anomaly_unit
@@ -218,4 +218,7 @@ def figure(target,reference,column,start,end,view,*,year=None,relative=False):
     else:note+=" Reference sample counts are retained for each calendar month; the selected interval does not by itself establish a certified standard climatological normal."
     if view==VIEWS[3]:note+=" Annual departures use the mean of complete annual reference aggregates; state means are weighted by calendar duration and totals are summed."
     note+=" Target years within the reference interval contribute to that reference."
+    if locale!="en":
+        from .i18n.extended_surface import anomaly_display
+        f,note=anomaly_display(f,a,column,start,end,view,year,relative,locale)
     return f,note,a

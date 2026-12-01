@@ -18216,5 +18216,765 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "extended.two_quantities": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.correlation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.paired_scatter": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.quantities": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.select_two": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.correlation_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.paired_records": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.correlation_method": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.correlation_strongest": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "r": "text",
+      "x": "text",
+      "y": "text"
+    },
+    "status": "draft_review"
+  },
+  "extended.correlation_undefined": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.no_coincident": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.no_observable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.event_quantity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.no_valid_values": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.event_type": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.high": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.low": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.event_minimum": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.no_events": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.event": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.event_context": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.coincident_quantities": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.critical_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.critical_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.event_start": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.event_end": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.event_duration": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.event_peak": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.event_excess": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.probability_mass": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.paired_hours_pct": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.paired_records_pct": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.anomaly_load": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.anomaly_short": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.anomaly_scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.climate_quantity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.reference_years": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.minimum_reference": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.no_target_years": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.target_year": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.anomaly_representation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.absolute_difference": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.relative_difference": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.anomaly_bars": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.anomaly_envelope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.anomaly_heatmap": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.anomaly_annual": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.reference_coverage": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.reference_counts": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.annual_reference_count": {
+    "kind": "text",
+    "fields": {
+      "count": "text"
+    },
+    "status": "draft_review"
+  },
+  "extended.download_anomalies": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.anomaly_title": {
+    "kind": "text",
+    "fields": {
+      "end": "text",
+      "quantity": "text",
+      "start": "text",
+      "view": "text"
+    },
+    "status": "draft_review"
+  },
+  "extended.anomaly_axis": {
+    "kind": "text",
+    "fields": {
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "extended.annual_anomaly_axis": {
+    "kind": "text",
+    "fields": {
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "extended.percentage_points": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.dry_air_unit": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.reference_band": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.reference_median": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.reference_mean": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.anomaly_month_note": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "month": "text",
+      "unit": "text",
+      "value": "text",
+      "year": "text"
+    },
+    "status": "draft_review"
+  },
+  "extended.anomaly_envelope_note": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "year": "text"
+    },
+    "status": "draft_review"
+  },
+  "extended.anomaly_heat_note": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "years": "text"
+    },
+    "status": "draft_review"
+  },
+  "extended.anomaly_year_note": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "high": "text",
+      "low": "text",
+      "ref_count": "text",
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "extended.anomaly_method": {
+    "kind": "text",
+    "fields": {
+      "end": "text",
+      "minimum": "text",
+      "start": "text"
+    },
+    "status": "draft_review"
+  },
+  "extended.anomaly_native": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.anomaly_hourly": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.anomaly_band_method": {
+    "kind": "text",
+    "fields": {
+      "minimum": "text"
+    },
+    "status": "draft_review"
+  },
+  "extended.anomaly_relative_method": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.anomaly_short_method": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.anomaly_normal_method": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.anomaly_annual_method": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.anomaly_overlap": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.sample_count": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.anomaly_typical": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.anomaly_err_reference": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.anomaly_err_month": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.anomaly_err_no_months": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.anomaly_err_annual": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.anomaly_err_no_ref": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.anomaly_err_bounds": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.catalog_intro": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.catalog_integrity": {
+    "kind": "text",
+    "fields": {
+      "reason": "text"
+    },
+    "status": "draft_review"
+  },
+  "extended.catalog_summary": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "coverage": "text",
+      "date": "text",
+      "version": "text"
+    },
+    "status": "draft_review"
+  },
+  "extended.catalog_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.catalog_visible": {
+    "kind": "text",
+    "fields": {
+      "total": "text",
+      "visible": "text"
+    },
+    "status": "draft_review"
+  },
+  "extended.catalog_rebuild": {
+    "kind": "text",
+    "fields": {
+      "reason": "text"
+    },
+    "status": "draft_review"
+  },
+  "extended.catalog_no_groups": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.catalog_zoom_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.catalog_max_groups": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.catalog_max_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.catalog_too_many": {
+    "kind": "text",
+    "fields": {
+      "count": "text"
+    },
+    "status": "draft_review"
+  },
+  "extended.catalog_map_note": {
+    "kind": "text",
+    "fields": {
+      "zoom": "text"
+    },
+    "status": "draft_review"
+  },
+  "extended.station_name": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.datasets": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.available_climates": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.source": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.catalog_version": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.catalog_snapshot": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.download_url": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.no_downloads": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.select_download": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.downloading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.station_download_error": {
+    "kind": "text",
+    "fields": {
+      "reason": "text"
+    },
+    "status": "draft_review"
+  },
+  "extended.station_groups": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.use_group": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.catalog_source_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.geosphere_no_selectable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.station_validity_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.quality_epw": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.epw_location": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.diagnostics": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.quality_count_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.missing_field": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.header_lines": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.city": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.state": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.utc_offset": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.elevation_m": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.issue": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.severity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.warning": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.error": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.missing_issue": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.dew_issue": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.rh_issue": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.wind_issue": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.ghi_issue": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.no_quality_issue": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.quality_issues_note": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "errors": "text"
+    },
+    "status": "draft_review"
+  },
+  "extended.calculated_statistics": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.statistics_scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.statistic_variable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.monthly_statistic_title": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text"
+    },
+    "status": "draft_review"
+  },
+  "extended.monthly_statistic_note": {
+    "kind": "text",
+    "fields": {
+      "operation": "text",
+      "quantity": "text"
+    },
+    "status": "draft_review"
+  },
+  "extended.hottest_days": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.coldest_days": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.sum_op": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "extended.geo_resource_summary": {
+    "kind": "text",
+    "fields": {
+      "doi": "text",
+      "minutes": "text",
+      "resource": "text"
+    },
+    "status": "draft_review"
   }
 }

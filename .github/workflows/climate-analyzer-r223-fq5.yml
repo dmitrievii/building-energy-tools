@@ -1,6 +1,12 @@
-name: Climate Analyzer R2.23 F-Q10 public interface qualification
+name: Climate Analyzer R2.23 F-Q11 residual public interface qualification
 on:
   workflow_dispatch:
+    inputs:
+      gate:
+        description: Qualification gate (release is strict and requires complete linguistic evidence)
+        type: choice
+        options: [release, candidate]
+        default: release
   push:
     branches: [climate-r223-i18n]
     paths:
@@ -16,6 +22,10 @@ on:
       - 'tools/climate_analyzer/tests/test_i18n_fq8.py'
       - 'tools/climate_analyzer/tests/test_i18n_fq9.py'
       - 'tools/climate_analyzer/tests/test_i18n_fq10.py'
+      - 'tools/climate_analyzer/tests/test_i18n_fq11.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/p4_ui.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/anomaly_ui.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/source_parity_ui.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/p6_dashboard.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/source_parity_monthly_canonical.py'
       - 'tools/climate_analyzer/scripts/r223_verified_contracts.py'
@@ -67,6 +77,7 @@ jobs:
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_fq8.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_fq9.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_fq10.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_fq11.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_time_series_overlay.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_geosphere_monthly_canonical_ui_0_7_5_3.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_design.py'
@@ -140,6 +151,7 @@ jobs:
           print("PASS four chart-local runtime pairs")
           PY
   admission:
+    name: F-Q qualification gate (${{ inputs.gate || 'candidate' }})
     needs: [baseline,audit,browser,parity]
     if: always()
     runs-on: ubuntu-latest
@@ -156,8 +168,9 @@ jobs:
         with:
           name: r223-fq5-audit
           path: tools/climate_analyzer/fq5-audit
-      - run: PYTHONPATH=. python scripts/r223_fq5_audit.py admission --out fq5-admission --audit fq5-audit/residual-ui-audit.json
+      - run: PYTHONPATH=. python scripts/r223_fq5_audit.py admission --out fq5-admission --audit fq5-audit/residual-ui-audit.json --gate "$FQ_GATE"
         env:
+          FQ_GATE: ${{ inputs.gate || 'candidate' }}
           FQ_BASELINE: ${{ needs.baseline.result }}
           FQ_DOMAIN: ${{ needs.baseline.result }}
           FQ_REPORT: ${{ needs.audit.result }}
