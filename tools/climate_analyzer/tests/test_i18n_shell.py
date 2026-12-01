@@ -82,7 +82,12 @@ class ShellTests(unittest.TestCase):
         self.assertEqual(again.sidebar.trigger, LANGUAGE_FLAGS["de"] + " DE")
         self.assertTrue(again.sidebar.buttons["_ige_i18n_choose_de"].endswith(" ✓"))
         self.assertEqual(len(again.sidebar.buttons), len(LANGUAGE_NAMES))
-        self.assertTrue(a.sidebar.captions)
+        self.assertFalse(a.sidebar.captions)
+        self.assertFalse(again.sidebar.captions)
+        for code in LANGUAGE_NAMES:
+            sample = FakeApp(code)
+            self.assertEqual(render_language_selector(sample), code)
+            self.assertFalse(sample.sidebar.captions, code)
         for key, value in original.items():
             self.assertIs(state[key], value)
         b = FakeApp("en")

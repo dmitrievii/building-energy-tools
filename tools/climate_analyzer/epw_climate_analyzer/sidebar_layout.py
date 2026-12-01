@@ -49,20 +49,49 @@ def page_button_key(page):
     return "_r220_page_"+page.replace(" ","_")
 
 NAV_CSS="""<style>
-/* Compact native language popover alongside the product title. */
+/* R2.23 FINAL HF2: Streamlit columns retain a mobile min-width unless
+   overridden on the column itself. Reserve the native popover's track and
+   allow the heading to wrap instead of pushing the control out of the sidebar. */
+section[data-testid="stSidebar"] .st-key-_ige_language_header {
+    container-type:inline-size; min-width:0; max-width:100%;
+}
 section[data-testid="stSidebar"] .st-key-_ige_language_header [data-testid="stHorizontalBlock"] {
-    gap:.4rem!important; align-items:center!important; flex-wrap:nowrap!important;
+    display:grid!important; grid-template-columns:minmax(0,1fr) 4.65rem!important;
+    gap:.35rem!important; align-items:center!important; width:100%!important;
+    min-width:0!important; max-width:100%!important;
+}
+section[data-testid="stSidebar"] .st-key-_ige_language_header [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+    min-width:0!important; width:100%!important; max-width:100%!important; flex:none!important;
+}
+section[data-testid="stSidebar"] .st-key-_ige_language_header [data-testid="stColumn"] :is([data-testid="stVerticalBlock"],[data-testid="stElementContainer"],[data-testid="stPopover"]) {
+    min-width:0!important; max-width:100%!important;
 }
 section[data-testid="stSidebar"] .st-key-_ige_language_header h3 {
-    font-size:1.13rem!important; line-height:1.22!important; padding:0!important;
-    margin:0!important; overflow-wrap:normal;
+    font-size:clamp(.9rem, 6.7cqi, 1.13rem)!important;
+    line-height:1.2!important; padding:0!important; margin:0!important;
+    white-space:normal!important; overflow-wrap:anywhere!important;
 }
 section[data-testid="stSidebar"] .st-key-_ige_language_header [data-testid="stPopoverButton"] {
+    width:100%!important; min-width:0!important; max-width:100%!important;
     font-size:.8rem!important; min-height:1.9rem!important;
     padding:.2rem .25rem!important; gap:.1rem!important; white-space:nowrap!important;
+    justify-content:center!important;
 }
 section[data-testid="stSidebar"] .st-key-_ige_language_header [data-testid="stPopoverButton"] p {
-    margin:0!important; white-space:nowrap!important;
+    margin:0!important; font-size:inherit!important; white-space:nowrap!important;
+}
+section[data-testid="stSidebar"] .st-key-_ige_language_header [data-testid="stPopoverButton"] svg {
+    flex-shrink:0; width:1rem; height:1rem;
+}
+/* Only at exceptionally narrow user-resized/mobile sidebar widths: keep
+   a full-size, right-aligned control rather than clipping or shrinking it. */
+@container (max-width: 9.5rem) {
+    section[data-testid="stSidebar"] .st-key-_ige_language_header [data-testid="stHorizontalBlock"] {
+        grid-template-columns:minmax(0,1fr)!important; gap:.25rem!important;
+    }
+    section[data-testid="stSidebar"] .st-key-_ige_language_header [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:last-child {
+        width:min(4.65rem,100%)!important; justify-self:end!important;
+    }
 }
 
 section[data-testid="stSidebar"] .st-key-_r220_navigation_tree,

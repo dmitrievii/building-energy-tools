@@ -1,0 +1,71 @@
+name: Climate Analyzer R2.23 FINAL HF2 responsive language selector
+on:
+  push:
+    branches: [climate-r223-final-hf2]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  responsive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        theme: [light, dark]
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: sudo apt-get update && sudo apt-get install -y fonts-noto-color-emoji
+      - run: pip install -r requirements.txt
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_shell.py' -v
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_fq14.py' -v
+      - run: npm install --no-save playwright-core@1.55.0
+      - run: node --check scripts/r223_hf2_responsive_browser.mjs
+      - name: Real responsive application on five viewport sizes
+        env:
+          HF2_THEME: ${{ matrix.theme }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/i18n/hf2-responsive
+          cd ../..
+          STREAMLIT_SERVER_DISCONNECTED_SESSION_TTL=0 python tools/climate_analyzer/scripts/run_managed_climate.py --server.headless=true --server.port=8513 --theme.base="$HF2_THEME" > tools/climate_analyzer/artifacts/i18n/hf2-responsive/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+          cd tools/climate_analyzer
+          node scripts/r223_hf2_responsive_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r223-hf2-responsive-${{ matrix.theme }}
+          path: tools/climate_analyzer/artifacts/i18n/hf2-responsive/
+  gate:
+    needs: responsive
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r223-hf2-responsive-*
+          path: evidence
+      - run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for theme in ("light","dark"):
+              x=json.loads(Path(f"evidence/r223-hf2-responsive-{theme}/summary.json").read_text())
+              assert x["theme"]==theme
+              rows=x["rows"]
+              assert len(rows)==20
+              assert {(r["width"],r["locale"]) for r in rows}=={(w,l) for w in (320,360,390,768,1440) for l in ("en","de","es","ru")}
+              assert all(r["flag"] and r["noticeAbsent"] and r["clickable"] for r in rows)
+          print("PASS 40 responsive cases, both themes, all four languages")
+          PY

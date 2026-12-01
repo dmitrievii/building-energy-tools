@@ -3,7 +3,7 @@
 Language choices never replace canonical page/source option values.
 No Streamlit import or process-global active locale.
 """
-from .locale import get_locale, set_locale, SUPPORTED_LOCALES, DEFAULT_LOCALE
+from .locale import get_locale, set_locale, SUPPORTED_LOCALES
 from .translator import tr
 
 LANGUAGE_WIDGET_KEY = "_ige_i18n_language"
@@ -67,7 +67,6 @@ def render_language_selector(st, title="Climate Analyzer"):
             label += " ✓"
         menu.button(label, key=f"_ige_i18n_choose_{code}", use_container_width=True,
                     on_click=_choose_language, args=(state, code))
-    locale = get_locale(state)
-    if locale != DEFAULT_LOCALE:
-        st.sidebar.caption(tr("app.partial_notice", locale=locale))
-    return locale
+    # Residual linguistic review is documented in the release evidence, not
+    # repeated as a long sidebar banner for every non-English locale.
+    return get_locale(state)
