@@ -1,18 +1,37 @@
 // R2.23 FINAL HF2: actual responsive application shell, all four locales.
-import {chromium} from 'playwright-core';
+import {chromium,firefox,webkit} from 'playwright-core';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-const out='artifacts/i18n/hf2-responsive';
+const out=process.env.FLAG_EVIDENCE_DIR||'artifacts/i18n/hf2-responsive';
 await fs.mkdir(out,{recursive:true});
 const theme=process.env.HF2_THEME;
 assert.ok(['light','dark'].includes(theme));
-const langs={en:['🇬🇧','English'],de:['🇩🇪','Deutsch'],es:['🇪🇸','Español'],ru:['🇷🇺','Русский']};
+const langs={en:'English',de:'Deutsch',es:'Español',ru:'Русский'};
+const assets={};
+for(const loc of Object.keys(langs))assets[loc]=(await fs.readFile('epw_climate_analyzer/i18n/flags/'+loc+'.svg','utf8')).trim();
 const notices={};
 for(const loc of Object.keys(langs)){
  const c=JSON.parse(await fs.readFile('epw_climate_analyzer/i18n/catalogs/'+loc+'.json','utf8'));
  notices[loc]=c['app.partial_notice'];
 }
-const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
+const engine=process.env.FLAG_BROWSER||'chromium';
+const browser=await ({chromium,firefox,webkit})[engine].launch(engine==='chromium'?{executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']}:{headless:true});
+async function checkFlag(locator,loc){
+  await locator.waitFor({state:'visible',timeout:90000});
+  const data=await locator.evaluate(async e=>{
+    const p=e.querySelector('p');
+    if(!p)throw Error('Missing native label');
+    const s=getComputedStyle(p,'::before');
+    const match=s.backgroundImage.match(/^url\(["']?(.*?)["']?\)$/);
+    if(!match)throw Error('Missing SVG background '+s.backgroundImage);
+    const uri=match[1];
+    const image=new Image();image.src=uri;await image.decode();
+    return {svg:decodeURIComponent(uri.slice(uri.indexOf(',')+1)),width:parseFloat(s.width),height:parseFloat(s.height),naturalWidth:image.naturalWidth,naturalHeight:image.naturalHeight};
+  });
+  assert.equal(data.svg,assets[loc]);
+  assert.ok(data.width>=12&&data.height>=9&&data.naturalWidth>0&&data.naturalHeight>0,JSON.stringify(data));
+  return data;
+}
 const rows=[];
 async function settle(p){
  await p.waitForTimeout(500);
@@ -26,7 +45,8 @@ async function inspect(p,width,loc){
  await trigger.waitFor({state:'visible',timeout:90000});
  await p.waitForFunction(code=>document.querySelector('.st-key-_ige_language_header [data-testid="stPopoverButton"]')?.textContent.includes(code),loc.toUpperCase(),{timeout:90000});
  const text=await trigger.innerText();
- assert.ok(text.includes(langs[loc][0])&&text.includes(loc.toUpperCase()),text);
+ assert.ok(text.trim().startsWith(loc.toUpperCase()),text);
+ await checkFlag(trigger,loc);
  const m=await header.evaluate(h=>{
    const s=h.closest('[data-testid="stSidebar"]');
    const b=h.querySelector('[data-testid="stPopoverButton"]');
@@ -55,11 +75,16 @@ async function switchTo(p,loc){
  const trigger=p.locator('.st-key-_ige_language_header').getByTestId('stPopoverButton');
  const option=p.locator('.st-key-_ige_i18n_choose_'+loc+' button');
  if(!(await option.isVisible()))await trigger.click();
- for(const [code,[flag,name]] of Object.entries(langs)){
+ const auto=p.locator('.st-key-_ige_i18n_choose_auto button');
+ await auto.waitFor({state:'visible',timeout:30000});
+ const autoBox=await auto.boundingBox();
+ assert.ok(autoBox&&autoBox.x>=-2&&autoBox.x+autoBox.width<=p.viewportSize().width+2);
+ for(const [code,name] of Object.entries(langs)){
    const o=p.locator('.st-key-_ige_i18n_choose_'+code+' button');
    await o.waitFor({state:'visible',timeout:30000});
    const label=await o.innerText(),b=await o.boundingBox(),v=p.viewportSize();
-   assert.ok(label.includes(flag)&&label.includes(name),label);
+   assert.ok(label.trim().startsWith(name),label);
+   await checkFlag(o,code);
    assert.ok(b&&b.x>=-2&&b.x+b.width<=v.width+2,JSON.stringify(b));
  }
  await option.click();
@@ -68,7 +93,7 @@ async function switchTo(p,loc){
 }
 try{
  for(const width of [320,360,390,768,1440]){
-   const context=await browser.newContext({viewport:{width,height:900},colorScheme:theme,hasTouch:width<600});
+   const context=await browser.newContext({viewport:{width,height:900},colorScheme:theme,locale:'en-US',hasTouch:width<600&&engine!=='firefox'});
    const p=await context.newPage();
    try{
      await p.goto('http://127.0.0.1:8513',{waitUntil:'domcontentloaded'});
@@ -95,8 +120,8 @@ try{
    finally{await context.close();}
  }
  assert.equal(rows.length,20);
- console.log('PASS '+theme+' 20 responsive locale/viewport cases, native menu options and EN round trips');
+ console.log('PASS '+theme+' 20 responsive locale/viewport cases, decoded local SVGs, native menu options and EN round trips');
 }finally{
- await fs.writeFile(out+'/summary.json',JSON.stringify({theme,rows},null,2));
+ await fs.writeFile(out+'/summary.json',JSON.stringify({engine,theme,rows},null,2));
  await browser.close();
 }
