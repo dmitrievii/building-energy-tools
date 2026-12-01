@@ -74,3 +74,17 @@ class TestDesign(unittest.TestCase):
             empty=df.copy();empty[p.T]=np.nan
             for result,key in ((design_tail_result(empty,p.T,locale=loc),"no_valid"),(design_day_result(empty,"Coldest days",locale=loc),"no_days"),(design_window_result(empty,p.T,locale=loc),"no_windows")):
                 self.assertIsNone(result[0]);self.assertEqual(result[1],msg(key,loc))
+
+    def test_multiyear_window_tick_labels(self):
+        from epw_climate_analyzer.i18n.formatting import format_date
+        df=fixture()
+        reference=None
+        for loc in ("en","de","es","ru"):
+            fig,_,table=design_window_result(df,p.T,locale=loc)
+            self.assertTrue(len(table))
+            self.assertTrue(len(fig.layout.xaxis.tickvals))
+            if loc=="en":reference=physical(fig)
+            else:
+                self.assertEqual(reference,physical(fig))
+                self.assertEqual(list(fig.layout.xaxis.ticktext),
+                    [format_date(pd.Timestamp(v),locale=loc,include_year=True) for v in fig.layout.xaxis.tickvals])

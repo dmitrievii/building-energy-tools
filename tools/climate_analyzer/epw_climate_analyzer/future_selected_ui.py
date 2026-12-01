@@ -1,6 +1,6 @@
 """F1 explicit base choice; no data requests on map edits, uploads or rerenders."""
 from __future__ import annotations
-from .i18n.provider import provider_text, provider_message
+from .i18n.provider import provider_text, provider_message, provider_progress
 from .i18n import get_locale
 from .i18n.formatting import format_number
 
@@ -196,7 +196,7 @@ def render_future_source(st, activate):
                 nex_sha = sha256(nex_packet).hexdigest()
             with st.status(provider_text(st.session_state,"Checking the selected base and local reference"), expanded=True) as status:
                 def progress(message):
-                    display=provider_text(st.session_state,str(message))
+                    display=provider_progress(st.session_state,str(message))
                     status.update(label=display); st.write(display)
                 completed = run_selected_future(base, request,
                     reference_mode={"Selected representative base": "REPRESENTATIVE_BASE", "Separate compatible reference EPW": "SEPARATE_REFERENCE_EPW",

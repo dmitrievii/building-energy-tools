@@ -17043,5 +17043,180 @@
       "reference": "text"
     },
     "status": "draft_review"
+  },
+  "provider.progress_donor": {
+    "kind": "text",
+    "fields": {
+      "current": "text",
+      "id": "text",
+      "name": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.progress_station_batch": {
+    "kind": "text",
+    "fields": {
+      "current": "text",
+      "event": "text",
+      "name": "text",
+      "total": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.progress_batch_start": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.progress_batch_complete": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.progress_retry": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.progress_split": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.progress_admitted": {
+    "kind": "text",
+    "fields": {
+      "admitted": "text",
+      "checks": "text",
+      "name": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.progress_reference_check": {
+    "kind": "text",
+    "fields": {
+      "year": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.progress_reference_resume": {
+    "kind": "text",
+    "fields": {
+      "year": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.progress_station_reference": {
+    "kind": "text",
+    "fields": {
+      "year": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.progress_nasa_catalogue": {
+    "kind": "text",
+    "fields": {
+      "scenario": "text",
+      "variable": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.progress_nasa_point": {
+    "kind": "text",
+    "fields": {
+      "current": "text",
+      "filename": "text",
+      "total": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.map_selected_point": {
+    "kind": "text",
+    "fields": {
+      "height": "text",
+      "lat": "text",
+      "lon": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.map_height_unspecified": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.map_height_applied": {
+    "kind": "text",
+    "fields": {
+      "height": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.map_height_not_applied": {
+    "kind": "text",
+    "fields": {
+      "height": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.map_sources": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.map_era5_footprint": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.map_station_detail": {
+    "kind": "text",
+    "fields": {
+      "height": "text",
+      "name": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.map_donor_selected": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.map_donor_candidate": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.map_donor_detail": {
+    "kind": "text",
+    "fields": {
+      "distance": "text",
+      "height": "text",
+      "id": "text",
+      "name": "text",
+      "status": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.map_epw_detail": {
+    "kind": "text",
+    "fields": {
+      "filename": "text",
+      "height": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.map_grid_label": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.map_grid_detail": {
+    "kind": "text",
+    "fields": {
+      "height": "text",
+      "lat": "text",
+      "lon": "text"
+    },
+    "status": "draft_review"
   }
 }

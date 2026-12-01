@@ -1,6 +1,6 @@
 """Map-based S1 request. Edits do not fetch data or relabel previous results."""
 from __future__ import annotations
-from .i18n.provider import provider_text, provider_message
+from .i18n.provider import provider_text, provider_message, provider_progress
 from .i18n import get_locale
 from .i18n.formatting import format_number
 
@@ -102,7 +102,7 @@ def render_point_interpolation(st):
             with st.status(provider_text(st.session_state,"Checking donor years and applying height corrections"), expanded=True) as status:
                 detail = st.empty()
                 def progress(message):
-                    display=provider_text(st.session_state,str(message))
+                    display=provider_progress(st.session_state,str(message))
                     status.update(label=display); detail.write(display)
                 product = run_point_product(request, mode="EPW" if source.startswith("Upload") else "GEOSPHERE",
                     epws=epws, actual_year_confirmed=confirmed, include_background=background, progress=progress)

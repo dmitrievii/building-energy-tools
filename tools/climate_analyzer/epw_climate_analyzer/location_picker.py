@@ -4,7 +4,7 @@ The layout and Leaflet/OSM stack follow the GeoSphere source panel. A supplied
 height describes user intent only; it is not a qualified weather correction.
 """
 from __future__ import annotations
-from .i18n.provider import provider_text
+from .i18n.provider import provider_text, provider_message, source_map_text
 
 import math
 import html
@@ -84,11 +84,13 @@ def render_location_map(state: MutableMapping, *, height: int = 620, purpose: st
     centre = [max(-85.0, min(85.0, lat)), lon]
     fmap = folium.Map(location=centre, zoom_start=7, tiles="OpenStreetMap", control_scale=True)
     supplied_height = state[HEIGHT]
-    suffix = "used by interpolation" if purpose == "interpolation" else "not applied"
-    height_label = "height unspecified" if supplied_height is None else f"requested height {supplied_height:g} m ({suffix})"
-    folium.Marker([lat, lon], tooltip=f"Selected point · {lat:.5f}°, {lon:.5f}° · {height_label}").add_to(fmap)
+    height_label = (provider_message(state, "map_height_unspecified") if supplied_height is None else
+                    provider_message(state, "map_height_applied" if purpose == "interpolation" else "map_height_not_applied",
+                                     height=f"{supplied_height:g}"))
+    folium.Marker([lat, lon], tooltip=provider_message(state, "map_selected_point",
+                  lat=f"{lat:.5f}", lon=f"{lon:.5f}", height=height_label)).add_to(fmap)
     if sources:
-        cluster = MarkerCluster(name="Climate sources", disableClusteringAtZoom=8, showCoverageOnHover=False).add_to(fmap)
+        cluster = MarkerCluster(name=provider_message(state, "map_sources"), disableClusteringAtZoom=8, showCoverageOnHover=False).add_to(fmap)
         for item in sources:
             color = "#7c3aed" if item.get("selected", False) else "#94a3b8"
             resolution = item.get("nominal_resolution_deg")
@@ -97,11 +99,12 @@ def render_location_map(state: MutableMapping, *, height: int = 620, purpose: st
                 folium.Rectangle([[max(-90., item["latitude"]-half), max(-180., item["longitude"]-half)],
                                   [min(90., item["latitude"]+half), min(180., item["longitude"]+half)]],
                     color=color, weight=1, fill=True, fill_opacity=.08,
-                    tooltip="Nominal ERA5 delivery-cell footprint (0.25°); native model-cell boundaries are unverified").add_to(fmap)
+                    tooltip=provider_message(state, "map_era5_footprint")).add_to(fmap)
+            label, detail = source_map_text(state, item)
             folium.CircleMarker([item["latitude"], item["longitude"]], radius=7,
                 color=color, fill=True, fill_color=color, fill_opacity=.86, weight=2,
-                tooltip=html.escape(str(item["label"])),
-                popup=folium.Popup(html.escape(str(item.get("detail", item["label"]))), max_width=360)).add_to(cluster)
+                tooltip=html.escape(label),
+                popup=folium.Popup(html.escape(detail), max_width=360)).add_to(cluster)
             if item.get("selected"):
                 folium.PolyLine([[lat, lon], [item["latitude"], item["longitude"]]],
                                 color=color, weight=1, dash_array="4 5").add_to(fmap)

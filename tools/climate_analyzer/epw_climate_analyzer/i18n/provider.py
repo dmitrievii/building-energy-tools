@@ -1,4 +1,5 @@
 """F3 presentation adapter; canonical request values remain unchanged."""
+import re
 from .locale import get_locale
 from .translator import tr
 _MESSAGES = {
@@ -296,3 +297,45 @@ def provider_message(state, key, **values):
 def provider_text(state, canonical):
     key=_MESSAGES.get(canonical)
     return tr(key,locale=get_locale(state)) if key is not None else canonical
+
+# Exact presentation contracts for the existing source callbacks. Unknown
+# external messages and provider exceptions are preserved, not guessed at.
+_PROGRESS_PATTERNS = (
+    (r"Checking donor (?P<id>[^:\n]+): (?P<name>[^\n]+) \((?P<current>[0-9]+)/20\)", "progress_donor"),
+    (r"(?P<name>[^\n]+): source (?P<event>batch_start|batch_complete|retry|split) · batch (?P<current>[0-9]+|\?)/(?P<total>[0-9]+|\?)", "progress_station_batch"),
+    (r"(?P<name>[^\n]+): (?P<admitted>[0-9]+)/4 complete core donor years admitted after (?P<checks>[0-9]+) checks", "progress_admitted"),
+    (r"Local reference: checking complete source year (?P<year>[0-9]{4})", "progress_reference_check"),
+    (r"Local reference: resuming verified original source year (?P<year>[0-9]{4})", "progress_reference_resume"),
+    (r"Station point reference: checking (?P<year>[0-9]{4}) with the same four donors", "progress_station_reference"),
+    (r"NASA source catalogue: (?P<scenario>[A-Za-z0-9_-]+) / (?P<variable>[A-Za-z0-9_-]+)", "progress_nasa_catalogue"),
+    (r"NASA point source (?P<current>[0-9]+)/(?P<total>[0-9]+): (?P<filename>[A-Za-z0-9_.-]+\.nc)", "progress_nasa_point"),
+)
+
+def provider_progress(state, message):
+    """Translate only complete, known application-generated progress messages."""
+    raw = str(message)
+    if raw in _MESSAGES:
+        return provider_text(state, raw)
+    for pattern, key in _PROGRESS_PATTERNS:
+        match = re.fullmatch(pattern, raw)
+        if match:
+            fields = match.groupdict()
+            if "event" in fields:
+                fields["event"] = provider_message(state, "progress_" + fields["event"])
+            return provider_message(state, key, **fields)
+    return raw
+
+def source_map_text(state, item):
+    """Return display label/detail without changing geometry or provider payload."""
+    label = str(item["label"])
+    detail = str(item.get("detail", item["label"]))
+    presentation = item.get("presentation")
+    if not presentation:
+        return label, detail
+    key, fields = presentation
+    fields = dict(fields)
+    if key == "map_donor_detail":
+        fields["status"] = provider_message(state, "map_donor_selected" if item.get("selected") else "map_donor_candidate")
+    if key == "map_grid_detail":
+        label = provider_message(state, "map_grid_label")
+    return label, provider_message(state, key, **fields)

@@ -123,6 +123,11 @@ def window_display(fig,table,column,upper,hours,details,locale):
     else:
         note=msg("window_note",locale,tail=msg("upper_word" if upper else "lower_word",locale),hours=n(hours,locale,0),quantity=q,start=format_datetime(pd.Timestamp(table.Start.iloc[0]),locale=locale,include_year=True),strongest=n(table.Mean.iloc[0],locale),cutoff=n(table.Mean.iloc[-1],locale),unit=u,count=str(len(table)))+" "+msg("window_method",locale)
         names={fig.data[0].name:msg("trace_observed",locale),fig.data[1].name:msg("trace_trailing",locale,hours=n(hours,locale,0)),fig.data[2].name:msg("trace_cutoff",locale,value=n(table.Mean.iloc[-1],locale),unit=u),fig.data[3].name:msg("trace_windows",locale)}
+        # Multi-year charts retain actual date coordinates but must not retain
+        # English month abbreviations from the scientific builder.
+        axis = fig.layout.xaxis
+        if axis.title.text == "Date" and axis.tickvals is not None:
+            fig.update_xaxes(ticktext=[format_date(pd.Timestamp(v),locale=locale,include_year=True) for v in axis.tickvals])
         t=fig.data[3]
         t.text=[format_datetime(pd.Timestamp(a),locale=locale,include_year=True)+" · "+format_datetime(pd.Timestamp(b),locale=locale,include_year=True) for a,b in zip(table.Start,table.End)]
         t.hovertemplate=msg("start",locale)+" / "+msg("last_sample",locale)+": %{text}<br>"+msg("window_mean",locale)+": %{y:.2f} "+u+"<extra></extra>"

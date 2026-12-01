@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F-Q7 integrated module localization qualification
+name: Climate Analyzer R2.23 F-Q8 integrated module localization qualification
 on:
   workflow_dispatch:
   push:
@@ -35,6 +35,11 @@ on:
       - 'tools/climate_analyzer/scripts/r223_widget_review.py'
       - 'tools/climate_analyzer/tests/test_i18n_fq6.py'
       - 'tools/climate_analyzer/tests/test_i18n_fq7.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/location_picker.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/climate_maps.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/i18n/design.py'
+      - 'tools/climate_analyzer/tests/test_i18n_fq8.py'
+      - 'tools/climate_analyzer/tests/test_i18n_design.py'
       - 'tools/climate_analyzer/scripts/r223_coverage_inventory.py'
       - 'tools/climate_analyzer/scripts/r223_final_admission.py'
       - 'tools/climate_analyzer/tests/test_i18n_final_admission.py'

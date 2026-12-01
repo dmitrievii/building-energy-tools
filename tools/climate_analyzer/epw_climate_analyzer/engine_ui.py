@@ -4,7 +4,7 @@ The public app uses its established analysis panels with a source-phase adapter.
 The older experimental viewer below is retained for reproducible old examples.
 """
 from __future__ import annotations
-from .i18n.provider import provider_text, provider_message
+from .i18n.provider import provider_text, provider_message, provider_progress
 from .i18n import get_locale
 from .i18n.formatting import format_number
 
@@ -157,7 +157,7 @@ def render_engine_source(activate) -> None:
         try:
             with st.status(provider_text(st.session_state,"Checking sources and assembling the complete year"), expanded=True) as status:
                 def progress(message):
-                    display_message=provider_text(st.session_state,message)
+                    display_message=provider_progress(st.session_state,message)
                     status.update(label=display_message)
                     st.write(display_message)
                 completed = run_historical_product(request, use_saved_pilot=False, progress=progress)
