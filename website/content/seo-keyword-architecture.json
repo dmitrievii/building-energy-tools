@@ -1,7 +1,6 @@
 {
   "stage": "SEO A",
   "status": "editorial_plan_not_search_volume_data",
-  "landing": "tools/climate-analyzer/",
   "languages": [
     "en",
     "de",
@@ -11,7 +10,7 @@
   "clusters": [
     {
       "id": "epw",
-      "planned_path": "tools/climate-analyzer/epw-weather-data-analysis/",
+      "planned_path": "documentation/climate/epw-weather-data-analysis/",
       "primary_en": "EPW climate analyzer",
       "secondary_en": [
         "EPW file viewer online",
@@ -35,7 +34,7 @@
     },
     {
       "id": "temperature",
-      "planned_path": "tools/climate-analyzer/temperature-degree-days/",
+      "planned_path": "documentation/climate/temperature-degree-days/",
       "primary_en": "heating and cooling degree days calculator",
       "secondary_en": [
         "temperature duration curve",
@@ -60,7 +59,7 @@
     },
     {
       "id": "humidity",
-      "planned_path": "tools/climate-analyzer/psychrometric-charts/",
+      "planned_path": "documentation/climate/psychrometric-charts/",
       "primary_en": "psychrometric chart online",
       "secondary_en": [
         "humidity ratio chart",
@@ -87,7 +86,7 @@
     },
     {
       "id": "solar",
-      "planned_path": "tools/climate-analyzer/solar-radiation-sun-path/",
+      "planned_path": "documentation/climate/solar-radiation-sun-path/",
       "primary_en": "solar radiation analysis tool",
       "secondary_en": [
         "sun path diagram generator",
@@ -114,7 +113,7 @@
     },
     {
       "id": "wind",
-      "planned_path": "tools/climate-analyzer/wind-rose-natural-ventilation/",
+      "planned_path": "documentation/climate/wind-rose-natural-ventilation/",
       "primary_en": "wind rose generator",
       "secondary_en": [
         "wind climate analysis",
@@ -138,7 +137,7 @@
     },
     {
       "id": "sky",
-      "planned_path": "tools/climate-analyzer/sky-daylight/",
+      "planned_path": "documentation/climate/sky-daylight/",
       "primary_en": "climate daylight analysis",
       "secondary_en": [
         "sky cover analysis",
@@ -164,7 +163,7 @@
     },
     {
       "id": "precipitation",
-      "planned_path": "tools/climate-analyzer/precipitation-snow/",
+      "planned_path": "documentation/climate/precipitation-snow/",
       "primary_en": "precipitation and snow climate analysis",
       "secondary_en": [
         "monthly precipitation chart",
@@ -187,7 +186,7 @@
     },
     {
       "id": "comfort",
-      "planned_path": "tools/climate-analyzer/outdoor-thermal-comfort-utci/",
+      "planned_path": "documentation/climate/outdoor-thermal-comfort-utci/",
       "primary_en": "UTCI thermal comfort calculator",
       "secondary_en": [
         "outdoor thermal comfort analysis",
@@ -210,7 +209,7 @@
     },
     {
       "id": "hvac",
-      "planned_path": "tools/climate-analyzer/passive-design-hvac/",
+      "planned_path": "documentation/climate/passive-design-hvac/",
       "primary_en": "climate analysis for architects",
       "secondary_en": [
         "passive design climate analysis",
@@ -234,7 +233,7 @@
     },
     {
       "id": "shading",
-      "planned_path": "tools/climate-analyzer/architectural-shading/",
+      "planned_path": "documentation/climate/architectural-shading/",
       "primary_en": "architectural solar shading analysis",
       "secondary_en": [
         "sun path shading mask",
@@ -257,7 +256,7 @@
     },
     {
       "id": "future",
-      "planned_path": "tools/climate-analyzer/future-climate-epw/",
+      "planned_path": "documentation/climate/future-climate-epw/",
       "primary_en": "future climate EPW generator",
       "secondary_en": [
         "future weather files",
@@ -280,7 +279,7 @@
     },
     {
       "id": "compare",
-      "planned_path": "tools/climate-analyzer/compare-climates/",
+      "planned_path": "documentation/climate/compare-climates/",
       "primary_en": "climate comparison tool",
       "secondary_en": [
         "compare EPW weather data",
@@ -301,5 +300,14 @@
       "scope": "Compare climates with explicit common metrics and data availability",
       "publication": "planned_not_published"
     }
-  ]
+  ],
+  "entry_strategy": {
+    "application_url": "https://building-climate-analyzer.streamlit.app/",
+    "existing_pages": [
+      "",
+      "tools/",
+      "documentation/"
+    ],
+    "mandatory_landing": false
+  }
 }
