@@ -3491,7 +3491,7 @@
   "settings.native_reset_unavailable": "No se puede reiniciar la sesión de forma nativa. Recargue la página.",
   "filters.monthly_native_note": "Resolución temporal nativa: mensual. Los filtros de horas y días no son aplicables.",
   "filters.monthly_basis_help": "El modo cronológico mantiene cada mes publicado en orden temporal. El perfil de calendario combina meses equivalentes según las reglas de perfil existentes. La superposición interanual mantiene cada año real por separado y alinea las observaciones mensuales publicadas en un eje común de enero a diciembre, sin promediar entre años.",
-  "extended.hourly_request_extent": "Las fechas de consulta horaria se ajustan al intervalo del recurso GeoSphere. La vigencia de los metadatos de la estación es orientativa; la cobertura real de mediciones se evalúa tras la carga.",
+  "fq14.hourly_request_extent": "Las fechas de consulta horaria se ajustan al intervalo del recurso GeoSphere. La vigencia de los metadatos de la estación es orientativa; la cobertura real de mediciones se evalúa tras la carga.",
   "fq14.rows_view": "Filas en la vista actual: {selected} de {total}",
   "fq14.source_file": "Archivo de origen: {name}",
   "fq14.epw_pressure": "Presión: valores horarios de estación EPW; mediana de respaldo {value} Pa",

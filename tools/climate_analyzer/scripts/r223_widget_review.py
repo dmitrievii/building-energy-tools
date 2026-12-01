@@ -46,7 +46,7 @@ def widget_proof(node,index,contracts,catalogs,schema,shared):
     args=node.args
     if shared:
         binding=imported(scope,node.func)
-        if binding not in ((PACKAGE+".widgets","localized_selectbox"),(PACKAGE+".widgets","localized_multiselect")):return None
+        if binding not in ((PACKAGE+".widgets","localized_selectbox"),(PACKAGE+".widgets","localized_multiselect"),(PACKAGE+".widgets","localized_radio")):return None
         if len(args)<4 or not session_state(args[1],scope):return None
         label=prove_expression(args[2],index.at[args[2]],index,contracts)
         if not label:return None
@@ -63,17 +63,22 @@ def widget_proof(node,index,contracts,catalogs,schema,shared):
         if any(type(v) not in (int,float) for v in values):return None
         option_rows=[{"canonical":v,"presentation":"numeric invariant"} for v in values]
     else:
-        if not isinstance(fmt,ast.Lambda):return None
-        params=fmt.args
-        if len(params.args)!=1 or params.posonlyargs or params.kwonlyargs or params.vararg or params.kwarg or params.defaults:return None
-        param=params.args[0].arg
-        # The substitution may only be the lambda's sole option parameter;
-        # avoid treating a shadowed callable as the outer imported adapter.
-        if not isinstance(fmt.body,ast.Call) or not isinstance(fmt.body.func,ast.Name) or fmt.body.func.id==param:return None
-        if sum(isinstance(n,ast.Name) and n.id==param for n in ast.walk(fmt.body))!=1:return None
+        if isinstance(fmt,ast.Lambda):
+            params=fmt.args
+            if len(params.args)!=1 or params.posonlyargs or params.kwonlyargs or params.vararg or params.kwarg or params.defaults:return None
+            param=params.args[0].arg
+            if not isinstance(fmt.body,ast.Call) or not isinstance(fmt.body.func,ast.Name) or fmt.body.func.id==param:return None
+            if sum(isinstance(n,ast.Name) and n.id==param for n in ast.walk(fmt.body))!=1:return None
+            def formatter(value):return resolve(fmt.body,index.at[fmt.body],index,contracts,(param,value))
+        elif isinstance(fmt,ast.Name):
+            # Follow an exact lexical one-argument forwarding function.
+            def formatter(value):
+                call=ast.Call(func=fmt,args=[ast.Constant(value=value)],keywords=[])
+                return resolve(call,index.at[fmt],index,contracts)
+        else:return None
         if any(not isinstance(v,str) for v in values):return None
         for value in values:
-            resolved=resolve(fmt.body,index.at[fmt.body],index,contracts,(param,value))
+            resolved=formatter(value)
             if resolved is None:return None
             key,chain,typ=resolved
             if key not in schema or schema[key]["fields"]:return None
@@ -94,7 +99,7 @@ def verified_widget_sites(root,inventory,catalogs,schema):
             for n in ast.walk(tree):
                 if not isinstance(n,ast.Call):continue
                 name=n.func.attr if isinstance(n.func,ast.Attribute) else n.func.id if isinstance(n.func,ast.Name) else ""
-                if name in WIDGETS or name in ("localized_selectbox","localized_multiselect"):
+                if name in WIDGETS or name in ("localized_selectbox","localized_multiselect","localized_radio"):
                     calls[(n.lineno,name,unparse(kw(n,"key")))].append(n)
             cache[path]=(index,calls)
         index,calls=cache[path]

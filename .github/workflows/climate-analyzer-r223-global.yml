@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F-Q14 integrated localization qualification
+name: Climate Analyzer R2.23 F-Q15 integrated localization qualification
 on:
   workflow_dispatch:
     inputs:
@@ -51,6 +51,8 @@ on:
       - 'tools/climate_analyzer/tests/test_i18n_fq12.py'
       - 'tools/climate_analyzer/tests/test_i18n_fq13.py'
       - 'tools/climate_analyzer/tests/test_i18n_fq14.py'
+      - 'tools/climate_analyzer/tests/test_i18n_fq15.py'
+      - 'tools/climate_analyzer/scripts/r223_figure_review.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/source_parity_contract_closure.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/p3_comfort.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/p4_ui.py'

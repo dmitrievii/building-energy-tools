@@ -8,6 +8,7 @@ from scripts.r223_settings_review import verified_settings_sites
 from scripts.r223_adapter_review import verified_adapter_sites
 from scripts.r223_widget_review import verified_widget_sites
 from scripts.r223_verified_contracts import verified_contract_sites
+from scripts.r223_figure_review import verified_figure_wiring
 from scripts.r223_dynamic_review import render_dynamic_templates
 ROOT=Path(__file__).resolve().parents[1]
 UI={"caption","info","warning","error","success","selectbox","radio","checkbox","slider","date_input","time_input","text_input","text_area","multiselect","number_input","expander","markdown","header","subheader","button","download_button","write","spinner","tabs","toggle","metric","set_page_config"}
@@ -37,6 +38,8 @@ def audit():
     adapter_rows,adapter_remaining=verified_adapter_sites(ROOT,inventory,{loc:t.catalog for loc,t in translations.items()},schema)
     widget_rows,widget_remaining=verified_widget_sites(ROOT,inventory,{loc:t.catalog for loc,t in translations.items()},schema)
     contract_ui,contract_figures=verified_contract_sites(ROOT,inventory,{loc:t.catalog for loc,t in translations.items()},schema)
+    static_figures=verified_figure_wiring(ROOT,inventory,{loc:t.catalog for loc,t in translations.items()},schema)
+    contract_figures.extend(r for r in static_figures if not any(r['site']==v['site'] for v in contract_figures))
     return {"coverage_inventory":inventory,"verified_settings_sites":reviewed+adapter_rows+contract_ui,"verified_figure_sites":contract_figures,"verified_contract_review":{"ui":contract_ui,"figure":contract_figures},"verified_widget_sites":widget_rows,"widget_review":{"verified":widget_rows,"unresolved_reasons":widget_remaining},"adapter_wiring_review":{"verified":adapter_rows,"unresolved_reasons":adapter_remaining},"catalog_keys":len(schema),"review_status":dict(Counter(v["status"] for v in schema.values())),"identical_to_english_review":identical,"identical_catalogue_values":{loc:{k:translations[loc].catalog[k] for k in keys} for loc,keys in identical.items()},"candidate_counts":dict(Counter(c["file"] for c in candidates)),"candidates":candidates,"scope":"Static literal candidates, including diagnostics and canonical identifiers; dynamic text, table contents, chart presentation and runtime overrides need separate browser review. No completeness percentage is inferred."}
 if __name__=="__main__":
     result=audit()

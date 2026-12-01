@@ -1452,7 +1452,8 @@ def render_geosphere_source() -> None:
         preferred_start = max(min_date, parsed_from.date()) if pd.notna(parsed_from) else min_date
         default_start = max(min(preferred_start, default_end),
                             (pd.Timestamp(default_end) - pd.Timedelta(days=30)).date())
-        st.caption(public_message(st.session_state,"hourly_request_extent"))
+        from epw_climate_analyzer.i18n.ui import ui_text
+        st.caption(ui_text(st.session_state,"fq14.hourly_request_extent"))
     else:
         min_date = parsed_from.date() if pd.notna(parsed_from) else pd.Timestamp("1900-01-01").date()
         provider_max = parsed_to.date() if pd.notna(parsed_to) else today

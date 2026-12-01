@@ -3491,7 +3491,7 @@
   "settings.native_reset_unavailable": "Native session reset unavailable. Reload the page.",
   "filters.monthly_native_note": "Native temporal resolution: monthly. Hour/day filters are not applicable.",
   "filters.monthly_basis_help": "Chronological keeps every published month in sequence. Calendar profile combines equivalent calendar months according to the existing profile rules. Interannual overlay keeps every real year independent and aligns its published monthly observations on the common Jan–Dec axis without cross-year averaging.",
-  "extended.hourly_request_extent": "Hourly request dates use the GeoSphere resource extent. Station metadata validity is advisory; actual measurement coverage is assessed after loading.",
+  "fq14.hourly_request_extent": "Hourly request dates use the GeoSphere resource extent. Station metadata validity is advisory; actual measurement coverage is assessed after loading.",
   "fq14.rows_view": "Rows in current view: {selected} of {total}",
   "fq14.source_file": "Source file: {name}",
   "fq14.epw_pressure": "Pressure: hourly EPW station values; fallback median {value} Pa",

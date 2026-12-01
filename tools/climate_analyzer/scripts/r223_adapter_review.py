@@ -71,6 +71,11 @@ class Index(ast.NodeVisitor):
         for child in node.body:self.visit(child)
         self.scope=old
     visit_AsyncFunctionDef=visit_FunctionDef
+    def visit_Lambda(self,node):
+        old=self.scope;self.scope=Scope(node,old,old.module)
+        args=node.args
+        for a in [*args.posonlyargs,*args.args,*args.kwonlyargs,*([args.vararg] if args.vararg else []),*([args.kwarg] if args.kwarg else [])]:self.scope.add(a.arg,"unknown",None)
+        self.visit(node.body);self.scope=old
     def visit_ClassDef(self,node):
         self.scope.add(node.name,"unknown",None)
         old=self.scope;self.scope=Scope(node,old,old.module)

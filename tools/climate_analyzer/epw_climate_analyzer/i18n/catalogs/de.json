@@ -3491,7 +3491,7 @@
   "settings.native_reset_unavailable": "Das native Zurücksetzen der Sitzung ist nicht verfügbar. Laden Sie die Seite neu.",
   "filters.monthly_native_note": "Native Zeitauflösung: monatlich. Stunden- und Tagesfilter sind nicht anwendbar.",
   "filters.monthly_basis_help": "Die chronologische Darstellung behält jeden veröffentlichten Monat in zeitlicher Reihenfolge bei. Das Kalenderprofil fasst entsprechende Kalendermonate nach den bestehenden Profilregeln zusammen. Die jahresübergreifende Überlagerung stellt jedes reale Jahr separat auf der gemeinsamen Achse Januar–Dezember dar, ohne über die Jahre zu mitteln.",
-  "extended.hourly_request_extent": "Die stündlichen Abfragedaten richten sich nach dem Zeitraum der GeoSphere-Ressource. Die Gültigkeit der Stationsmetadaten dient als Hinweis; die tatsächliche Messdatenabdeckung wird nach dem Laden geprüft.",
+  "fq14.hourly_request_extent": "Die stündlichen Abfragedaten richten sich nach dem Zeitraum der GeoSphere-Ressource. Die Gültigkeit der Stationsmetadaten dient als Hinweis; die tatsächliche Messdatenabdeckung wird nach dem Laden geprüft.",
   "fq14.rows_view": "Zeilen in der aktuellen Ansicht: {selected} von {total}",
   "fq14.source_file": "Quelldatei: {name}",
   "fq14.epw_pressure": "Druck: stündliche EPW-Stationswerte; Ersatzmedian {value} Pa",

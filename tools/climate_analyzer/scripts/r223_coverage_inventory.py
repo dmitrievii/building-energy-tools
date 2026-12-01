@@ -65,7 +65,7 @@ def inspect_tree(tree,path,root):
                     fmt=next((k.value for k in node.keywords if k.arg=="format_func"),None)
                     key=next((k.value for k in node.keywords if k.arg=="key"),None)
                     widgets.append({**loc(),"call":name,"classification":"formatted_native_widget_review" if fmt is not None else "native_widget_review","key":source(key),"format":source(fmt)})
-            if name in ("localized_selectbox","localized_multiselect"):
+            if name in ("localized_selectbox","localized_multiselect","localized_radio"):
                 widgets.append({**loc(),"call":name,"classification":"shared_adapter_site","key":source(next((k.value for k in node.keywords if k.arg=="key"),None))})
             if name=="tr":
                 key=node.args[0] if node.args else None

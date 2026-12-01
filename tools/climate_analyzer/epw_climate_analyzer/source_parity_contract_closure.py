@@ -12,6 +12,8 @@ from .i18n.ui import ui_text
 from .i18n.widgets import localized_selectbox
 from .i18n import get_locale
 from .i18n.formatting import format_number
+from .i18n.explorer import option_label
+from .i18n.extended_surface import overview_statistic_display, table_display
 
 _MONTHLY_ANALYSIS_LABELS={
     "Temperature variable explorer":"temperature.analysis.variable",
@@ -401,14 +403,19 @@ def _install_overview(parity: Any) -> None:
         if not susceptible: return current(legacy,original,dataset,df,coverage_df)
         original(dataset,df,coverage_df); cols=[c for c in dataset.available_canonical_variables if parity._numeric(df,c)]
         if not cols: return
-        st.subheader("Calculated climate statistics"); st.caption("Source-neutral statistics below are calculated from the canonical hourly analysis frame and respect the active Data filter.")
+        state=st.session_state
+        st.subheader(ui_text(state,"extended.calculated_statistics")); st.caption(ui_text(state,"extended.statistics_scope"))
         labels={v[0]:l for l,v in legacy.VARIABLES.items()}; selectable=[c for c in cols if c in labels]
         if selectable:
-            column=st.selectbox("Overview statistic variable",selectable,format_func=lambda v:labels.get(v,v),key="historical_overview_stat_variable"); numeric=pd.to_numeric(df[column],errors="coerce"); key=pd.Series(pd.DatetimeIndex(df.index).month,index=df.index,dtype="int64"); sem=parity.aggregation_semantics_for(column)
+            column=localized_selectbox(st,state,ui_text(state,"extended.statistic_variable"),selectable,format_func=lambda v:option_label(labels.get(v,v),get_locale(state)),key="historical_overview_stat_variable"); numeric=pd.to_numeric(df[column],errors="coerce"); key=pd.Series(pd.DatetimeIndex(df.index).month,index=df.index,dtype="int64"); sem=parity.aggregation_semantics_for(column)
             monthly=numeric.groupby(key).sum(min_count=1) if sem=="sum" else numeric.groupby(key).min() if sem=="min" else numeric.groupby(key).max() if sem=="max" else numeric.groupby(key).mean()
-            table=monthly.reindex(pd.Index(range(1,13),dtype="int64")).rename_axis("month").reset_index(name="value"); fig=parity.px.bar(table,x="month",y="value",title=f"Monthly {labels.get(column,column)}"); fig.update_layout(template="plotly_white",xaxis_title="Month",yaxis_title=parity.CANONICAL_VARIABLES[column].unit if column in parity.CANONICAL_VARIABLES else ""); legacy.render_plot(fig,f"Monthly source-neutral {sem} aggregation for {labels.get(column,column)}.")
+            table=monthly.reindex(pd.Index(range(1,13),dtype="int64")).rename_axis("month").reset_index(name="value"); fig=parity.px.bar(table,x="month",y="value",title=f"Monthly {labels.get(column,column)}"); fig.update_layout(template="plotly_white",xaxis_title="Month",yaxis_title=parity.CANONICAL_VARIABLES[column].unit if column in parity.CANONICAL_VARIABLES else "")
+            if get_locale(state)=="en":legacy.render_plot(fig,f"Monthly source-neutral {sem} aggregation for {labels.get(column,column)}.")
+            else:legacy.render_plot(*overview_statistic_display(fig,state,column,sem))
         if parity._numeric(df,"dry_bulb_temperature_c"):
-            daily=longterm.chronological_aggregate_summary(df,"dry_bulb_temperature_c","Daily")[["mean","min","max"]]; c1,c2=st.columns(2); c1.markdown("**Hottest days**"); c1.dataframe(daily.sort_values("max",ascending=False).head(10),use_container_width=True); c2.markdown("**Coldest days**"); c2.dataframe(daily.sort_values("min").head(10),use_container_width=True)
+            daily=longterm.chronological_aggregate_summary(df,"dry_bulb_temperature_c","Daily")[["mean","min","max"]]; c1,c2=st.columns(2)
+            c1.markdown("**"+ui_text(state,"extended.hottest_days")+"**"); c1.dataframe(table_display(state,daily.sort_values("max",ascending=False).head(10)),use_container_width=True)
+            c2.markdown("**"+ui_text(state,"extended.coldest_days")+"**"); c2.dataframe(table_display(state,daily.sort_values("min").head(10)),use_container_width=True)
     parity._render_historical_overview_enhanced=render
 
 
