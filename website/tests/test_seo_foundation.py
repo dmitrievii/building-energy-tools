@@ -11,6 +11,9 @@ SITE = ROOT / "website/site"
 BASE = "https://dmitrievii.github.io/building-energy-tools/"
 ROUTES = ("", "tools/", "teaching/", "research/", "documentation/",
           "about/", "privacy/", "accessibility/", "legal/")
+CORE_ROUTES = ROUTES
+PLAN = json.loads((ROOT / "website/content/seo-keyword-architecture.json").read_text(encoding="utf-8"))
+ROUTES = CORE_ROUTES + tuple(c["planned_path"] for c in PLAN["clusters"])
 NS = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
 
 
@@ -85,8 +88,8 @@ class SeoFoundationTests(unittest.TestCase):
             self.assertEqual(len({r[key] for r in rows}), len(rows))
         for r in rows:
             self.assertTrue(r["primary_en"] and r["secondary_en"] and r["de"] and r["es"] and r["ru"] and r["scope"])
-            self.assertEqual(r["publication"], "planned_not_published")
-            self.assertFalse((SITE / r["planned_path"]).exists())
+            self.assertEqual(r["publication"], "english_candidate_not_deployed")
+            self.assertTrue((SITE / r["planned_path"] / "index.html").is_file())
 
     def test_publication_gate_and_no_tracking_change(self):
         manifest = json.loads((SITE / "site-manifest.json").read_text(encoding="utf-8"))

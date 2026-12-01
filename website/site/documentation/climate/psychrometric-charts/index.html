@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Online psychrometric charts and humidity analysis · Building Energy Tools</title>
+  <meta name="description" content="Explore moist-air properties, dew point, humidity ratio, and temperature–humidity distributions.">
+  <link rel="canonical" href="https://dmitrievii.github.io/building-energy-tools/documentation/climate/psychrometric-charts/">
+  <link rel="stylesheet" href="../../../assets/site.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="header-inner"><a class="brand" href="../../../">Building Energy Tools</a><nav class="site-nav" aria-label="Primary navigation"><a href="../../../">Home</a><a href="../../../tools/">Tools</a><a href="../../../teaching/">Teaching</a><a href="../../../research/">Research</a><a href="../../">Documentation</a><a href="../../../about/">About</a></nav></div></header>
+<main id="main">
+  <p class="eyebrow"><a href="../../">Documentation</a> · Climate analysis</p>
+  <h1 class="page-title">Online psychrometric charts and humidity analysis</h1>
+  <p class="lead">Explore moist-air properties, dew point, humidity ratio, and temperature–humidity distributions.</p>
+  <div class="hero-actions"><a class="button" href="https://building-climate-analyzer.streamlit.app/">Open Climate Analyzer</a><a class="button secondary" href="../../#scientific-guides">All scientific guides</a></div>
+  <article class="prose">
+    <h2>Physical meaning</h2><p>Relative humidity expresses proximity to saturation at a given air temperature; humidity ratio describes water vapour mass relative to dry-air mass. Identical relative humidity at two temperatures need not imply identical moisture content. Psychrometric diagrams represent several related moist-air state variables.</p>
+    <h2>Calculation and interpretation</h2><p>Climate Analyzer derives psychrometric variables from temperature, relative humidity and the chosen pressure model. Its documented default is 101325 Pa; station-pressure, elevation-based and custom-pressure options are available. Temperature–humidity-ratio and enthalpy–humidity-ratio diagrams help interpret the resulting states.</p>
+    <h2>Working with Climate Analyzer</h2><p>Load climate data, select the humidity and psychrometrics module, choose the pressure assumption, and examine the distribution and seasonal changes. Compare humidity ratio or dew point when investigating outdoor moisture conditions.</p>
+    <h2>Illustrative engineering example</h2><p>Example: a relatively humid cold winter air mass can contain less water vapour per kilogram of dry air than a warmer summer air mass with lower relative humidity. Compare the derived humidity ratio rather than ranking by relative humidity alone.</p>
+    <h2>Limitations</h2><p>Outdoor dew point alone does not determine whether condensation will occur in a construction. Surface temperature, moisture transport and indoor boundary conditions require separate consideration.</p>
+    <h2>Technical references</h2><ul><li><a href="https://github.com/dmitrievii/building-energy-tools/blob/0b2b785efe33771b3e318695b14c9c726b2e6762/tools/climate_analyzer/METHODOLOGY.md">METHODOLOGY.md — implementation or methodology reference</a></li></ul>
+    <h2>Related scientific guides</h2><ul><li><a href="../outdoor-thermal-comfort-utci/">Outdoor thermal comfort and UTCI thermal stress</a></li><li><a href="../passive-design-hvac/">Climate analysis for passive design and HVAC</a></li></ul>
+  </article>
+</main>
+<footer class="site-footer"><div class="footer-inner"><div class="footer-copy"><strong>Building Energy Tools</strong><br>Independent research and teaching project. Beta climate screening is not certification or professional design advice.</div><nav class="footer-links" aria-label="Footer navigation"><a href="../../../privacy/">Privacy</a><a href="../../../accessibility/">Accessibility</a><a href="../../../legal/">Legal / disclosure</a><a href="../../../about/">About</a></nav></div></footer>
+</body></html>

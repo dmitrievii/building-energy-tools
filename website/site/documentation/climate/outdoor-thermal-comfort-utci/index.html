@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Outdoor thermal comfort and UTCI thermal stress · Building Energy Tools</title>
+  <meta name="description" content="Interpret Universal Thermal Climate Index distributions and outdoor thermal stress classes.">
+  <link rel="canonical" href="https://dmitrievii.github.io/building-energy-tools/documentation/climate/outdoor-thermal-comfort-utci/">
+  <link rel="stylesheet" href="../../../assets/site.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="header-inner"><a class="brand" href="../../../">Building Energy Tools</a><nav class="site-nav" aria-label="Primary navigation"><a href="../../../">Home</a><a href="../../../tools/">Tools</a><a href="../../../teaching/">Teaching</a><a href="../../../research/">Research</a><a href="../../">Documentation</a><a href="../../../about/">About</a></nav></div></header>
+<main id="main">
+  <p class="eyebrow"><a href="../../">Documentation</a> · Climate analysis</p>
+  <h1 class="page-title">Outdoor thermal comfort and UTCI thermal stress</h1>
+  <p class="lead">Interpret Universal Thermal Climate Index distributions and outdoor thermal stress classes.</p>
+  <div class="hero-actions"><a class="button" href="https://building-climate-analyzer.streamlit.app/">Open Climate Analyzer</a><a class="button secondary" href="../../#scientific-guides">All scientific guides</a></div>
+  <article class="prose">
+    <h2>Physical meaning</h2><p>UTCI is an equivalent-temperature index for outdoor thermal conditions. It is not simply dry-bulb air temperature and should not be confused with indoor PMV or a personal comfort guarantee.</p>
+    <h2>Calculation and interpretation</h2><p>The application presents UTCI values and fixed thermal-stress classes. Numeric values remain available independently of categorical colours, and missing or out-of-domain observations are uncoloured. Its no-thermal-stress class spans values above 9 °C up to and including 26 °C under the implemented classification.</p>
+    <h2>Working with Climate Analyzer</h2><p>Select the outdoor thermal comfort module and inspect time profiles, heatmaps and duration views. Compare the selected exposure conditions and the coverage of valid observations.</p>
+    <h2>Illustrative engineering example</h2><p>Example: two periods with equal air temperatures may have different outdoor thermal stress because of wind, radiation and moisture conditions.</p>
+    <h2>Limitations</h2><p>UTCI is a reference-model indicator, not an individualized medical or occupational exposure assessment. The underlying radiation/exposure assumptions affect its interpretation.</p>
+    <h2>Technical references</h2><ul><li><a href="https://github.com/dmitrievii/building-energy-tools/blob/0b2b785efe33771b3e318695b14c9c726b2e6762/tools/climate_analyzer/epw_climate_analyzer/utci_presentation.py">utci_presentation.py — implementation or methodology reference</a></li></ul>
+    <h2>Related scientific guides</h2><ul><li><a href="../psychrometric-charts/">Online psychrometric charts and humidity analysis</a></li><li><a href="../wind-rose-natural-ventilation/">Wind rose analysis and natural ventilation potential</a></li></ul>
+  </article>
+</main>
+<footer class="site-footer"><div class="footer-inner"><div class="footer-copy"><strong>Building Energy Tools</strong><br>Independent research and teaching project. Beta climate screening is not certification or professional design advice.</div><nav class="footer-links" aria-label="Footer navigation"><a href="../../../privacy/">Privacy</a><a href="../../../accessibility/">Accessibility</a><a href="../../../legal/">Legal / disclosure</a><a href="../../../about/">About</a></nav></div></footer>
+</body></html>

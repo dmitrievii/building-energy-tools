@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sky conditions and daylight climate analysis · Building Energy Tools</title>
+  <meta name="description" content="Distinguish astronomical daylight, measured sunshine and available outdoor light data.">
+  <link rel="canonical" href="https://dmitrievii.github.io/building-energy-tools/documentation/climate/sky-daylight/">
+  <link rel="stylesheet" href="../../../assets/site.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="header-inner"><a class="brand" href="../../../">Building Energy Tools</a><nav class="site-nav" aria-label="Primary navigation"><a href="../../../">Home</a><a href="../../../tools/">Tools</a><a href="../../../teaching/">Teaching</a><a href="../../../research/">Research</a><a href="../../">Documentation</a><a href="../../../about/">About</a></nav></div></header>
+<main id="main">
+  <p class="eyebrow"><a href="../../">Documentation</a> · Climate analysis</p>
+  <h1 class="page-title">Sky conditions and daylight climate analysis</h1>
+  <p class="lead">Distinguish astronomical daylight, measured sunshine and available outdoor light data.</p>
+  <div class="hero-actions"><a class="button" href="https://building-climate-analyzer.streamlit.app/">Open Climate Analyzer</a><a class="button secondary" href="../../#scientific-guides">All scientific guides</a></div>
+  <article class="prose">
+    <h2>Physical meaning</h2><p>Astronomical daylight describes the calculated time between geometric sunrise and sunset. Measured sunshine duration describes an observed quantity. Neither is identical to sky cover, direct solar radiation or outdoor illuminance.</p>
+    <h2>Calculation and interpretation</h2><p>The daylight helper uses a solar declination approximation and a geometric horizon, including polar day and night. Refraction, local terrain and obstacles are excluded. Sunshine duration is aggregated only for adequately complete observations at the declared cadence; it is not used to fabricate missing sky or illuminance variables.</p>
+    <h2>Working with Climate Analyzer</h2><p>Inspect calculated daylight duration by month and compare it with measured sunshine where available. Examine sky or illuminance variables only if the selected source provides them.</p>
+    <h2>Illustrative engineering example</h2><p>Example: two locations at similar latitude can have similar astronomical daylight duration but different observed sunshine because of their meteorological conditions.</p>
+    <h2>Limitations</h2><p>Outdoor climate indicators do not establish indoor illuminance, daylight autonomy or glare. Those require room geometry, glazing and obstruction models.</p>
+    <h2>Technical references</h2><ul><li><a href="https://github.com/dmitrievii/building-energy-tools/blob/0b2b785efe33771b3e318695b14c9c726b2e6762/tools/climate_analyzer/epw_climate_analyzer/daylight.py">daylight.py — implementation or methodology reference</a></li></ul>
+    <h2>Related scientific guides</h2><ul><li><a href="../solar-radiation-sun-path/">Solar radiation analysis and sun path diagrams</a></li><li><a href="../architectural-shading/">Architectural shading and solar protection analysis</a></li></ul>
+  </article>
+</main>
+<footer class="site-footer"><div class="footer-inner"><div class="footer-copy"><strong>Building Energy Tools</strong><br>Independent research and teaching project. Beta climate screening is not certification or professional design advice.</div><nav class="footer-links" aria-label="Footer navigation"><a href="../../../privacy/">Privacy</a><a href="../../../accessibility/">Accessibility</a><a href="../../../legal/">Legal / disclosure</a><a href="../../../about/">About</a></nav></div></footer>
+</body></html>

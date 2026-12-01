@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Future climate EPW scenarios and weather patterns · Building Energy Tools</title>
+  <meta name="description" content="Understand selected-base future weather generation and the limits of scenario-based climate data.">
+  <link rel="canonical" href="https://dmitrievii.github.io/building-energy-tools/documentation/climate/future-climate-epw/">
+  <link rel="stylesheet" href="../../../assets/site.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="header-inner"><a class="brand" href="../../../">Building Energy Tools</a><nav class="site-nav" aria-label="Primary navigation"><a href="../../../">Home</a><a href="../../../tools/">Tools</a><a href="../../../teaching/">Teaching</a><a href="../../../research/">Research</a><a href="../../">Documentation</a><a href="../../../about/">About</a></nav></div></header>
+<main id="main">
+  <p class="eyebrow"><a href="../../">Documentation</a> · Climate analysis</p>
+  <h1 class="page-title">Future climate EPW scenarios and weather patterns</h1>
+  <p class="lead">Understand selected-base future weather generation and the limits of scenario-based climate data.</p>
+  <div class="hero-actions"><a class="button" href="https://building-climate-analyzer.streamlit.app/">Open Climate Analyzer</a><a class="button secondary" href="../../#scientific-guides">All scientific guides</a></div>
+  <article class="prose">
+    <h2>Physical meaning</h2><p>A future climate scenario is not a forecast for the weather on a specific future date. A selected annual base supplies an hourly weather pattern; a climate-change signal changes its statistical conditions under explicit assumptions.</p>
+    <h2>Calculation and interpretation</h2><p>The selected-base interface applies NASA monthly climate changes relative to a local reference while retaining the selected pattern's event sequence. The future engine distinguishes the reference period from the chosen pattern year to avoid double-applying historical warming. Available bases and signals must pass source admission.</p>
+    <h2>Working with Climate Analyzer</h2><p>In the supported future-climate route, select an admitted annual base and its reference, review available scenario settings, and inspect source and output information before comparison. Preserve the original base for traceability.</p>
+    <h2>Illustrative engineering example</h2><p>Example: compare the selected base and a generated scenario with identical degree-hour criteria. Interpret the difference as scenario sensitivity, not a prediction of a particular year's weather.</p>
+    <h2>Limitations</h2><p>Monthly changes cannot independently establish changes in event sequencing or the probability of extreme weather. The older general methodology document still excludes future generation; the selected-base implementation is the narrower source for this page. Availability and qualification depend on the admitted source and route.</p>
+    <h2>Technical references</h2><ul><li><a href="https://github.com/dmitrievii/building-energy-tools/blob/0b2b785efe33771b3e318695b14c9c726b2e6762/tools/climate_analyzer/epw_climate_analyzer/future_selected_ui.py">future_selected_ui.py — implementation or methodology reference</a></li><li><a href="https://github.com/dmitrievii/building-energy-tools/blob/0b2b785efe33771b3e318695b14c9c726b2e6762/tools/climate_analyzer/epw_climate_analyzer/engine/future.py">future.py — implementation or methodology reference</a></li></ul>
+    <h2>Related scientific guides</h2><ul><li><a href="../epw-weather-data-analysis/">EPW weather file analysis for building design</a></li><li><a href="../compare-climates/">Compare EPW climate data and city climates</a></li></ul>
+  </article>
+</main>
+<footer class="site-footer"><div class="footer-inner"><div class="footer-copy"><strong>Building Energy Tools</strong><br>Independent research and teaching project. Beta climate screening is not certification or professional design advice.</div><nav class="footer-links" aria-label="Footer navigation"><a href="../../../privacy/">Privacy</a><a href="../../../accessibility/">Accessibility</a><a href="../../../legal/">Legal / disclosure</a><a href="../../../about/">About</a></nav></div></footer>
+</body></html>
