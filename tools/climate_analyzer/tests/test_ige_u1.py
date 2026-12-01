@@ -202,7 +202,8 @@ class StreamlitRouteTests(unittest.TestCase):
         from streamlit.testing.v1 import AppTest
         app = AppTest.from_file(APP, default_timeout=45).run()
         self.clean(app)
-        app.radio(key="climate_source_mode").set_value("Generate climate").run()
+        app.radio(key="climate_source_mode__i18n_en").set_value("Generate climate").run()
+        assert app.session_state["climate_source_mode"] == "Generate climate"
         self.clean(app)
         return app
 

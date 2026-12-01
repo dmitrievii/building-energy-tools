@@ -3385,7 +3385,7 @@ def render_calculated_epw_statistics(df: pd.DataFrame) -> None:
         presented=table_display(table,locale,kind=kind)
         st.dataframe(presented,hide_index=True,use_container_width=True)
         st.download_button(msg("download",locale,section=show(name)),data=csv_bytes(presented,locale),
-                           file_name=filename,mime="text/csv",key="r227_download_"+filename)
+                           file_name=filename,mime="text/csv",key="r227_download_"+filename,on_click="ignore")
     for tab,name in zip(tabs[:7],tab_names[:7]):
         with tab:
             display(tables[name],name,f"epw_{name.lower().replace(' ','_').replace(',','')}_statistics.csv","metrics")

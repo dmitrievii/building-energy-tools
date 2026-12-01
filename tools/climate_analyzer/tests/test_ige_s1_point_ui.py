@@ -44,7 +44,8 @@ class S1UITests(unittest.TestCase):
 
     def app(self):
         app = AppTest.from_file(APP, default_timeout=60).run()
-        app.radio(key="climate_source_mode").set_value("Generate climate").run()
+        app.radio(key="climate_source_mode__i18n_en").set_value("Generate climate").run()
+        assert app.session_state["climate_source_mode"] == "Generate climate"
         app.radio(key="ige_historical_method").set_value("Station / EPW interpolation").run()
         self.clean(app)
         return app
