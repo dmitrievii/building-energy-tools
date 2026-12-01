@@ -2765,6 +2765,7 @@
   "settings.hybrid": "Ячейки + изолинии",
   "settings.local_help": "Настройка применяется только к этой диаграмме.",
   "settings.contour_labels": "Подписи изолиний",
+  "settings.boundary_guides": "Показывать границы календарных периодов",
   "settings.contour_settings": "Настройки изолиний",
   "settings.contour_interval": "Шаг изолиний (0 = автоматически)",
   "settings.contour_width": "Толщина изолиний [пикс.]",

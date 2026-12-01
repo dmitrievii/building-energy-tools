@@ -60,22 +60,32 @@ def adaptive_figure(table, *, extrapolate=False):
                             fillcolor=fill.rsplit(",",1)[0]+",0.10)" if extra else fill,
                             line=dict(color=line,width=1.2 if extra else 1,dash="dash" if extra else "solid"),
                             name="Category "+cat+(" · research extrapolation" if extra else ""),
-                            connectgaps=False,hoverinfo="skip",legendrank=rank+60 if extra else rank)
+                            connectgaps=False,hoverinfo="skip",legendrank=rank+60 if extra else rank,
+                            legendgroup="adaptive-category-"+cat,
+                            showlegend=(bool(standard.any()) if not extra and extrapolate and research.any()
+                                        else (not extra or not standard.any())))
     custom=np.column_stack([np.asarray(day_text,dtype=object),data[list(COLUMNS[2:])].to_numpy()])
     fig.add_scatter(x=x,y=data.Neutral,customdata=custom,mode="lines+markers",
                     marker=dict(size=3),line=dict(color="#047857",width=2),
                     name="Neutral operative temperature",legendrank=40,connectgaps=False,
+                    legendgroup="adaptive-neutral",
+                    showlegend=bool(standard.any()) if extrapolate and research.any() else True,
                     hovertemplate="%{customdata[0]}<br>Neutral: %{y:.1f} °C<br>I: %{customdata[1]:.1f}–%{customdata[2]:.1f} °C<br>II: %{customdata[3]:.1f}–%{customdata[4]:.1f} °C<br>III: %{customdata[5]:.1f}–%{customdata[6]:.1f} °C<extra></extra>")
     if extension is not None and research.any():
         extra_custom=np.column_stack([np.asarray(day_text,dtype=object),extension[list(COLUMNS[2:])].to_numpy()])
         fig.add_scatter(x=x,y=extension.Neutral,customdata=extra_custom,mode="lines+markers",
                         marker=dict(size=3),line=dict(color="#047857",width=2,dash="dash"),
                         name="Neutral temperature · research extrapolation",legendrank=105,connectgaps=False,
+                        legendgroup="adaptive-neutral",showlegend=not standard.any(),
                         hovertemplate="%{customdata[0]}<br>Research extrapolation: %{y:.1f} °C<br>I: %{customdata[1]:.1f}–%{customdata[2]:.1f} °C<br>II: %{customdata[3]:.1f}–%{customdata[4]:.1f} °C<br>III: %{customdata[5]:.1f}–%{customdata[6]:.1f} °C<extra></extra>")
     fig.update_layout(template="plotly_white",title="Adaptive comfort · Categories I–III"+(" · Research extrapolation" if extrapolate else ""),
                       xaxis_title="Day of year" if single else "Date",
                       yaxis_title="Temperature [°C]",hovermode="closest",
-                      legend=dict(orientation="h",x=0,y=-.24,xanchor="left",yanchor="top"),
+                      legend=dict(orientation="h",x=0,y=-.24,xanchor="left",yanchor="top",
+                                  groupclick="togglegroup"),
+                      # The automatic canvas needs room for localized legend
+                      # labels, two calendar tick rows and the temperature field.
+                      height=640 if extrapolate else None,
                       margin=dict(b=145 if extrapolate else 110))
     set_period_axis_scope(fig,idx,aggregation="Daily")
     meta=dict(fig.layout.meta or {})

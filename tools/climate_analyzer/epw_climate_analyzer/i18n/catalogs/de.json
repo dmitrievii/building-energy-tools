@@ -2761,6 +2761,7 @@
   "settings.hybrid": "Kacheln + Isolinien",
   "settings.local_help": "Diese Einstellung gilt nur für dieses Diagramm.",
   "settings.contour_labels": "Isolinienbeschriftung",
+  "settings.boundary_guides": "Kalendergrenzen anzeigen",
   "settings.contour_settings": "Isolinieneinstellungen",
   "settings.contour_interval": "Isolinienintervall (0 = automatisch)",
   "settings.contour_width": "Isolinienstärke [px]",

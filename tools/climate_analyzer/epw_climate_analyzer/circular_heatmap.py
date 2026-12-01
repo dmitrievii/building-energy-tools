@@ -150,7 +150,22 @@ def contour_eligible(fig, arrangement=CALENDAR_ANGLE):
     return admitted
 
 
-def apply(fig, arrangement=CALENDAR_ANGLE, *, mode="Tiles", interval=0., labels=True, width=.25, contrast="Auto"):
+def boundary_guide_layer(n):
+    """One bounded overlay on actual calendar-sector edges, not centres."""
+    theta, radius = [], []
+    for edge in range(n):
+        angle = edge * 360. / n
+        theta.extend((angle, angle, None))
+        radius.extend((.16, 1., None))
+    opacity = .16 if n > 100 else (.27 if n > 12 else .42)
+    return go.Scatterpolar(theta=theta, r=radius, thetaunit="degrees",
+        mode="lines", line=dict(color=f"rgba(55,55,55,{opacity})", width=.65),
+        connectgaps=False, hoverinfo="skip", showlegend=False,
+        name="Calendar boundary guides",
+        meta={LAYER:True,"presentation_only_trace":True,"circular_boundary_guides":True})
+
+
+def apply(fig, arrangement=CALENDAR_ANGLE, *, mode="Tiles", interval=0., labels=True, width=.25, contrast="Auto", boundary_guides=True):
     restore(fig)
     if arrangement not in ARRANGEMENTS:raise ValueError("Unknown circular calendar arrangement.")
     admitted=eligible(fig)
@@ -242,7 +257,18 @@ def apply(fig, arrangement=CALENDAR_ANGLE, *, mode="Tiles", interval=0., labels=
     t.meta=m
     t.visible=False
     if layer is not None:fig.add_trace(layer)
+    # Guides are chart-local presentation only; never modify tiles, values,
+    # contour admission, or a clock-angle chart's calendar radius.
+    guides = bool(boundary_guides and arrangement == CALENDAR_ANGLE
+                  and status["mode"] in ("Contours", "Tiles + contour lines"))
+    if guides:
+        # Keep labels and isolines above the guides, but guides above bands.
+        index = next((i for i, trace in enumerate(layers)
+                      if _meta(trace).get("circular_contour_lines")
+                      or _meta(trace).get("circular_contour_labels")), len(layers))
+        layers.insert(index, boundary_guide_layer(n))
     for contour in layers:fig.add_trace(contour)
+    status["boundary_guides"] = guides
     meta[STATUS]=status
     fig.update_layout(meta=meta,barmode="overlay",height=max(600,fig.layout.height or 0),
         polar=dict(barmode="overlay",angularaxis=dict(direction="clockwise",rotation=90,tickmode="array",

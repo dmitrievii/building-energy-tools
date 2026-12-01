@@ -2761,6 +2761,7 @@
   "settings.hybrid": "Tiles + contour lines",
   "settings.local_help": "This setting applies only to this diagram.",
   "settings.contour_labels": "Contour labels",
+  "settings.boundary_guides": "Calendar boundary guides",
   "settings.contour_settings": "Contour settings",
   "settings.contour_interval": "Contour interval (0 = automatic)",
   "settings.contour_width": "Contour line thickness [px]",

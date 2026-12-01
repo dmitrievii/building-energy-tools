@@ -99,6 +99,7 @@ class ChartPresentationSettings:
     contour_labels: bool = True
     contour_width: float = 0.25
     contour_contrast: str = "Auto"
+    boundary_guides: bool = True
 
     @property
     def transparent(self) -> bool:
@@ -512,7 +513,8 @@ def apply_chart_presentation(fig: Any, settings: ChartPresentationSettings) -> A
     from .heatmap_presentation import apply_heatmap_presentation
     apply_heatmap_presentation(fig,settings.heatmap_mode,interval=settings.contour_interval,
         labels=settings.contour_labels,width=settings.contour_width,contrast=settings.contour_contrast,
-        geometry=settings.heatmap_geometry,arrangement=settings.heatmap_arrangement)
+        geometry=settings.heatmap_geometry,arrangement=settings.heatmap_arrangement,
+        boundary_guides=settings.boundary_guides)
     _space_bottom_legends(fig, settings, size)
 
     def reflow_if_diurnal():
@@ -691,7 +693,8 @@ def install_global_chart_presentation(st: Any | None = None) -> None:
         local=local_heatmap_settings(st,fig)
         settings=replace(settings,heatmap_geometry=local["geometry"],heatmap_arrangement=local["arrangement"],
                          heatmap_mode=local["mode"],contour_interval=local["interval"],
-                         contour_labels=local["labels"],contour_width=local["width"],contour_contrast=local["contrast"])
+                         contour_labels=local["labels"],contour_width=local["width"],contour_contrast=local["contrast"],
+                         boundary_guides=local["boundary_guides"])
         apply_chart_presentation(fig, settings)
         from .circular_contours import STATUS as CIRCULAR_STATUS
         status=(fig.layout.meta or {}).get(CIRCULAR_STATUS,{}) if isinstance(fig.layout.meta,dict) else {}

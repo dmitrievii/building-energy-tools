@@ -2761,6 +2761,7 @@
   "settings.hybrid": "Celdas + líneas de contorno",
   "settings.local_help": "Este ajuste solo se aplica a este diagrama.",
   "settings.contour_labels": "Etiquetas de contornos",
+  "settings.boundary_guides": "Mostrar límites del calendario",
   "settings.contour_settings": "Configuración de contornos",
   "settings.contour_interval": "Intervalo de contornos (0 = automático)",
   "settings.contour_width": "Grosor de contornos [px]",
