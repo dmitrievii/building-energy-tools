@@ -73,7 +73,7 @@ def unpack(bundle, target):
         db.close()
         os.replace(tmp,target)
         return target
-    except (OSError,ValueError) as exc:
+    except (OSError,ValueError,EOFError) as exc:
         raise GazetteerUnavailable("Geographic bundle installation failed") from exc
     finally:
         Path(tmp).unlink(missing_ok=True)

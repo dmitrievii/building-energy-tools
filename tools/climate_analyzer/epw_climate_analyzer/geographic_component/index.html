@@ -20,40 +20,52 @@ small{display:block;font-size:.75rem;line-height:1.4;margin-top:5px;overflow-wra
 <script>
 "use strict";
 const el=id=>document.getElementById(id);
-const input=el("query"), results=el("results"), status=el("status");
-let args=null, timer=null, pending=null, initialized=false;
+const input=el("query"), results=el("results"), status=el("status"), main=document.querySelector("main");
+let args=null, timer=null, queued=null, flight=null, composing=false, serial=0;
+const client=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
+input.disabled=true;
 function send(type,data={}){window.parent.postMessage({isStreamlitMessage:true,type,...data},"*");}
 function height(){send("streamlit:setFrameHeight",{height:Math.ceil(document.documentElement.scrollHeight)});}
-function emit(query,selected){send("streamlit:setComponentValue",{value:{query,selected},dataType:"json"});}
+function flush(){
+  if(!args||flight||!queued||composing)return;
+  const event={...queued,namespace:args.namespace,event_id:client+"-"+(++serial)};
+  queued=null;flight=event;
+  send("streamlit:setComponentValue",{value:event,dataType:"json"});
+}
+function queue(query,selected,delay=0){
+  clearTimeout(timer);
+  queued={query,selected};
+  results.replaceChildren();el("selection").hidden=true;
+  status.textContent=args?args.labels.loading:"";
+  height();
+  timer=setTimeout(flush,delay);
+}
 function renderResults(){
   if(!args)return;
   const labels=args.labels;
-  results.replaceChildren();
-  status.textContent="";
-  el("selection").hidden=true;
-  if(pending!==null&&args.query!==pending){status.textContent=labels.loading;height();return;}
+  results.replaceChildren();status.textContent="";el("selection").hidden=true;
+  if(queued||flight||composing){status.textContent=labels.loading;height();return;}
   if(input.value!==args.query){height();return;}
   if(args.query.trim()&&!args.items.length)status.textContent=labels.empty;
   for(const item of args.items){
     const button=document.createElement("button");
-    button.type="button";button.setAttribute("aria-pressed",String(args.selected===item.id));
+    button.type="button";button.dataset.geonameid=String(item.id);
+    button.setAttribute("aria-pressed",String(args.selected===item.id));
     const title=document.createElement("strong");title.textContent=item.title;button.append(title);
     const detail=document.createElement("span");detail.textContent=item.detail+" · "+item.coordinates;button.append(detail);
     if(item.matched&&item.matched!==item.title){const alias=document.createElement("span");alias.textContent=item.matched;button.append(alias);}
-    button.addEventListener("click",()=>{clearTimeout(timer);emit(input.value,item.id);});
+    button.addEventListener("click",()=>queue(input.value,item.id));
     results.append(button);
     if(args.selected===item.id){el("selection").hidden=false;el("selectedTitle").textContent=labels.selected+": "+item.title;el("selectedDetails").textContent=item.detail+" · "+item.coordinates;}
   }
   height();
 }
-input.addEventListener("input",()=>{
-  clearTimeout(timer);pending=input.value;results.replaceChildren();el("selection").hidden=true;
-  status.textContent=args?args.labels.loading:"";height();
-  timer=setTimeout(()=>emit(input.value,null),280);
-});
+input.addEventListener("compositionstart",()=>{composing=true;clearTimeout(timer);});
+input.addEventListener("compositionend",()=>{composing=false;queue(input.value,null,280);});
+input.addEventListener("input",()=>{if(!composing)queue(input.value,null,280);});
 input.addEventListener("keydown",event=>{
   if(event.key==="ArrowDown"){const first=results.querySelector("button");if(first){event.preventDefault();first.focus();}}
-  if(event.key==="Enter"&&pending!==null){event.preventDefault();clearTimeout(timer);emit(input.value,null);}
+  if(event.key==="Enter"&&!composing&&queued){event.preventDefault();clearTimeout(timer);flush();}
 });
 results.addEventListener("keydown",event=>{
   const buttons=Array.from(results.querySelectorAll("button"));const i=buttons.indexOf(document.activeElement);
@@ -61,21 +73,30 @@ results.addEventListener("keydown",event=>{
   if(event.key==="ArrowUp"){event.preventDefault();if(i>0)buttons[i-1].focus();else input.focus();}
   if(event.key==="Escape")input.focus();
 });
-el("clear").addEventListener("click",()=>{clearTimeout(timer);emit(input.value,null);});
+el("clear").addEventListener("click",()=>queue(input.value,null));
 window.addEventListener("message",event=>{
   if(event.source!==window.parent||event.data?.type!=="streamlit:render")return;
-  args=event.data.args;
+  const next=event.data.args;
+  const changed=!args||args.namespace!==next.namespace;
+  if(changed){
+    clearTimeout(timer);queued=null;flight=null;composing=false;
+    input.value=next.query;main.dataset.namespace=next.namespace;
+  }
+  args=next;
+  if(flight&&args.ack===flight.event_id)flight=null;
   const t=event.data.theme||{};
   for(const [key,value] of Object.entries({text:t.textColor,bg:t.secondaryBackgroundColor,primary:t.primaryColor,border:t.textColor? t.textColor+"55":null})){if(value)document.documentElement.style.setProperty("--"+key,value);}
   document.documentElement.lang=args.locale;
   el("heading").textContent=args.labels.heading;input.placeholder=args.labels.placeholder;
   results.setAttribute("aria-label",args.labels.choose);
   el("clear").textContent=args.labels.clear;el("note").textContent=args.labels.note;el("attribution").textContent=args.labels.attribution;
-  if(!initialized){input.value=args.query;initialized=true;}
-  if(pending===args.query){pending=null;}
-  if(pending===null&&input.value!==args.query)input.value=args.query;
+  if(!queued&&!flight&&!composing)input.value=args.query;
+  main.dataset.query=args.query;
+  main.dataset.ready="true";
+  input.disabled=false;
   renderResults();
+  if(queued&&!flight&&!composing){clearTimeout(timer);timer=setTimeout(flush,280);}
 });
-new ResizeObserver(height).observe(document.querySelector("main"));
+new ResizeObserver(height).observe(main);
 send("streamlit:componentReady",{apiVersion:1});height();
 </script></body></html>

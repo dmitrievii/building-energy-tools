@@ -51,7 +51,8 @@ jobs:
           diff -u /tmp/r224-q/legacy-baseline.json /tmp/r224-q/legacy-candidate.json
       - name: Provider adapter browser qualification
         run: |
-          export IGE_GEOGRAPHIC_INDEX="$(find /tmp/r224-q/cache -name '*.sqlite3' -print -quit)"
+          export IGE_GEOGRAPHIC_BUNDLE=/tmp/r224-q/geographic_bundle
+          unset IGE_GEOGRAPHIC_INDEX
           python -m streamlit run scripts/r224_q_provider_harness.py --server.headless true --server.port 8501 > /tmp/r224-q/streamlit.log 2>&1 &
           trap 'kill $! || true' EXIT
           for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8501/_stcore/health && break; sleep 1; done

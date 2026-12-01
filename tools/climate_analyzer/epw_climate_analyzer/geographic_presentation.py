@@ -17,7 +17,8 @@ def configured_index() -> Path:
     if DEFAULT_PATH.is_file():
         return DEFAULT_PATH
     from .geographic_distribution import installed_index
-    return installed_index(DEFAULT_PATH.parent / "geographic_bundle")
+    bundle=Path(os.environ.get("IGE_GEOGRAPHIC_BUNDLE",str(DEFAULT_PATH.parent / "geographic_bundle")))
+    return installed_index(bundle)
 
 
 @dataclass(frozen=True)

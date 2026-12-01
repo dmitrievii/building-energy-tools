@@ -16,6 +16,7 @@ from epw_climate_analyzer import location_picker
 st.set_page_config(layout="wide")
 set_locale(st.session_state,st.radio("Locale",["en","de","es","ru"],horizontal=True))
 route=st.radio("Route",["OneBuilding","GeoSphere","Compare","Generate","Interpolate"])
+st.text("route-ready="+route)
 @st.cache_data
 def catalog():
     m=load_station_group_snapshot_manifest()
