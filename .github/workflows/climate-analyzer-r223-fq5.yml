@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F-Q5 HF4 canonical chart state and current-SHA evidence
+name: Climate Analyzer R2.23 F-Q6 residual public source and widget qualification
 on:
   workflow_dispatch:
   push:
@@ -6,6 +6,12 @@ on:
     paths:
       - '.github/workflows/climate-analyzer-r223-fq5.yml'
       - 'tools/climate_analyzer/scripts/r223_adapter_review.py'
+      - 'tools/climate_analyzer/scripts/r223_dynamic_review.py'
+      - 'tools/climate_analyzer/scripts/r223_widget_review.py'
+      - 'tools/climate_analyzer/tests/test_i18n_fq6.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/engine_ui.py'
+      - 'tools/climate_analyzer/app.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/i18n/**'
       - 'tools/climate_analyzer/scripts/r223_fq5*'
       - 'tools/climate_analyzer/tests/test_i18n_adapter_review.py'
       - 'tools/climate_analyzer/docs/R223_FQ_review.json'
@@ -41,6 +47,7 @@ jobs:
           python-version: '3.14'
       - run: pip install -r requirements.txt
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_adapter_review.py'
+      - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_fq6.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_final_admission.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_chart_identity.py'
       - run: PYTHONPATH=. python -m unittest discover -s tests -p 'test_i18n_widgets.py'

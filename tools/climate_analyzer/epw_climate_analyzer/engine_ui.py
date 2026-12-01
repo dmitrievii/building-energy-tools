@@ -4,7 +4,9 @@ The public app uses its established analysis panels with a source-phase adapter.
 The older experimental viewer below is retained for reproducible old examples.
 """
 from __future__ import annotations
-from .i18n.provider import provider_text
+from .i18n.provider import provider_text, provider_message
+from .i18n import get_locale
+from .i18n.formatting import format_number
 
 from .engine_application import (EngineProduct, pilot_historical_request,
     run_historical_product, run_future_pilot_product)
@@ -61,7 +63,7 @@ def _scope(st, product: EngineProduct) -> None:
         return
     future = product.report["calendar_mode"] == "climatology"
     station = product.report.get("product_kind") == "SAVED_STATION_T_RECONSTRUCTION"
-    st.caption("Research generator · independent station accuracy is not qualified · production readiness is not qualified")
+    st.caption(provider_text(st.session_state,"Research generator · independent station accuracy is not qualified · production readiness is not qualified"))
     if future:
         st.info("CanESM5 / r1i1p1f1 / SSP245 · climate window 2040–2059 · reference 2002–2014. "
             "The dates show the 2023 hourly pattern, not a forecast for particular future days or a selected TMY.")
@@ -78,8 +80,7 @@ def _scope(st, product: EngineProduct) -> None:
         st.caption(f"Humidity projection: {d['humidity_projection_hours']} hours. "
             "The original EPW and adjustment ledgers are preserved. Loading and view filters make no new weather request.")
     else:
-        st.info("Historical grid background from ERA5-derived data and NASA POWER longwave. "
-            "Local station and terrain corrections are not applied. Pressure is a model-surface proxy, not collocated with two-metre temperature/humidity.")
+        st.info(provider_text(st.session_state,"Historical grid background from ERA5-derived data and NASA POWER longwave. Local station and terrain corrections are not applied. Pressure is a model-surface proxy, not collocated with two-metre temperature/humidity."))
     d = product.report["source_geometry"]
     if station:
         st.caption(f"Station T-sensor coordinates: {d['requested_point']}; background cell: {d['background_cell']}; "
@@ -87,8 +88,10 @@ def _scope(st, product: EngineProduct) -> None:
             f"{d['nominal_station_elevation_m']:g} m; background elevation {d['elevation_m_provider_response_proxy']:g} m is an unverified provider proxy. "
             "The vertical-datum/model-orography transfer is not qualified.")
     else:
-        st.caption(f"Requested point: {d['requested_point']}; background cell: {d['background_cell']}; distance {d['requested_to_background_distance_km']:.2f} km. "
-            f"Elevation {d['elevation_m_provider_response_proxy']:g} m is an unverified provider proxy.")
+        locale=get_locale(st.session_state)
+        st.caption(provider_message(st.session_state,"grid_geometry",point=d["requested_point"],cell=d["background_cell"],
+            distance=format_number(d["requested_to_background_distance_km"],locale=locale,decimals=2),
+            height=format_number(d["elevation_m_provider_response_proxy"],locale=locale,decimals=2)))
 
 
 def _station_provenance(st, product: EngineProduct) -> None:
@@ -157,12 +160,13 @@ def render_engine_source(activate) -> None:
         st.session_state.pop(ERROR_KEY, None)
         st.session_state.pop(ERROR_REQUEST_KEY, None)
         try:
-            with st.status("Checking sources and assembling the complete year", expanded=True) as status:
+            with st.status(provider_text(st.session_state,"Checking sources and assembling the complete year"), expanded=True) as status:
                 def progress(message):
-                    status.update(label=message)
-                    st.write(message)
+                    display_message=provider_text(st.session_state,message)
+                    status.update(label=display_message)
+                    st.write(display_message)
                 completed = run_historical_product(request, use_saved_pilot=False, progress=progress)
-                status.update(label="Complete year and downloads verified", state="complete", expanded=False)
+                status.update(label=provider_text(st.session_state,"Complete year and downloads verified"), state="complete", expanded=False)
             st.session_state[PRODUCT_KEY] = completed
             st.session_state[REQUEST_KEY] = request.to_dict()
             st.rerun()
@@ -172,31 +176,31 @@ def render_engine_source(activate) -> None:
     error = st.session_state.get(ERROR_KEY)
     if error:
         failed_current = request is not None and st.session_state.get(ERROR_REQUEST_KEY) == request.to_dict()
-        st.error(("This request" if failed_current else "Previous request") + " did not produce a downloadable year: " + error)
+        st.error(provider_message(st.session_state,"grid_current_error" if failed_current else "grid_previous_error",reason=error))
     product = st.session_state.get(PRODUCT_KEY)
     if isinstance(product, EngineProduct):
         current = request is not None and st.session_state.get(REQUEST_KEY) == request.to_dict()
         st.divider()
-        st.subheader("Completed result" if current and not error else "Previous completed result")
+        st.subheader(provider_text(st.session_state,"Completed result") if current and not error else provider_text(st.session_state,"Previous completed result"))
         if not current:
-            st.warning("The downloads below belong to the previous completed request. Build the current selection to obtain a new year.")
+            st.warning(provider_text(st.session_state,"The downloads below belong to the previous completed request. Build the current selection to obtain a new year."))
         st.write(product.dataset.display_name)
-        st.success(f"{len(product.dataset.data):,} hourly records · complete year verified")
+        st.success(provider_message(st.session_state,"grid_hourly_records",count=format_number(len(product.dataset.data),locale=get_locale(st.session_state),decimals=0,grouping=True)))
         _scope(st, product)
         with st.expander(provider_text(st.session_state, "What is this grid?"), expanded=True):
-            st.write("Violet: the grid point actually returned by Open-Meteo. The selected site and this grid point may differ. ERA5 is delivered on an approximately 0.25° grid (about 28 km north–south); the map marker is a model location, not a weather station or a verified native model-cell boundary.")
-            st.write("Temperature, dew point, RH, pressure, wind, cloud, precipitation and shortwave radiation come from the ERA5-derived response. NASA POWER longwave uses a separate processing grid; its returned point metadata do not identify native cell boundaries.")
+            st.write(provider_text(st.session_state,"Violet: the grid point actually returned by Open-Meteo. The selected site and this grid point may differ. ERA5 is delivered on an approximately 0.25° grid (about 28 km north–south); the map marker is a model location, not a weather station or a verified native model-cell boundary."))
+            st.write(provider_text(st.session_state,"Temperature, dew point, RH, pressure, wind, cloud, precipitation and shortwave radiation come from the ERA5-derived response. NASA POWER longwave uses a separate processing grid; its returned point metadata do not identify native cell boundaries."))
             st.json(product.report["source_geometry"])
-            st.caption("Open-Meteo historical source: https://open-meteo.com/en/docs/historical-weather-api · NASA POWER: https://power.larc.nasa.gov/")
+            st.caption(provider_text(st.session_state,"Open-Meteo historical source: https://open-meteo.com/en/docs/historical-weather-api · NASA POWER: https://power.larc.nasa.gov/"))
         requested_height = product.report.get("diagnostics", {}).get("site_height_m_requested")
         if requested_height is not None:
-            st.caption(f"Requested site elevation: {requested_height:g} m. No weather or EPW-location height correction was applied.")
+            st.caption(provider_message(st.session_state,"grid_height_result",height=format_number(requested_height,locale=get_locale(st.session_state),decimals=2)))
         _downloads(st, product)
         if st.button(provider_text(st.session_state, "Explore this generated climate"), type="primary", key="ige_explore"):
             activate(product.dataset)
             st.rerun()
     with st.expander(provider_text(st.session_state, "Station interpolation and future climate"), expanded=False):
-        st.write("Station / EPW interpolation is available under Historical method. To use an admitted annual base or uploaded EPW, select Future climate from selected base above. A declared local climate reference and model-source admission are required.")
+        st.write(provider_text(st.session_state,"Station / EPW interpolation is available under Historical method. To use an admitted annual base or uploaded EPW, select Future climate from selected base above. A declared local climate reference and model-source admission are required."))
 
 
 def render_engine_research_examples(activate) -> None:

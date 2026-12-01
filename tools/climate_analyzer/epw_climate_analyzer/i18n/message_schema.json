@@ -16273,5 +16273,148 @@
       "after": "text"
     },
     "status": "draft_review"
+  },
+  "temperature.palette.heading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.palette.lower": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.palette.upper": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.palette.order": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.palette.help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.palette.note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.grid_checking": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.grid_verified": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.grid_progress_validate": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.grid_progress_request": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.grid_progress_saved": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.grid_progress_check": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.grid_completed": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.grid_previous_completed": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.grid_previous_downloads": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.grid_marker": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.grid_quantities": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.grid_links": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.grid_other_methods": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.grid_research_scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.grid_historical_scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.grid_current_error": {
+    "kind": "text",
+    "fields": {
+      "reason": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.grid_previous_error": {
+    "kind": "text",
+    "fields": {
+      "reason": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.grid_hourly_records": {
+    "kind": "text",
+    "fields": {
+      "count": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.grid_height_result": {
+    "kind": "text",
+    "fields": {
+      "height": "text"
+    },
+    "status": "draft_review"
+  },
+  "provider.grid_geometry": {
+    "kind": "text",
+    "fields": {
+      "point": "text",
+      "cell": "text",
+      "distance": "text",
+      "height": "text"
+    },
+    "status": "draft_review"
   }
 }

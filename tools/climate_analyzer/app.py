@@ -2506,17 +2506,17 @@ def render_generic_variable_page(
         if column in TEMPERATURE_HEATMAP_COLUMNS:
             temperature_thresholds=temperature_thresholds or tuple(st.session_state.get("_p6_temperature_thresholds",(18.,26.)))
             if title_prefix == "Temperature":
-                with st.expander("Temperature colour scale",expanded=False):
+                with st.expander(tr("temperature.palette.heading",locale=locale),expanded=False):
                     left,right=st.columns(2)
-                    lower=left.slider("Lower colour reference [°C]",-5.,25.,float(temperature_thresholds[0]),.5,key=scope+"_colour_reference_lower")
-                    upper=right.slider("Upper colour reference [°C]",15.,40.,float(temperature_thresholds[1]),.5,key=scope+"_colour_reference_upper")
+                    lower=left.slider(tr("temperature.palette.lower",locale=locale),-5.,25.,float(temperature_thresholds[0]),.5,key=scope+"_colour_reference_lower")
+                    upper=right.slider(tr("temperature.palette.upper",locale=locale),15.,40.,float(temperature_thresholds[1]),.5,key=scope+"_colour_reference_upper")
                     if lower>upper:
-                        st.error("Lower colour reference must not exceed upper colour reference.")
+                        st.error(tr("temperature.palette.order",locale=locale))
                         return
                     temperature_thresholds=(lower,upper)
                     st.session_state["_p6_temperature_thresholds"]=temperature_thresholds
-                    st.caption("These reference values adjust the common colour mapping only; they do not change the observed temperatures or imply heating/cooling demand.")
-            st.caption("Common continuous absolute temperature colour scale; colours indicate temperature, not comfort or heating/cooling demand.")
+                    st.caption(tr("temperature.palette.help",locale=locale))
+            st.caption(tr("temperature.palette.note",locale=locale))
         fig = temporal_heatmap_chart(
             df,
             column,

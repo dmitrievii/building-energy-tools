@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.23 F-Q5 HF4 integrated technical and residual review
+name: Climate Analyzer R2.23 F-Q6 integrated residual localization qualification
 on:
   workflow_dispatch:
   push:
@@ -31,6 +31,9 @@ on:
       - 'tools/climate_analyzer/epw_climate_analyzer/p6_report_structure.py'
       - 'tools/climate_analyzer/scripts/audit_r223_global.py'
       - 'tools/climate_analyzer/scripts/r223_adapter_review.py'
+      - 'tools/climate_analyzer/scripts/r223_dynamic_review.py'
+      - 'tools/climate_analyzer/scripts/r223_widget_review.py'
+      - 'tools/climate_analyzer/tests/test_i18n_fq6.py'
       - 'tools/climate_analyzer/scripts/r223_coverage_inventory.py'
       - 'tools/climate_analyzer/scripts/r223_final_admission.py'
       - 'tools/climate_analyzer/tests/test_i18n_final_admission.py'

@@ -72,6 +72,9 @@ def evaluate(audit,review,technical,sha,source_sha,curated=None):
     for entry in audit.get("verified_settings_sites",[]):
         key=digest({"group":"ui","site":entry["site"]})
         if key in items:static[key]={"disposition":entry["disposition"],"evidence":entry["evidence"]}
+    for entry in audit.get("verified_widget_sites",[]):
+        key=digest({"group":"widget","site":entry["site"]})
+        if key in items:static[key]={"disposition":entry["disposition"],"evidence":entry["evidence"]}
     decisions={**catalogue_decisions(items,curated or {}),**static,**decisions}
     valid={}
     for key,value in decisions.items():

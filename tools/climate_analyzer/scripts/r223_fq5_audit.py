@@ -7,7 +7,7 @@ import os
 from collections import Counter,defaultdict
 from pathlib import Path
 from scripts.audit_r223_global import audit,ROOT
-from scripts.r223_adapter_review import verified_adapter_sites
+from scripts.r223_dynamic_review import render_dynamic_templates
 from scripts.r223_final_admission import evaluate,source_fingerprint,queue
 from epw_climate_analyzer.i18n import SUPPORTED_LOCALES,get_translator
 
@@ -21,6 +21,11 @@ def collect(out):
     rows,remaining=adapter["verified"],adapter["unresolved_reasons"]
     write(out/"residual-ui-audit.json",data)
     write(out/"adapter-wiring-review.json",{"verified":rows,"unresolved_reasons":remaining,"scope":"Static wiring only; not linguistic quality, widget choices or runtime approval."})
+    dynamic=render_dynamic_templates()
+    write(out/"dynamic-template-rendering.json",dynamic)
+    write(out/"widget-option-review.json",data["widget_review"])
+    print("PASS dynamic template renderings",dynamic["render_count"],"keys",dynamic["distinct_keys"],flush=True)
+    print("PASS finite widget option sites",len(data["verified_widget_sites"]),flush=True)
     print("PASS static adapter wiring",len(rows),"sites; remaining",remaining,flush=True)
 
 def admission(out,audit_path):

@@ -179,6 +179,24 @@ _MESSAGES.update({
     "Load the matching GeoSphere provider quality flag. Off by default to avoid doubling transfer size.": "provider.flag_help_full"
 })
 
+_MESSAGES.update({
+    "Checking sources and assembling the complete year": "provider.grid_checking",
+    "Complete year and downloads verified": "provider.grid_verified",
+    "Validating the annual request and original sources": "provider.grid_progress_validate",
+    "Requesting ERA5-derived and POWER data; provider retries may take several minutes": "provider.grid_progress_request",
+    "Assembling the historical year": "provider.grid_progress_saved",
+    "Checking the saved EPW, calendar, humidity convention and downloads": "provider.grid_progress_check",
+    "Completed result": "provider.grid_completed",
+    "Previous completed result": "provider.grid_previous_completed",
+    "The downloads below belong to the previous completed request. Build the current selection to obtain a new year.": "provider.grid_previous_downloads",
+    "Violet: the grid point actually returned by Open-Meteo. The selected site and this grid point may differ. ERA5 is delivered on an approximately 0.25° grid (about 28 km north–south); the map marker is a model location, not a weather station or a verified native model-cell boundary.": "provider.grid_marker",
+    "Temperature, dew point, RH, pressure, wind, cloud, precipitation and shortwave radiation come from the ERA5-derived response. NASA POWER longwave uses a separate processing grid; its returned point metadata do not identify native cell boundaries.": "provider.grid_quantities",
+    "Open-Meteo historical source: https://open-meteo.com/en/docs/historical-weather-api · NASA POWER: https://power.larc.nasa.gov/": "provider.grid_links",
+    "Station / EPW interpolation is available under Historical method. To use an admitted annual base or uploaded EPW, select Future climate from selected base above. A declared local climate reference and model-source admission are required.": "provider.grid_other_methods",
+    "Research generator · independent station accuracy is not qualified · production readiness is not qualified": "provider.grid_research_scope",
+    "Historical grid background from ERA5-derived data and NASA POWER longwave. Local station and terrain corrections are not applied. Pressure is a model-surface proxy, not collocated with two-metre temperature/humidity.": "provider.grid_historical_scope"
+})
+
 def provider_message(state, key, **values):
     return tr("provider."+key,locale=get_locale(state),**{k:str(v) for k,v in values.items()})
 
