@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Documentation · Building Energy Tools</title>
-  <meta name="description" content="Methodology, validation, provenance and technical documentation for Building Energy Tools.">
+  <title>EPW Climate Analysis Methods &amp; Validation · Building Energy Tools</title>
+  <meta name="description" content="Technical reference for EPW climate data, psychrometric charts, solar radiation, degree-hour indicators, natural ventilation, climate comparison and scientific validation.">
   <link rel="stylesheet" href="../assets/site.css">
   <link rel="canonical" href="https://dmitrievii.github.io/building-energy-tools/documentation/">
 </head>
@@ -13,12 +13,23 @@
 <main id="main">
   <p class="eyebrow">Technical reference</p><h1 class="page-title">Documentation</h1>
   <p class="lead">Technical documentation is organized around method, evidence and limitations rather than product marketing.</p>
-  <section class="section" aria-labelledby="climate-docs"><h2 id="climate-docs">Climate Analyzer</h2><div class="grid two">
+  <section class="section" aria-labelledby="climate-docs"><h2 id="climate-docs">Climate Analyzer</h2><p>Explore climate data online for building design, research and teaching. The methods below describe the assumptions and limits of the application.</p><div class="hero-actions"><a class="button" href="https://building-climate-analyzer.streamlit.app/">Open Climate Analyzer</a><a class="button secondary" href="../tools/">Browse tools</a></div><div class="grid two">
     <article class="card"><h3>Methodology</h3><p>Calculation domains, psychrometric and solar methods, passive-strategy logic and declared limitations.</p><p class="meta"><a href="https://github.com/dmitrievii/building-energy-tools/blob/main/tools/climate_analyzer/METHODOLOGY.md">Open methodology on GitHub</a></p></article>
     <article class="card"><h3>Validation &amp; regression</h3><p>Reference-point checks, annual synthetic-climate regression, security boundaries and runtime validation evidence.</p><p class="meta"><a href="https://github.com/dmitrievii/building-energy-tools/tree/main/tools/climate_analyzer/tests">Open validation tests on GitHub</a></p></article>
     <article class="card"><h3>Data provenance</h3><p>Versioned station catalog, catalog integrity metadata and source-aware climate-file handling.</p><p class="meta"><a href="https://github.com/dmitrievii/building-energy-tools/blob/main/tools/climate_analyzer/ATTRIBUTION.md">Open attribution notes</a></p></article>
     <article class="card"><h3>Deployment evidence</h3><p>Live-browser audit, accessibility findings and measured runtime-performance evidence are retained as engineering records.</p><p class="meta"><a href="https://github.com/dmitrievii/building-energy-tools/tree/main/deployment">Open deployment evidence</a></p></article>
   </div></section>
+  <section class="section" aria-labelledby="methods"><h2 id="methods">Climate analysis methods and interpretation</h2>
+    <div class="grid two">
+      <article class="card"><h3>EPW weather file analysis</h3><p>EnergyPlus Weather files contain location metadata and weather records. Climate Analyzer normalizes the EPW hour convention for plotting and aggregation; correct time and UTC-offset handling matters for solar position and daily profiles. Check source provenance before comparing files.</p></article>
+      <article class="card"><h3>Temperature and degree days</h3><p>Temperature profiles and duration distributions show seasonal conditions and extremes. Heating and cooling degree-hour or degree-day indicators depend on selected temperature thresholds. They do not predict a building's annual energy use.</p></article>
+      <article class="card"><h3>Psychrometric charts and humidity</h3><p>Dry-bulb temperature, relative humidity and atmospheric pressure determine derived moist-air properties such as humidity ratio and enthalpy. The pressure assumption matters when comparing locations at different elevations.</p></article>
+      <article class="card"><h3>Solar radiation and sun paths</h3><p>Location and time determine solar position. Plane-of-array irradiation depends on surface orientation, tilt and ground-reflectance assumptions. Irradiance and energy sums are different quantities; filtered periods must not be interpreted as full-year totals.</p></article>
+      <article class="card"><h3>Wind roses and natural ventilation</h3><p>Wind roses summarize direction and speed distributions. Climate-based natural-ventilation and night-flushing criteria identify potential hours, not predicted airflows through a particular building.</p></article>
+      <article class="card"><h3>Passive design and climate comparison</h3><p>Climate-derived screening indicators identify opportunities for further design study. Compare climates using consistent metrics and periods, while accounting for source-year, station and dataset construction differences.</p></article>
+    </div>
+    <p><a href="https://building-climate-analyzer.streamlit.app/">Analyze weather data in Climate Analyzer</a> or consult the linked methodology and validation records for technical details.</p>
+  </section>
   <section class="section" aria-labelledby="principles"><h2 id="principles">Documentation principles</h2><div class="prose"><ul><li>Separate source provenance from scientific validation.</li><li>Record exact scope and retained limitations.</li><li>Do not infer regulatory approval from software test results.</li><li>Prefer reproducible machine-readable gates where practical.</li></ul></div></section>
 </main>
 <footer class="site-footer"><div class="footer-inner"><div class="footer-copy"><strong>Building Energy Tools</strong><br>Documentation evolves with each validated release stage.</div><nav class="footer-links" aria-label="Footer navigation"><a href="../privacy/">Privacy</a><a href="../accessibility/">Accessibility</a><a href="../legal/">Legal / disclosure</a><a href="../about/">About</a></nav></div></footer>

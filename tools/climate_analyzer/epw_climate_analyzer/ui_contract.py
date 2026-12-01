@@ -23,7 +23,7 @@ from .release_info import (
 RUNTIME_UI_SCHEMA = "MEM-PERF-R6"
 PUBLIC_UX_STAGE = "WEB-0.7"
 APP_NAME = TOOL_NAME
-APP_BROWSER_TITLE = f"{TOOL_NAME} | {PROJECT_NAME}"
+APP_BROWSER_TITLE = f"{TOOL_NAME} — EPW Weather Data Analysis | {PROJECT_NAME}"
 APP_TAGLINE = "Climate analysis for building design and building performance"
 APP_INTRO = (
     "Explore EPW weather files and measured station data for temperature, moisture, solar radiation, wind, precipitation, "

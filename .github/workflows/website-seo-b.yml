@@ -1,0 +1,51 @@
+name: Website SEO B direct discoverability
+on:
+  push:
+    branches: [website-seo-b]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python website/scripts/check_static_site.py
+      - run: python -m unittest discover -s website/tests -p 'test_*.py' -v
+      - run: python -m py_compile tools/climate_analyzer/epw_climate_analyzer/ui_contract.py
+  browser-title:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: pip install -r requirements.txt
+      - run: npm install --no-save playwright-core@1.55.0
+      - name: Direct app title and initial UI
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/seo-b
+          cd ../..
+          STREAMLIT_SERVER_DISCONNECTED_SESSION_TTL=0 python tools/climate_analyzer/scripts/run_managed_climate.py --server.headless=true --server.port=8513 > tools/climate_analyzer/artifacts/seo-b/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+          cd tools/climate_analyzer
+          node scripts/seo_b_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: seo-b-app-title
+          path: tools/climate_analyzer/artifacts/seo-b/
