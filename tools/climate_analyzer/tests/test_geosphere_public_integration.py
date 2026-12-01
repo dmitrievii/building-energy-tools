@@ -94,9 +94,13 @@ class GeoSpherePublicUiContractTests(unittest.TestCase):
         self.assertIn('"GeoSphere Austria"', self.source)
         self.assertIn('def render_geosphere_source()', self.source)
         self.assertNotIn('selected_days > 366', self.source)
-        self.assertIn('st.markdown("#### Measured variables to load")', self.source)
+        self.assertIn('st.markdown(provider_text(st.session_state, "#### Measured variables to load"))', self.source)
+        from localized_legacy_contract import assert_catalog_label
+        assert_catalog_label(self, self.source, "provider.measured", "#### Measured variables to load", source_key="#### Measured variables to load")
         self.assertIn('edited_variables = st.data_editor(', self.source)
-        self.assertIn('st.column_config.CheckboxColumn("Load"', self.source)
+        self.assertIn('st.column_config.CheckboxColumn(provider_text(st.session_state, "Load")', self.source)
+        from localized_legacy_contract import assert_catalog_label
+        assert_catalog_label(self, self.source, "provider.load", "Load", source_key="Load")
         self.assertNotIn('key="geosphere_provider_parameters"', self.source)
         self.assertIn('There is no fixed one-year UI limit', self.source)
         self.assertIn('plan_geosphere_queries', self.source)

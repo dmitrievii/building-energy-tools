@@ -76,16 +76,21 @@ class GeoSphereMetadataPreviewUiContractTests(unittest.TestCase):
         self.assertIn("return _cached_geosphere_metadata_bundle(GEOSPHERE_RESOURCE_ID)", self.source)
 
     def test_preview_does_not_issue_measurement_request(self) -> None:
-        preview_pos = self.source.index('with st.expander("Measured-variable metadata"')
-        load_button_pos = self.source.index('if st.button("Load measured GeoSphere interval"')
+        preview_pos = self.source.index('with st.expander(provider_text(st.session_state, "Measured-variable metadata")')
+        load_button_pos = self.source.index('if st.button(provider_text(st.session_state,"Load measured GeoSphere interval")')
         fetch_pos = self.source.index("dataset = fetch_geosphere_station_dataset(")
         self.assertLess(preview_pos, load_button_pos)
         self.assertGreater(fetch_pos, load_button_pos)
+        from localized_legacy_contract import assert_catalog_label
+        assert_catalog_label(self, self.source, "provider.metadata", "Measured-variable metadata", source_key="Measured-variable metadata")
+        assert_catalog_label(self, self.source, "provider.load_interval", "Load measured GeoSphere interval", source_key="Load measured GeoSphere interval")
 
     def test_unavailable_station_capability_is_not_in_checkbox_source(self) -> None:
         self.assertIn("selectable_supported = {", self.source)
         self.assertIn('!= "station-unavailable"', self.source)
-        self.assertIn('st.column_config.CheckboxColumn("Load"', self.source)
+        self.assertIn('st.column_config.CheckboxColumn(provider_text(st.session_state, "Load")', self.source)
+        from localized_legacy_contract import assert_catalog_label
+        assert_catalog_label(self, self.source, "provider.load", "Load", source_key="Load")
         self.assertNotIn('key="geosphere_provider_parameters"', self.source)
 
     def test_map_hover_contains_metadata_without_changing_map_engine(self) -> None:

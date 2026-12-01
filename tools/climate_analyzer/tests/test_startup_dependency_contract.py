@@ -51,7 +51,7 @@ class StartupDependencyContractTests(unittest.TestCase):
         upload_branch = self.source.index('if source_mode == "Upload EPW":')
         upload_return = self.source.index("        return", upload_branch)
         map_gate = self.source.index("    _ensure_map_dependencies()", upload_return)
-        find_heading = self.source.index('    st.subheader("Find a climate from Climate.OneBuilding")', map_gate)
+        find_heading = self.source.index('    st.subheader(provider_text(st.session_state, "Find a climate from Climate.OneBuilding"))', map_gate)
         self.assertLess(upload_branch, upload_return)
         self.assertLess(upload_return, map_gate)
         self.assertLess(map_gate, find_heading)

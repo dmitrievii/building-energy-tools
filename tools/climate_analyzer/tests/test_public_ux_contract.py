@@ -77,16 +77,20 @@ class PublicUxContractTests(unittest.TestCase):
     def test_climate_source_map_is_lazy_rendered(self) -> None:
         source = (TOOL_ROOT / "app.py").read_text(encoding="utf-8")
         self.assertNotIn('st.tabs(["Upload EPW", "Find climate"])', source)
-        self.assertIn('source_mode = st.radio(', source)
+        self.assertIn('source_mode = localized_radio(st,state,', source)
+        self.assertIn('key="climate_source_mode"', source)
         self.assertIn('if source_mode == "Upload EPW":', source)
-        upload_branch = source.split('if source_mode == "Upload EPW":', 1)[1].split('st.subheader("Find a climate")', 1)[0]
+        upload_branch = source.split('if source_mode == "Upload EPW":', 1)[1].split('if source_mode == "GeoSphere Austria":', 1)[0]
         self.assertIn("return", upload_branch)
 
     def test_essential_landing_copy_does_not_use_low_contrast_caption(self) -> None:
         source = (TOOL_ROOT / "app.py").read_text(encoding="utf-8")
         self.assertNotIn("st.caption(APP_RELEASE_LABEL)", source)
         self.assertNotIn("st.write(APP_RELEASE_LABEL)", source)
-        self.assertIn("st.markdown(ABOUT_MARKDOWN)", source)
+        self.assertIn('st.markdown(tr("about.content", locale=locale))', source)
+        from epw_climate_analyzer.about_content import ABOUT_MARKDOWN
+        from localized_legacy_contract import assert_catalog_label
+        assert_catalog_label(self, source, "about.content", ABOUT_MARKDOWN)
         self.assertNotIn(
             'st.caption(\n        "Start with an EPW weather file from your computer or select a climate from the reviewed "',
             source,
@@ -112,7 +116,9 @@ class PublicUxContractTests(unittest.TestCase):
         source = (TOOL_ROOT / "app.py").read_text(encoding="utf-8")
         self.assertNotIn("climate_area.caption(epw.name)", source)
         self.assertNotIn('st.write(f"Selected file: `{local_file.name}`")', source)
-        self.assertIn('st.caption(f"Source file: {epw.name}")', source)
+        self.assertIn('st.caption(ui_text(st.session_state,"fq14.source_file",name=epw.name))', source)
+        from localized_legacy_contract import assert_catalog_label
+        assert_catalog_label(self, source, "fq14.source_file", "Source file: {name}")
         self.assertIn("source=epw.name", source)
 
 
