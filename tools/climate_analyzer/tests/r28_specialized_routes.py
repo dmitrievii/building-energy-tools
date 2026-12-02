@@ -260,7 +260,7 @@ def atlas_live(d,df,context):
 
 def standard_live(entry,df,context):
     ident,chapter,title,c,u,k=entry
-    if k in ("sunpath","degree","utci","utci_shading","illumination","nv","night","shade","snow_hours","hvac_design_hot","hvac_design_cold","total"):
+    if k in ("sunpath","shading_sunpath","degree","utci","utci_shading","illumination","nv","night","shade","snow_hours","hvac_design_hot","hvac_design_cold","total"):
         from r28_live_route_capture import capture_standard
         return capture_standard(entry,df,context)
     if k=="climograph":

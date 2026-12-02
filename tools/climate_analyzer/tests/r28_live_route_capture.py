@@ -17,7 +17,7 @@ import plotly.graph_objects as go
 
 from epw_climate_analyzer import p66_catalogue as cat, p4_ui, p3_ui
 from epw_climate_analyzer.degree_metrics import degree_metric_table,degree_metric_interpretation
-from epw_climate_analyzer.temporal_filtering import display_period_labels,time_basis
+from epw_climate_analyzer.temporal_filtering import display_period_labels,time_basis,CHRONOLOGICAL,available_years
 from epw_climate_analyzer.chart_theme import metric_color
 from epw_climate_analyzer.sun_path_views import available_radiation_fields
 from epw_climate_analyzer.relationship_findings import LABELS
@@ -83,6 +83,7 @@ def _capture(df,name,settings,*,p4_args=(),app_kwargs=None):
         env=dict(pd=pd,np=np,px=px,go=go,st=ui,render_plot=render,
                  degree_metric_table=degree_metric_table,degree_metric_interpretation=degree_metric_interpretation,
                  display_period_labels=display_period_labels,time_basis=time_basis,metric_color=metric_color,
+                 CHRONOLOGICAL=CHRONOLOGICAL,available_years=available_years,
                  natural_ventilation_condition=natural_ventilation_condition)
         exec(app_code(),env)
         with patch.object(p3_ui,"st",ui):
@@ -214,6 +215,8 @@ def capture_standard(entry,df,context):
         return capture_atlas(cat.Diagram(ident,chapter,title,"utci",args=("Uniform radiant offset","stress")),df,context)
     if k=="utci_shading":
         return capture_atlas(cat.Diagram(ident,chapter,title,"utci_pair_delta"),df,context)
+    if k=="shading_sunpath":
+        return capture_atlas(cat.Diagram(ident,chapter,title,"shading_sunpath",args=("2D",False)),df,context)
     if k=="sunpath":
         return capture_atlas(cat.Diagram(ident,chapter,title,"sunpath_view",args=("2D",cat.N)),df,context)
     if k=="degree":

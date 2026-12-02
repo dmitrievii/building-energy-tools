@@ -75,7 +75,7 @@ def record(surface,ident,chapter,kind,args,status,reason="",note="",expected="")
             "freeze_cycles","snow_calendar","correlation","joint","condensation","moisture","illumination",
             "total","eligibility_map","eligibility_total","temp_threshold","passive","nv_special","passive_annual","design_day","design_tail","shading_sunpath"}
     verification="actual UI renderer" if (surface=="Atlas" and (kind in actual or kind=="utci" or kind.startswith("utci_"))) or (
-        surface=="Standard report" and (kind in ("sunpath","degree","utci","utci_shading","illumination","nv","night","shade","snow_hours","hvac_design_hot","hvac_design_cold","total"))) else "independent chart construction"
+        surface=="Standard report" and (kind in ("sunpath","shading_sunpath","degree","utci","utci_shading","illumination","nv","night","shade","snow_hours","hvac_design_hot","hvac_design_cold","total"))) else "independent chart construction"
     if status!="PARITY_PASS" and status!="PARITY_FAIL":verification="not qualified"
     return dict(surface=surface,diagram_id=ident,chapter=chapter,kind=kind,
         args=repr(args),status=status,reason=reason,verification=verification,
@@ -84,12 +84,35 @@ def record(surface,ident,chapter,kind,args,status,reason="",note="",expected="")
         interpretation=note,explorer_interpretation=expected)
 
 
+def source_exclusion(d,df):
+    """Describe unavailable catalogue rows without awarding parity or dropping them."""
+    if d.status=="available":
+        raise ValueError("Cannot classify an admitted diagram as excluded")
+    if d.kind=="not_registered":
+        return "OUTSIDE_STATIC_SINGLE_CLIMATE_SCOPE",d.reason
+    if d.kind=="source_variable":
+        return "MISSING_SOURCE_VARIABLE",d.column
+    if d.kind=="threshold_sensitivity":
+        from epw_climate_analyzer.threshold_sensitivity import SPECS
+        missing=[c for c in SPECS[d.args[0]].fields if c not in df or not pd.to_numeric(df[c],errors="coerce").notna().any()]
+        if missing:return "MISSING_REQUIRED_FIELDS",", ".join(missing)
+        from epw_climate_analyzer.extended_visualization import hourly_capable
+        if not hourly_capable(df):return "CADENCE_NOT_ADMITTED",str(df.attrs.get("canonical_native_resolution","non-hourly"))
+        return "REVIEW_UNRESOLVED_SOURCE_GATE",d.reason
+    if d.reason=="No wet observation intervals.":
+        return "NO_WET_OBSERVATIONS",d.reason
+    if str(df.attrs.get("canonical_native_resolution","")).lower()=="monthly":
+        return "MONTHLY_SOURCE_ADMISSION",d.reason
+    return "REVIEW_SOURCE_ADMISSION",d.reason
+
+
 def audit(df,context):
     rows=cat.catalogue(df,context,cat.FULL)
     for d in rows:
         common=("Atlas",d.id,d.chapter,d.kind,d.args)
         if d.status!="available":
-            yield record(*common,"UNSUPPORTED",d.reason)
+            category,detail=source_exclusion(d,df)
+            yield record(*common,"UNSUPPORTED",f"{category}: {detail}")
             continue
         try:
             fig,note=make_figure(d,df,context,reference_df=df)
@@ -116,7 +139,11 @@ def audit(df,context):
         ident,chapter,label,column,unit,kind=e
         common=("Standard report",ident,chapter,kind,())
         if ident not in available:
-            yield record(*common,"UNSUPPORTED","Source admission rejected")
+            reason="Source admission rejected"
+            if kind=="climograph":
+                from epw_climate_analyzer.extended_visualization import climate_summary_table
+                if climate_summary_table(df).empty:reason="NO_COMPLETE_PAIRED_MONTH (separate complete-month qualification below)"
+            yield record(*common,"UNSUPPORTED",reason)
             continue
         try:
             fig,note=standard_figure(e,df,context,reference_df=df)

@@ -4,7 +4,7 @@ import argparse,csv,json
 from collections import Counter
 from pathlib import Path
 import pandas as pd
-from r28_interpretation_audit import fixture,GENERIC
+from r28_interpretation_audit import fixture,GENERIC,source_exclusion
 from test_r28_variable_interpretation_parity import explorer_figure
 from r28_specialized_routes import atlas_live,standard_live
 from epw_climate_analyzer import p66_catalogue as cat, charts as ch
@@ -27,7 +27,10 @@ def compare(fig,live):
 def cases(df,context,scope):
     for d in cat.catalogue(df,context,cat.FULL):
         row=dict(scope=scope,surface="Atlas",id=d.id,kind=d.kind)
-        if d.status!="available":yield dict(row,palette_status="UNSUPPORTED",reason=d.reason);continue
+        if d.status!="available":
+            category,detail=source_exclusion(d,df)
+            yield dict(row,palette_status="UNSUPPORTED",reason=d.reason,exclusion_category=category,exclusion_detail=detail)
+            continue
         try:
             fig,_=make_figure(d,df,context,reference_df=df)
             live=None;reason=""
@@ -61,8 +64,8 @@ def main():
     parser.add_argument("--output",default="artifacts/r218_palette_audit.csv")
     parser.add_argument("--require-complete",action="store_true")
     args=parser.parse_args();path=Path(args.output);path.parent.mkdir(parents=True,exist_ok=True)
-    counts=Counter()
-    fields=["scope","surface","id","kind","palette_status","reason","implicit_channels","explorer_implicit","atlas_signature","explorer_signature","report_signature"]
+    counts=Counter();exclusions=Counter()
+    fields=["scope","surface","id","kind","palette_status","reason","exclusion_category","exclusion_detail","implicit_channels","explorer_implicit","atlas_signature","explorer_signature","report_signature"]
     df=fixture()
     monthly=df.resample("MS").mean(numeric_only=True)
     monthly.attrs.update(df.attrs);monthly.attrs["canonical_native_resolution"]="monthly"
@@ -71,8 +74,12 @@ def main():
         for frame,scope in ((df,"Subdaily"),(monthly,"Native monthly")):
             for row in cases(frame,{"latitude":47.07},scope):
                 writer.writerow(row);counts[row["palette_status"]]+=1
+                if row["palette_status"]=="UNSUPPORTED":
+                    exclusions[(scope,row["exclusion_category"])]+=1
                 if row["palette_status"]=="ERROR":print(row["id"],row["reason"],flush=True)
     print(json.dumps(dict(counts),indent=2),flush=True)
+    for (scope,category),count in sorted(exclusions.items()):
+        print(f"UNSUPPORTED {scope} / {category}: {count}",flush=True)
     return int(bool(counts["ERROR"] or (args.require_complete and any(counts[x] for x in ("REVIEW_IMPLICIT","REVIEW_PRINT","REVIEW_DIFFERENCE","RENDER_ONLY")))))
 
 if __name__=="__main__":raise SystemExit(main())
