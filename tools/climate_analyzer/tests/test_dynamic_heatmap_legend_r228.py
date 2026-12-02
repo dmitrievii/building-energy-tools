@@ -55,7 +55,8 @@ def test_categorical_unchanged():
 
 def test_palette_preserves_breakpoints_and_saturates():
     scale=crop_palette([[0,"blue"],[.5,"green"],[1,"red"]],0,30,10,35)
-    assert scale[1]==[.2,"green"]
+    assert scale[1][0]==pytest.approx(.2)
+    assert scale[1][1]=="green"
     assert scale[-1]==[1.,"red"]
     assert scale[-2][1]=="red"
 
@@ -63,3 +64,28 @@ def test_palette_preserves_breakpoints_and_saturates():
 def test_repeated_stops():
     scale=crop_palette([[0,"blue"],[.5,"blue"],[.5,"red"],[1,"red"]],0,20,5,15)
     assert scale[1:3]==[[.5,"blue"],[.5,"red"]]
+
+def test_constant_missing_and_local():
+    fig=go.Figure(go.Heatmap(z=[[0,0],[0,np.nan]], x=[1,2],y=[0,1],zmin=0,zmax=100,
+        colorscale="Viridis",colorbar=dict(title="%"),meta={"heatmap_semantics":"continuous"}))
+    apply(fig)
+    assert fig.data[-1].marker.cmin==0 and fig.data[-1].marker.cmax==5
+    assert fig.data[0].zmin==0 and fig.data[0].zmax==100
+    restore(fig)
+    assert len(fig.data)==1
+    fig.data[0].z=[[np.nan,np.nan],[np.nan,np.nan]]
+    apply(fig)
+    assert len(fig.data)==1
+
+
+def test_circular_shared_axis():
+    from epw_climate_analyzer.heatmap_presentation import apply_heatmap_presentation
+    fig=figure()
+    fig.update_xaxes(title_text="Week")
+    fig.update_yaxes(title_text="Hour")
+    apply_heatmap_presentation(fig,geometry="Circular")
+    assert fig.data[-1].type=="scatterpolar" and fig.data[-1].meta[LAYER]
+    assert fig.data[-1].marker.cmin==20 and fig.data[-1].marker.cmax==35
+    apply_heatmap_presentation(fig,geometry="Cartesian")
+    assert len(fig.data)==2 and fig.data[-1].type=="scatter"
+    assert fig.layout.coloraxis.cmin==-15 and fig.layout.coloraxis.cmax==32

@@ -35,7 +35,7 @@ def rounding_step(quantity, unit, lo, hi):
     q = str(quantity or "").lower()
     u = str(unit or "").lower().replace(" ", "").replace("²", "2").replace("³", "3")
     span = hi - lo
-    if ("°c" in u or "g/kg" in u or "g/m3" in u or
+    if ("°c" in u or "g/kg" in u or ("g/m3" in u and "kg/m3" not in u) or
             q.endswith("_temperature_c") or q in ("humidity_ratio_g_kg", "relative_humidity_pct", "absolute_humidity_g_m3", "utci_c")):
         return 5.
     if "%" in u:
@@ -51,9 +51,9 @@ def rounding_step(quantity, unit, lo, hi):
     if "m/s" in u:
         return max(1., _nice(span)) if span > 20 else 1.
     if "wh/m2" in u or "w/m2" in u:
-        return max(100., _nice(span)) if span > 2000 else 100.
+        return max(100., _nice(span)) if "wh/m2" in u and span > 2000 else 100.
     if "lux" in u or u == "lx" or u.endswith("[lx]"):
-        return max(1000., _nice(span)) if span > 20000 else 1000.
+        return 1000.
     if "snow_depth" in q or ("cm" in u and "snow" in q):
         return max(5., _nice(span)) if span > 100 else 5.
     return _nice(span)
