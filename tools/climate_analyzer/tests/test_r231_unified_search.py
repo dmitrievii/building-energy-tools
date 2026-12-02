@@ -209,6 +209,30 @@ class R231(unittest.TestCase):
         self.assertIn('with st.container(key="_r231_geosphere_station_metadata"):',source)
         self.assertLess(source.index("render_hourly_dataset_context(st)"),source.index('namespace="geosphere", country_code="AT"'))
 
+    def test_legacy_browser_selectors_are_not_used_on_map_routes(self):
+        root=Path(__file__).resolve().parents[3]
+        deployment=root/"deployment"
+        retired=("Manual station selection","Search-result stations","Use station from list")
+        # These strings remain only in the negative assertion that the old UI
+        # must not reappear; every live selection uses the canonical helper.
+        for script in deployment.glob("*.mjs"):
+            if script.name=="pr83_source_ui_live_smoke_v18.mjs":
+                continue
+            source=script.read_text(encoding="utf-8")
+            for label in retired:
+                self.assertNotIn(label,source,msg=script.name)
+        for name in ("interannual_overlay_browser_smoke.mjs","pr83_visual_walkthrough_core.mjs",
+                     "pr83_visual_walkthrough.mjs","pr98_geosphere_request_fast_smoke.mjs",
+                     "geosphere_precip_snow_live_smoke.mjs"):
+            self.assertIn("await selectUnifiedGeoSphere(",(deployment/name).read_text(encoding="utf-8"))
+
+    def test_keyboard_render_keeps_equivalent_result_nodes(self):
+        html=(Path(__file__).resolve().parents[1]/"epw_climate_analyzer"/"geographic_component"/"index.html").read_text(encoding="utf-8")
+        self.assertIn("if(renderedKey===key)",html)
+        self.assertIn("same.focus({preventScroll:true})",html)
+        self.assertIn("function closeResults()",html)
+        self.assertIn("pendingArrow=true;renderResults()",html)
+
     def test_locale_keys(self):
         for locale in ("en","de","es","ru"):
             for key in ("station","filter","filter_note"):

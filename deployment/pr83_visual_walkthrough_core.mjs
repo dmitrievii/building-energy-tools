@@ -1,3 +1,4 @@
+import { selectUnifiedGeoSphere } from './r231_geosphere_browser.mjs';
 import { clickGroupedNavigation } from './r219_navigation.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -163,49 +164,10 @@ async function selectDataset(page) {
 }
 
 async function selectStation(page) {
-  let frame = await appFrame(page, 'Search GeoSphere station', 60000);
-  const search = await labelledInput(frame, 'Search GeoSphere station');
-  await search.fill(String(fixture.station_name), { timeout: 15000 });
-  await search.press('Tab').catch(() => {});
-  frame = await appFrame(page, 'Manual station selection', 60000);
-
-  const targetId = String(fixture.station_id);
-  frame = await selectVisibleOption(
-    page,
-    frame,
-    'Search-result stations',
-    (text) => text.includes(fixture.station_name) && (text.includes(`ID ${targetId}`) || text.includes(targetId)),
-    60000,
-  );
-
-  const settleStarted = performance.now();
-  let lastControl = '';
-  while (performance.now() - settleStarted < 30000) {
-    frame = await appFrame(page, 'Climate Analyzer', 5000);
-    try {
-      lastControl = await rendered(await combo(frame, 'Search-result stations', 5000));
-      if (lastControl.includes(fixture.station_name) && (lastControl.includes(`ID ${targetId}`) || lastControl.includes(targetId))) break;
-    } catch {}
-    await sleep(250);
-  }
-  if (!lastControl.includes(fixture.station_name) || (!lastControl.includes(`ID ${targetId}`) && !lastControl.includes(targetId))) {
-    throw new Error(`Exact station ID ${targetId} did not settle; control=${lastControl}`);
-  }
-
-  const commitStarted = performance.now();
-  while (performance.now() - commitStarted < 30000) {
-    frame = await appFrame(page, 'Manual station selection', 5000);
-    const button = frame.getByRole('button', { name: 'Use station from list', exact: true }).first();
-    if (await button.count().catch(() => 0)) {
-      await button.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
-      await button.click({ timeout: 15000 });
-      return await appFrame(page, 'Parameter set', 60000);
-    }
-    await sleep(250);
-  }
-  throw new Error('Use station from list button did not become available.');
+  const frame=await appFrame(page,'Selected station',60000);
+  await selectUnifiedGeoSphere(frame,fixture.station_id,fixture.station_name);
+  return appFrame(page,'Measured variables to load',60000);
 }
-
 async function variableEditor(page) {
   const frame = await appFrame(page, 'Measured variables to load', 30000);
   const tables = frame.locator('[data-testid="stDataFrame"]');

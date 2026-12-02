@@ -89,7 +89,8 @@ async function choose(p,ns,l,q,id){
  }
  throw Error('Geographic selection not committed: '+ns+' / '+q+' / '+id+' / '+lastError);
 }
-async function checkNearest(p,l,ns='onebuilding',chooseSecond=false){
+async function checkNearest(p,l,ns='comparison',chooseSecond=false){
+ assert.equal(ns,'comparison','Nearest table is retained only by Compare Climates');
  await wait(p,p.getByText(cats[l]['geographic.nearest_note'],{exact:true}));
  const candidates=p.locator('[class*="st-key-_r229_nearest_'+ns+'_"] button').filter({visible:true});
  await wait(p,candidates.first());
@@ -107,61 +108,6 @@ async function checkNearest(p,l,ns='onebuilding',chooseSecond=false){
  return await primary.innerText();
 }
 
-// Resolve the mounted Leaflet iframe by its visible selected SVG station.
-// Never manufacture a click event or invoke a Python callback in this test.
-async function mapFrame(p,index){
- const deadline=Date.now()+90000;
- while(Date.now()<deadline){
-   for(const f of p.frames()){
-     if(f===p.mainFrame())continue;
-     try{
-       const selected=f.locator('path.ige-nearest-station-'+index+'.ige-nearest-selected');
-       if(await selected.count()===1&&await selected.isVisible()){
-         const host=await f.frameElement();
-         if(await host.isVisible())return f;
-       }
-     }catch{}
-   }
-   if(await p.getByTestId('stException').filter({visible:true}).count())throw Error('Application exception during map selection');
-   await p.waitForTimeout(200);
- }
- throw Error('Map did not highlight station index '+index);
-}
-async function bidirectional(p,namespace){
- const rows=p.locator('[class*="st-key-_r229_nearest_'+namespace+'_"] button').filter({visible:true});
- const primary=p.locator('[class*="st-key-_r229_nearest_'+namespace+'_"] button[data-testid="stBaseButton-primary"]').filter({visible:true});
- await wait(p,rows.nth(1));
- const count=await rows.count();
- assert.ok(count>=2&&count<=7,namespace+' needs at least two actual candidate stations');
- const labels=await rows.allTextContents();
- // Table -> selected marker, including fresh map generation.
- await rows.nth(1).click();
- await wait(p,primary.filter({hasText:labels[1].trim()}));
- let f=await mapFrame(p,1);
- assert.equal(await f.locator('path.ige-nearest-selected').count(),1);
- // Zoom out two steps so that any local candidate can be reached.
- // All local markers must remain separate, not become a cluster.
- const zoom=f.locator('.leaflet-control-zoom-out');
- await zoom.click();await zoom.click();
- const marker=f.locator('path.ige-nearest-station-0');
- await marker.waitFor({state:'visible',timeout:30000});
- await marker.hover({timeout:30000});
- const tooltip=f.locator('.leaflet-tooltip').filter({hasText:'station_idx=0 |'});
- await tooltip.waitFor({state:'visible',timeout:10000});
- await marker.click({timeout:30000});
- // Map -> canonical table selection -> new selected marker.
- await wait(p,primary.filter({hasText:labels[0].trim()}));
- assert.equal((await primary.innerText()).trim(),labels[0].trim());
- f=await mapFrame(p,0);
- assert.equal(await f.locator('path.ige-nearest-selected').count(),1);
- // Another explicit table click must not be overwritten by the old map event.
- await rows.nth(1).click();
- await wait(p,primary.filter({hasText:labels[1].trim()}));
- await mapFrame(p,1);
- assert.equal((await primary.innerText()).trim(),labels[1].trim());
- rowsEvidence.push({namespace,count,tableToMap:true,mapToTable:true,staleClickRejected:true,status:'PASS'});
- await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
-}
 const rowsEvidence=[];
 
 async function checkUnified(p,l,ns='onebuilding',expectedId=null){
@@ -234,10 +180,13 @@ async function verifyWorldMap(p,namespace,lat,lon){
  // Wait for the actual Leaflet animation to settle; do not use a stale
  // frame reference or click while the zoom control is disabled.
  await quietOut.f.locator('.leaflet-control-zoom-in:not(.leaflet-disabled)').click();
- const after=await liveMap(p,data=>data.count===m.count&&data.zoom===z);
+ await liveMap(p,data=>data.count===m.count&&data.zoom===z);
  await fileIdle(p);
- const quietIn=await liveMap(p,data=>data.count===m.count&&data.zoom===z);
+ const after=await liveMap(p,data=>data.count===m.count&&data.zoom===z);
+ const quietIn=after;
  assert.ok(Math.abs(quietIn.center.lat-lat)<.2&&Math.abs(quietIn.center.lng-lon)<.2,'Browser zoom changed the city center');
+ rowsEvidence.push({namespace,phase:'zoom-roundtrip',count:m.count,center:quietIn.center,zoom:z,status:'PASS'});
+ await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
  let distant=null;
  if(namespace==='onebuilding'){
    distant=await after.f.evaluate(({lat,lon})=>{
@@ -329,18 +278,32 @@ async function verifyMapReset(p,namespace){
  await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
 }
 async function verifyCompactKeyboard(p){
+ await fileIdle(p);
  const f=await picker(p,'onebuilding','en');
- const input=f.locator('#query'), results=f.locator('#results');
+ const input=f.locator('#query'), results=f.locator('#results'), focused=f.locator('#results button:focus');
  await input.click();
- await results.waitFor({state:'visible',timeout:15000});
+ await results.locator('button').first().waitFor({state:'visible',timeout:15000});
  await input.press('Escape');
  await results.waitFor({state:'hidden',timeout:15000});
  await input.press('ArrowDown');
- await results.waitFor({state:'visible',timeout:15000});
- assert.ok(await f.locator('#results button:focus').count(),'ArrowDown did not focus a suggestion');
- await f.locator('#results button:focus').press('Escape');
+ await focused.waitFor({state:'visible',timeout:15000});
+ assert.equal(await focused.getAttribute('data-geonameid'),await results.locator('button').first().getAttribute('data-geonameid'));
+ const first=await focused.getAttribute('data-geonameid');
+ if(await results.locator('button').count()>1){
+   await focused.press('ArrowDown');
+   await f.waitForFunction(id=>document.activeElement?.dataset.geonameid&&document.activeElement.dataset.geonameid!==id,first,{timeout:15000});
+   await focused.press('ArrowUp');
+   await f.waitForFunction(id=>document.activeElement?.dataset.geonameid===id,first,{timeout:15000});
+ }
+ // Equivalent server messages may not replace the focused DOM node.
+ await fileIdle(p);
+ assert.equal(await focused.getAttribute('data-geonameid'),first,'Suggestion focus was lost during idle render');
+ await focused.press('Escape');
  await results.waitFor({state:'hidden',timeout:15000});
+ assert.equal(await f.locator('#query:focus').count(),1);
  assert.equal(await f.locator('main').getAttribute('data-selected'),'2778067');
+ rows.push({width:1280,label:'autocomplete-keyboard-focus',status:'PASS'});
+ await fs.writeFile(out+'/full-app.json',JSON.stringify(rows,null,2));
 }
 async function chooseExactFile(p,key,l,row){
  const f=await picker(p,'onebuilding',l);
@@ -486,6 +449,7 @@ async function chooseFileVariant(p,ns,key,l){
    }
    throw Error('No distinct non-default variant available in selected Vienna station');
  }
+ assert.equal(ns,'comparison','Only comparison uses the retained station table');
  const stations=p.locator('[class*="st-key-_r229_nearest_'+ns+'_"] button').filter({visible:true});
  const primary=p.locator('[class*="st-key-_r229_nearest_'+ns+'_"] button[data-testid="stBaseButton-primary"]').filter({visible:true});
  await wait(p,stations.first());

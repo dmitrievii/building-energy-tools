@@ -33,6 +33,8 @@ main[data-compact=true] #attribution{font-size:.68rem;margin-top:3px;opacity:.72
 const el=id=>document.getElementById(id);
 const input=el("query"), results=el("results"), status=el("status"), main=document.querySelector("main");
 let args=null, timer=null, queued=null, flight=null, composing=false, serial=0, opened=false, dismissedQuery=null;
+// Preserve DOM identity and keyboard focus across equivalent Streamlit render messages.
+let renderedKey=null, pendingArrow=false, restoringFocus=false;
 const client=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
 input.disabled=true;
 function send(type,data={}){window.parent.postMessage({isStreamlitMessage:true,type,...data},"*");}
@@ -47,6 +49,7 @@ function queue(query,selected,delay=0){
   clearTimeout(timer);
   queued={query,selected};
   if(args?.compact){dismissedQuery=null;opened=selected===null&&!!query.trim();el("compactClear").hidden=!query;}
+  renderedKey=null;pendingArrow=false;
   results.replaceChildren();el("selection").hidden=true;
   status.textContent=args?args.labels.loading:"";
   height();
@@ -55,12 +58,28 @@ function queue(query,selected,delay=0){
 function renderResults(){
   if(!args)return;
   const labels=args.labels;
-  results.replaceChildren();status.textContent="";el("selection").hidden=true;
-  if(queued||flight||composing){status.textContent=labels.loading;height();return;}
+  const prior=document.activeElement;
+  const focusedId=results.contains(prior)?prior.dataset.geonameid:null;
+  if(queued||flight||composing){
+    renderedKey=null;results.replaceChildren();status.textContent=labels.loading;
+    el("selection").hidden=true;height();return;
+  }
   if(input.value!==args.query){height();return;}
-  if(args.compact&&!opened){results.hidden=true;input.setAttribute("aria-expanded","false");height();return;}
+  if(args.compact&&!opened){
+    renderedKey=null;results.replaceChildren();status.textContent="";el("selection").hidden=true;
+    results.hidden=true;input.setAttribute("aria-expanded","false");height();return;
+  }
   results.hidden=false;
   if(args.compact)input.setAttribute("aria-expanded","true");
+  const key=JSON.stringify([args.namespace,args.generation,args.locale,args.query,args.selected,args.items,labels]);
+  // Streamlit may send the same args again after resize or parent rerender.
+  // Never replace a focused suggestion for an equivalent result list.
+  if(renderedKey===key){
+    if(pendingArrow&&document.activeElement===input){pendingArrow=false;results.querySelector("button")?.focus({preventScroll:true});}
+    height();return;
+  }
+  renderedKey=key;
+  results.replaceChildren();status.textContent="";el("selection").hidden=true;
   if(args.query.trim()&&!args.items.length)status.textContent=labels.empty;
   for(const item of args.items){
     const button=document.createElement("button");
@@ -74,21 +93,37 @@ function renderResults(){
     results.append(button);
     if(args.selected===item.id){el("selection").hidden=false;el("selectedTitle").textContent=labels.selected+": "+item.title;el("selectedDetails").textContent=item.detail+" · "+item.coordinates;}
   }
+  if(focusedId){
+    const same=Array.from(results.querySelectorAll("button")).find(b=>b.dataset.geonameid===focusedId);
+    if(same)same.focus({preventScroll:true});
+    else{restoringFocus=true;input.focus({preventScroll:true});restoringFocus=false;}
+  }else if(pendingArrow&&document.activeElement===input){
+    pendingArrow=false;results.querySelector("button")?.focus({preventScroll:true});
+  }
   height();
 }
-input.addEventListener("focus",()=>{if(args?.compact&&input.value.trim()){dismissedQuery=null;opened=true;renderResults();}});
+function closeResults(){
+  pendingArrow=false;dismissedQuery=input.value;opened=false;
+  restoringFocus=true;input.focus({preventScroll:true});restoringFocus=false;
+  renderResults();
+}
+input.addEventListener("focus",()=>{if(!restoringFocus&&args?.compact&&input.value.trim()){dismissedQuery=null;opened=true;renderResults();}});
 input.addEventListener("click",()=>{if(args?.compact&&input.value.trim()&&!opened&&!queued&&!flight){dismissedQuery=null;opened=true;renderResults();}});
 main.addEventListener("focusout",()=>{
   // Do not discard suggestions during a transient Streamlit rerender.
   if(queued||flight||composing)return;
-  setTimeout(()=>{if(args?.compact&&!queued&&!flight&&!composing&&!main.contains(document.activeElement)){dismissedQuery=input.value;opened=false;renderResults();}},120);
+  setTimeout(()=>{if(args?.compact&&!queued&&!flight&&!composing&&!main.contains(document.activeElement)){pendingArrow=false;dismissedQuery=input.value;opened=false;renderResults();}},120);
 });
 input.addEventListener("compositionstart",()=>{composing=true;clearTimeout(timer);});
 input.addEventListener("compositionend",()=>{composing=false;queue(input.value,null,280);});
 input.addEventListener("input",()=>{if(!composing)queue(input.value,null,280);});
 input.addEventListener("keydown",event=>{
-  if(args?.compact&&event.key==="Escape"){dismissedQuery=input.value;opened=false;renderResults();event.preventDefault();return;}
-  if(event.key==="ArrowDown"){if(args?.compact&&!opened){dismissedQuery=null;opened=true;renderResults();}const first=results.querySelector("button");if(first){event.preventDefault();first.focus();}}
+  if(args?.compact&&event.key==="Escape"){event.preventDefault();event.stopPropagation();closeResults();return;}
+  if(event.key==="ArrowDown"&&!composing){
+    if(args?.compact){event.preventDefault();dismissedQuery=null;opened=true;pendingArrow=true;renderResults();}
+    const first=results.querySelector("button");
+    if(first){event.preventDefault();pendingArrow=false;first.focus({preventScroll:true});}
+  }
   if(event.key==="Enter"&&!composing&&queued){event.preventDefault();clearTimeout(timer);flush();}
   else if(event.key==="Enter"&&args?.compact&&opened&&!flight&&!composing){const exact=results.querySelectorAll("button[data-exact=true]");if(exact.length===1){event.preventDefault();exact[0].click();}}
 });
@@ -96,7 +131,7 @@ results.addEventListener("keydown",event=>{
   const buttons=Array.from(results.querySelectorAll("button"));const i=buttons.indexOf(document.activeElement);
   if(event.key==="ArrowDown"&&i<buttons.length-1){event.preventDefault();buttons[i+1].focus();}
   if(event.key==="ArrowUp"){event.preventDefault();if(i>0)buttons[i-1].focus();else input.focus();}
-  if(event.key==="Escape"){input.focus();if(args?.compact){dismissedQuery=input.value;opened=false;renderResults();}}
+  if(event.key==="Escape"){event.preventDefault();event.stopPropagation();if(args?.compact)closeResults();else input.focus();}
 });
 el("clear").addEventListener("click",()=>queue(input.value,null));
 el("compactClear").addEventListener("click",()=>{input.value="";queue("",null);input.focus();});
@@ -105,7 +140,7 @@ window.addEventListener("message",event=>{
   const next=event.data.args;
   const changed=!args||args.namespace!==next.namespace||args.generation!==next.generation;
   if(changed){
-    clearTimeout(timer);queued=null;flight=null;composing=false;
+    clearTimeout(timer);queued=null;flight=null;composing=false;renderedKey=null;pendingArrow=false;
     input.value=next.query;main.dataset.namespace=next.namespace;dismissedQuery=null;
     // Recover an uncommitted server query after a component remount.
     opened=!!(next.compact&&next.query.trim()&&next.selected===null);
