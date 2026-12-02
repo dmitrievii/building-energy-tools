@@ -1,0 +1,33 @@
+name: Climate Analyzer R2.28 legend qualification
+on:
+  pull_request:
+    paths:
+      - 'tools/climate_analyzer/**'
+      - '.github/workflows/climate-analyzer-r228.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  legend-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.14']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -r tools/climate_analyzer/requirements.txt pytest
+      - name: Standard unittest discovery (no pytest dependency for R2.28)
+        working-directory: tools/climate_analyzer
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s tests -p test_dynamic_heatmap_legend_r228.py -v
+      - name: Legend and geometry qualification
+        working-directory: tools/climate_analyzer
+        env:
+          PYTHONPATH: .
+        run: python -m pytest -q tests/test_dynamic_heatmap_legend_r228.py tests/test_heatmap_presentation_r211.py tests/test_circular_heatmap_r221.py tests/test_r226_polar_heatmaps.py tests/test_chart_presentation_global.py tests/test_local_chart_export.py tests/test_r219_sidebar_chart_state.py tests/test_p66_atlas.py::AtlasTests::test_shading_daily_resolution_and_transparency

@@ -222,6 +222,13 @@ def report_figure(fig,*,width_pt,height_pt,font_pt=11,external_zone_legend=False
             for v in obj:restyle(v)
     restyle(raw)
     f=restore_canonical_labels(go.Figure(raw))
+    # Report snapshots may be generated without the browser font pass.
+    # Explicitly style the visible R2.28 colourbar, not the hidden source bar.
+    from .dynamic_heatmap_legend import LAYER as DYNAMIC_LEGEND
+    for trace in f.data:
+        if isinstance(trace.meta,dict) and trace.meta.get(DYNAMIC_LEGEND):
+            trace.marker.colorbar.update(tickfont=dict(size=px,family=print_family),
+                title_font=dict(size=px,family=print_family))
     # Reflow uses the canonical explorer title, not a translated title.
     explorer_spec=(f.layout.meta or {}).get("ige_i18n_explorer_presentation",{}) if isinstance(f.layout.meta,dict) else {}
     if explorer_spec:f.layout.title.text=explorer_spec["canonical_title"]

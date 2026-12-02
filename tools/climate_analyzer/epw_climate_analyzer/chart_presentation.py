@@ -518,7 +518,7 @@ def apply_chart_presentation(fig: Any, settings: ChartPresentationSettings) -> A
     apply_heatmap_presentation(fig,settings.heatmap_mode,interval=settings.contour_interval,
         labels=settings.contour_labels,width=settings.contour_width,contrast=settings.contour_contrast,
         geometry=settings.heatmap_geometry,arrangement=settings.heatmap_arrangement,
-        boundary_guides=settings.boundary_guides)
+        boundary_guides=settings.boundary_guides,dynamic_legend=True)
     _space_bottom_legends(fig, settings, size)
 
     def reflow_if_diurnal():

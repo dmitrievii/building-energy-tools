@@ -96,12 +96,19 @@ class R219StateTests(unittest.TestCase):
         f=grid()
         original=np.asarray(f.data[0].z).copy()
         apply_heatmap_presentation(f,**options)
-        self.assertEqual(f.data[-1].type,"contour")
-        self.assertTrue(f.data[-1].contours.showlabels)
+        from epw_climate_analyzer.dynamic_heatmap_legend import LAYER
         printed=report_figure(f,width_pt=500,height_pt=300)
-        np.testing.assert_array_equal(printed.data[0].z,original)
-        self.assertEqual(printed.data[-1].type,"contour")
-        self.assertTrue(printed.data[-1].contours.showlabels)
+        for rendered in (f,printed):
+            np.testing.assert_array_equal(rendered.data[0].z,original)
+            contours=[t for t in rendered.data if t.type=="contour"]
+            legends=[t for t in rendered.data if isinstance(t.meta,dict) and t.meta.get(LAYER)]
+            self.assertEqual(len(contours),1)
+            self.assertTrue(contours[0].contours.showlabels)
+            np.testing.assert_array_equal(contours[0].z,original)
+            self.assertEqual(len(legends),1)
+            self.assertEqual((legends[0].marker.cmin,legends[0].marker.cmax),(0,35))
+            self.assertEqual((rendered.layout.coloraxis.cmin,rendered.layout.coloraxis.cmax),(0,40))
+            self.assertFalse(rendered.layout.coloraxis.showscale)
 
     def test_actual_streamlit_widgets_are_independent_across_reruns(self):
         from streamlit.testing.v1 import AppTest

@@ -136,6 +136,9 @@ async function chartMetrics(page) {
   return frame.locator('.js-plotly-plot').evaluateAll((nodes) => nodes.map((node) => {
     const layout = node._fullLayout || {};
     const exportOptions = node._context?.toImageButtonOptions || {};
+    const bars = [...node.querySelectorAll('g.colorbar')].filter(el=>el.getBoundingClientRect().width>0 && el.getBoundingClientRect().height>0);
+    const ticks = bars.flatMap(bar=>[...bar.querySelectorAll('.cbaxis text')]);
+    const carrier = node._fullData?.find(t=>t.meta?.ige_dynamic_heatmap_legend);
     return {
       width: Number(layout.width),
       height: Number(layout.height),
@@ -144,7 +147,11 @@ async function chartMetrics(page) {
       legendFont: Number(layout.legend?.font?.size || 0),
       polarAngularFont: Number(layout.polar?.angularaxis?.tickfont?.size || 0),
       polarRadialFont: Number(layout.polar?.radialaxis?.tickfont?.size || 0),
-      colorbarFont: Number(layout.coloraxis?.colorbar?.tickfont?.size || 0),
+      colorbarFont: ticks.length ? parseFloat(getComputedStyle(ticks[0]).fontSize) : 0,
+      colorbarCount: bars.length,
+      colorbarTicks: ticks.map(t=>t.textContent.trim()),
+      dynamicBounds: carrier ? [carrier.marker.cmin,carrier.marker.cmax] : null,
+      physicalBounds: layout.coloraxis ? [layout.coloraxis.cmin,layout.coloraxis.cmax] : null,
       exportWidth: Number(exportOptions.width || 0),
       exportHeight: Number(exportOptions.height || 0),
       exportScale: Number(exportOptions.scale || 0),
@@ -188,7 +195,13 @@ try {
   metrics = await chartMetrics(page);
   metrics.forEach((m, i) => assertNear(m.font, 20, 0.1, `20 pt chart ${i + 1}`));
   assertNear(metrics[0].xTickFont, 20, 0.1, 'Line axis font');
-  assertNear(metrics[1].colorbarFont, 20, 0.1, 'Heatmap colorbar font');
+  assertNear(metrics[1].colorbarFont, 20, 0.1, 'Rendered heatmap colorbar font');
+  const hm=metrics[1];
+  if(hm.colorbarCount!==1||JSON.stringify(hm.dynamicBounds)!=='[-5,20]'||
+     !hm.colorbarTicks.some(v=>Number(v.replace('−','-'))===-5)||
+     !hm.colorbarTicks.some(v=>Number(v)===20)||hm.physicalBounds?.[0]>=-5||hm.physicalBounds?.[1]<=20)
+    throw new Error('R2.28 visible legend or physical domain contract: '+JSON.stringify(hm));
+  report.checks.dynamicHeatmapColorbar=true;
   assertNear(metrics[2].legendFont, 20, 0.1, 'Psychrometric legend font');
   assertNear(metrics[3].polarAngularFont, 20, 0.1, 'Wind rose angular font');
   assertNear(metrics[3].polarRadialFont, 20, 0.1, 'Wind rose radial font');
