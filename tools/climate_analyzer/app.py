@@ -1739,7 +1739,7 @@ def render_climate_file_source() -> None:
         render_geosphere_source()
         return
 
-    from epw_climate_analyzer.climate_file_selection import select_climate_file, clear_file_selection
+    from epw_climate_analyzer.climate_file_selection import select_climate_file, clear_file_selection, show_file_receipt
     _ensure_map_dependencies()
     st.subheader(provider_text(st.session_state, "Find a climate from Climate.OneBuilding"))
     st.caption(
@@ -1948,6 +1948,7 @@ def render_climate_file_source() -> None:
         if selected is None:
             st.warning(m("no_downloads"))
             return
+        show_file_receipt(st, selected, key="station_climate_choice_file")
 
         st.dataframe(
             table_display(state,pd.DataFrame(
@@ -2825,13 +2826,14 @@ def render_r223_epw_comparison_basket(active_file: ClimateFilePayload | None) ->
                 show_nearest(st,ranked,id_column="station_group_id",namespace="comparison",
                              selection_key="_r229_comparison_group")
             st.caption(m("matching",count=str(len(filtered_catalog))))
-            from epw_climate_analyzer.climate_file_selection import select_climate_file
+            from epw_climate_analyzer.climate_file_selection import select_climate_file, show_file_receipt
             file_catalog = filtered_catalog if geographic_target is not None else filtered_catalog.head(10000)
             selected = select_climate_file(
                 st, st.session_state, provider_text(st.session_state, "Choose climate file"), file_catalog,
-                key="_r229_comparison_file", include_station=True,
+                key="_r229_comparison_file", include_station=geographic_target is None,
             )
             if selected is not None:
+                show_file_receipt(st, selected, key="_r229_comparison_file")
                 if st.button(m("download_station"), type="primary", key="_r229_comparison_download"):
                     try:
                         with st.spinner(m("downloading")):

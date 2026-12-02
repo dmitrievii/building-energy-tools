@@ -48,7 +48,7 @@ class R229HF1(unittest.TestCase):
         self.assertEqual(len(opts), 3)
         self.assertEqual(len(set(v[2] for v in opts.values())), 3)
         self.assertEqual(list(opts), df.station_id.tolist())
-        self.assertIn("2011-2025", opts[df.iloc[1].station_id][2])
+        self.assertEqual(opts[df.iloc[1].station_id][2], "TMYx · 2011–2025")
         self.assertEqual(opts[df.iloc[1].station_id][0], 1)
         self.assertIn("Wien", file_options(df, include_station=True)[df.iloc[1].station_id][2])
 
@@ -145,6 +145,67 @@ class R229HF1(unittest.TestCase):
             self.assertEqual(result.payload, valid_epw_bytes())
             self.assertEqual(result.source_url, selected.download_url)
             fetch.assert_called_once_with(selected.download_url, timeout_s=120)
+
+    def test_compact_real_provider_label_and_collision(self):
+        df = catalog().iloc[:2].copy()
+        df["dataset"] = "SRC-TMYx"
+        opts = file_options(df)
+        self.assertEqual(opts[df.iloc[0].station_id][2], "TMYx · 2009–2023")
+        self.assertNotIn(df.iloc[0].station_id, opts[df.iloc[0].station_id][2])
+        same_period = df.iloc[:1].copy()
+        same_period["station_id"] = "AUT_Wien_alt_TMYx.2009-2023"
+        same_period["download_url"] = "https://climate.onebuilding.org/AUT_Wien_alt_TMYx.2009-2023.zip"
+        colliding = pd.concat([df, same_period])
+        labels = {k:v[2] for k,v in file_options(colliding).items()}
+        self.assertEqual(len(set(labels.values())), 3)
+        self.assertEqual(labels, {k:v[2] for k,v in file_options(colliding.iloc[::-1]).items()})
+        self.assertTrue(all("2009–2023" in labels[k] for k in (df.iloc[0].station_id, same_period.iloc[0].station_id)))
+
+    def test_reenter_same_options_rejects_old_generation(self):
+        df = catalog().iloc[:2]
+        area = FakeArea()
+        def render(rows):
+            return select_climate_file(area, area.state, "File", rows, key="file")
+        render(df)
+        old = area.last[2]
+        set_locale(area.state, "ru")
+        render(df)
+        set_locale(area.state, "en")
+        render(df)
+        self.assertNotEqual(old["key"], area.last[2]["key"])
+        area.state[old["key"]] = df.iloc[1].station_id
+        self.assertFalse(old["on_change"](*old["args"]))
+        render(df.iloc[:0])
+        render(df)
+        self.assertFalse(old["on_change"](*old["args"]))
+
+    def test_actual_streamlit_selectbox_commits_receipt(self):
+        from streamlit.testing.v1 import AppTest
+        source = """
+import pandas as pd
+import streamlit as st
+from epw_climate_analyzer.climate_file_selection import select_climate_file, show_file_receipt
+from epw_climate_analyzer.i18n.locale import set_locale
+df = pd.DataFrame([
+    {"station_id":"Wien_TMYx.2009-2023","dataset":"SRC-TMYx","download_url":"https://climate.onebuilding.org/Wien_TMYx.2009-2023.zip"},
+    {"station_id":"Wien_TMYx.2007-2021","dataset":"SRC-TMYx","download_url":"https://climate.onebuilding.org/Wien_TMYx.2007-2021.zip"},
+])
+st.button("RU", on_click=set_locale, args=(st.session_state,"ru"))
+row = select_climate_file(st, st.session_state, "File", df, key="file")
+show_file_receipt(st,row,key="file")
+"""
+        at = AppTest.from_string(source, default_timeout=30).run()
+        self.assertFalse(at.exception)
+        self.assertEqual(at.caption[0].value, "ID: Wien_TMYx.2009-2023")
+        self.assertEqual(at.selectbox[0].options, ["TMYx · 2009–2023", "TMYx · 2007–2021"])
+        at.selectbox[0].select_index(1).run()
+        self.assertFalse(at.exception)
+        self.assertEqual(at.session_state["file"], "Wien_TMYx.2007-2021")
+        self.assertEqual(at.caption[0].value, "ID: Wien_TMYx.2007-2021")
+        at.button[0].click().run()
+        self.assertFalse(at.exception)
+        self.assertEqual(at.session_state["file"], "Wien_TMYx.2007-2021")
+        self.assertEqual(at.caption[0].value, "ID: Wien_TMYx.2007-2021")
 
 
 if __name__ == "__main__":

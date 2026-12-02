@@ -47,6 +47,18 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p artifacts/r229
+          python - <<'PY'
+          import csv,json
+          from pathlib import Path
+          with open('epw_climate_analyzer/data/station_catalog.csv',encoding='utf-8-sig',newline='') as source:
+              rows=[]
+              for row in csv.DictReader(source):
+                  lat,lon=float(row['latitude']),float(row['longitude'])
+                  if any(abs(lat-a)<1 and abs(lon-b)<1 for a,b in [(48.2085,16.3721),(48.1374,11.5755)]):
+                      rows.append({k:row[k] for k in ('name','station_id','download_url')})
+          assert rows
+          Path('artifacts/r229/catalog-file-fixture.json').write_text(json.dumps(rows,ensure_ascii=False),encoding='utf-8')
+          PY
           cd ../..
           STREAMLIT_SERVER_DISCONNECTED_SESSION_TTL=0 python tools/climate_analyzer/scripts/run_managed_climate.py --server.headless=true --server.port=8513 > tools/climate_analyzer/artifacts/r229/server.log 2>&1 &
           pid=$!

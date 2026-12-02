@@ -1,24 +1,45 @@
-"""Canonical Climate.OneBuilding file selection, independent of row index and locale.
-
-The immutable catalogue file ID is authoritative. Only a user widget callback
-may change a valid selection. Option changes reconcile the ID against the
-currently admitted catalogue, and stale widget generations cannot commit.
-No DataFrame, URL payload, or archive is retained in session selection state.
-"""
+"""Canonical Climate.OneBuilding selection and compact, unique native labels."""
+from collections import defaultdict
 from hashlib import sha256
 import json
 from pathlib import PurePosixPath
+import re
 from urllib.parse import unquote, urlsplit
-
-import pandas as pd
 
 from .i18n.locale import get_locale
 
+_PERIOD = re.compile(r"(?<!\d)(\d{4})[-–](\d{4})(?!\d)")
+_FAMILY = re.compile(r"(?:^|[_\.\-])(TMYx|TMY[23]?|IWEC2?|SWERA|CWEC|TRY|ETMY|AMY|CTMY|CSWD)(?=$|[_\.\-])", re.I)
+
+
+def compact_dataset_label(row, identity, url, *, include_station=False):
+    """Use provider filename evidence, not inferred meteorological years."""
+    archive = PurePosixPath(unquote(urlsplit(url).path)).stem
+    dataset = str(row.get("dataset", "")).strip()
+    if dataset in ("nan", "<NA>"):
+        dataset = ""
+    match = _FAMILY.search(archive) or _FAMILY.search(identity)
+    if match:
+        family = match.group(1).upper()
+        if family == "TMYX":
+            family = "TMYx"
+    else:
+        family = dataset or archive or identity
+    period = _PERIOD.search(archive) or _PERIOD.search(identity) or _PERIOD.search(dataset)
+    if period:
+        # Do not repeat a period already present in an unknown dataset label.
+        family = _PERIOD.sub("", family).strip(" ._-·") or archive
+        family += " · " + period.group(1) + "–" + period.group(2)
+    if include_station:
+        # Put the climatological period first even in the unrestricted list.
+        family += f" · {row.get('name', '')} — {row.get('country', '')}"
+    return family
+
 
 def file_options(catalog, *, include_station=False):
-    """Return ID -> (position, URL, unique label); preserve catalogue order."""
+    """Return ID -> (position, URL, label), never use labels as identity."""
     options = {}
-    labels = set()
+    groups = defaultdict(list)
     for pos, (_, row) in enumerate(catalog.iterrows()):
         identity = str(row["station_id"]).strip()
         url = str(row["download_url"]).strip()
@@ -28,31 +49,39 @@ def file_options(catalog, *, include_station=False):
             if options[identity][1] != url:
                 raise ValueError("Ambiguous climate file ID: " + identity)
             continue
-        dataset = str(row.get("dataset", "")).strip()
-        archive = PurePosixPath(unquote(urlsplit(url).path)).name
-        # The catalog's stable ID is typically the archive stem. Include the
-        # complete ID even if the dataset labels or time periods are identical.
-        details = f"{dataset} · " if dataset and dataset not in ("nan", "<NA>") else ""
-        if include_station:
-            details = f"{row.get('name', '')} — {row.get('country', '')} · " + details
-        if archive and PurePosixPath(archive).stem != identity:
-            details += archive + " · "
-        label = details + "ID: " + identity
-        if label in labels:
-            raise ValueError("Ambiguous climate file label.")
-        labels.add(label)
+        label = compact_dataset_label(row, identity, url, include_station=include_station)
         options[identity] = (pos, url, label)
+        groups[label].append(identity)
+    # Disambiguate only real collisions; stable ordering of the suffix is
+    # independent of catalogue row order. Full ID remains visible below.
+    reserved = set(groups)
+    used = set()
+    for label, identities in groups.items():
+        for number, identity in enumerate(sorted(identities), 1):
+            pos, url, _ = options[identity]
+            resolved = label
+            if len(identities) > 1:
+                resolved = f"{label} · #{number}"
+                while resolved in reserved or resolved in used:
+                    resolved += "#"
+            if resolved in used:
+                raise ValueError("Ambiguous climate file label.")
+            used.add(resolved)
+            options[identity] = (pos, url, resolved)
     return options
 
 
 def clear_file_selection(state, key):
     state.pop(key, None)
     state.pop(key + "_view_token", None)
+    state.pop(key + "_view_signature", None)
 
 
 def commit_file_selection(state, key, view_key, token, allowed):
-    """Reject callbacks from a previous catalogue or locale registration."""
+    """Reject callbacks from stale native registrations and disallowed IDs."""
     if state.get(key + "_view_token") != token:
+        return False
+    if not view_key.endswith("__i18n_" + get_locale(state)):
         return False
     value = state.get(view_key)
     if value not in allowed:
@@ -62,7 +91,7 @@ def commit_file_selection(state, key, view_key, token, allowed):
 
 
 def select_climate_file(area, state, label, catalog, *, key, include_station=False):
-    """Render one selector and return the exact admitted catalog row or None."""
+    """Render a native selector, return exactly the committed catalogue row."""
     if catalog.empty:
         clear_file_selection(state, key)
         return None
@@ -75,16 +104,29 @@ def select_climate_file(area, state, label, catalog, *, key, include_station=Fal
     if current not in options:
         current = choices[0]
     locale = get_locale(state)
-    token = sha256(json.dumps([locale, [(i, options[i][1], options[i][2]) for i in choices]],
-                              ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
+    signature = sha256(json.dumps([locale, [(i, options[i][1], options[i][2]) for i in choices]],
+                                  ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
+    new_generation = signature != state.get(key + "_view_signature")
+    if new_generation:
+        generation = int(state.get(key + "_generation", 0)) + 1
+        state[key + "_generation"] = generation
+        state[key + "_view_signature"] = signature
+        state[key + "_view_token"] = sha256(f"{signature}:{generation}".encode()).hexdigest()
+    token = state[key + "_view_token"]
     view_key = f"{key}_{token[:20]}__i18n_{locale}"
-    state[key + "_view_token"] = token
     state[key] = current
-    if state.get(view_key) != current:
+    if new_generation or state.get(view_key) != current:
         state[view_key] = current
     labels = {identity: options[identity][2] for identity in choices}
     area.selectbox(label, list(choices), index=choices.index(current), key=view_key,
                    format_func=labels.__getitem__, on_change=commit_file_selection,
                    args=(state, key, view_key, token, frozenset(choices)))
-    # Never use the native widget's returned position/default as authority.
+    # An independently rendered receipt exposes the exact server-owned ID;
+    # neither a truncated native label nor its DOM text is authority.
     return catalog.iloc[options[current][0]]
+
+
+def show_file_receipt(area, row, *, key):
+    """Expose the selected ID separately from the compact dropdown."""
+    with area.container(key=key + "_receipt"):
+        area.caption("ID: " + str(row["station_id"]))

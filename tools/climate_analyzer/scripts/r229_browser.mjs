@@ -146,41 +146,67 @@ const rowsEvidence=[];
 
 
 const fileEvidence=[];
+const realRows=JSON.parse(await fs.readFile(out+'/catalog-file-fixture.json','utf8'));
 function fileWidget(p,key,l){
  return p.locator('[class*="st-key-'+key+'_"][class*="__i18n_'+l+'"]').filter({has:p.locator('[role="combobox"]')}).filter({visible:true});
 }
-async function assertFile(p,key,l,id){
+function fileReceipt(p,key){
+ return p.locator('.st-key-'+key+'_receipt').filter({visible:true});
+}
+async function assertFile(p,key,l,selection){
  const widget=fileWidget(p,key,l);
  await wait(p,widget.locator('[role="combobox"]'));
- await widget.getByText('ID: '+id,{exact:false}).first().waitFor({state:'visible',timeout:90000});
- const text=await widget.innerText();
- assert.ok(text.includes('ID: '+id),'Selected file mismatch: '+text);
+ await wait(p,fileReceipt(p,key).getByText('ID: '+selection.id,{exact:true}));
+ // Streamlit may put the selected value in a native input instead of a text
+ // node. The server receipt is the authoritative assertion; capture the
+ // native value as independent UI evidence, not getByText on an input.
+ const native=await widget.evaluate(el=>({text:el.textContent,input:[...el.querySelectorAll('input')].map(e=>e.value)}));
+ assert.ok([native.text,...native.input].some(v=>v.includes(selection.label)),
+     'Native selected label does not match server receipt: '+JSON.stringify(native));
+ return native;
 }
 async function chooseFileVariant(p,ns,key,l){
  const stations=p.locator('[class*="st-key-_r229_nearest_'+ns+'_"] button').filter({visible:true});
+ const primary=p.locator('[class*="st-key-_r229_nearest_'+ns+'_"] button[data-testid="stBaseButton-primary"]').filter({visible:true});
  await wait(p,stations.first());
  const count=await stations.count();
  for(let i=0;i<count;i++){
+   const station=(await stations.nth(i).innerText()).trim();
+   const name=station.split(' — ')[0];
+   const eligible=realRows.filter(r=>r.name===name);
+   if(eligible.length<2)continue;
    await stations.nth(i).click();
+   await wait(p,primary.filter({hasText:station}));
+   await p.waitForFunction(({key,ids})=>{
+      const el=document.querySelector('.st-key-'+key+'_receipt');
+      return el&&ids.some(id=>el.textContent.includes('ID: '+id));
+   },{key,ids:eligible.map(r=>r.station_id)},{timeout:90000});
+   const before=(await fileReceipt(p,key).innerText()).trim().replace(/^ID:\s*/,'');
    const widget=fileWidget(p,key,l);
    const combo=widget.locator('[role="combobox"]');
    await wait(p,combo);
    await combo.click();
    const options=p.getByRole('option').filter({visible:true});
    await wait(p,options.first());
-   const labels=await options.allTextContents();
+   const labels=(await options.allTextContents()).map(s=>s.trim());
    assert.equal(new Set(labels).size,labels.length,'Climate file labels must be unique');
-   if(labels.length>=2){
-     const label=labels[1].trim();
-     const match=label.match(/ID: (.+)$/);
-     assert.ok(match,'Option lacks canonical ID: '+label);
-     await options.nth(1).click();
-     await assertFile(p,key,l,match[1]);
-     return {id:match[1],labels,station:await stations.nth(i).innerText()};
+   // Independent catalog records, not a parsed ID hidden in the option
+   // label. Choose a uniquely identifiable non-default period.
+   for(const label of labels){
+     const period=label.match(/(\d{4})–(\d{4})/);
+     if(!period)continue;
+     const hits=eligible.filter(r=>r.station_id.includes(period[1]+'-'+period[2]));
+     if(hits.length!==1||hits[0].station_id===before)continue;
+     const row=hits[0];
+     assert.ok(!label.includes(row.station_id),'Canonical ID leaked into compact label');
+     await options.filter({hasText:label}).first().click();
+     const selection={id:row.station_id,url:row.download_url,label,labels,station};
+     selection.native=await assertFile(p,key,l,selection);
+     return selection;
    }
    await p.keyboard.press('Escape');
  }
- throw Error('Expected at least one nearby station with multiple real climate files');
+ throw Error('Expected at least one nearby station with distinct real climate periods');
 }
 async function rememberFile(p,ns,key,selection){
  for(const l of ['ru','de','es','en']){
@@ -190,7 +216,7 @@ async function rememberFile(p,ns,key,selection){
      await wait(p,manage);await manage.click();
    }
    await picker(p,ns,l);
-   await assertFile(p,key,l,selection.id);
+   await assertFile(p,key,l,selection);
  }
 }
 async function saveFileEvidence(record){
@@ -274,7 +300,11 @@ try{
      await wait(p,source);await source.click();
      const details=p.getByText(cats.en['source.details'],{exact:true}).filter({visible:true});
      await wait(p,details);await details.click();
-     await p.getByText('station_id='+selected.id,{exact:false}).filter({visible:true}).first().waitFor({timeout:120000});
+     const provenance=p.getByText('station_id='+selected.id,{exact:false}).filter({visible:true}).first();
+     await provenance.waitFor({timeout:120000});
+     const sourceText=await provenance.innerText();
+     assert.ok(sourceText.includes(selected.url),'Activated source URL mismatch: '+sourceText);
+     await p.getByText(cats.en['source.current'].replace('{name}',selected.id+'.epw'),{exact:true}).filter({visible:true}).first().waitFor({timeout:120000});
      await saveFileEvidence({namespace:'onebuilding',...selected,locales:['ru','de','es','en'],download:true,status:'PASS'});
      await evidence(p,'onebuilding-file-download',width);
    }
@@ -320,7 +350,11 @@ try{
   const selected=await chooseFileVariant(p,'comparison','_r229_comparison_file','en');
   await rememberFile(p,'comparison','_r229_comparison_file',selected);
   await p.locator('.st-key-_r229_comparison_download button').click({timeout:90000});
-  await p.getByText('station_id='+selected.id,{exact:false}).filter({visible:true}).first().waitFor({timeout:120000});
+  const provenance=p.getByText('station_id='+selected.id,{exact:false}).filter({visible:true}).first();
+  await provenance.waitFor({timeout:120000});
+  const sourceText=await provenance.innerText();
+  assert.ok(sourceText.includes(selected.url),'Comparison source URL mismatch: '+sourceText);
+  assert.ok(sourceText.includes(selected.id+'.epw'),'Comparison EPW filename mismatch: '+sourceText);
   await saveFileEvidence({namespace:'comparison',...selected,locales:['ru','de','es','en'],download:true,status:'PASS'});
   await evidence(p,'comparison-file-download',1280);
  }catch(e){await p.screenshot({path:out+'/comparison-failure.png',fullPage:true});await fs.writeFile(out+'/comparison-failure.json',JSON.stringify({error:String(e),body:(await p.locator('body').innerText()).slice(0,20000)},null,2));throw e;}
