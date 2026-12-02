@@ -8,7 +8,7 @@ from epw_climate_analyzer.dynamic_heatmap_legend import (
 
 @pytest.mark.parametrize("lo,hi,step,expected",[
     (22.3,31.7,5,(20,35)), (13.2,21.8,5,(10,25)),
-    (-13.2,-2.1,5,(-15,0)), (0,0,5,(0,5)), (20,25,5,(20,25)),
+    (-13.2,-2.1,5,(-15,0)), (0,0,5,(0,5)), (20,25,5,(20,25)), (.29,.31,.01,(.29,.31)),
 ])
 def test_outward(lo,hi,step,expected):
     assert rounded_bounds(lo,hi,step)==expected
@@ -83,9 +83,9 @@ def test_circular_shared_axis():
     fig=figure()
     fig.update_xaxes(title_text="Week")
     fig.update_yaxes(title_text="Hour")
-    apply_heatmap_presentation(fig,geometry="Circular")
+    apply_heatmap_presentation(fig,geometry="Circular",dynamic_legend=True)
     assert fig.data[-1].type=="scatterpolar" and fig.data[-1].meta[LAYER]
     assert fig.data[-1].marker.cmin==20 and fig.data[-1].marker.cmax==35
-    apply_heatmap_presentation(fig,geometry="Cartesian")
+    apply_heatmap_presentation(fig,geometry="Cartesian",dynamic_legend=True)
     assert len(fig.data)==2 and fig.data[-1].type=="scatter"
     assert fig.layout.coloraxis.cmin==-15 and fig.layout.coloraxis.cmax==32

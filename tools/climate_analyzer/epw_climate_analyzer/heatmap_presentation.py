@@ -209,12 +209,12 @@ def _apply_heatmap_geometry(fig,mode=TILES,*,interval=0.,labels=True,width=CONTO
         fig.add_trace(contour)
     return fig
 
-def apply_heatmap_presentation(fig,mode=TILES,*,interval=0.,labels=True,width=CONTOUR_DEFAULT_WIDTH,contrast="Auto",geometry="Cartesian",arrangement="Calendar angle",boundary_guides=True):
+def apply_heatmap_presentation(fig,mode=TILES,*,interval=0.,labels=True,width=CONTOUR_DEFAULT_WIDTH,contrast="Auto",geometry="Cartesian",arrangement="Calendar angle",boundary_guides=True,dynamic_legend=False):
     from . import dynamic_heatmap_legend as legend
     legend.restore(fig)
     _apply_heatmap_geometry(fig,mode,interval=interval,labels=labels,width=width,
         contrast=contrast,geometry=geometry,arrangement=arrangement,boundary_guides=boundary_guides)
-    return legend.apply(fig)
+    return legend.apply(fig) if dynamic_legend else fig
 
 def settings_from_context(context):
     settings=context.get("heatmap presentation",{}) if isinstance(context,dict) else {}
@@ -222,4 +222,4 @@ def settings_from_context(context):
 
 def context_from_state(state):
     """Defaults for automatic Atlas and standard-report diagrams, not explorer state."""
-    return {"mode":CONTOURS,"interval":0.,"labels":True,"width":CONTOUR_DEFAULT_WIDTH,"contrast":"Auto"}
+    return {"mode":CONTOURS,"interval":0.,"labels":True,"width":CONTOUR_DEFAULT_WIDTH,"contrast":"Auto","dynamic_legend":True}

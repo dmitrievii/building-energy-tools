@@ -7,6 +7,7 @@ presentation-only marker supplies a cropped native Plotly colourbar.
 from __future__ import annotations
 
 import math
+from decimal import Decimal, ROUND_FLOOR, ROUND_CEILING
 import re
 import numpy as np
 import plotly.graph_objects as go
@@ -61,13 +62,12 @@ def rounding_step(quantity, unit, lo, hi):
 
 def rounded_bounds(lo, hi, step, *, percent=False):
     """Outward rounding, with one interval for an exact constant field."""
-    a = step * math.floor(lo / step)
-    b = step * math.ceil(hi / step)
-    if a > lo: a -= step
-    if b < hi: b += step
+    d = Decimal(str(step))
+    a = d * (Decimal(str(lo)) / d).to_integral_value(rounding=ROUND_FLOOR)
+    b = d * (Decimal(str(hi)) / d).to_integral_value(rounding=ROUND_CEILING)
     if a == b:
-        if percent and b >= 100.: a -= step
-        else: b += step
+        if percent and b >= 100: a -= d
+        else: b += d
     return float(a), float(b)
 
 
