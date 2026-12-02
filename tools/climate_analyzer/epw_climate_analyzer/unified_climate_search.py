@@ -142,11 +142,13 @@ def render_unified_search(area, state, catalog, *, namespace, heading, country_c
     widget_key=key+"_"+generation
     allowed={x["id"]:x for x in choices}
     component=declare_component("geographic_autocomplete",path=str(Path(__file__).parent/"geographic_component"))
+    def commit():
+        commit_unified(state,namespace,widget_key,generation,allowed)
     with area:
         component(query=current["query"],selected=current["selected"],items=choices,
                   namespace=namespace,generation=generation,ack=state.get(key+"_ack"),
                   labels=labels,locale=locale,compact=True,key=widget_key,default=None,
-                  on_change=commit_unified,args=(state,namespace,widget_key,generation,allowed))
+                  on_change=commit)
     return current["choice"]
 
 

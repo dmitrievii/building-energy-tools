@@ -1256,35 +1256,22 @@ def render_geosphere_source() -> None:
         st.error(provider_message(st.session_state,"metadata_failed",error=exc))
         return
 
-    from epw_climate_analyzer.geographic_ui import render_geographic_search
-    geographic_target = render_geographic_search(st, namespace="geosphere", country_code="AT")
-    from epw_climate_analyzer.i18n.locale import get_locale
-    from epw_climate_analyzer.geographic_targets import refresh_target_view, DISTANCE, distance_label
-    from epw_climate_analyzer.geographic_provider_ui import nearest_candidates, show_nearest
+    from epw_climate_analyzer.unified_climate_search import render_unified_search, catalog_filter, navigation_state
+    from epw_climate_analyzer.i18n.widgets import localized_multiselect
     col_filter1, col_filter2 = st.columns([2, 1])
-    search = col_filter1.text_input(provider_text(st.session_state, "Search GeoSphere station"), value="", key="geosphere_station_search")
+    choice = render_unified_search(col_filter1, st.session_state, catalog, namespace="geosphere", country_code="AT",
+        heading=provider_text(st.session_state, "Search GeoSphere station"))
     states = sorted(value for value in catalog["state"].dropna().astype(str).unique().tolist() if value.strip())
-    selected_states = col_filter2.multiselect(provider_text(st.session_state, "Federal states / regions"), states, default=[], key="geosphere_station_states")
-    filtered = catalog.copy()
-    if search.strip():
-        needle = search.strip().lower()
-        mask = (
-            filtered["name"].astype(str).str.lower().str.contains(needle, regex=False)
-            | filtered["station_id"].astype(str).str.lower().str.contains(needle, regex=False)
-            | filtered["state"].astype(str).str.lower().str.contains(needle, regex=False)
-        )
-        filtered = filtered[mask]
+    selected_states = localized_multiselect(col_filter2,st.session_state,
+        provider_text(st.session_state,"Federal states / regions"),states,key="geosphere_station_states")
+    filtered = catalog_filter(catalog, choice)
     if selected_states:
         filtered = filtered[filtered["state"].isin(selected_states)]
-    refresh_target_view(st.session_state,"geosphere",geographic_target,
-                        epoch_key="geosphere_map_view_epoch",selection_key="geosphere_selected_station_id")
-    if geographic_target is not None:
-        filtered = nearest_candidates(st,filtered,geographic_target,id_column="station_id")
-        show_nearest(st,filtered,id_column="station_id",namespace="geosphere",
-                     selection_key="geosphere_selected_station_id",epoch_key="geosphere_map_view_epoch")
     st.caption(provider_message(st.session_state,"visible_stations",visible=len(filtered),total=len(catalog)))
     if filtered.empty:
-        if geographic_target is None:st.warning(provider_text(st.session_state, "No GeoSphere stations match the current filter."))
+        st.session_state.pop("geosphere_selected_station_id",None)
+        st.session_state.pop("_ige_r231_map_geosphere",None)
+        st.warning(provider_text(st.session_state, "No GeoSphere stations match the current filter."))
         return
 
     station_by_id = {station.station_id: station for station in stations}
@@ -1293,20 +1280,12 @@ def render_geosphere_source() -> None:
         st.error(public_message(st.session_state,"geosphere_no_selectable"))
         return
 
-    def station_label(station_id: str) -> str:
-        station = station_by_id[station_id]
-        state = f" — {station.state}" if station.state else ""
-        label = f"{station.name}{state} — ID {station.station_id}"
-        if DISTANCE in filtered:
-            hit=filtered.loc[filtered["station_id"].astype(str)==str(station_id),DISTANCE]
-            if not hit.empty:
-                label += " · " + distance_label(hit.iloc[0],get_locale(st.session_state))
-        return label
-
-    selected_id = str(st.session_state.get("geosphere_selected_station_id", option_ids[0]))
-    if selected_id not in option_ids:
-        selected_id = option_ids[0]
-        st.session_state["geosphere_selected_station_id"] = selected_id
+    filter_identity = (tuple(sorted(selected_states)), choice["filter"] if choice and choice["kind"]=="filter" else "")
+    # Stable row indices are valid only for the current admitted map generation.
+    filtered = filtered.loc[filtered["station_id"].astype(str).isin(option_ids)]
+    default_center, initial_zoom, selected_id, _ = navigation_state(
+        st.session_state, filtered, choice, namespace="geosphere", filter_identity=filter_identity,
+        id_column="station_id", epoch_key="geosphere_map_view_epoch", selection_key="geosphere_selected_station_id")
 
     # GeoSphere uses the same persistent clustered Leaflet engine as Find climate.
     # Only the 530-provider-station table differs; pan/zoom remain browser-owned
@@ -1335,14 +1314,6 @@ def render_geosphere_source() -> None:
     map_groups["climate_count"] = 1
     map_groups = map_groups.reset_index(drop=True)
 
-    if "geosphere_map_view_epoch" not in st.session_state:
-        st.session_state["geosphere_map_view_epoch"] = 0
-    default_center = ([geographic_target.latitude,geographic_target.longitude] if geographic_target is not None
-                      else [float(map_groups["latitude"].mean()), float(map_groups["longitude"].mean())])
-    if geographic_target is not None:
-        selected_station=station_by_id[selected_id]
-        default_center=[float(selected_station.latitude),float(selected_station.longitude)]
-    initial_zoom = 10 if geographic_target is not None else (7 if len(map_groups) > 25 else 9)
 
     left, right = st.columns([2, 1])
     with left:
@@ -1368,16 +1339,12 @@ def render_geosphere_source() -> None:
             st.session_state["geosphere_detail_zoom_threshold"] = detail_zoom_threshold
 
         marker_payload = station_marker_payload(map_groups)
-        if geographic_target is not None:
-            from epw_climate_analyzer.geographic_provider_ui import selected_marker_payload
-            marker_payload=selected_marker_payload(marker_payload,map_groups,selected_id)
         base_map, marker_group = station_catalog_persistent_map_layers(
             map_groups,
             marker_payload=marker_payload,
             center=[47.5, 14.2],
             zoom=7,
-            detail_zoom_threshold=(min(10,int(st.session_state.get("geosphere_detail_zoom_threshold",9)))
-                                   if geographic_target is not None else int(st.session_state.get("geosphere_detail_zoom_threshold",9))),
+            detail_zoom_threshold=int(st.session_state.get("geosphere_detail_zoom_threshold",9)),
         )
         map_state = st_folium(
             base_map,
@@ -1398,7 +1365,6 @@ def render_geosphere_source() -> None:
         if clicked_id in option_ids and clicked_id != selected_id:
             selected_id = clicked_id
             st.session_state["geosphere_selected_station_id"] = selected_id
-            if geographic_target is not None:st.rerun()
 
     station = station_by_id[selected_id]
     with right:
@@ -1452,18 +1418,6 @@ def render_geosphere_source() -> None:
                 "No per-parameter validity dates are inferred."
             )
 
-        if geographic_target is None:
-            st.markdown(provider_text(st.session_state, "#### Manual station selection"))
-            manual_id = st.selectbox(
-                provider_text(st.session_state, "Search-result stations"),
-                option_ids,
-                index=option_ids.index(selected_id),
-                format_func=station_label,
-                key="geosphere_manual_station_choice",
-            )
-            if st.button(provider_text(st.session_state, "Use station from list"), key="geosphere_use_station_from_list"):
-                st.session_state["geosphere_selected_station_id"] = manual_id
-                st.rerun()
 
     if st.session_state.get("geosphere_resource_id") == "klima-v2-1h":
         from epw_climate_analyzer.station_year_ui import render_station_year
@@ -1759,18 +1713,18 @@ def render_climate_file_source() -> None:
         st.error(m("catalog_empty"))
         return
 
-    from epw_climate_analyzer.geographic_ui import render_geographic_search
-    geographic_target = render_geographic_search(st, namespace="onebuilding")
-    from epw_climate_analyzer.geographic_targets import refresh_target_view, target_identity, DISTANCE, distance_label
-    from epw_climate_analyzer.geographic_provider_ui import nearest_candidates, show_nearest
+    from epw_climate_analyzer.unified_climate_search import render_unified_search, catalog_filter, navigation_state
+    from epw_climate_analyzer.i18n.widgets import localized_multiselect
     col_filter1, col_filter2, col_filter3 = st.columns([2, 1, 1])
-    search_text = col_filter1.text_input(provider_text(st.session_state, "Search station, country, region, dataset or ID"), value="")
+    choice = render_unified_search(col_filter1, state, catalog, namespace="onebuilding",
+        heading=provider_text(state, "Search station, country, region, dataset or ID"))
+    search_text = choice["filter"] if choice and choice["kind"] == "filter" else ""
     catalog_version = str(catalog["catalog_version"].iloc[0])
     catalog_sha256 = str(catalog["catalog_sha256"].iloc[0])
     catalog_identity = f"{catalog_version}:{catalog_sha256}"
     countries, datasets = _cached_catalog_filter_options(catalog_identity, catalog)
-    selected_countries = col_filter2.multiselect(provider_text(st.session_state, "Countries"), countries, default=[])
-    selected_datasets = col_filter3.multiselect(provider_text(st.session_state, "Datasets"), datasets, default=[])
+    selected_countries = localized_multiselect(col_filter2,state,provider_text(state,"Countries"),countries,key="_r231_onebuilding_countries")
+    selected_datasets = localized_multiselect(col_filter3,state,provider_text(state,"Datasets"),datasets,key="_r231_onebuilding_datasets")
     map_cache_key = _onebuilding_map_cache_key(catalog_identity, search_text, selected_countries, selected_datasets)
     uses_full_catalog_snapshot = not search_text.strip() and not selected_countries and not selected_datasets
     if uses_full_catalog_snapshot:
@@ -1780,21 +1734,18 @@ def render_climate_file_source() -> None:
     else:
         filtered_catalog = filter_station_catalog(
             catalog,
-            search_text=search_text,
+            search_text="",
             countries=selected_countries if selected_countries else None,
             datasets=selected_datasets if selected_datasets else None,
         )
+        filtered_catalog = catalog_filter(filtered_catalog, choice)
 
     st.caption(m("catalog_visible",visible=number(len(filtered_catalog),locale),total=number(len(catalog),locale)))
-    refresh_target_view(st.session_state,"onebuilding",geographic_target,
-                        epoch_key="station_map_view_epoch",selection_key="selected_station_group_id")
     if filtered_catalog.empty:
         clear_file_selection(state, "station_climate_choice_file")
-        if geographic_target is not None:
-            ranked=nearest_candidates(st,filtered_catalog.iloc[:0],geographic_target,id_column="station_group_id")
-            show_nearest(st,ranked,id_column="station_group_id",namespace="onebuilding",
-                         selection_key="selected_station_group_id",epoch_key="station_map_view_epoch")
-        else:st.warning(provider_text(st.session_state, "No stations match the current filters."))
+        state.pop("selected_station_group_id",None)
+        state.pop("_ige_r231_map_onebuilding",None)
+        st.warning(provider_text(state, "No stations match the current filters."))
         return
 
     if uses_full_catalog_snapshot:
@@ -1805,26 +1756,22 @@ def render_climate_file_source() -> None:
             station_groups_all = _cached_grouped_station_catalog(map_cache_key, filtered_catalog)
     else:
         station_groups_all = _cached_grouped_station_catalog(map_cache_key, filtered_catalog)
-    if geographic_target is not None:
-        station_groups_all = nearest_candidates(st,station_groups_all,geographic_target,id_column="station_group_id")
-        show_nearest(st,station_groups_all,id_column="station_group_id",namespace="onebuilding",
-                     selection_key="selected_station_group_id",epoch_key="station_map_view_epoch")
-        # Only derived view caches depend on the target; the full catalog/group cache does not.
-        map_cache_key += "|target=" + repr(target_identity(geographic_target))
     if station_groups_all.empty:
         clear_file_selection(state, "station_climate_choice_file")
-        if geographic_target is None:st.warning(m("catalog_no_groups"))
+        state.pop("selected_station_group_id",None)
+        state.pop("_ige_r231_map_onebuilding",None)
+        st.warning(m("catalog_no_groups"))
         return
 
     # Leaflet/browser owns ordinary pan and zoom state. Do not return center,
     # zoom or bounds to Streamlit: those values change continuously and used to
     # trigger Python reruns that could race with a freshly rendered Leaflet view.
     # A reset is explicit and remounts only the map component via a view epoch.
-    default_center = ([geographic_target.latitude,geographic_target.longitude] if geographic_target is not None
-                      else [float(station_groups_all["latitude"].mean()), float(station_groups_all["longitude"].mean())])
-    initial_zoom = 10 if geographic_target is not None else (2 if len(station_groups_all) > 25 else 6)
-    if "station_map_view_epoch" not in st.session_state:
-        st.session_state["station_map_view_epoch"] = 0
+    default_center, initial_zoom, selected_group_id, exact_file = navigation_state(
+        state, station_groups_all, choice, namespace="onebuilding", filter_identity=map_cache_key,
+        id_column="station_group_id", epoch_key="station_map_view_epoch", selection_key="selected_station_group_id")
+    if exact_file is not None:
+        state["station_climate_choice_file"] = exact_file
 
     if st.button(provider_text(st.session_state, "Reset map view to filtered stations")):
         st.session_state["station_map_view_epoch"] = int(st.session_state.get("station_map_view_epoch", 0)) + 1
@@ -1853,15 +1800,6 @@ def render_climate_file_source() -> None:
         )
         st.session_state["station_selectable_cluster_limit"] = selectable_limit
 
-    selected_group_id = st.session_state.get("selected_station_group_id")
-    group_ids = set(station_groups_all["station_group_id"].astype(str))
-    if selected_group_id not in group_ids:
-        selected_group_id = str(station_groups_all.iloc[0]["station_group_id"])
-        st.session_state["selected_station_group_id"] = selected_group_id
-
-    if geographic_target is not None:
-        selected_position=station_groups_all.loc[station_groups_all["station_group_id"].astype(str)==selected_group_id].iloc[0]
-        default_center=[float(selected_position["latitude"]),float(selected_position["longitude"])]
     station_groups_for_map = station_groups_all
     if len(station_groups_for_map) > int(st.session_state.get("station_selectable_cluster_limit", 50000)):
         st.warning(
@@ -1875,16 +1813,12 @@ def render_climate_file_source() -> None:
             m("catalog_map_note",zoom=str(int(st.session_state.get("station_detail_zoom_threshold",8))))
         )
         marker_payload = _cached_station_marker_payload(map_cache_key, station_groups_for_map)
-        if geographic_target is not None:
-            from epw_climate_analyzer.geographic_provider_ui import selected_marker_payload
-            marker_payload=selected_marker_payload(marker_payload,station_groups_for_map,selected_group_id)
         base_map, marker_group = station_catalog_persistent_map_layers(
             station_groups_for_map,
             marker_payload=marker_payload,
             center=[20.0, 0.0],
             zoom=2,
-            detail_zoom_threshold=(min(10,int(st.session_state.get("station_detail_zoom_threshold",8)))
-                                   if geographic_target is not None else int(st.session_state.get("station_detail_zoom_threshold",8))),
+            detail_zoom_threshold=int(st.session_state.get("station_detail_zoom_threshold",8)),
         )
         map_state = st_folium(
             base_map,
@@ -1899,11 +1833,10 @@ def render_climate_file_source() -> None:
 
     clicked_group = None
     if isinstance(map_state, dict):
-        clicked_group = station_group_from_tooltip(station_groups_all, map_state.get("last_object_clicked_tooltip"))
+        clicked_group = station_group_from_tooltip(station_groups_for_map, map_state.get("last_object_clicked_tooltip"))
     if clicked_group is not None and str(clicked_group["station_group_id"]) != selected_group_id:
         selected_group_id = str(clicked_group["station_group_id"])
         st.session_state["selected_station_group_id"] = selected_group_id
-        if geographic_target is not None:st.rerun()
 
     selected_group_matches = station_groups_all[station_groups_all["station_group_id"].astype(str) == str(selected_group_id)]
     selected_group = selected_group_matches.iloc[0] if not selected_group_matches.empty else station_groups_all.iloc[0]
@@ -1983,14 +1916,6 @@ def render_climate_file_source() -> None:
             except Exception as exc:
                 st.error(m("station_download_error",reason=str(exc)))
 
-        if geographic_target is None:
-            st.markdown(provider_text(st.session_state, "#### Manual station selection"))
-            station_group_options = _cached_station_group_options(map_cache_key, 10000, station_groups_all)
-            if station_group_options:
-                selected_label = st.selectbox(m("station_groups"), list(station_group_options.keys()),key="onebuilding_manual_station_group")
-                if st.button(m("use_group"),key="onebuilding_use_manual_group"):
-                    st.session_state["selected_station_group_id"] = station_group_options[selected_label]
-                    st.rerun()
     st.info(
         m("catalog_source_note")
     )
