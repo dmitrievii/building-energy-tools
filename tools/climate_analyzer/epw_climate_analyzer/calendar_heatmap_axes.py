@@ -529,6 +529,10 @@ def apply_monthly_axes(fig,*,width_px=None):
     """
     by_axis={}
     for trace in getattr(fig,"data",()):
+        # An invisible R2.28 legend carrier repeats one existing coordinate.
+        # It is not a time series and must never redefine the calendar axis.
+        meta=getattr(trace,"meta",None)
+        if isinstance(meta,dict) and meta.get("ige_dynamic_heatmap_legend"):continue
         if getattr(trace,"type","") not in ("bar","scatter","scattergl","box","violin"):continue
         raw=getattr(trace,"x",None)
         if raw is None or not len(raw):continue

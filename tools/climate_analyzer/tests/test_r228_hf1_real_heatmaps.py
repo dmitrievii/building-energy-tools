@@ -167,3 +167,68 @@ class R228HF1(unittest.TestCase):
         from epw_climate_analyzer.runtime_module_guard import ensure_current_legend_runtime
         self.assertIs(ensure_current_legend_runtime(),presentation)
         self.assertIs(ensure_current_legend_runtime(),presentation)
+
+
+class R228HF2(unittest.TestCase):
+    def test_calendar_carrier_is_not_a_time_series(self):
+        import pandas as pd
+        from epw_climate_analyzer.calendar_heatmap_axes import apply_monthly_axes
+        for start,end,period in (("2024-01-01","2024-12-31","day"),
+                                 ("2025-02-27","2025-03-03","day"),
+                                 ("2025-12-28","2026-01-05","day"),
+                                 ("2020-12-21","2021-01-10","week")):
+            with self.subTest(start=start,end=end,period=period):
+                index=pd.date_range(start,pd.Timestamp(end)+pd.Timedelta(hours=23),freq="h")
+                df=pd.DataFrame({T:15.+5.*np.sin(np.arange(len(index))/24.)},index=index)
+                source=temporal_heatmap_chart(df,T,period,"Hour of day","Mean","Temperature","°C")
+                fig=go.Figure(source)
+                apply(fig)
+                before=fig.layout.xaxis.to_plotly_json()
+                apply_monthly_axes(fig)
+                self.assertEqual(fig.layout.xaxis.to_plotly_json(),before)
+                printed=report_figure(fig,width_pt=500,height_pt=230)
+                for f in (fig,printed):
+                    labels=[str(v).split("<br>") for v in f.layout.xaxis.ticktext]
+                    self.assertTrue(all(len(v)==2 for v in labels))
+                    src=[str(v).split("<br>") for v in source.layout.xaxis.ticktext]
+                    self.assertEqual([x[0] for x in labels if x[0]!="&nbsp;"][-1],
+                                     [x[0] for x in src if x[0]!="&nbsp;"][-1])
+                    np.testing.assert_equal(_array(f.data[0].z),_array(source.data[0].z))
+
+    def test_scientific_palette_audit_separates_dynamic_legend(self):
+        from epw_climate_analyzer.palette_audit import inspect_palette
+        source=go.Figure(go.Heatmap(z=[[22.,31.],[24.,25.]],x=[1,2],y=[0,1],
+            zmin=-15,zmax=32,colorscale="Viridis",colorbar=dict(title="°C"),
+            meta={"heatmap_semantics":"continuous","heatmap_quantity":T}))
+        expected=inspect_palette(source)
+        fig=go.Figure(source)
+        apply(fig)
+        self.assertEqual(inspect_palette(fig),expected)
+        marker=carrier(fig)
+        marker.opacity=.5
+        self.assertTrue(inspect_palette(fig)["implicit_channels"])
+
+    def test_preference_locale_registration_uses_canonical_default(self):
+        from epw_climate_analyzer import heatmap_controls as hc
+        state={}
+        hc.save_preferences(state,"chart",{**hc.DEFAULT,"mode":hc.MODES[2],"labels":True})
+        # Emulate a frontend returning its implicit first option despite the
+        # seeded server state. Only the canonical preference may be rendered.
+        radio=SimpleNamespace(radio=lambda label,options,**kwargs:options[0])
+        with patch.object(hc,"localized_key",side_effect=lambda state,key:key+"__i18n_es"):
+            selected=hc._preference_widget(radio,state,"chart","mode","radio","mode",options=hc.MODES)
+            self.assertEqual(selected,hc.MODES[2])
+            self.assertEqual(state["_r219_hm_chart_mode__i18n_es"],hc.MODES[2])
+        observed={}
+        def register(label,options,**kwargs):
+            observed.update(kwargs)
+            return options[0]
+        radio.radio=register
+        with patch.object(hc,"localized_key",side_effect=lambda state,key:key+"__i18n_ru"):
+            selected=hc._preference_widget(radio,state,"chart","mode","radio","mode",options=hc.MODES)
+        self.assertEqual(observed["index"],2)
+        self.assertEqual(selected,hc.MODES[2])
+        view=observed["key"]
+        state[view]=hc.MODES[0]
+        observed["on_change"](*observed["args"])
+        self.assertEqual(hc.get_preferences(state,"chart")["mode"],hc.MODES[0])

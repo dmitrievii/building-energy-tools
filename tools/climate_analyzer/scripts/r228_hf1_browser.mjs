@@ -25,7 +25,8 @@ async function inspect(p,mode,locale){
    const source=g._fullData.find(t=>t.type==='heatmap'&&t.meta?.heatmap_quantity==='dry_bulb_temperature_c');
    const contours=g._fullData.some(t=>t.type==='contour');
    const meta=g._fullLayout?.meta||{};
-   return (locale==='en'||meta.ige_i18n_capture_locale===locale)&&
+   return meta.r219_heatmap_presentation?.mode===mode&&
+      (locale==='en'||meta.ige_i18n_capture_locale===locale)&&
       (mode==='Tiles'?!contours:contours)&&
       (mode!=='Contours'||source.opacity===0)&&
       (mode!=='Tiles + contour lines'||source.opacity!==0)&&
@@ -86,9 +87,14 @@ try{
     if(l!=='en')await setLocale(p,l);
     const radio=p.locator('[class*="st-key-_r219_hm_"][class*="_mode__i18n_'+l+'"]').filter({visible:true});
     await radio.waitFor({state:'visible',timeout:120000});
+    // Require the previous locale's final committed geometry before changing
+    // the mode. Do not send clicks to a newly mounted but uncommitted radio.
+    if(l!=='en')await inspect(p,'Tiles + contour lines',l);
     for(const [i,mode] of ['Tiles','Contours','Tiles + contour lines'].entries()){
-      // Stable canonical order; click the visible radio label rather than a hidden input.
-      await radio.locator('label').filter({has:p.locator('input[type=radio]')}).nth(i).click({timeout:90000});
+      const option=radio.locator('label').filter({has:p.locator('input[type=radio]')}).nth(i);
+      await option.click({timeout:90000});
+      await p.waitForFunction(el=>el.querySelector('input[type=radio]')?.checked,
+        await option.elementHandle(),{timeout:30000});
       const {fig,observed}=await inspect(p,mode,l);
       assert.equal(await p.getByTestId('stException').filter({visible:true}).count(),0);
       if(!reference)reference={domain:observed.domain,palette:observed.palette,extrema:observed.extrema};
@@ -100,7 +106,13 @@ try{
     }
    }
   }catch(e){await p.screenshot({path:out+'/'+name+'-failure.png',fullPage:true});
-   await fs.writeFile(out+'/'+name+'-failure.txt',String(e)+'\n'+(await p.locator('body').innerText()).slice(0,20000));throw e;}
+   const state=await p.evaluate(()=>({radios:[...document.querySelectorAll('input[type=radio]')].map(e=>({label:e.closest('label')?.innerText,checked:e.checked})),
+      plots:[...document.querySelectorAll('.js-plotly-plot')].map(g=>({title:g.layout?.title?.text,meta:g.layout?.meta,
+        traces:g.data?.map(t=>({type:t.type,meta:t.meta,opacity:t.opacity,visible:t.visible})),
+        ticks:[...g.querySelectorAll('g.colorbar g.cbaxis text')].map(t=>t.textContent)}))}));
+   const message=String(e)+'\n'+JSON.stringify(state,null,2)+'\n'+(await p.locator('body').innerText()).slice(0,20000);
+   console.error(message.slice(0,24000));
+   await fs.writeFile(out+'/'+name+'-failure.txt',message);throw e;}
   finally{await c.close();}
  }
  assert.equal(rows.length,24);
