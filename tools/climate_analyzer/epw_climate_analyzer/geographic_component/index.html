@@ -38,16 +38,17 @@ let renderedKey=null, pendingArrow=false, restoringFocus=false;
 const client=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
 input.disabled=true;
 function send(type,data={}){window.parent.postMessage({isStreamlitMessage:true,type,...data},"*");}
-function height(){send("streamlit:setFrameHeight",{height:Math.ceil(args?.compact?main.getBoundingClientRect().height:document.documentElement.scrollHeight)});}
+let lastHeight=-1;
+function height(){const h=Math.ceil(args?.compact?main.getBoundingClientRect().height:document.documentElement.scrollHeight);if(h!==lastHeight){lastHeight=h;send("streamlit:setFrameHeight",{height:h});}}
 function flush(){
   if(!args||flight||!queued||composing)return;
   const event={...queued,namespace:args.namespace,generation:args.generation,event_id:client+"-"+(++serial)};
   queued=null;flight=event;
   send("streamlit:setComponentValue",{value:event,dataType:"json"});
 }
-function queue(query,selected,delay=0){
+function queue(query,selected,delay=0,action=null){
   clearTimeout(timer);
-  queued={query,selected};
+  queued={query,selected,...(args?.compact?{action:action||(selected===null?"draft":"select")}:{})};
   if(args?.compact){dismissedQuery=null;opened=selected===null&&!!query.trim();el("compactClear").hidden=!query;}
   renderedKey=null;pendingArrow=false;
   results.replaceChildren();el("selection").hidden=true;
@@ -134,7 +135,7 @@ results.addEventListener("keydown",event=>{
   if(event.key==="Escape"){event.preventDefault();event.stopPropagation();if(args?.compact)closeResults();else input.focus();}
 });
 el("clear").addEventListener("click",()=>queue(input.value,null));
-el("compactClear").addEventListener("click",()=>{input.value="";queue("",null);input.focus();});
+el("compactClear").addEventListener("click",()=>{input.value="";queue("",null,0,"clear");input.focus();});
 window.addEventListener("message",event=>{
   if(event.source!==window.parent||event.data?.type!=="streamlit:render")return;
   const next=event.data.args;
@@ -162,6 +163,9 @@ window.addEventListener("message",event=>{
   main.dataset.selected=args.selected===null?"":String(args.selected);
   main.dataset.generation=args.generation;
   main.dataset.ready="true";
+  main.dataset.isolated=String(!!args.isolated);
+  main.dataset.lookupMs=String(args.lookup_ms??"");
+  main.dataset.cacheHit=String(!!args.cache_hit);
   if(args.compact){input.setAttribute("aria-autocomplete","list");input.setAttribute("aria-expanded",String(opened));el("compactClear").hidden=!input.value;el("compactClear").setAttribute("aria-label",args.labels.clear);}
   input.disabled=false;
   renderResults();

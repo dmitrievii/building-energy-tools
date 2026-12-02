@@ -277,6 +277,45 @@ async function verifyMapReset(p,namespace){
  rowsEvidence.push({namespace,phase:'map-reset',count:after.count,zoom:after.zoom,selected,status:'PASS'});
  await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
 }
+async function verifyDraftIsolation(p,namespace,queries){
+  await fileIdle(p);
+  const receipt=p.locator('.st-key-_r232_map_receipt_'+namespace);
+  await wait(p,receipt);
+  const count=Number(await receipt.innerText());
+  assert.ok(Number.isInteger(count)&&count>0);
+  const m=await liveMap(p);
+  const mapFrame=m.f;
+  await mapFrame.evaluate(()=>{
+    window.__r232MapRenders=0;
+    window.addEventListener('message',e=>{
+      if(e.source===window.parent&&e.data?.type==='streamlit:render')window.__r232MapRenders++;
+    });
+  });
+  const f=await picker(p,namespace,'en');
+  const input=f.locator('#query'),host=f.locator('main');
+  assert.equal(await host.getAttribute('data-isolated'),'true');
+  const timings=[];
+  for(const query of [...queries,...queries]){
+    const started=Date.now();
+    await input.fill(query);
+    await host.locator('xpath=self::*[@data-query='+JSON.stringify(query)+']').waitFor({timeout:30000});
+    await f.locator('#results button').first().waitFor({timeout:30000});
+    timings.push({query,roundTripMs:Date.now()-started,lookupMs:Number(await host.getAttribute('data-lookup-ms')),cacheHit:await host.getAttribute('data-cache-hit')==='true'});
+    assert.equal(Number(await receipt.innerText()),count,'Draft query reconstructed the map');
+  }
+  await p.waitForTimeout(700);
+  assert.equal(Number(await receipt.innerText()),count,'Late draft rerun reconstructed the map');
+  assert.equal(mapFrame.isDetached(),false,'Draft query remounted the map iframe');
+  const after=await liveMap(p);
+  assert.equal(after.f,mapFrame);
+  assert.equal(after.count,m.count);
+  assert.equal(after.zoom,m.zoom);
+  assert.deepEqual(after.center,m.center);
+  const renderMessages=await mapFrame.evaluate(()=>window.__r232MapRenders);
+  assert.equal(renderMessages,0,'Draft query retransmitted map render messages');
+  rowsEvidence.push({namespace,phase:'draft-isolation',mapBuilds:0,mapRenderMessages:renderMessages,timings,status:'PASS'});
+  await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
+}
 async function verifyCompactKeyboard(p){
  await fileIdle(p);
  const f=await picker(p,'onebuilding','en');
@@ -552,6 +591,7 @@ try{
    await checkUnified(p,'en','onebuilding',524901);
    await evidence(p,'restore-city',width);
    if(width===1280){
+     await verifyDraftIsolation(p,'onebuilding',['Gr','Gra','Graz']);
      await choose(p,'onebuilding','en','Graz',2778067);
      await checkUnified(p,'en','onebuilding',2778067);
      await verifyCompactKeyboard(p);
@@ -561,6 +601,7 @@ try{
      await evidence(p,'onebuilding-map-selection',width);
      // GeoSphere route uses real provider metadata, not a local fixture.
      await mode(p,'geosphere','en');
+     await verifyDraftIsolation(p,'geosphere',['Wi','Wie','Wien']);
      await choose(p,'geosphere','en','Wien',2761369);
      await checkUnified(p,'en','geosphere',2761369);
      await verifyWorldMap(p,'geosphere',48.2085,16.3721);

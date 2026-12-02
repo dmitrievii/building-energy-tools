@@ -1241,6 +1241,16 @@ def filter_groups_to_bounds(
     )
     return station_groups[mask].copy()
 
+def _r232_map_qualification(namespace):
+    """Candidate-only witness at the real Folium execution boundary."""
+    import os
+    if os.environ.get("IGE_R232_SEARCH_QUALIFICATION")=="1":
+        key="_r232_map_builds_"+namespace
+        st.session_state[key]=int(st.session_state.get(key,0))+1
+        with st.container(key="_r232_map_receipt_"+namespace):
+            st.caption(str(st.session_state[key]))
+
+
 def render_geosphere_source() -> None:
     """Render GeoSphere Austria historical station selection and bounded loading."""
     from epw_climate_analyzer.i18n.extended_surface import message as public_message
@@ -1342,6 +1352,7 @@ def render_geosphere_source() -> None:
             st.session_state["geosphere_detail_zoom_threshold"] = detail_zoom_threshold
 
         marker_payload = station_marker_payload(map_groups)
+        _r232_map_qualification("geosphere")
         base_map, marker_group = station_catalog_persistent_map_layers(
             map_groups,
             marker_payload=marker_payload,
@@ -1825,6 +1836,7 @@ def render_climate_file_source() -> None:
             m("catalog_map_note",zoom=str(int(st.session_state.get("station_detail_zoom_threshold",8))))
         )
         marker_payload = _cached_station_marker_payload(map_cache_key, station_groups_for_map)
+        _r232_map_qualification("onebuilding")
         base_map, marker_group = station_catalog_persistent_map_layers(
             station_groups_for_map,
             marker_payload=marker_payload,

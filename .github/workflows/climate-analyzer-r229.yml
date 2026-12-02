@@ -7,6 +7,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  IGE_R232_SEARCH_QUALIFICATION: '1'
+
 jobs:
   station-contract:
     runs-on: ubuntu-24.04
