@@ -8,6 +8,9 @@ patches.
 """
 
 from __future__ import annotations
+from hashlib import sha256 as _legend_source_sha256
+from pathlib import Path as _LegendSourcePath
+_RUNTIME_SOURCE_SHA256 = _legend_source_sha256(_LegendSourcePath(__file__).read_bytes()).hexdigest()
 from .i18n.settings import setting_text, setting_message
 from .i18n.widgets import localized_selectbox, localized_scalar
 
@@ -683,7 +686,8 @@ def install_global_chart_presentation(st: Any | None = None) -> None:
     st.session_state["_mem_r5_capture_index"]=0
     st.session_state["_r219_heatmap_occurrences"]={}
     st.session_state["_r220_chart_occurrences"]={}
-    if getattr(st.plotly_chart,"_ige_r5_presentation_wrapper",False):
+    if (getattr(st.plotly_chart,"_ige_r5_presentation_wrapper",False) and
+            getattr(st.plotly_chart,"_ige_presentation_source_sha256",None)==_RUNTIME_SOURCE_SHA256):
         return
 
     def global_plotly_chart(fig: Any, *args: Any, **kwargs: Any) -> Any:
@@ -724,6 +728,10 @@ def install_global_chart_presentation(st: Any | None = None) -> None:
                 st.warning(setting_message(st.session_state,"reference_error",error=exc))
         from .i18n.explorer import apply_explorer_display
         apply_explorer_display(fig)
+        # Last rendering boundary: recover a missing legend for canonical
+        # continuous explorer charts without changing any source trace.
+        from .dynamic_heatmap_legend import ensure_temporal_legend
+        ensure_temporal_legend(fig)
         kwargs["config"] = merge_plotly_config(kwargs.get("config"), settings)
         if settings.transparent:
             # Streamlit theme defaults must not substitute an opaque canvas.
@@ -739,4 +747,5 @@ def install_global_chart_presentation(st: Any | None = None) -> None:
 
     global_plotly_chart.__name__ = "global_plotly_chart"
     global_plotly_chart._ige_r5_presentation_wrapper=True
+    global_plotly_chart._ige_presentation_source_sha256=_RUNTIME_SOURCE_SHA256
     setattr(st, "plotly_chart", global_plotly_chart)

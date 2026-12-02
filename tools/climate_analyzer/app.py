@@ -6368,7 +6368,8 @@ def main() -> None:
         st.error("A required report library could not be loaded. Please contact the application maintainer; technical details are recorded in the server log.")
         st.stop()
     from epw_climate_analyzer import session_reaper as reaper_runtime
-    from epw_climate_analyzer import chart_presentation as presentation_runtime
+    from epw_climate_analyzer.startup_runtime import current_runtime_guard
+    presentation_runtime=current_runtime_guard().ensure_current_legend_runtime()
     if getattr(presentation_runtime,"RUNTIME_PRESENTATION_SCHEMA",None)!="MEM-PERF-R11-TURNTABLE":
         st.error("Reboot the app once via Manage app to activate the updated 3D chart presentation.")
         st.stop()
