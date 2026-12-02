@@ -800,6 +800,10 @@ GIVONI_ZONE_STRATEGIES: dict[int, str] = {
 # expressed in dry-bulb temperature and either relative humidity, humidity ratio,
 # or a humidity-ratio reference point.  They are resolved using the active chart
 # pressure, then converted to the selected chart axes.
+GIVONI_COLD_MIN_C = -40.0
+GIVONI_COLD_JOIN_C = -10.0
+GIVONI_COLD_RH_PCT = 20.0
+
 GIVONI_ZONE_DATA: dict[int, dict[str, object]] = {
     1: {
         "points": [
@@ -855,8 +859,9 @@ GIVONI_ZONE_DATA: dict[int, dict[str, object]] = {
     },
     6: {
         "points": [
-            (-10.0, {"w_g_per_kg": 0.0}),
-            (-10.0, {"rh_percent": 20.0}),
+            (GIVONI_COLD_MIN_C, {"w_g_per_kg": 0.0}),
+            (GIVONI_COLD_MIN_C, {"rh_percent": GIVONI_COLD_RH_PCT}),
+            (GIVONI_COLD_JOIN_C, {"rh_percent": GIVONI_COLD_RH_PCT}),
             (1.5, {"rh_percent": 20.0}),
             (7.0, {"rh_percent": 40.0}),
             (12.0, {"rh_percent": 40.0}),
@@ -872,10 +877,11 @@ GIVONI_ZONE_DATA: dict[int, dict[str, object]] = {
         "points": [
             (1.5, {"w_g_per_kg": 0.0}),
             (1.5, {"rh_percent": 100.0}),
-            (-10.0, {"rh_percent": 100.0}),
-            (-10.0, {"w_g_per_kg": 0.0}),
+            (GIVONI_COLD_JOIN_C, {"rh_percent": 100.0}),
+            (GIVONI_COLD_MIN_C, {"rh_percent": 100.0}),
+            (GIVONI_COLD_MIN_C, {"w_g_per_kg": 0.0}),
         ],
-        "edges": ["constant_t", "saturation_curve", "constant_t", "constant_w"],
+        "edges": ["constant_t", "saturation_curve", "saturation_curve", "constant_t", "constant_w"],
         "spline": False,
     },
     8: {
@@ -1082,8 +1088,19 @@ def _build_givoni_zone_path(zone_id: int, pressure_pa: float, use_clip: bool = T
         upper_xy = np.array([_resolve_givoni_point(p, pressure_pa) for p in upper_points], dtype=float)
         upper_t = upper_xy[:, 0]
         upper_w = upper_xy[:, 1]
-        dense_t = np.linspace(float(np.min(upper_t)), float(np.max(upper_t)), 450)
-        dense_w = np.interp(dense_t, upper_t, upper_w)
+        if zone_id == 6:
+            # Preserve the exact existing warm-side interpolation and append
+            # a genuine constant-RH curve, not a straight extrapolation.
+            warm_t = np.linspace(GIVONI_COLD_JOIN_C, float(np.max(upper_t)), 450)
+            warm_w = np.interp(warm_t, upper_t[1:], upper_w[1:])
+            cold_t = np.linspace(GIVONI_COLD_MIN_C, GIVONI_COLD_JOIN_C, 601)
+            cold_w = np.array([_humidity_ratio_from_t_rh(float(t), GIVONI_COLD_RH_PCT, pressure_pa)
+                               for t in cold_t], dtype=float)
+            dense_t = np.concatenate([cold_t[:-1], warm_t])
+            dense_w = np.concatenate([cold_w[:-1], warm_w])
+        else:
+            dense_t = np.linspace(float(np.min(upper_t)), float(np.max(upper_t)), 450)
+            dense_w = np.interp(dense_t, upper_t, upper_w)
         left_vertical_t = np.array([left_t, left_t], dtype=float)
         left_vertical_w = np.array([0.0, upper_w[0]], dtype=float)
         bottom_t = np.linspace(dense_t[-1], left_t, 160)
@@ -1097,7 +1114,8 @@ def _build_givoni_zone_path(zone_id: int, pressure_pa: float, use_clip: bool = T
         for idx, edge_type in enumerate(edge_types):
             p0 = points[idx]
             p1 = points[(idx + 1) % len(points)]
-            t, w = _sample_givoni_segment(p0, p1, str(edge_type), pressure_pa, n=120)
+            n = 601 if zone_id == 7 and p0[0] == GIVONI_COLD_JOIN_C and p1[0] == GIVONI_COLD_MIN_C else 120
+            t, w = _sample_givoni_segment(p0, p1, str(edge_type), pressure_pa, n=n)
             if idx > 0:
                 t = t[1:]
                 w = w[1:]
@@ -1107,7 +1125,10 @@ def _build_givoni_zone_path(zone_id: int, pressure_pa: float, use_clip: bool = T
         w_path = np.asarray(all_w, dtype=float)
     if use_clip:
         w_sat = np.array([_sat_humidity_ratio_g_kg(float(t), pressure_pa) for t in t_path], dtype=float)
-        w_path = np.minimum(np.maximum(w_path, 0.0), np.maximum(0.0, w_sat * 0.998))
+        # Zone 7 is bounded by the physical saturation curve, including
+        # saturated states. Preserve legacy visual clipping for other zones.
+        clip_factor = 1.0 if zone_id == 7 else 0.998
+        w_path = np.minimum(np.maximum(w_path, 0.0), np.maximum(0.0, w_sat * clip_factor))
     return t_path, w_path
 
 
@@ -1198,14 +1219,45 @@ def _point_in_polygon(x: np.ndarray, y: np.ndarray, polygon: list[tuple[float, f
     return inside
 
 
+def _givoni_zone_membership(zone_id: int, x: np.ndarray, y: np.ndarray,
+                            pressure_pa: float) -> np.ndarray:
+    """Shared T-d classification; i-d is only a coordinate transformation.
+
+    The new cold boundaries use the same physical functions as the path
+    renderer, including endpoints, without polygon chord approximation at
+    exactly 20% RH or saturation. The warm zone 6 polygon remains unchanged.
+    """
+    t_path, w_path = _build_givoni_zone_path(zone_id, pressure_pa, use_clip=True)
+    mask = _point_in_polygon(x, y, list(zip(t_path, w_path, strict=False)))
+    if zone_id not in (6, 7):
+        return mask
+    upper_t = GIVONI_COLD_JOIN_C if zone_id == 6 else 1.5
+    candidate = np.isfinite(x) & np.isfinite(y) & (x >= GIVONI_COLD_MIN_C) & (x <= upper_t)
+    # Calculate unique temperatures only; hourly humidity coordinates remain
+    # source-derived and are not reprojected to the reference pressure.
+    temps, inverse = np.unique(x[candidate], return_inverse=True)
+    if zone_id == 6:
+        limits = np.array([_humidity_ratio_from_t_rh(float(t), GIVONI_COLD_RH_PCT, pressure_pa)
+                           for t in temps])
+    else:
+        limits = np.array([_sat_humidity_ratio_g_kg(float(t), pressure_pa) for t in temps])
+        mask[:] = False
+    mask[candidate] = (y[candidate] >= 0.0) & (y[candidate] <= limits[inverse] + 1e-10)
+    return mask
+
+
 @source_humidity_chart
-def givoni_milne_zone_table(df: pd.DataFrame) -> pd.DataFrame:
+def givoni_milne_zone_table(df: pd.DataFrame, pressure_pa: float = DEFAULT_PRESSURE_PA) -> pd.DataFrame:
     """Return physical-duration hours for each manually mapped Givoni-Milne zone.
 
     The zones overlap by design. Therefore percentages are not mutually
     exclusive and should be read as strategy-potential durations, not as a sum
-    to 100 percent.
+    to 100 percent. The reference pressure must match the chart guides;
+    original source-derived humidity coordinates are retained.
     """
+    pressure_pa = float(pressure_pa)
+    if not np.isfinite(pressure_pa) or not 30000.0 <= pressure_pa <= 120000.0:
+        raise ValueError("Givoni reference pressure must be within 30000...120000 Pa.")
     data = df[["dry_bulb_temperature_c", "humidity_ratio_g_kg"]].dropna()
     if data.empty:
         return pd.DataFrame(columns=["zone", "hours", "share_pct", "design_response"])
@@ -1214,8 +1266,7 @@ def givoni_milne_zone_table(df: pd.DataFrame) -> pd.DataFrame:
     y = data["humidity_ratio_g_kg"].to_numpy(dtype=float)
     rows = []
     for zone_id in GIVONI_DRAW_ORDER:
-        t_path, w_path = _build_givoni_zone_path(zone_id, DEFAULT_PRESSURE_PA, use_clip=True)
-        mask = _point_in_polygon(x, y, list(zip(t_path, w_path, strict=False)))
+        mask = _givoni_zone_membership(zone_id, x, y, pressure_pa)
         matching_records = int(mask.sum())
         hours = float(matching_records) * hours_per_record
         rows.append(
@@ -1598,11 +1649,19 @@ def psychrometric_chart(
     # Reference construction lines are deliberately separate from climate-state
     # coordinates. Changing pressure_pa moves the psychrometric reference grid,
     # not the already calculated T-d / i-d climate observations.
+    guide_t_range = t_range
+    if guide_t_range is None and not plot_df.empty:
+        t_values = pd.to_numeric(plot_df["dry_bulb_temperature_c"], errors="coerce")
+        if t_values.notna().any() and float(t_values.min()) < -10.0:
+            # Atlas/automatic range: extend construction lines to the cold
+            # data domain as well, while retaining adaptive viewport limits.
+            guide_t_range = (max(GIVONI_COLD_MIN_C, min(-10.0, float(t_values.min()) - 2.0)),
+                             max(50.0, float(t_values.max()) + 2.0))
     _add_psychrometric_metric_layers(
         fig,
         chart_type,
         pressure_pa,
-        t_range,
+        guide_t_range,
         d_range,
         h_range,
         metric_layers,
