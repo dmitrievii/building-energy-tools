@@ -72,9 +72,10 @@ async function labelledInput(frame, label, timeoutMs = 60_000) {
 }
 
 async function stationMetadata(frame) {
-  const tables = frame.locator('[data-testid="stDataFrame"]');
-  if (!(await tables.count())) return {};
-  const rows = tables.first().locator('[role="grid"] tr[role="row"]');
+  // Scope the accessibility grid to the selected station metadata only.
+  const table = frame.locator('.st-key-_r231_geosphere_station_metadata [data-testid="stDataFrame"]').filter({visible:true});
+  if (await table.count()!==1) return {};
+  const rows = table.locator('[role="grid"] tr[role="row"]');
   const result = {};
   const count = await rows.count();
   for (let index = 0; index < count; index += 1) {
@@ -95,9 +96,19 @@ async function selectStationByName(page, frame, stationName, stationId, timeoutM
   frame = await appFrame(page, 'Measured variables to load', 60000);
   const receipt = frame.locator('.st-key-_r231_geosphere_station_receipt').getByText('ID: '+String(stationId),{exact:true});
   await receipt.waitFor({state:'visible',timeout:60000});
-  const metadata=await stationMetadata(frame);
-  if(String(metadata.ID||'')!==String(stationId)||!String(metadata.Station||'').includes(stationName))throw new Error('Station metadata does not match exact unified selection');
-  return {frame,metadata};
+  const nameReceipt=frame.locator('.st-key-_r231_geosphere_station_name').getByText(stationName,{exact:true});
+  await nameReceipt.waitFor({state:'visible',timeout:timeoutMs});
+  const deadline=Date.now()+timeoutMs;
+  let metadata={}, stable=0;
+  while(Date.now()<deadline){
+    frame=await appFrame(page,'Measured variables to load',5000);
+    metadata=await stationMetadata(frame).catch(()=>({}));
+    if(String(metadata.ID||'')===String(stationId)&&String(metadata.Station||'')===stationName){
+      if(++stable>=2)return {frame,metadata};
+    }else stable=0;
+    await sleep(250);
+  }
+  throw new Error('Station metadata does not match exact unified selection: '+JSON.stringify(metadata)+' expected '+stationName+' / '+stationId);
 }
 
 function dateValueMatches(value, iso) {

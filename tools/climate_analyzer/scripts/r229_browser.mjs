@@ -207,9 +207,9 @@ async function liveMap(p,expected=null){
          map.eachLayer(x=>{if(typeof x.getAllChildMarkers==='function'||(typeof x.getLayers==='function'&&typeof x.getVisibleParent==='function'))groups.push(x);});
          const cluster=groups.find(g=>typeof g.getLayers==='function');
          if(!cluster)return null;
-         return {zoom:map.getZoom(),center:map.getCenter(),count:cluster.getLayers().length};
+         return {zoom:map.getZoom(),center:map.getCenter(),count:cluster.getLayers().length,animating:!!map._animatingZoom||!!map._panAnim?._inProgress};
        });
-       if(data&&data.count>7&&(!expected||expected(data)))return {f,...data};
+       if(data&&data.count>7&&!data.animating&&(!expected||expected(data)))return {f,...data};
      }catch{}
    }
    await p.waitForTimeout(300);
@@ -227,20 +227,17 @@ async function verifyWorldMap(p,namespace,lat,lon){
  // Ordinary user zooms must not change the admitted marker layer.
  const z=m.zoom;
  await m.f.locator('.leaflet-control-zoom-out').click();
- await m.f.waitForFunction(old=>{
-   const keys=Object.keys(window).filter(k=>k==='map'||k==='map_div'||k.startsWith('map_'));
-   const map=keys.map(k=>window[k]).find(x=>window.L&&x instanceof L.Map);
-   return map&&map.getZoom()<old;
- },z,{timeout:30000});
- const after=await liveMap(p,data=>data.count===m.count&&data.zoom===z-1);
- assert.equal(after.count,m.count);
- // At city zoom, select a real marker by its displayed geographic position.
- await after.f.locator('.leaflet-control-zoom-in').click();
- await after.f.waitForFunction(old=>{
-   const keys=Object.keys(window).filter(k=>k==='map'||k==='map_div'||k.startsWith('map_'));
-   const map=keys.map(k=>window[k]).find(x=>window.L&&x instanceof L.Map);
-   return map&&map.getZoom()===old;
- },z,{timeout:30000});
+ const zoomedOut=await liveMap(p,data=>data.count===m.count&&data.zoom===z-1);
+ await fileIdle(p);
+ const quietOut=await liveMap(p,data=>data.count===m.count&&data.zoom===z-1);
+ assert.equal(quietOut.count,m.count);
+ // Wait for the actual Leaflet animation to settle; do not use a stale
+ // frame reference or click while the zoom control is disabled.
+ await quietOut.f.locator('.leaflet-control-zoom-in:not(.leaflet-disabled)').click();
+ const after=await liveMap(p,data=>data.count===m.count&&data.zoom===z);
+ await fileIdle(p);
+ const quietIn=await liveMap(p,data=>data.count===m.count&&data.zoom===z);
+ assert.ok(Math.abs(quietIn.center.lat-lat)<.2&&Math.abs(quietIn.center.lng-lon)<.2,'Browser zoom changed the city center');
  let distant=null;
  if(namespace==='onebuilding'){
    distant=await after.f.evaluate(({lat,lon})=>{

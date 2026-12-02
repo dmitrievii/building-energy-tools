@@ -1256,6 +1256,9 @@ def render_geosphere_source() -> None:
         st.error(provider_message(st.session_state,"metadata_failed",error=exc))
         return
 
+    from epw_climate_analyzer.source_parity_longterm_followup import render_hourly_dataset_context
+    render_hourly_dataset_context(st)
+
     from epw_climate_analyzer.unified_climate_search import render_unified_search, catalog_filter, navigation_state, reset_navigation
     from epw_climate_analyzer.i18n.widgets import localized_multiselect
     col_filter1, col_filter2 = st.columns([2, 1])
@@ -1342,8 +1345,10 @@ def render_geosphere_source() -> None:
         base_map, marker_group = station_catalog_persistent_map_layers(
             map_groups,
             marker_payload=marker_payload,
-            center=[47.5, 14.2],
-            zoom=7,
+            # Initial viewport belongs to the Folium map for this view epoch.
+            # Never send imperative center/zoom props on ordinary reruns.
+            center=default_center,
+            zoom=initial_zoom,
             detail_zoom_threshold=int(st.session_state.get("geosphere_detail_zoom_threshold",9)),
         )
         map_state = st_folium(
@@ -1352,8 +1357,6 @@ def render_geosphere_source() -> None:
             height=560,
             use_container_width=True,
             returned_objects=["last_object_clicked_tooltip"],
-            center=tuple(default_center),
-            zoom=initial_zoom,
             key=f"geosphere_selectable_cluster_map_{int(st.session_state.get('geosphere_map_view_epoch', 0))}",
         )
 
@@ -1369,31 +1372,36 @@ def render_geosphere_source() -> None:
     station = station_by_id[selected_id]
     with right:
         st.markdown(provider_text(st.session_state, "#### Selected station"))
+        # Both visible receipts and the detail table share the same resolved
+        # provider station object; do not infer identity from table row order.
         with st.container(key="_r231_geosphere_station_receipt"):
-            st.caption("ID: " + selected_id)
+            st.caption("ID: " + str(station.station_id))
+        with st.container(key="_r231_geosphere_station_name"):
+            st.caption(station.name)
         def yes_no_unknown(value: bool | None) -> str:
             return "Yes" if value is True else ("No" if value is False else "Unknown")
 
-        st.dataframe(
-            pd.DataFrame(
-                {
-                    "Field": [
-                        "Station", "ID", "Region", "Latitude", "Longitude", "Elevation",
-                        "Station type", "Active", "Global radiation flag", "Sunshine flag", "Provider validity",
-                    ],
-                    "Value": [
-                        station.name, station.station_id, station.state,
-                        f"{station.latitude:.5f}", f"{station.longitude:.5f}",
-                        f"{station.elevation_m:.0f} m" if station.elevation_m is not None else "",
-                        station.station_type or "unknown", yes_no_unknown(station.is_active),
-                        yes_no_unknown(station.has_global_radiation), yes_no_unknown(station.has_sunshine),
-                        f"{station.valid_from or 'unknown'} … {station.valid_to or 'unknown'}",
-                    ],
-                }
-            ),
-            hide_index=True,
-            use_container_width=True,
-        )
+        with st.container(key="_r231_geosphere_station_metadata"):
+            st.dataframe(
+                pd.DataFrame(
+                    {
+                        "Field": [
+                            "Station", "ID", "Region", "Latitude", "Longitude", "Elevation",
+                            "Station type", "Active", "Global radiation flag", "Sunshine flag", "Provider validity",
+                        ],
+                        "Value": [
+                            station.name, station.station_id, station.state,
+                            f"{station.latitude:.5f}", f"{station.longitude:.5f}",
+                            f"{station.elevation_m:.0f} m" if station.elevation_m is not None else "",
+                            station.station_type or "unknown", yes_no_unknown(station.is_active),
+                            yes_no_unknown(station.has_global_radiation), yes_no_unknown(station.has_sunshine),
+                            f"{station.valid_from or 'unknown'} … {station.valid_to or 'unknown'}",
+                        ],
+                    }
+                ),
+                hide_index=True,
+                use_container_width=True,
+            )
 
         station_capabilities = capability_index.get(selected_id, {})
         preview_rows = []
@@ -1820,8 +1828,10 @@ def render_climate_file_source() -> None:
         base_map, marker_group = station_catalog_persistent_map_layers(
             station_groups_for_map,
             marker_payload=marker_payload,
-            center=[20.0, 0.0],
-            zoom=2,
+            # Search/reset changes the component epoch; the mounted Leaflet
+            # instance owns subsequent user pan/zoom without a Python override.
+            center=default_center,
+            zoom=initial_zoom,
             detail_zoom_threshold=int(st.session_state.get("station_detail_zoom_threshold",8)),
         )
         map_state = st_folium(
@@ -1830,8 +1840,6 @@ def render_climate_file_source() -> None:
             height=620,
             use_container_width=True,
             returned_objects=["last_object_clicked_tooltip"],
-            center=tuple(default_center),
-            zoom=initial_zoom,
             key=f"climate_onebuilding_selectable_cluster_map_{int(st.session_state.get('station_map_view_epoch', 0))}",
         )
 

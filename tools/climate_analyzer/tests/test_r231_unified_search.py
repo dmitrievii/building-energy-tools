@@ -168,6 +168,47 @@ class R231(unittest.TestCase):
         self.assertIn('with st.container(key="_r231_catalog_admission"):',source)
         self.assertIn('m("catalog_visible",visible=number(len(filtered_catalog),locale),total=number(len(catalog),locale))',source)
 
+    def test_map_viewport_is_initialized_only_by_epoch(self):
+        source=(Path(__file__).resolve().parents[1]/"app.py").read_text(encoding="utf-8")
+        tree=ast.parse(source)
+        for name in ("render_climate_file_source","render_geosphere_source"):
+            node=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name==name)
+            calls=[n for n in ast.walk(node) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name)]
+            layer=next(n for n in calls if n.func.id=="station_catalog_persistent_map_layers")
+            viewport={k.arg:ast.unparse(k.value) for k in layer.keywords}
+            self.assertEqual(viewport["center"],"default_center")
+            self.assertEqual(viewport["zoom"],"initial_zoom")
+            component=next(n for n in calls if n.func.id=="st_folium")
+            self.assertFalse({"center","zoom"} & {k.arg for k in component.keywords})
+            self.assertIn("map_view_epoch",ast.unparse(component))
+            self.assertIn('returned_objects=["last_object_clicked_tooltip"]',ast.get_source_segment(source,component))
+
+    def test_hourly_context_explicit_resource_owner(self):
+        from contextlib import nullcontext
+        from types import SimpleNamespace
+        from epw_climate_analyzer.source_parity_longterm_followup import render_hourly_dataset_context
+        for resource in ("klima-v2-10min","klima-v2-1m","klima-v2-1h"):
+            calls=[]
+            stub=SimpleNamespace(session_state={"geosphere_resource_id":resource},
+                expander=lambda label,**kw:(calls.append(("expander",label,kw)) or nullcontext()),
+                write=lambda body:calls.append(("write",body)),
+                caption=lambda body:calls.append(("caption",body)))
+            render_hourly_dataset_context(stub)
+            if resource=="klima-v2-1h":
+                self.assertEqual([x[0] for x in calls],["expander","write","caption"])
+                self.assertFalse(calls[0][2]["expanded"])
+                self.assertIn("1880",calls[1][1])
+                self.assertIn("9bdm-yq93",calls[2][1])
+            else:
+                self.assertEqual(calls,[])
+
+    def test_station_receipts_share_resolved_provider_object(self):
+        source=(Path(__file__).resolve().parents[1]/"app.py").read_text(encoding="utf-8")
+        self.assertIn('st.caption("ID: " + str(station.station_id))',source)
+        self.assertIn('st.caption(station.name)',source)
+        self.assertIn('with st.container(key="_r231_geosphere_station_metadata"):',source)
+        self.assertLess(source.index("render_hourly_dataset_context(st)"),source.index('namespace="geosphere", country_code="AT"'))
+
     def test_locale_keys(self):
         for locale in ("en","de","es","ru"):
             for key in ("station","filter","filter_note"):
