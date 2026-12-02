@@ -64,10 +64,15 @@ async function choose(p,ns,l,q,id){
  const result=f.locator('#results button[data-geonameid="'+id+'"]');
  await result.waitFor({timeout:90000});
  await result.click();
- await f.locator('#results button[data-geonameid="'+id+'"][aria-pressed="true"]').waitFor({timeout:90000});
+ await f.locator('main[data-selected="'+id+'"]').waitFor({timeout:90000});
+ if(ns==='onebuilding'||ns==='geosphere'){
+   await f.locator('#results').waitFor({state:'hidden',timeout:90000});
+ }else{
+   await f.locator('#results button[data-geonameid="'+id+'"][aria-pressed="true"]').waitFor({timeout:90000});
+ }
  return f;
 }
-async function checkNearest(p,l){await wait(p,p.getByText(cats[l]['geographic.nearest_note'],{exact:true}));}
+async function checkNearest(p,l){const f=await picker(p,'onebuilding',l);await f.locator('main[data-compact="true"]').waitFor({timeout:90000});await f.locator('#results').waitFor({state:'hidden',timeout:90000});assert.equal(await p.getByText(cats[l]['geographic.nearest_note'],{exact:true}).count(),0);}
 async function evidence(p,label,width){
  assert.equal(await p.getByTestId('stException').count(),0);
  await p.screenshot({path:out+'/'+width+'-'+label+'.png',fullPage:true});
@@ -89,7 +94,7 @@ try{
     // Require canonical state and visible selection; do not reselect the city.
     f=await picker(p,'onebuilding',l);
     await f.locator('main[data-selected="524901"][data-query="Москва"]').waitFor({timeout:90000});
-    await f.locator('#results button[data-geonameid="524901"][aria-pressed="true"]').waitFor({timeout:90000});
+    await f.locator('main[data-selected="524901"]').waitFor({timeout:90000});
     await checkNearest(p,l);await evidence(p,'onebuilding-'+l,width);
    }
    await mode(p,'generate','en');
@@ -106,7 +111,7 @@ try{
    await evidence(p,'interpolation-coordinates',width);
    await mode(p,'find','en');
    f=await picker(p,'onebuilding','en');
-   await f.locator('#results button[data-geonameid="524901"][aria-pressed="true"]').waitFor({timeout:90000});
+   await f.locator('main[data-selected="524901"]').waitFor({timeout:90000});
    await evidence(p,'restore-city',width);
    await setLocale(p,'auto','de');
    await picker(p,'onebuilding','de');

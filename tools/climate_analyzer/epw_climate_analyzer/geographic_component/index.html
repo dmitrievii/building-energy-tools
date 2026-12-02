@@ -65,6 +65,7 @@ function renderResults(){
   for(const item of args.items){
     const button=document.createElement("button");
     button.type="button";button.dataset.geonameid=String(item.id);
+    if(args.compact){button.dataset.kind=item.kind;button.dataset.providerId=item.file_id||item.group_id||"";}
     button.setAttribute("aria-pressed",String(args.selected===item.id));
     const title=document.createElement("strong");title.textContent=item.title;button.append(title);
     const detail=document.createElement("span");detail.textContent=item.detail+" · "+item.coordinates;button.append(detail);

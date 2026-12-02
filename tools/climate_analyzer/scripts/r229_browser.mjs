@@ -66,7 +66,12 @@ async function choose(p,ns,l,q,id){
  const result=f.locator('#results button[data-geonameid="'+id+'"]');
  await result.waitFor({timeout:90000});
  await result.click();
- await f.locator('#results button[data-geonameid="'+id+'"][aria-pressed="true"]').waitFor({timeout:90000});
+ await f.locator('main[data-selected="'+id+'"]').waitFor({timeout:90000});
+ if(ns==='onebuilding'||ns==='geosphere'){
+   await f.locator('#results').waitFor({state:'hidden',timeout:90000});
+ }else{
+   await f.locator('#results button[data-geonameid="'+id+'"][aria-pressed="true"]').waitFor({timeout:90000});
+ }
  return f;
 }
 async function checkNearest(p,l,ns='onebuilding',chooseSecond=false){
@@ -143,6 +148,118 @@ async function bidirectional(p,namespace){
  await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
 }
 const rowsEvidence=[];
+
+async function checkUnified(p,l,ns='onebuilding',expectedId=null){
+ const f=await picker(p,ns,l);
+ const host=f.locator('main[data-compact="true"]');
+ await host.waitFor({timeout:90000});
+ await f.locator('#results').waitFor({state:'hidden',timeout:90000});
+ assert.equal(await p.getByText(cats[l]['geographic.nearest_note'],{exact:true}).filter({visible:true}).count(),0);
+ if(expectedId!==null)assert.equal(await host.getAttribute('data-selected'),String(expectedId));
+ assert.equal(await p.locator('[class*="st-key-_r229_nearest_'+ns+'_"] button').filter({visible:true}).count(),0);
+ if(ns==='onebuilding'){
+   // Locale-specific number formatting is not used as identity.
+   const texts=await p.getByTestId('stCaptionContainer').allTextContents();
+   const count=texts.find(t=>t.replace(/[^0-9]/g,'').includes('9804798047'));
+   assert.ok(count,'City navigation unexpectedly filtered the full catalog: '+texts.join(' | '));
+ }
+ return f;
+}
+async function liveMap(p){
+ const deadline=Date.now()+120000;
+ while(Date.now()<deadline){
+   for(const f of p.frames()){
+     if(!f.url().includes('streamlit_folium'))continue;
+     try{
+       const host=await f.frameElement();
+       if(!await host.isVisible())continue;
+       const data=await f.evaluate(()=>{
+         const L=window.L;
+         if(!L)return null;
+         const keys=Object.keys(window).filter(k=>k==='map'||k==='map_div'||k.startsWith('map_'));
+         const map=keys.map(k=>window[k]).find(x=>x instanceof L.Map);
+         if(!map)return null;
+         const groups=[];
+         map.eachLayer(x=>{if(typeof x.getAllChildMarkers==='function'||(typeof x.getLayers==='function'&&typeof x.getVisibleParent==='function'))groups.push(x);});
+         const cluster=groups.find(g=>typeof g.getLayers==='function');
+         if(!cluster)return null;
+         return {zoom:map.getZoom(),center:map.getCenter(),count:cluster.getLayers().length};
+       });
+       if(data&&data.count>7)return {f,...data};
+     }catch{}
+   }
+   await p.waitForTimeout(300);
+ }
+ throw Error('Global clustered map did not become ready');
+}
+async function verifyWorldMap(p,namespace,lat,lon){
+ await fileIdle(p);
+ let m=await liveMap(p);
+ assert.ok(Math.abs(m.center.lat-lat)<.2&&Math.abs(m.center.lng-lon)<.2,
+    'Search did not center on locality: '+JSON.stringify(m.center));
+ assert.ok(m.zoom>=9);
+ if(namespace==='onebuilding')assert.equal(m.count,26107);
+ else assert.ok(m.count>100,'GeoSphere map was restricted: '+m.count);
+ // Ordinary user zooms must not change the admitted marker layer.
+ const z=m.zoom;
+ await m.f.locator('.leaflet-control-zoom-out').click();
+ await m.f.waitForFunction(old=>{
+   const keys=Object.keys(window).filter(k=>k==='map'||k==='map_div'||k.startsWith('map_'));
+   const map=keys.map(k=>window[k]).find(x=>window.L&&x instanceof L.Map);
+   return map&&map.getZoom()<old;
+ },z,{timeout:30000});
+ const after=await liveMap(p);
+ assert.equal(after.count,m.count);
+ // At city zoom, select a real marker by its displayed geographic position.
+ await after.f.locator('.leaflet-control-zoom-in').click();
+ await after.f.waitForFunction(old=>{
+   const keys=Object.keys(window).filter(k=>k==='map'||k==='map_div'||k.startsWith('map_'));
+   const map=keys.map(k=>window[k]).find(x=>window.L&&x instanceof L.Map);
+   return map&&map.getZoom()===old;
+ },z,{timeout:30000});
+ const candidate=await after.f.evaluate(()=>{
+   const map=Object.keys(window).filter(k=>k==='map'||k==='map_div'||k.startsWith('map_')).map(k=>window[k]).find(x=>x instanceof L.Map);
+   const layers=[];map.eachLayer(x=>{if(typeof x.getVisibleParent==='function'&&typeof x.getLayers==='function')layers.push(x);});
+   const markers=layers[0].getLayers().map(x=>({point:map.latLngToContainerPoint(x.getLatLng()),tooltip:x.getTooltip()?.getContent(),lat:x.getLatLng().lat,lon:x.getLatLng().lng}));
+   const size=map.getSize();
+   const visible=markers.filter(x=>x.point.x>30&&x.point.y>30&&x.point.x<size.x-30&&x.point.y<size.y-30);
+   // Pick an isolated marker away from the city center for a reliable canvas hit.
+   const candidates=visible.filter(x=>x.tooltip&&visible.every(y=>x===y||x.point.distanceTo(y.point)>15));
+   candidates.sort((a,b)=>Math.hypot(b.point.x-size.x/2,b.point.y-size.y/2)-Math.hypot(a.point.x-size.x/2,a.point.y-size.y/2));
+   return candidates[0]||null;
+ });
+ assert.ok(candidate,'No isolated visible station marker available');
+ const canvas=after.f.locator('.leaflet-container').first();
+ await canvas.hover({position:{x:candidate.point.x,y:candidate.point.y},timeout:30000});
+ await after.f.locator('.leaflet-tooltip').filter({hasText:candidate.tooltip.split(' | ')[0]+' |'}).waitFor({timeout:15000});
+ await canvas.click({position:{x:candidate.point.x,y:candidate.point.y},timeout:30000});
+ await fileIdle(p);
+ const selected=namespace==='onebuilding'
+   ?(await fileReceipt(p,'station_climate_choice_file').innerText()).trim()
+   :(await p.locator('.st-key-_r231_geosphere_station_receipt').innerText()).trim();
+ assert.ok(selected.startsWith('ID: '));
+ if(namespace==='onebuilding'){
+   const name=candidate.tooltip.split(' | ')[1].split(' — ')[0];
+   const expected=realRows.filter(r=>r.name===name&&Math.abs(r.latitude-candidate.lat)<.0002&&Math.abs(r.longitude-candidate.lon)<.0002);
+   assert.ok(expected.some(x=>selected==='ID: '+x.station_id),'Marker selected a different climate station: '+selected+' / '+name);
+ }else{
+   const expected=candidate.tooltip.match(/· ID ([^ ·]+) ·/);
+   assert.ok(expected&&selected==='ID: '+expected[1],'GeoSphere marker selected a different ID: '+selected);
+ }
+ rowsEvidence.push({namespace,count:m.count,center:m.center,zoom:z,unrestrictedZoom:true,markerClick:true,selected,status:'PASS'});
+ await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
+}
+async function chooseExactFile(p,key,l,row){
+ const f=await picker(p,'onebuilding',l);
+ await f.locator('#query').fill(row.station_id);
+ const option=f.locator('#results button[data-provider-id="'+row.station_id+'"]');
+ await option.waitFor({timeout:90000});
+ await option.click();
+ await f.locator('#results').waitFor({state:'hidden',timeout:90000});
+ await wait(p,fileReceipt(p,key).getByText('ID: '+row.station_id,{exact:true}));
+ await fileIdle(p);
+}
+
 
 
 const fileEvidence=[];
@@ -234,6 +351,36 @@ async function assertFile(p,key,l,selection){
  return native;
 }
 async function chooseFileVariant(p,ns,key,l){
+ if(ns==='onebuilding'){
+   // Start with an independently reviewed multi-variant station. Selecting
+   // the exact provider ID is itself part of the unified search contract.
+   const groups=new Map();
+   for(const row of realRows){
+     if(Math.abs(row.latitude-48.2085)>.15||Math.abs(row.longitude-16.3721)>.25)continue;
+     const group=[row.name,row.latitude,row.longitude].join('|');
+     if(!groups.has(group))groups.set(group,[]);
+     groups.get(group).push(row);
+   }
+   const eligible=[...groups.values()].filter(g=>g.filter(x=>/\d{4}-\d{4}/.test(x.station_id)).length>=2).sort((a,b)=>a[0].name.localeCompare(b[0].name))[0];
+   assert.ok(eligible,'No independently verified multi-variant Vienna station');
+   await chooseExactFile(p,key,l,eligible[0]);
+   const options=await openFileOptions(p,key,l);
+   const labels=(await options.allTextContents()).map(s=>s.trim());
+   assert.equal(new Set(labels).size,labels.length);
+   for(const label of labels){
+     const period=label.match(/(\d{4})–(\d{4})/);
+     if(!period)continue;
+     const hits=eligible.filter(r=>r.station_id.includes(period[1]+'-'+period[2]));
+     if(hits.length!==1||hits[0].station_id===eligible[0].station_id)continue;
+     const row=hits[0];
+     await p.getByRole('option',{name:label,exact:true}).filter({visible:true}).click();
+     const selection={id:row.station_id,url:row.download_url,label,labels,station:row.name};
+     selection.native=await assertFile(p,key,l,selection);
+     await saveFileEvidence({namespace:ns,phase:'non-default-selection',...selection,status:'PASS'});
+     return selection;
+   }
+   throw Error('No distinct non-default variant available in selected Vienna station');
+ }
  const stations=p.locator('[class*="st-key-_r229_nearest_'+ns+'_"] button').filter({visible:true});
  const primary=p.locator('[class*="st-key-_r229_nearest_'+ns+'_"] button[data-testid="stBaseButton-primary"]').filter({visible:true});
  await wait(p,stations.first());
@@ -310,14 +457,14 @@ try{
    await locale(p,'de');
    await mode(p,'find','de');
    let f=await choose(p,'onebuilding','de','Москва',524901);
-   const selectedStation=await checkNearest(p,'de','onebuilding',true);await evidence(p,'onebuilding-auto-de',width);
+   await checkUnified(p,'de','onebuilding',524901);const selectedStation=(await fileReceipt(p,'station_climate_choice_file').innerText()).trim();await evidence(p,'onebuilding-auto-de',width);
    for(const l of ['es','ru','en']){
     await setLocale(p,l);
     // Require canonical state and visible selection; do not reselect the city.
     f=await picker(p,'onebuilding',l);
     await f.locator('main[data-selected="524901"][data-query="Москва"]').waitFor({timeout:90000});
-    await f.locator('#results button[data-geonameid="524901"][aria-pressed="true"]').waitFor({timeout:90000});
-    assert.equal(await checkNearest(p,l),selectedStation);await evidence(p,'onebuilding-'+l,width);
+    await checkUnified(p,l,'onebuilding',524901);
+    assert.equal((await fileReceipt(p,'station_climate_choice_file').innerText()).trim(),selectedStation);await evidence(p,'onebuilding-'+l,width);
    }
    await mode(p,'generate','en');
    f=await choose(p,'point_background','en','Wien',2761369);
@@ -333,20 +480,19 @@ try{
    await evidence(p,'interpolation-coordinates',width);
    await mode(p,'find','en');
    f=await picker(p,'onebuilding','en');
-   await f.locator('#results button[data-geonameid="524901"][aria-pressed="true"]').waitFor({timeout:90000});
+   await checkUnified(p,'en','onebuilding',524901);
    await evidence(p,'restore-city',width);
    if(width===1280){
-     await choose(p,'onebuilding','en','Wien',2761369);
-     await checkNearest(p,'en');
-     await bidirectional(p,'onebuilding');
+     await choose(p,'onebuilding','en','Graz',2778067);
+     await checkUnified(p,'en','onebuilding',2778067);
+     await verifyWorldMap(p,'onebuilding',47.0673,15.442);
      await wait(p,p.locator('[class*="st-key-station_climate_choice_"] [role="combobox"]'));
      await evidence(p,'onebuilding-map-selection',width);
      // GeoSphere route uses real provider metadata, not a local fixture.
      await mode(p,'geosphere','en');
      await choose(p,'geosphere','en','Wien',2761369);
-     await checkNearest(p,'en','geosphere');
-     await bidirectional(p,'geosphere');
-     await wait(p,p.locator('.st-key-geosphere_station_search input'));
+     await checkUnified(p,'en','geosphere',2761369);
+     await verifyWorldMap(p,'geosphere',48.2085,16.3721);
      await evidence(p,'geosphere-map-selection',width);
      // Return to the EPW route before testing automatic locale.
      await mode(p,'find','en');

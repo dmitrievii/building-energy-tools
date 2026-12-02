@@ -1,0 +1,114 @@
+"""R2.31 production admission: navigation is not catalogue filtering."""
+import unittest
+from unittest.mock import patch
+from pathlib import Path
+import ast
+import pandas as pd
+from epw_climate_analyzer.unified_climate_search import (
+    apply_unified_event,commit_unified,catalog_filter,catalog_suggestions,
+    navigation_state,physical_id,
+)
+from epw_climate_analyzer.i18n.translator import tr
+
+
+def catalog():
+    return pd.DataFrame([
+      dict(station_id="AUT_Graz_TMYx.2009-2023",name="Graz",country="AUT",region="ST",dataset="SRC-TMYx",latitude=47.0673,longitude=15.442),
+      dict(station_id="AUT_Graz_TMYx.2011-2025",name="Graz",country="AUT",region="ST",dataset="SRC-TMYx",latitude=47.0673,longitude=15.442),
+      dict(station_id="AUT_Wien_IWEC",name="Wien",country="AUT",region="WI",dataset="IWEC",latitude=48.2085,longitude=16.3721),
+      dict(station_id="DEU_Berlin_IWEC",name="Berlin",country="DEU",region="BE",dataset="IWEC",latitude=52.52,longitude=13.405),
+    ])
+
+
+def groups(df):
+    result=df.copy()
+    result["station_group_id"]=[physical_id(r,"onebuilding") for _,r in result.iterrows()]
+    return result.drop_duplicates("station_group_id").reset_index(drop=True)
+
+
+class R231(unittest.TestCase):
+    def test_geography_keeps_every_record(self):
+        df=catalog()
+        place=dict(id=2778067,kind="place",latitude=47.0673,longitude=15.442)
+        self.assertIs(catalog_filter(df,place),df)
+        self.assertEqual(len(groups(df)),3)
+        state={}
+        def view(choice,identity="catalog"):
+            return navigation_state(state,groups(df),choice,namespace="onebuilding",filter_identity=identity,
+                                    id_column="station_group_id",epoch_key="epoch",selection_key="station")
+        center,zoom,selected,file=view(place)
+        self.assertEqual(center,[47.0673,15.442]);self.assertEqual(zoom,10)
+        self.assertEqual(selected,physical_id(df.iloc[0],"onebuilding"));self.assertIsNone(file)
+        epoch=state["epoch"]
+        state["station"]=physical_id(df.iloc[-1],"onebuilding")
+        self.assertEqual(view(place)[2],state["station"])
+        self.assertEqual(state["epoch"],epoch)
+        self.assertEqual(len(groups(df)),3)
+        view(place,"new-filter")
+        self.assertEqual(state["epoch"],epoch+1)
+
+    def test_explicit_filters_and_exact_file_selection(self):
+        df=catalog()
+        self.assertEqual(len(catalog_filter(df,dict(kind="filter",filter="IWEC"))),2)
+        self.assertEqual(len(catalog_filter(df,dict(kind="filter",filter="Austria",country_codes=("AUT",)))),3)
+        self.assertTrue(catalog_filter(df,dict(kind="filter",filter="nonexistent")).empty)
+        labels={"station":"Station"}
+        options=catalog_suggestions(df,df.iloc[1].station_id,"onebuilding",labels)
+        self.assertEqual(options[0]["file_id"],df.iloc[1].station_id)
+        self.assertTrue(options[0]["exact"])
+        state={}
+        result=navigation_state(state,groups(df),options[0],namespace="onebuilding",filter_identity="catalog",
+                                id_column="station_group_id",epoch_key="epoch",selection_key="station")
+        self.assertEqual(result[3],df.iloc[1].station_id)
+        self.assertEqual(result[2],physical_id(df.iloc[1],"onebuilding"))
+        self.assertEqual(len(catalog_suggestions(df,"Graz","onebuilding",labels)),1)
+
+    def test_typed_query_never_filters_until_commit(self):
+        place=dict(kind="place",id=1,latitude=47.,longitude=15.)
+        start=dict(query="Graz",selected=1,choice=place)
+        draft=apply_unified_event(start,dict(query="IWEC",selected=None),{})
+        self.assertEqual(draft["choice"],place)
+        self.assertIsNone(draft["selected"])
+        self.assertEqual(apply_unified_event(draft,dict(query="IWEC",selected="bad"),{}),draft)
+        choice=dict(id="filter",kind="filter",filter="IWEC")
+        committed=apply_unified_event(draft,dict(query="IWEC",selected="filter",event_id="a"),{"filter":choice})
+        self.assertEqual(committed["choice"]["filter"],"IWEC")
+        self.assertEqual(committed["choice"]["revision"],"a")
+        self.assertIsNone(apply_unified_event(committed,dict(query="",selected=None),{})["choice"])
+
+    def test_stale_component_generation_and_namespace(self):
+        key="_ige_unified_onebuilding"
+        state={key:dict(query="Graz",selected=None,choice=None),key+"_generation":"new"}
+        state["widget"]=dict(namespace="onebuilding",generation="old",event_id="a",query="Graz",selected=1)
+        allowed={1:dict(id=1,kind="place",latitude=47.,longitude=15.)}
+        commit_unified(state,"onebuilding","widget","old",allowed)
+        self.assertIsNone(state[key]["choice"])
+        state["widget"]["generation"]="new"
+        commit_unified(state,"onebuilding","widget","new",allowed)
+        self.assertEqual(state[key]["selected"],1)
+        state["widget"]["selected"]=999
+        commit_unified(state,"onebuilding","widget","new",allowed)
+        self.assertEqual(state[key]["selected"],1)
+
+    def test_map_routes_do_not_use_nearest_table_or_filter_by_geography(self):
+        source=(Path(__file__).resolve().parents[1]/"app.py").read_text(encoding="utf-8")
+        tree=ast.parse(source)
+        for name in ("render_climate_file_source","render_geosphere_source"):
+            node=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name==name)
+            body=ast.get_source_segment(source,node)
+            self.assertIn("render_unified_search",body)
+            self.assertIn("navigation_state",body)
+            self.assertNotIn("nearest_candidates(",body)
+            self.assertNotIn("show_nearest(",body)
+            self.assertNotIn("Manual station selection",body)
+            self.assertIn('returned_objects=["last_object_clicked_tooltip"]',body)
+        self.assertIn("select_climate_file",source)
+
+    def test_locale_keys(self):
+        for locale in ("en","de","es","ru"):
+            for key in ("station","filter","filter_note"):
+                self.assertTrue(tr("unified."+key,locale=locale))
+
+
+if __name__=="__main__":
+    unittest.main()

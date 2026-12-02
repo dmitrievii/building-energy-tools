@@ -142,7 +142,7 @@ def apply_unified_event(current,event,allowed):
         return dict(query=q,selected=None,choice=current["choice"] if q.strip() else None)
     if selected is None or type(selected) not in (int,str) or selected not in allowed:
         return current
-    return dict(query=q,selected=selected,choice=dict(allowed[selected]))
+    return dict(query=q,selected=selected,choice=dict(allowed[selected],revision=event.get("event_id")))
 
 
 def commit_unified(state, namespace, widget_key, generation, allowed):
@@ -198,7 +198,7 @@ def navigation_state(state, groups, choice, *, namespace, filter_identity, id_co
                      epoch_key, selection_key):
     """Return center, zoom, selected ID, explicit file ID without restricting map."""
     target=choice if choice and choice["kind"] in ("place","station") else None
-    target_identity=None if target is None else (target["kind"],target["id"],target["latitude"],target["longitude"])
+    target_identity=None if target is None else (target["kind"],target["id"],target["latitude"],target["longitude"],target.get("revision"))
     token=(target_identity,filter_identity)
     key="_ige_r231_map_"+namespace
     changed=state.get(key)!=token

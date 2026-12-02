@@ -1,0 +1,37 @@
+# R2.31 — unified climate search
+
+Base f1d6df1 (R2.29 HF3 FINAL / R2.28 HF2 / R2.30 FINAL). Find Climate
+and GeoSphere each expose one compact autocomplete beside the existing
+country/dataset or regional filters. The GeoNames engine and localized
+settlement projection are reused; the catalogue contributes station and
+exact EPW ID choices. A deliberate Filter catalogue result applies an
+explicit catalogue constraint; typing and choosing a locality do not.
+Country aliases use the existing GeoNames country-alias table plus the
+ISO 3166 alpha-2/alpha-3 mapping generated from pycountry's 249 country
+records (no new runtime dependency). Region and dataset text searches
+operate on the actual catalogue metadata. No changes to the immutable
+weather catalogue or geographic bundle.
+
+A city choice centers the persistent map at the geographic coordinates,
+zoom 10, and selects a single nearest initial preview station without any
+radius or count restriction. All 26,107 physical stations remain available
+in the default OneBuilding snapshot, including beyond 30 km. Clicking
+a station or changing an EPW variant does not change the map navigation
+generation. Exact file ID search selects the associated physical station
+and canonical EPW ID. No weather data is requested until explicit download.
+The old configurable global map resource guard remains; its default 50,000
+exceeds the full current snapshot. The user can freely pan and zoom.
+
+Removed from map routes: duplicate locality/station field, permanent result
+list, separate selected-geographic panel, nearest-station table, seven-station
+and 30-km limits, redundant manual station selector. Compact suggestions
+collapse on choice or Escape and reopen on focus. GeoNames attribution
+remains. Generate Climate's coordinate picker and Compare Climates' nearest
+table are intentionally retained (no map-based replacement in those routes).
+HF3 climate-file identity, compact labels, archive and download integrity
+are preserved.
+
+Qualification covers draft/committed state, exact file IDs, explicit filters,
+full marker admission, actual map zoom and marker click, four locales, and
+real downloads. Browser tests are updated to require the compact dropdown
+rather than the removed nearest table on map routes. CI evidence pending.
