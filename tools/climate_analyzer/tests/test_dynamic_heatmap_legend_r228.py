@@ -89,3 +89,45 @@ def test_circular_shared_axis():
     apply_heatmap_presentation(fig,geometry="Cartesian",dynamic_legend=True)
     assert len(fig.data)==2 and fig.data[-1].type=="scatter"
     assert fig.layout.coloraxis.cmin==-15 and fig.layout.coloraxis.cmax==32
+
+@pytest.mark.parametrize("reverse",[False,True])
+def test_interpolated_physical_colour_parity(reverse):
+    from epw_climate_analyzer.dynamic_heatmap_legend import _rgba
+    old=[[0,"#0000ff"],[.4,"#228844"],[1,"#ff0000"]]
+    cropped=crop_palette(old,-15,32,20,35,reverse)
+    def sample(stops,p):
+        p=min(1.,max(0.,p))
+        for (a,ca),(b,cb) in zip(stops,stops[1:]):
+            if a<=p<=b and b>a:
+                r=(p-a)/(b-a)
+                return np.array(_rgba(ca))*(1-r)+np.array(_rgba(cb))*r
+        return np.array(_rgba(stops[-1][1]))
+    for val in np.linspace(20,35,151):
+        u=(val+15)/47
+        np.testing.assert_allclose(sample(cropped,(val-20)/15),
+            sample(old,1-u if reverse else u),rtol=0,atol=1e-8)
+
+
+def test_scientific_csv_unchanged():
+    from epw_climate_analyzer.exporting import figure_to_dataframe
+    import pandas as pd
+    fig=figure()
+    before=figure_to_dataframe(fig)
+    apply(fig)
+    pd.testing.assert_frame_equal(before,figure_to_dataframe(fig))
+
+
+@pytest.mark.parametrize("locale",["en","de","es","ru"])
+def test_serialized_report_legend(locale):
+    import plotly.io as pio
+    from epw_climate_analyzer.p6_report_structure import report_figure
+    fig=figure()
+    fig.layout.meta={"ige_i18n_capture_locale":locale}
+    apply(fig)
+    printed=report_figure(pio.from_json(pio.to_json(fig)),width_pt=500,height_pt=230)
+    legend=next(t for t in printed.data if isinstance(t.meta,dict) and t.meta.get(LAYER))
+    assert (legend.marker.cmin,legend.marker.cmax)==(20,35)
+    assert legend.marker.colorbar.tickfont.size==pytest.approx(11*96/72)
+    assert legend.marker.colorbar.title.text=="°C"
+    assert (printed.layout.coloraxis.cmin,printed.layout.coloraxis.cmax)==(-15,32)
+    assert printed.layout.coloraxis.showscale is False

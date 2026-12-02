@@ -10,6 +10,8 @@ from epw_climate_analyzer.heatmap_presentation import (
 )
 from epw_climate_analyzer.chart_presentation import ChartPresentationSettings, apply_chart_presentation
 from epw_climate_analyzer.p6_report_structure import report_figure
+from epw_climate_analyzer.dynamic_heatmap_legend import LAYER as LEGEND_LAYER
+import xml.etree.ElementTree as ET
 
 def grid(*,shared=True,x=None,y=None,z=None):
     if x is None:x=list(range(1,13))
@@ -76,15 +78,26 @@ class HeatmapRenderingR211(unittest.TestCase):
             f=grid(x=pd.date_range("2026-01-01",periods=12,freq="D").strftime("%Y-%m-%d"))
             f.update_xaxes(title="Day")
             apply_chart_presentation(f,ChartPresentationSettings(heatmap_mode=mode))
-            self.assertEqual(len(f.data),2)
+            self.assertEqual(len(f.data),3)
             restored=pio.from_json(pio.to_json(f))
             printed=report_figure(restored,width_pt=500,height_pt=230)
-            self.assertEqual(printed.data[-1].type,"contour")
+            contour=next(t for t in printed.data if t.type=="contour")
+            legend=next(t for t in printed.data if isinstance(t.meta,dict) and t.meta.get(LEGEND_LAYER))
+            self.assertEqual(len(printed.data),3)
             np.testing.assert_array_equal(printed.data[0].z,f.data[0].z)
-            self.assertEqual(printed.data[-1].contours.coloring,f.data[-1].contours.coloring)
+            self.assertEqual(contour.contours.coloring,f.data[1].contours.coloring)
+            self.assertEqual((legend.marker.cmin,legend.marker.cmax),(0,35))
+            self.assertEqual((printed.layout.coloraxis.cmin,printed.layout.coloraxis.cmax),(-10,40))
+            self.assertFalse(printed.layout.coloraxis.showscale)
             svg=printed.to_image(format="svg").decode("utf-8")
             self.assertIn("contourlayer",svg)
-            self.assertIn("°C",svg)
+            root=ET.fromstring(svg)
+            bars=[el for el in root.iter() if "colorbar" in el.get("class","").split()]
+            self.assertEqual(len(bars),1)
+            texts=["".join(el.itertext()) for el in bars[0].iter() if el.tag.endswith("}text")]
+            self.assertIn("°C",texts)
+            self.assertIn("0",texts)
+            self.assertIn("35",texts)
 
     def test_excessive_manual_levels_keep_tiles(self):
         f=grid()

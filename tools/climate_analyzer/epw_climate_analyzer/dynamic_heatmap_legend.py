@@ -1,7 +1,7 @@
 """R2.28: data-aware legends independent of scientific colour domains.
 
 The original rendering scale, values, and colour classes are never mutated.
-Only its showscale flag is temporarily suppressed. A two-point, zero-size
+Only its showscale flag is temporarily suppressed. A two-point, invisible
 presentation-only marker supplies a cropped native Plotly colourbar.
 """
 from __future__ import annotations
@@ -166,8 +166,10 @@ def _unit(fig, index, t, owner):
 
 
 def _carrier(t, scale, bar, lo, hi):
-    marker = dict(color=[lo, hi], size=0, opacity=0, showscale=True,
+    marker = dict(color=[lo, hi], size=1, opacity=0, showscale=True,
                   cmin=lo, cmax=hi, cauto=False, colorscale=scale, colorbar=bar)
+    # Nonzero marker size keeps the native colourbar rendering path active;
+    # zero marker opacity suppresses the points, not the colourbar.
     opts = dict(mode="markers", marker=marker, showlegend=False, hoverinfo="skip",
                 meta={LAYER: True, "presentation_only_trace": True})
     if t.type in ("barpolar", "scatterpolar"):
