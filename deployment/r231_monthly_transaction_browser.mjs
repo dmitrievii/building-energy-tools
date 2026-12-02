@@ -6,9 +6,18 @@ import {clickGroupedNavigation} from './r219_navigation.mjs';
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const LOAD='Load measured GeoSphere interval';
 const OVERVIEW='.st-key-_r219_nav_Overview_button button';
-const EMPTY='Select at least one measured GeoSphere variable to load.';
+const TEMPERATURE='.st-key-_r220_page_Temperature button';
+const NATIVE_HEADING='Temperature and extremes';
+const NATIVE_CONTEXT='Native monthly source: sub-monthly analyses are unavailable.';
 
-export function verifyMonthlyRequestReferences(references,{stationId,parameters}){
+// GeoSphere's query timestamps are UTC even when the API omits a Z suffix.
+function utcMillis(value){
+  if(typeof value!=='string'||!value.trim())return NaN;
+  const stamp=value.trim();
+  return Date.parse(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(stamp)?stamp:stamp+'Z');
+}
+
+export function verifyMonthlyRequestReferences(references,{stationId,parameters,startDate,endDate}){
   const wanted=[...new Set(parameters.map(String))].sort();
   if(!wanted.length)throw Error('No expected provider parameters');
   const records=[];
@@ -24,12 +33,33 @@ export function verifyMonthlyRequestReferences(references,{stationId,parameters}
     if(station!==String(stationId))throw Error('Activated provider station mismatch: '+station);
     if(JSON.stringify(actual)!==JSON.stringify(wanted))throw Error('Activated provider parameters mismatch: expected '+wanted+'; actual '+actual);
     const start=url.searchParams.get('start'),end=url.searchParams.get('end');
-    if(!start||!end||!Number.isFinite(Date.parse(start))||!Number.isFinite(Date.parse(end))||Date.parse(start)>Date.parse(end))
+    if(!start||!end||!Number.isFinite(utcMillis(start))||!Number.isFinite(utcMillis(end))||utcMillis(start)>utcMillis(end))
       throw Error('Invalid activated provider request interval: '+reference);
     records.push({station,parameters:actual,start,end,url:url.href});
   }
   if(!records.length)throw Error('No actual monthly measurement request references in active source details');
+  records.sort((a,b)=>utcMillis(a.start)-utcMillis(b.start));
+  if(startDate||endDate){
+    if(!startDate||!endDate)throw Error('Both expected monthly interval dates are required');
+    const start=utcMillis(startDate+'T00:00'),end=utcMillis(endDate+'T23:59');
+    if(utcMillis(records[0].start)!==start||utcMillis(records.at(-1).end)!==end)
+      throw Error('Activated provider interval mismatch: expected '+startDate+' through '+endDate+
+        '; actual '+records[0].start+' through '+records.at(-1).end);
+    for(let i=0;i<records.length;i++){
+      const lo=utcMillis(records[i].start),hi=utcMillis(records[i].end);
+      if(lo<start||hi>end||(i>0&&lo!==utcMillis(records[i-1].end)+60000))
+        throw Error('Activated provider interval gap, overlap or excess: '+JSON.stringify(records));
+    }
+  }
   return records;
+}
+
+export async function nativeMonthlyActivationReady(frame){
+  const active=await frame.locator(TEMPERATURE).getAttribute('data-testid',{timeout:1000}).catch(()=>null);
+  const heading=await frame.getByText(NATIVE_HEADING,{exact:true}).filter({visible:true}).count().catch(()=>0);
+  const context=await frame.getByText(NATIVE_CONTEXT,{exact:false}).filter({visible:true}).count().catch(()=>0);
+  const overviewAvailable=await frame.locator(OVERVIEW).isVisible().catch(()=>false);
+  return active==='stBaseButton-primary'&&heading===1&&context>0&&overviewAvailable;
 }
 
 async function transactionSnapshot(frame){
@@ -57,14 +87,14 @@ export async function submitAndVerifyMonthlyActivation(page,expected,timeoutMs=1
     last=await transactionSnapshot(frame);
     const freshErrors=last.alerts.filter(x=>!before.alerts.includes(x)&&/failed|incomplete|cannot be loaded|earlier than|select at least one/i.test(x));
     if(freshErrors.length)throw Error('Monthly request rejected: '+JSON.stringify(freshErrors));
-    const active=await frame.locator(OVERVIEW).getAttribute('data-testid',{timeout:1000}).catch(()=>null);
-    const heading=await frame.getByText('Climate overview',{exact:true}).filter({visible:true}).count().catch(()=>0);
-    if(active==='stBaseButton-primary'&&heading===1){
+    // Native monthly data intentionally enter Temperature rather than the
+    // typical-year Overview. Verify that contract before navigating away.
+    if(await nativeMonthlyActivationReady(frame)){
       if(++stable>=2)break;
     }else stable=0;
     await sleep(300);
   }
-  if(stable<2)throw Error('Monthly activation not observed; '+JSON.stringify(last));
+  if(stable<2)throw Error('Native monthly Temperature activation not observed; '+JSON.stringify(last));
   // Existing real source details, not a test-only marker: verify actual
   // provider resource, active station name and query parameters.
   await clickGroupedNavigation(frame,'Start — Climate source');
@@ -77,13 +107,18 @@ export async function submitAndVerifyMonthlyActivation(page,expected,timeoutMs=1
   if(!await official.isVisible())await title.click({timeout:10000});
   await official.waitFor({state:'visible',timeout:30000});
   const references=await details.evaluate(el=>{
+    // Prefer actual hrefs. Also read bare URLs from the captions, but
+    // never double-count a linked URL's rendered (possibly wrapped) label.
     const urls=Array.from(el.querySelectorAll('a[href]')).map(a=>a.href);
-    const text=el.innerText.match(/https?:\/\/[^\s]+/g)||[];
+    const captions=Array.from(el.querySelectorAll('[data-testid="stCaptionContainer"]'));
+    const bare=captions.flatMap(node=>node.querySelector('a[href]')?[]:
+      (node.innerText.match(/https?:\/\/[^\s]+/g)||[]));
+    const text=urls.length||captions.length?bare:(el.innerText.match(/https?:\/\/[^\s]+/g)||[]);
     return [...new Set([...urls,...text])];
   });
   const requests=verifyMonthlyRequestReferences(references,expected);
   await clickGroupedNavigation(frame,'Summary — Overview');
   await frame.getByText('Climate overview',{exact:true}).filter({visible:true}).waitFor({state:'visible',timeout:60000});
   return {submitCount:1,stationId:String(expected.stationId),stationName:expected.stationName,
-    resource:'klima-v2-1m',requests,overviewActivated:true};
+    resource:'klima-v2-1m',requests,initialRoute:'Temperature',nativeMonthlyActivated:true,overviewActivated:true};
 }

@@ -1,4 +1,4 @@
-import {verifyMonthlyRequestReferences} from './r231_monthly_transaction_browser.mjs';
+import {verifyMonthlyRequestReferences,nativeMonthlyActivationReady} from './r231_monthly_transaction_browser.mjs';
 // Browser regression for the shared readiness contract, including unrelated
 // tables, incremental Glide mounting, detached nodes and ambiguous forms.
 import assert from 'node:assert/strict';
@@ -25,7 +25,7 @@ try{
  await page.evaluate(()=>{const f=document.querySelector('[data-testid="stForm"]');f.after(f.cloneNode(true));});
  await assert.rejects(waitForMonthlyEditor(page,400),/did not become uniquely ready/);
  console.log('HF6 shared DataEditor browser contract PASS');
- const expected={stationId:'105',parameters:['rf_mittel','p','tl_mittel']};
+ const expected={stationId:'105',parameters:['rf_mittel','p','tl_mittel'],startDate:'2020-01-01',endDate:'2025-12-31'};
  const reference='https://dataset.api.hub.geosphere.at/v1/station/historical/klima-v2-1m?station_ids=105&parameters=rf_mittel%2Cp%2Ctl_mittel&start=2020-01-01T00%3A00%3A00Z&end=2025-12-31T23%3A59%3A00Z';
  assert.equal(verifyMonthlyRequestReferences([reference],expected).length,1);
  assert.throws(()=>verifyMonthlyRequestReferences([reference.replace('station_ids=105','station_ids=106')],expected),/station mismatch/);
@@ -33,5 +33,17 @@ try{
  assert.throws(()=>verifyMonthlyRequestReferences([reference.replace('%2Cp','%2Cp%2Cp_flag')],expected),/parameters mismatch/);
  assert.throws(()=>verifyMonthlyRequestReferences([reference.replace('klima-v2-1m','klima-v2-1h')],expected),/No actual monthly/);
  assert.throws(()=>verifyMonthlyRequestReferences([],expected),/No actual monthly/);
- console.log('HF7 exact monthly transaction provenance contract PASS');
+ assert.throws(()=>verifyMonthlyRequestReferences([reference.replace('2020-01-01','2021-01-01')],expected),/interval mismatch/);
+ assert.throws(()=>verifyMonthlyRequestReferences([reference.replace('2025-12-31','2024-12-31')],expected),/interval mismatch/);
+ const apiReference='https://dataset.api.hub.geosphere.at/v1/station/historical/klima-v2-1m?station_ids=105&parameters=rf_mittel%2Cp%2Ctl_mittel&start=2020-01-01T00%3A00&end=2025-12-31T23%3A59';
+ assert.equal(verifyMonthlyRequestReferences([apiReference],expected).length,1);
+ const first=apiReference.replace('2025-12-31T23%3A59','2022-12-31T23%3A59');
+ const second=apiReference.replace('2020-01-01T00%3A00','2023-01-01T00%3A00');
+ assert.equal(verifyMonthlyRequestReferences([second,first],expected).length,2);
+ assert.throws(()=>verifyMonthlyRequestReferences([first,second.replace('2023-01-01','2023-02-01')],expected),/interval gap/);
+ await page.setContent('<div class="st-key-_r219_nav_Overview_button"><button data-testid="stBaseButton-primary">Overview</button></div><h2>Climate overview</h2>');
+ assert.equal(await nativeMonthlyActivationReady(page.mainFrame()),false);
+ await page.setContent('<div class="st-key-_r219_nav_Overview_button"><button data-testid="stBaseButton-tertiary">Overview</button></div><div class="st-key-_r220_page_Temperature"><button data-testid="stBaseButton-primary">Temperature</button></div><h2>Temperature and extremes</h2><p>Native monthly source: sub-monthly analyses are unavailable. Only graph operations that remain physically meaningful for published monthly statistics are enabled.</p>');
+ assert.equal(await nativeMonthlyActivationReady(page.mainFrame()),true);
+ console.log('HF7A native monthly route and exact interval provenance contract PASS');
 }finally{await browser.close();}

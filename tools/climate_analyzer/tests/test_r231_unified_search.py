@@ -264,6 +264,20 @@ class R231(unittest.TestCase):
         self.assertIn("toggledFromFreshBaseline:true",source)
         self.assertNotIn("if (state.load === 'true') return state;",source)
 
+    def test_native_monthly_activation_and_fixed_fixture_interval(self):
+        deployment=Path(__file__).resolve().parents[3]/"deployment"
+        helper=(deployment/"r231_monthly_transaction_browser.mjs").read_text(encoding="utf-8")
+        for required in ("nativeMonthlyActivationReady(frame)", "_r220_page_Temperature",
+                         "Temperature and extremes", "Activated provider interval mismatch",
+                         "Activated provider interval gap", "initialRoute:'Temperature'",
+                         "clickGroupedNavigation(frame,'Summary — Overview')"):
+            self.assertIn(required,helper)
+        source=(deployment/"pr98_geosphere_request_fast_smoke_v2.mjs").read_text(encoding="utf-8")
+        self.assertIn("FIXED_START = '2020-01-01'",source)
+        self.assertIn("FIXED_END = '2025-12-31'",source)
+        self.assertIn("startDate:FIXED_START,endDate:FIXED_END",source)
+        self.assertIn("await setDate(page,'From date (UTC)',FIXED_START)",source)
+
     def test_locale_keys(self):
         for locale in ("en","de","es","ru"):
             for key in ("station","filter","filter_note"):

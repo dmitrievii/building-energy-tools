@@ -15,6 +15,8 @@ const EMPTY_WARNING = 'Select at least one measured GeoSphere variable to load.'
 const FORM_CAPTION = 'Variable choices are staged locally.';
 const STATION_NAME = 'Wien Hohe Warte';
 const STATION_ID = '105';
+const FIXED_START = '2020-01-01';
+const FIXED_END = '2025-12-31';
 const REQUIRED = ['rf_mittel', 'p', 'tl_mittel'];
 const LABELS = {
   rf_mittel: 'Relative humidity — monthly mean',
@@ -135,6 +137,105 @@ async function selectStation(page) {
   await frame.locator('.st-key-_r231_geosphere_station_receipt').getByText('ID: '+STATION_ID,{exact:true}).waitFor({state:'visible',timeout:60000});
   return frame;
 }
+function dateValueMatches(value, iso) {
+  const [year, month, day] = iso.split('-').map(Number);
+  const parts = String(value).trim().split(/\D+/).filter(Boolean).map(Number);
+  if(parts.length!==3)return false;
+  return (parts[0]===year&&parts[1]===month&&parts[2]===day)||
+    (parts[0]===month&&parts[1]===day&&parts[2]===year);
+}
+
+async function dateControl(frame, label, timeoutMs = 30000) {
+  const started = performance.now();
+  let current = frame;
+  while (performance.now() - started < timeoutMs) {
+    const labelled = current.getByLabel(label, { exact: true }).first();
+    if (await labelled.count().catch(() => 0) && await labelled.isVisible().catch(() => false)) {
+      const tag = await labelled.evaluate((node) => node.tagName.toLowerCase()).catch(() => '');
+      const role = await labelled.getAttribute('role').catch(() => null);
+      if (['input', 'textarea', 'select'].includes(tag)) return { kind: 'input', locator: labelled };
+      if (role === 'group' && await labelled.locator('[role="spinbutton"]').count().catch(() => 0) >= 3) {
+        return { kind: 'segmented', locator: labelled };
+      }
+    }
+    const aria = current.locator(`input[aria-label="${label}"]`).first();
+    if (await aria.count().catch(() => 0) && await aria.isVisible().catch(() => false)) return { kind: 'input', locator: aria };
+    await sleep(200);
+    current = await appFrame(current.page(), 'Measured variables to load', 5000).catch(() => current);
+  }
+  throw new Error(`Date control unavailable after ${timeoutMs} ms: ${label}`);
+}
+
+async function segmentedDateValue(group) {
+  const segments = group.locator('[role="spinbutton"]');
+  const values = {};
+  for (let i = 0; i < await segments.count(); i += 1) {
+    const segment = segments.nth(i);
+    const label = String(await segment.getAttribute('aria-label').catch(() => '')).toLowerCase();
+    const value = Number(await segment.getAttribute('aria-valuenow').catch(() => NaN));
+    if (label.includes('year')) values.year = value;
+    else if (label.includes('month')) values.month = value;
+    else if (label.includes('day')) values.day = value;
+  }
+  if ([values.year, values.month, values.day].every(Number.isFinite)) {
+    return `${values.year}-${String(values.month).padStart(2, '0')}-${String(values.day).padStart(2, '0')}`;
+  }
+  return await group.innerText().catch(() => '');
+}
+
+async function setSegmentedDate(frame, group, iso) {
+  const [year, month, day] = iso.split('-').map(Number);
+  const desired = { year, month, day };
+  const segments = group.locator('[role="spinbutton"]');
+  const byPart = {};
+  for (let index = 0; index < await segments.count(); index += 1) {
+    const segment = segments.nth(index);
+    const label = String(await segment.getAttribute('aria-label').catch(() => '')).toLowerCase();
+    if (label.includes('year')) byPart.year = segment;
+    else if (label.includes('month')) byPart.month = segment;
+    else if (label.includes('day')) byPart.day = segment;
+  }
+  for (const part of ['year', 'month', 'day']) {
+    const segment = byPart[part];
+    if (!segment) throw new Error(`Could not identify ${part} segment for ${iso}.`);
+    await segment.click({ timeout: 10000 });
+    const editable = await segment.getAttribute('contenteditable').catch(() => null);
+    if (editable === 'true') await segment.fill(String(desired[part]), { timeout: 10000 });
+    else {
+      await segment.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A').catch(() => {});
+      await segment.press('Backspace').catch(() => {});
+      await frame.page().keyboard.type(String(desired[part]), { delay: 50 });
+    }
+    await sleep(160);
+  }
+  await frame.page().keyboard.press('Tab').catch(() => {});
+}
+
+async function setDate(page, label, iso) {
+  let lastValue = null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const frame = await appFrame(page, 'Measured variables to load', 20000);
+    const control = await dateControl(frame, label);
+    if (control.kind === 'input') {
+      const candidate = attempt === 0 ? iso.replaceAll('-', '/') : iso;
+      await control.locator.click({ timeout: 10000 });
+      await control.locator.fill(candidate, { timeout: 10000 });
+      // Tab commits the date edit without triggering the form submit.
+      await control.locator.press('Tab');
+    } else {
+      await setSegmentedDate(frame, control.locator, iso);
+    }
+    await sleep(1000);
+    const refreshedFrame = await appFrame(page, 'Measured variables to load', 20000);
+    const refreshed = await dateControl(refreshedFrame, label);
+    lastValue = refreshed.kind === 'input'
+      ? await refreshed.locator.inputValue().catch(() => null)
+      : await segmentedDateValue(refreshed.locator);
+    if (dateValueMatches(lastValue, iso)) return lastValue;
+  }
+  throw new Error(`Date input ${label} did not accept ${iso}; observed ${lastValue}.`);
+}
+
 async function waitMonthlySurface(page, timeoutMs = 20000) {
   const started = performance.now();
   let stable = 0;
@@ -410,6 +511,11 @@ try {
 
   await selectParameterSet(page, 'Core variables');
   await assertEmptySubmitBlocked(page);
+  if(!FAST_MODE){
+    const from=await setDate(page,'From date (UTC)',FIXED_START);
+    const through=await setDate(page,'Through date (UTC)',FIXED_END);
+    report.checks.requested_interval={start:FIXED_START,end:FIXED_END,renderedStart:from,renderedEnd:through};
+  }
   const coreToggles=[];
   for (const provider of REQUIRED) coreToggles.push(await selectProvider(page, provider));
   report.checks.reselection_after_roundtrip = coreToggles.length===REQUIRED.length;
@@ -417,7 +523,7 @@ try {
 
   if (!FAST_MODE) {
     report.checks.monthly_transaction=await submitAndVerifyMonthlyActivation(page,{
-      stationId:STATION_ID,stationName:STATION_NAME,parameters:REQUIRED
+      stationId:STATION_ID,stationName:STATION_NAME,parameters:REQUIRED,startDate:FIXED_START,endDate:FIXED_END
     });
     report.checks.dataset_activated_after_explicit_load = true;
   } else {
