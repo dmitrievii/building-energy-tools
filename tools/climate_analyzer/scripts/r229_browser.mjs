@@ -173,14 +173,23 @@ async function checkUnified(p,l,ns='onebuilding',expectedId=null){
  if(expectedId!==null)assert.equal(await host.getAttribute('data-selected'),String(expectedId));
  assert.equal(await p.locator('[class*="st-key-_r229_nearest_'+ns+'_"] button').filter({visible:true}).count(),0);
  if(ns==='onebuilding'){
-   // Locale-specific number formatting is not used as identity.
-   const texts=await p.getByTestId('stCaptionContainer').allTextContents();
-   const count=texts.find(t=>t.replace(/[^0-9]/g,'').includes('9804798047'));
-   assert.ok(count,'City navigation unexpectedly filtered the full catalog: '+texts.join(' | '));
+   // The picker receipt can arrive before the rest of the Streamlit run.
+   // Wait for the dedicated, real filtered-catalog caption (not the manifest).
+   const receipt=p.locator('.st-key-_r231_catalog_admission').filter({visible:true});
+   await wait(p,receipt);
+   await fileIdle(p);
+   await p.waitForFunction(()=>{
+     const nodes=[...document.querySelectorAll('.st-key-_r231_catalog_admission [data-testid="stCaptionContainer"]')];
+     return nodes.some(n=>n.getClientRects().length&&n.innerText.replace(/[^0-9]/g,'')==='9804798047');
+   },null,{timeout:120000}).catch(async e=>{
+     throw Error('City navigation did not publish the complete catalogue: '+(await receipt.allInnerTexts()).join(' | ')+' / '+e);
+   });
+   assert.equal((await receipt.innerText()).replace(/[^0-9]/g,''),'9804798047');
+   await wait(p,fileReceipt(p,'station_climate_choice_file'));
  }
  return f;
 }
-async function liveMap(p){
+async function liveMap(p,expected=null){
  const deadline=Date.now()+120000;
  while(Date.now()<deadline){
    for(const f of p.frames()){
@@ -200,7 +209,7 @@ async function liveMap(p){
          if(!cluster)return null;
          return {zoom:map.getZoom(),center:map.getCenter(),count:cluster.getLayers().length};
        });
-       if(data&&data.count>7)return {f,...data};
+       if(data&&data.count>7&&(!expected||expected(data)))return {f,...data};
      }catch{}
    }
    await p.waitForTimeout(300);
@@ -209,7 +218,7 @@ async function liveMap(p){
 }
 async function verifyWorldMap(p,namespace,lat,lon){
  await fileIdle(p);
- let m=await liveMap(p);
+ let m=await liveMap(p,data=>Math.abs(data.center.lat-lat)<.2&&Math.abs(data.center.lng-lon)<.2&&data.zoom===10&&(namespace==='onebuilding'?data.count===26107:data.count>100));
  assert.ok(Math.abs(m.center.lat-lat)<.2&&Math.abs(m.center.lng-lon)<.2,
     'Search did not center on locality: '+JSON.stringify(m.center));
  assert.ok(m.zoom>=9);
@@ -223,7 +232,7 @@ async function verifyWorldMap(p,namespace,lat,lon){
    const map=keys.map(k=>window[k]).find(x=>window.L&&x instanceof L.Map);
    return map&&map.getZoom()<old;
  },z,{timeout:30000});
- const after=await liveMap(p);
+ const after=await liveMap(p,data=>data.count===m.count&&data.zoom===z-1);
  assert.equal(after.count,m.count);
  // At city zoom, select a real marker by its displayed geographic position.
  await after.f.locator('.leaflet-control-zoom-in').click();
@@ -278,20 +287,30 @@ async function verifyWorldMap(p,namespace,lat,lon){
  await canvas.hover({position:{x:candidate.point.x,y:candidate.point.y},timeout:30000});
  await after.f.locator('.leaflet-tooltip').filter({hasText:candidate.tooltip.split(' | ')[0]+' |'}).waitFor({timeout:15000});
  await canvas.click({position:{x:candidate.point.x,y:candidate.point.y},timeout:30000});
- await fileIdle(p);
- const selected=namespace==='onebuilding'
-   ?(await fileReceipt(p,'station_climate_choice_file').innerText()).trim()
-   :(await p.locator('.st-key-_r231_geosphere_station_receipt').innerText()).trim();
- assert.ok(selected.startsWith('ID: '));
+ const receipt=namespace==='onebuilding'?fileReceipt(p,'station_climate_choice_file'):p.locator('.st-key-_r231_geosphere_station_receipt');
+ let expectedIds;
  if(namespace==='onebuilding'){
    const name=candidate.tooltip.split(' | ')[1].split(' — ')[0];
-   const expected=realRows.filter(r=>r.name===name&&Math.abs(r.latitude-candidate.lat)<.0002&&Math.abs(r.longitude-candidate.lon)<.0002);
-   assert.ok(expected.some(x=>selected==='ID: '+x.station_id),'Marker selected a different climate station: '+selected+' / '+name);
+   expectedIds=realRows.filter(r=>r.name===name&&Math.abs(r.latitude-candidate.lat)<.0002&&Math.abs(r.longitude-candidate.lon)<.0002).map(r=>r.station_id);
+   assert.ok(expectedIds.length,'No independent catalogue identity for '+name);
    assert.ok(distant&&distant.distance>30,'Far station was not selected');
  }else{
    const expected=candidate.tooltip.match(/· ID ([^ ·]+) ·/);
-   assert.ok(expected&&selected==='ID: '+expected[1],'GeoSphere marker selected a different ID: '+selected);
+   assert.ok(expected,'Missing GeoSphere marker identity');
+   expectedIds=[expected[1]];
  }
+ const deadline=Date.now()+120000;
+ let selected='';
+ while(Date.now()<deadline){
+   selected=(await receipt.innerText({timeout:5000}).catch(()=>'' )).trim();
+   if(expectedIds.some(id=>selected==='ID: '+id))break;
+   await p.waitForTimeout(250);
+ }
+ assert.ok(expectedIds.some(id=>selected==='ID: '+id),'Marker selected a different provider identity: '+selected+' expected '+expectedIds.join(','));
+ await fileIdle(p);
+ assert.equal((await receipt.innerText()).trim(),selected,'Selection changed after settling');
+ const settled=await liveMap(p,data=>data.count===m.count&&data.zoom===z);
+ assert.ok(Math.abs(settled.center.lat-candidate.lat)<2&&Math.abs(settled.center.lng-candidate.lon)<2,'Map unexpectedly jumped away after selection');
  rowsEvidence.push({namespace,count:m.count,center:m.center,zoom:z,unrestrictedZoom:true,markerClick:true,selected,distanceKm:distant?.distance??null,status:'PASS'});
  await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
 }
@@ -304,13 +323,8 @@ async function verifyMapReset(p,namespace){
  const label=namespace==='onebuilding'?'Reset map view to filtered stations':'Reset map';
  await p.getByRole('button',{name:label,exact:true}).filter({visible:true}).click();
  const expectedZoom=namespace==='onebuilding'?2:7;
- const deadline=Date.now()+120000;
- let after;
- while(Date.now()<deadline){
-   after=await liveMap(p);
-   if(after.zoom===expectedZoom&&after.count===before.count)break;
-   await p.waitForTimeout(300);
- }
+ const after=await liveMap(p,data=>data.zoom===expectedZoom&&data.count===before.count);
+ await fileIdle(p);
  assert.equal(after?.zoom,expectedZoom,'Reset did not restore catalogue overview');
  assert.equal(after?.count,before.count,'Reset changed the admitted stations');
  assert.equal((await receipt.innerText()).trim(),selected,'Reset changed the selected provider station/file');
@@ -334,10 +348,20 @@ async function verifyCompactKeyboard(p){
 async function chooseExactFile(p,key,l,row){
  const f=await picker(p,'onebuilding',l);
  await f.locator('#query').fill(row.station_id);
- const option=f.locator('#results button[data-provider-id="'+row.station_id+'"]');
- await option.waitFor({timeout:90000});
- await option.click();
- await f.locator('#results').waitFor({state:'hidden',timeout:90000});
+ const deadline=Date.now()+120000;
+ let clicked=false,lastError;
+ while(Date.now()<deadline&&!clicked){
+   const current=await picker(p,'onebuilding',l);
+   try{
+     if(await current.locator('#query').inputValue()!==row.station_id)await current.locator('#query').fill(row.station_id);
+     if(await current.locator('main').getAttribute('data-query')!==row.station_id){await p.waitForTimeout(200);continue;}
+     const option=current.locator('#results button[data-provider-id="'+row.station_id+'"][data-exact="true"]');
+     await option.click({timeout:5000});clicked=true;
+   }catch(e){lastError=e;if(!/detached|timeout/i.test(String(e)))throw e;}
+ }
+ assert.ok(clicked,'Exact EPW selection did not commit: '+lastError);
+ const current=await picker(p,'onebuilding',l);
+ await current.locator('#results').waitFor({state:'hidden',timeout:90000});
  await wait(p,fileReceipt(p,key).getByText('ID: '+row.station_id,{exact:true}));
  await fileIdle(p);
 }

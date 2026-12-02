@@ -1742,7 +1742,9 @@ def render_climate_file_source() -> None:
         )
         filtered_catalog = catalog_filter(filtered_catalog, choice)
 
-    st.caption(m("catalog_visible",visible=number(len(filtered_catalog),locale),total=number(len(catalog),locale)))
+    # Dedicated render receipt: actual admitted records, not manifest metadata.
+    with st.container(key="_r231_catalog_admission"):
+        st.caption(m("catalog_visible",visible=number(len(filtered_catalog),locale),total=number(len(catalog),locale)))
     if filtered_catalog.empty:
         clear_file_selection(state, "station_climate_choice_file")
         state.pop("selected_station_group_id",None)

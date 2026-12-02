@@ -163,6 +163,11 @@ class R231(unittest.TestCase):
             finally:
                 _country_aliases.cache_clear()
 
+    def test_catalogue_receipt_reports_admitted_not_manifest_count(self):
+        source=(Path(__file__).resolve().parents[1]/"app.py").read_text(encoding="utf-8")
+        self.assertIn('with st.container(key="_r231_catalog_admission"):',source)
+        self.assertIn('m("catalog_visible",visible=number(len(filtered_catalog),locale),total=number(len(catalog),locale))',source)
+
     def test_locale_keys(self):
         for locale in ("en","de","es","ru"):
             for key in ("station","filter","filter_note"):

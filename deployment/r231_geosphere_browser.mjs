@@ -5,7 +5,10 @@ export async function selectUnifiedGeoSphere(frame,stationId){
  const host=picker.locator('main[data-namespace="geosphere"][data-ready="true"]');
  const input=host.locator('#query');
  await input.waitFor({state:'visible',timeout:60000});
- await input.fill(id,{timeout:15000});
+ // A repeated exact ID (e.g. after changing resources) must open the
+ // dropdown even if the existing draft already equals the requested ID.
+ if(await input.inputValue()===id)await input.click({timeout:15000});
+ else await input.fill(id,{timeout:15000});
  // Server query receipt is distinct from the draft input.
  await picker.locator('main[data-namespace="geosphere"][data-query="'+id+'"]').waitFor({state:'visible',timeout:60000});
  const option=host.locator('#results button[data-kind="station"][data-provider-id="'+id+'"][data-exact="true"]');

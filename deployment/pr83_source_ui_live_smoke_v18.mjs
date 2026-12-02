@@ -16,6 +16,7 @@ const HOURLY_CONTEXT = 'About this GeoSphere hourly dataset';
 const HOURLY_INFO = 'Official GeoSphere Austria availability context (translated summary)';
 const HOURLY_SOURCE = 'Official source: GeoSphere Austria Station Data-v2 (1 h)';
 const LEGACY_HOURLY_SOURCE = 'Authoritative source: GeoSphere Austria Stationsdaten-v2 (1 h)';
+const HOURLY_VALIDITY = 'Hourly request dates use the GeoSphere resource extent. Station metadata validity is advisory; actual measurement coverage is assessed after loading.';
 
 function occurrences(text, needle) { return text.split(needle).length - 1; }
 async function bodyText(frame) { try { return await frame.locator('body').innerText({ timeout: 2000 }); } catch { return ''; } }
@@ -168,7 +169,7 @@ async function waitBody(page, predicate, description, timeoutMs = 60000, stable 
     } catch { passes = 0; }
     await sleep(400);
   }
-  throw new Error(`Timed out waiting for ${description}; resource=${lastText.match(/Selected resource:[^\n]*/)?.[0] || 'none'}`);
+  throw new Error(`Timed out waiting for ${description}; resource=${lastText.match(/Selected resource:[^\n]*/)?.[0] || 'none'}; rendered text=${lastText.slice(0,12000)}`);
 }
 
 async function expandContext(frame, label) {
@@ -220,20 +221,29 @@ try {
   await selectExactStation(page, fixture.station_name, fixture.station_id);
   const hourlyCollapsed = await waitBody(
     page,
-    (text) => text.includes('Selected resource: klima-v2-1h') && text.includes('Station metadata validity') && occurrences(text, HOURLY_CONTEXT) === 1,
+    (text) => text.includes('Selected resource: klima-v2-1h') && text.includes(HOURLY_VALIDITY) && occurrences(text, HOURLY_CONTEXT) === 1 && text.includes('Full station year and EPW admission') && text.includes('Measured variables to load'),
     'collapsed hourly source UI',
     90000,
     3,
   );
   if (hourlyCollapsed.text.includes(MONTHLY_CONTEXT) || hourlyCollapsed.text.includes('Parameter set')) throw new Error('Monthly-only controls remained visible for hourly resource.');
   if (hourlyCollapsed.text.includes(LEGACY_HOURLY_SOURCE)) throw new Error('Legacy German hourly source caption is still visible.');
-  const contextIndex = hourlyCollapsed.text.indexOf(HOURLY_CONTEXT);
-  const manualIndex = hourlyCollapsed.text.indexOf('Manual station selection');
-  if (contextIndex < 0 || manualIndex < 0 || contextIndex >= manualIndex) {
-    throw new Error('Hourly dataset context is not positioned before Manual station selection.');
-  }
+  // R2.31: source context remains above the station browser, now a
+  // unified autocomplete with a canonical provider receipt.
+  if(hourlyCollapsed.text.includes('Manual station selection')||hourlyCollapsed.text.includes('Search-result stations'))throw new Error('Removed manual station list reappeared.');
+  const contextControl=hourlyCollapsed.frame.getByText(HOURLY_CONTEXT,{exact:true}).filter({visible:true});
+  const stationReceipt=hourlyCollapsed.frame.locator('.st-key-_r231_geosphere_station_receipt').getByText('ID: '+String(fixture.station_id),{exact:true});
+  await contextControl.waitFor({state:'visible',timeout:30000});
+  await stationReceipt.waitFor({state:'visible',timeout:30000});
+  const receiptHandle=await stationReceipt.elementHandle();
+  const contextBeforeStation=await contextControl.evaluate((el,receipt)=>!!(el.compareDocumentPosition(receipt)&Node.DOCUMENT_POSITION_FOLLOWING),receiptHandle);
+  if(!contextBeforeStation)throw new Error('Hourly dataset context is not positioned before selected station metadata.');
+  const picker=hourlyCollapsed.frame.frameLocator('iframe[title*="geographic_autocomplete"]');
+  await picker.locator('main[data-namespace="geosphere"][data-compact="true"][data-ready="true"]').waitFor({state:'visible',timeout:30000});
   report.checks.hourly_expander_count = occurrences(hourlyCollapsed.text, HOURLY_CONTEXT);
-  report.checks.hourly_context_before_manual_station = true;
+  report.checks.hourly_context_before_station_receipt = true;
+  report.checks.unified_station_browser = true;
+  report.checks.hourly_validity_advisory = true;
 
   await expandContext(hourlyCollapsed.frame, HOURLY_CONTEXT);
   const hourlyExpanded = await waitBody(
