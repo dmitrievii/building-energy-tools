@@ -77,8 +77,13 @@ def _preference_widget(area,state,key,field,kind,label,*,options=None,format_fun
     callback={"key":view,"on_change":_commit_field,"args":(state,key,field,view)}
     widget=getattr(area,kind)
     if options is not None:
-        return widget(label,choices,format_func=frozen_formatter(choices,format_func),**callback,**kwargs)
-    return widget(label,**callback,**kwargs)
+        # Match the HF5F canonical radio/selectbox contract. A new locale's
+        # implicit frontend default must not replace the stored choice.
+        widget(label,choices,index=choices.index(current),
+               format_func=frozen_formatter(choices,format_func),**callback,**kwargs)
+    else:
+        widget(label,value=current,**callback,**kwargs)
+    return current
 
 def local_heatmap_settings(st,fig):
     if fig is None or not hasattr(fig,"data"):return {**DEFAULT,"mode":TILES}
