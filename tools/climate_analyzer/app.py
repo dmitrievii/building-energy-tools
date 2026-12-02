@@ -2080,13 +2080,13 @@ def render_plot(fig, text: str) -> None:
 
 
 
-def render_bioclimatic_report(df: pd.DataFrame) -> None:
+def render_bioclimatic_report(df: pd.DataFrame, pressure_pa: float = 101325.0) -> None:
     """Render a concise report for the Givoni-Milne bioclimatic overlay."""
     from epw_climate_analyzer.i18n import get_locale,tr
     from epw_climate_analyzer.i18n.humidity import zone_report_table,zone_name
     from epw_climate_analyzer.i18n.scientific import hours,number
     locale=get_locale(st.session_state)
-    table = givoni_milne_zone_table(df)
+    table = givoni_milne_zone_table(df, pressure_pa=pressure_pa)
     st.markdown("#### "+tr("psych.report.heading",locale=locale))
     if table.empty:
         st.info(tr("psych.report.empty",locale=locale))
@@ -3773,9 +3773,9 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
             d_limits = col_b.slider(msg("psych.d_range"), 0.0, 40.0, (0.0, float(min(40.0, d_max_default))), 0.5,key="r223_psych_d_range")
             h_limits = col_c.slider(
                 msg("psych.i_range"),
-                -30.0,
+                -50.0,
                 140.0,
-                (float(max(-30, int(h_min // 10 * 10))), float(min(140, int(h_max // 10 * 10 + 20)))),
+                (float(max(-50, int(h_min // 10 * 10))), float(min(140, int(h_max // 10 * 10 + 20)))),
                 1.0,key="r223_psych_i_range",
             )
             metric_layers = st.multiselect(
@@ -3861,7 +3861,7 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
         note=humidity_figure_interpretation(report_df,fig,"psychrometric",title=f"Psychrometric · {chart_type} · {representation}",locale=locale)
         render_plot(psych_display(fig,locale,chart_type,representation),note)
         if show_givoni:
-            render_bioclimatic_report(report_df)
+            render_bioclimatic_report(report_df, pressure_pa=pressure_pa)
     elif chart_group == "Humidity persistence":
         from epw_climate_analyzer.p4_ui import persistence_panel
         persistence_panel(df,render_plot)
