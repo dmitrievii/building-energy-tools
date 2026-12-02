@@ -48,13 +48,30 @@ class StartupDependencyContractTests(unittest.TestCase):
         self.assertIn("epw_climate_analyzer.ui_contract", imported)
 
     def test_map_dependencies_are_loaded_only_after_upload_path_returns(self) -> None:
-        upload_branch = self.source.index('if source_mode == "Upload EPW":')
-        upload_return = self.source.index("        return", upload_branch)
-        map_gate = self.source.index("    _ensure_map_dependencies()", upload_return)
-        find_heading = self.source.index('    st.subheader(provider_text(st.session_state, "Find a climate from Climate.OneBuilding"))', map_gate)
-        self.assertLess(upload_branch, upload_return)
-        self.assertLess(upload_return, map_gate)
-        self.assertLess(map_gate, find_heading)
+        functions={n.name:n for n in self.tree.body if isinstance(n,ast.FunctionDef)}
+        def calls(node,name):
+            return [n for n in ast.walk(node) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id==name]
+        source=functions["render_climate_file_source"]
+        shared=functions["render_climate_catalogue_browser"]
+        comparison=functions["render_r223_epw_comparison_basket"]
+        upload=[n for n in source.body if isinstance(n,ast.If) and ast.unparse(n.test)=="source_mode == 'Upload EPW'"]
+        self.assertEqual(len(upload),1)
+        self.assertIsInstance(upload[0].body[-1],ast.Return)
+        self.assertFalse(calls(upload[0],"_ensure_map_dependencies"))
+        self.assertFalse(calls(upload[0],"render_climate_catalogue_browser"))
+        find=calls(source,"render_climate_catalogue_browser")
+        self.assertEqual(len(find),1)
+        self.assertGreater(find[0].lineno,upload[0].end_lineno)
+        self.assertFalse(calls(source,"_ensure_map_dependencies"))
+        gates=calls(shared,"_ensure_map_dependencies")
+        maps=calls(shared,"station_catalog_persistent_map_layers")
+        self.assertEqual(len(gates),1)
+        self.assertEqual(len(maps),1)
+        self.assertLess(gates[0].lineno,maps[0].lineno)
+        opt_in=[n for n in ast.walk(comparison) if isinstance(n,ast.If) and "comparison_enable_station_browser" in ast.unparse(n.test)]
+        self.assertEqual(len(opt_in),1)
+        self.assertEqual(calls(comparison,"render_climate_catalogue_browser"),calls(opt_in[0],"render_climate_catalogue_browser"))
+        self.assertEqual(len(calls(opt_in[0],"render_climate_catalogue_browser")),1)
 
     def test_startup_library_initialization_precedes_navigation(self) -> None:
         main=self.source.index("def main() -> None:")

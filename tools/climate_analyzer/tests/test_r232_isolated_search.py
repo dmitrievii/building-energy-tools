@@ -112,3 +112,18 @@ class R232(unittest.TestCase):
         reset_navigation(state,namespace="comparison",epoch_key="comparison_epoch")
         self.assertEqual(navigate("onebuilding",find)[:3],([47.,15.],10,"graz"))
         self.assertEqual(state["comparison_group"],"wien")
+
+    def test_performance_admission_requires_measured_latency_and_commit_cost(self):
+        from pathlib import Path
+        root=Path(__file__).resolve().parents[1]
+        browser=(root/"scripts"/"r229_browser.mjs").read_text(encoding="utf-8")
+        for contract in ("Missing measured timing attributes","R232 SEARCH PERFORMANCE",
+                         "warmLookupMaxMs<=50","inputHandlerMaxMs<=16",
+                         "assert.ok(summary.targetMet","assert.ok(evidence.targetMet",
+                         "R232 SEARCH COMMIT"):
+            self.assertIn(contract,browser)
+        lifecycle=(root/"scripts"/"mem_perf_r12_hf1_browser.mjs").read_text(encoding="utf-8")
+        self.assertIn("await Promise.all([upload(p,'r143-first.epw',a),upload(q,'r143-second.epw',second)])",lifecycle)
+        self.assertIn("await receipt.waitFor({state:'visible',timeout:90000})",lifecycle)
+        self.assertIn("await target.click({timeout:15000})",lifecycle)
+        self.assertIn("R232 EPW upload failure",lifecycle)

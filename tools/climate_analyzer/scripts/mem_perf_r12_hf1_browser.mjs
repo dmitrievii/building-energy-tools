@@ -137,11 +137,48 @@ async function nav(p,page){
  await settle(p);
 }
 async function upload(p,name,buffer){
- const uploader=p.getByTestId('stFileUploader').filter({hasText:'Choose EPW file'});
- await uploader.locator('input[type=file]').setInputFiles({name,mimeType:'application/octet-stream',buffer});
- await p.getByRole('button',{name:'Analyze this EPW'}).click({timeout:90000});
- await p.getByTestId('stSidebar').locator('.st-key-_r219_group_Climate button').waitFor({timeout:90000});
+ // The concurrent parity arm starts immediately after a diagnostic snapshot
+ // and a second session mount. Do not send the file to an outgoing uploader.
  await settle(p);
+ const uploader=p.getByTestId('stFileUploader').filter({hasText:'Choose EPW file'});
+ const heading=p.getByRole('heading',{name:'Upload an EPW weather file',exact:true});
+ await uniqueVisible(p,heading,'EPW upload route');
+ const host=await uniqueVisible(p,uploader,'EPW uploader');
+ const input=host.locator('input[type=file]');
+ if(await input.count()!==1)throw Error('EPW uploader input is not unique');
+ const analyze=p.locator('.st-key-_r223_analyze_epw button');
+ const receipt=host.getByText(name,{exact:true});
+ const started=performance.now();
+ const net=[];
+ const track=response=>{
+   if(response.url().includes('/upload_file/'))net.push({status:response.status(),method:response.request().method()});
+ };
+ const failed=request=>{
+   if(request.url().includes('/upload_file/'))net.push({failure:request.failure()?.errorText,method:request.method()});
+ };
+ p.on('response',track);p.on('requestfailed',failed);
+ try{
+   if(await receipt.filter({visible:true}).count())throw Error('Stale identical filename before upload: '+name);
+   await input.setInputFiles({name,mimeType:'application/octet-stream',buffer});
+   // The actual server-rendered Analyze button is a stronger receipt than
+   // the browser input value or client-side filename shown during upload.
+   // Require the requested filename and a unique actionable submit.
+   await receipt.waitFor({state:'visible',timeout:90000});
+   await uniqueVisible(p,analyze,'Analyze uploaded '+name,90000,true);
+   await settle(p);
+   await uniqueVisible(p,receipt,'uploaded filename '+name,15000);
+   const target=await uniqueVisible(p,analyze,'settled Analyze '+name,15000,true);
+   await target.click({timeout:15000});
+   await p.getByTestId('stSidebar').locator('.st-key-_r219_group_Climate button').waitFor({timeout:90000});
+   await settle(p);
+   console.log('R232 EPW upload receipt '+JSON.stringify({name,elapsedMs:Math.round(performance.now()-started),net,status:'PASS'}));
+ }catch(e){
+   const evidence={name,elapsedMs:Math.round(performance.now()-started),net,error:String(e),
+     body:(await p.locator('body').innerText().catch(()=>'' )).slice(0,12000),
+     uploaders:await uploader.count().catch(()=>0),analyze:await analyze.count().catch(()=>0)};
+   console.error('R232 EPW upload failure '+JSON.stringify(evidence));
+   throw e;
+ }finally{p.off('response',track);p.off('requestfailed',failed);}
 }
 async function graph(p,label){
  await nav(p,label);

@@ -283,8 +283,10 @@ async function verifyDraftIsolation(p,namespace,queries){
     await f.locator('main[data-query='+JSON.stringify(query)+']').waitFor({timeout:30000});
     if(query)await f.locator('#results button').first().waitFor({timeout:30000});
     else await f.locator('#results').waitFor({state:'hidden',timeout:30000});
-    timings.push({query,roundTripMs:Date.now()-started,lookupMs:Number(await host.getAttribute('data-lookup-ms')),
-      inputHandlerMs:Number(await host.getAttribute('data-input-handler-ms')),cacheHit:await host.getAttribute('data-cache-hit')==='true'});
+    const lookup=await host.getAttribute('data-lookup-ms'),handler=await host.getAttribute('data-input-handler-ms');
+    assert.ok(lookup!==null&&lookup.trim()!==''&&handler!==null&&handler.trim()!=='','Missing measured timing attributes');
+    timings.push({query,roundTripMs:Date.now()-started,lookupMs:Number(lookup),
+      inputHandlerMs:Number(handler),cacheHit:await host.getAttribute('data-cache-hit')==='true'});
     assert.equal(Number(await receipt.innerText()),count,'Draft query reconstructed the map');
   }
   await p.waitForTimeout(700);
@@ -298,18 +300,33 @@ async function verifyDraftIsolation(p,namespace,queries){
   const renderMessages=await mapFrame.evaluate(()=>window.__r232MapRenders);
   assert.equal(renderMessages,0,'Draft query retransmitted map render messages');
   assert.ok(timings.slice(-queries.length).every(t=>t.cacheHit),'Repeated queries did not use result cache');
-  assert.ok(timings.every(t=>Number.isFinite(t.lookupMs)&&Number.isFinite(t.inputHandlerMs)),'Missing timing evidence');
-  rowsEvidence.push({namespace,phase:'draft-isolation',mapBuilds:0,mapRenderMessages:renderMessages,timings,status:'PASS'});
+  assert.ok(timings.every(t=>Number.isFinite(t.lookupMs)&&Number.isFinite(t.inputHandlerMs)&&t.lookupMs>=0&&t.inputHandlerMs>=0),'Missing timing evidence');
+  const warm=timings.filter(t=>t.query&&t.cacheHit);
+  const uncached=timings.filter(t=>t.query&&!t.cacheHit);
+  assert.ok(warm.length>=queries.length&&uncached.length>=1,'Cold/warm query evidence is incomplete');
+  const peak=(samples,key)=>samples.length?Math.max(...samples.map(t=>t[key])):null;
+  const summary={namespace,phase:'draft-isolation',mapBuilds:0,mapRenderMessages:renderMessages,
+    warmLookupMaxMs:peak(warm,'lookupMs'),uncachedLookupMaxMs:peak(uncached,'lookupMs'),
+    inputHandlerMaxMs:peak(timings,'inputHandlerMs'),roundTripMaxMs:peak(timings,'roundTripMs'),
+    thresholds:{warmLookupMs:50,inputHandlerMs:16},timings};
+  summary.targetMet=summary.warmLookupMaxMs<=50&&summary.inputHandlerMaxMs<=16;
+  summary.status=summary.targetMet?'PASS':'FAIL';
+  rowsEvidence.push(summary);
+  console.log('R232 SEARCH PERFORMANCE '+JSON.stringify(summary));
   await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
+  assert.ok(summary.targetMet,'Autocomplete latency target failed: '+JSON.stringify(summary));
   return count;
 }
 async function recordCommitCost(p,namespace,before){
   await fileIdle(p);
   const count=Number(await p.locator('.st-key-_r232_map_receipt_'+namespace).innerText());
   assert.ok(count>before,'Explicit choice did not update the application');
-  rowsEvidence.push({namespace,phase:'commit-cost',mapBuilds:count-before,target:1,
-    targetMet:count-before===1});
+  const evidence={namespace,phase:'commit-cost',mapBuilds:count-before,target:1,
+    targetMet:count-before===1};
+  rowsEvidence.push(evidence);
+  console.log('R232 SEARCH COMMIT '+JSON.stringify(evidence));
   await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
+  assert.ok(evidence.targetMet,'Committed selection exceeded one map reconstruction: '+JSON.stringify(evidence));
 }
 async function verifyCompactKeyboard(p){
  await fileIdle(p);
