@@ -11,6 +11,7 @@ jobs:
   station-contract:
     runs-on: ubuntu-24.04
     strategy:
+      fail-fast: false
       matrix:
         python: ['3.12', '3.14']
     defaults:
@@ -22,11 +23,11 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: pip install -r requirements.txt pytest
-      - run: python -m pytest -q tests/test_r229_station_selection.py tests/test_geographic_targets_r224.py tests/test_geographic_lifecycle_r224.py tests/test_onebuilding_persistent_map_contract.py tests/test_onebuilding_map_cache_contract.py
+      - run: python -m pytest -q tests/test_r229_hf1_climate_file_selection.py tests/test_security_boundaries.py tests/test_r229_station_selection.py tests/test_geographic_targets_r224.py tests/test_geographic_lifecycle_r224.py tests/test_onebuilding_persistent_map_contract.py tests/test_onebuilding_map_cache_contract.py
       - run: python -m compileall -q app.py epw_climate_analyzer
   actual-app:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 50
     defaults:
       run:
         working-directory: tools/climate_analyzer
@@ -47,6 +48,18 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p artifacts/r229
+          python - <<'PY'
+          import csv,json
+          from pathlib import Path
+          with open('epw_climate_analyzer/data/station_catalog.csv',encoding='utf-8-sig',newline='') as source:
+              rows=[]
+              for row in csv.DictReader(source):
+                  lat,lon=float(row['latitude']),float(row['longitude'])
+                  if any(abs(lat-a)<1 and abs(lon-b)<1 for a,b in [(48.2085,16.3721),(48.1374,11.5755)]):
+                      rows.append({k:row[k] for k in ('name','station_id','download_url')})
+          assert rows
+          Path('artifacts/r229/catalog-file-fixture.json').write_text(json.dumps(rows,ensure_ascii=False),encoding='utf-8')
+          PY
           cd ../..
           STREAMLIT_SERVER_DISCONNECTED_SESSION_TTL=0 python tools/climate_analyzer/scripts/run_managed_climate.py --server.headless=true --server.port=8513 > tools/climate_analyzer/artifacts/r229/server.log 2>&1 &
           pid=$!
