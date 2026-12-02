@@ -1714,38 +1714,79 @@ def render_climate_file_source() -> None:
         render_geosphere_source()
         return
 
-    from epw_climate_analyzer.climate_file_selection import select_climate_file, clear_file_selection, show_file_receipt
-    _ensure_map_dependencies()
-    st.subheader(provider_text(st.session_state, "Find a climate from Climate.OneBuilding"))
-    st.caption(
-        m("catalog_intro")
-    )
+    st.subheader(provider_text(state, "Find a climate from Climate.OneBuilding"))
+    st.caption(m("catalog_intro"))
     try:
         catalog = cached_station_catalog()
     except Exception as exc:
         st.error(m("catalog_integrity",reason=str(exc)))
         return
+
+    def activate(result, source_text, selected):
+        set_active_climate_file(result.file_name, result.payload, source_text)
+
+    render_climate_catalogue_browser(
+        catalog, namespace="onebuilding", on_download=activate,
+        action_label=m("select_download"), downloading_label=m("downloading"),
+        download_error=lambda exc:m("station_download_error",reason=str(exc)),
+    )
+
+
+def climate_catalogue_browser_keys(namespace):
+    """Independent UI ownership; immutable catalogue caches are shared."""
+    if namespace=="onebuilding":
+        return dict(file="station_climate_choice_file",group="selected_station_group_id",
+            map_view_epoch="station_map_view_epoch",zoom="station_detail_zoom_threshold",
+            limit="station_selectable_cluster_limit",countries="_r231_onebuilding_countries",
+            datasets="_r231_onebuilding_datasets",admission="_r231_catalog_admission",
+            map_prefix="climate_onebuilding_selectable_cluster_map_",download="onebuilding_download_epw",
+            reset="_r232_onebuilding_reset",zoom_widget="_r232_onebuilding_zoom",limit_widget="_r232_onebuilding_limit")
+    if namespace=="comparison":
+        return dict(file="_r229_comparison_file",group="_r229_comparison_group",
+            map_view_epoch="_r229_comparison_epoch",zoom="_r232_comparison_detail_zoom_threshold",
+            limit="_r232_comparison_selectable_cluster_limit",countries="comparison_station_countries",
+            datasets="comparison_station_datasets",admission="_r232_comparison_catalog_admission",
+            map_prefix="climate_comparison_selectable_cluster_map_",download="_r229_comparison_download",
+            reset="_r232_comparison_reset",zoom_widget="_r232_comparison_zoom",limit_widget="_r232_comparison_limit")
+    raise ValueError("Unknown climate catalogue browser namespace")
+
+
+def render_climate_catalogue_browser(catalog, *, namespace, on_download, action_label,
+                                    downloading_label, download_error):
+    """One Climate.OneBuilding browser for activation and comparison acquisition."""
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.extended_surface import message,table_display,number
+    from epw_climate_analyzer.climate_file_selection import select_climate_file, clear_file_selection, show_file_receipt
+    from epw_climate_analyzer.catalog_runtime import catalog_runtime_summary, station_provenance_text
+    from epw_climate_analyzer.climate_sources import download_station_epw, filter_station_catalog
+    _ensure_map_dependencies()
+    state=st.session_state
+    locale=get_locale(state)
+    def m(key,**values):return message(state,key,**values)
+    keys=climate_catalogue_browser_keys(namespace)
+    file_key,group_key=keys["file"],keys["group"]
+    map_view_epoch_key,zoom_key,limit_key=keys["map_view_epoch"],keys["zoom"],keys["limit"]
     if locale=="en":st.caption(catalog_runtime_summary(catalog))
     else:
         manifest=load_station_catalog_manifest()
         st.caption(m("catalog_summary",version=str(manifest.catalog_version),count=number(len(catalog),locale),date=str(manifest.source_snapshot_date),coverage=str(manifest.coverage)))
     if catalog.empty:
-        clear_file_selection(state, "station_climate_choice_file")
+        clear_file_selection(state, file_key)
         st.error(m("catalog_empty"))
         return
 
     from epw_climate_analyzer.unified_climate_search import render_unified_search, catalog_filter, navigation_state, reset_navigation
     from epw_climate_analyzer.i18n.widgets import localized_multiselect
     col_filter1, col_filter2, col_filter3 = st.columns([2, 1, 1])
-    choice = render_unified_search(col_filter1, state, catalog, namespace="onebuilding",
+    choice = render_unified_search(col_filter1, state, catalog, namespace=namespace, provider="onebuilding",
         heading=provider_text(state, "Search station, country, region, dataset or ID"))
     search_text = choice["filter"] if choice and choice["kind"] == "filter" else ""
     catalog_version = str(catalog["catalog_version"].iloc[0])
     catalog_sha256 = str(catalog["catalog_sha256"].iloc[0])
     catalog_identity = f"{catalog_version}:{catalog_sha256}"
     countries, datasets = _cached_catalog_filter_options(catalog_identity, catalog)
-    selected_countries = localized_multiselect(col_filter2,state,provider_text(state,"Countries"),countries,key="_r231_onebuilding_countries")
-    selected_datasets = localized_multiselect(col_filter3,state,provider_text(state,"Datasets"),datasets,key="_r231_onebuilding_datasets")
+    selected_countries = localized_multiselect(col_filter2,state,provider_text(state,"Countries"),countries,key=keys["countries"])
+    selected_datasets = localized_multiselect(col_filter3,state,provider_text(state,"Datasets"),datasets,key=keys["datasets"])
     map_cache_key = _onebuilding_map_cache_key(catalog_identity, search_text, selected_countries, selected_datasets)
     uses_full_catalog_snapshot = not search_text.strip() and not selected_countries and not selected_datasets
     if uses_full_catalog_snapshot:
@@ -1762,12 +1803,12 @@ def render_climate_file_source() -> None:
         filtered_catalog = catalog_filter(filtered_catalog, choice)
 
     # Dedicated render receipt: actual admitted records, not manifest metadata.
-    with st.container(key="_r231_catalog_admission"):
+    with st.container(key=keys["admission"]):
         st.caption(m("catalog_visible",visible=number(len(filtered_catalog),locale),total=number(len(catalog),locale)))
     if filtered_catalog.empty:
-        clear_file_selection(state, "station_climate_choice_file")
-        state.pop("selected_station_group_id",None)
-        state.pop("_ige_r231_map_onebuilding",None)
+        clear_file_selection(state, file_key)
+        state.pop(group_key,None)
+        state.pop("_ige_r231_map_"+namespace,None)
         st.warning(provider_text(state, "No stations match the current filters."))
         return
 
@@ -1780,9 +1821,9 @@ def render_climate_file_source() -> None:
     else:
         station_groups_all = _cached_grouped_station_catalog(map_cache_key, filtered_catalog)
     if station_groups_all.empty:
-        clear_file_selection(state, "station_climate_choice_file")
-        state.pop("selected_station_group_id",None)
-        state.pop("_ige_r231_map_onebuilding",None)
+        clear_file_selection(state, file_key)
+        state.pop(group_key,None)
+        state.pop("_ige_r231_map_"+namespace,None)
         st.warning(m("catalog_no_groups"))
         return
 
@@ -1791,13 +1832,13 @@ def render_climate_file_source() -> None:
     # trigger Python reruns that could race with a freshly rendered Leaflet view.
     # A reset is explicit and remounts only the map component via a view epoch.
     default_center, initial_zoom, selected_group_id, exact_file = navigation_state(
-        state, station_groups_all, choice, namespace="onebuilding", filter_identity=map_cache_key,
-        id_column="station_group_id", epoch_key="station_map_view_epoch", selection_key="selected_station_group_id")
+        state, station_groups_all, choice, namespace=namespace, filter_identity=map_cache_key,
+        id_column="station_group_id", epoch_key=map_view_epoch_key, selection_key=group_key)
     if exact_file is not None:
-        state["station_climate_choice_file"] = exact_file
+        state[file_key] = exact_file
 
-    if st.button(provider_text(st.session_state, "Reset map view to filtered stations")):
-        reset_navigation(state, namespace="onebuilding", epoch_key="station_map_view_epoch")
+    if st.button(provider_text(st.session_state, "Reset map view to filtered stations"),key=keys["reset"]):
+        reset_navigation(state, namespace=namespace, epoch_key=map_view_epoch_key)
         st.rerun()
 
     with st.expander(provider_text(st.session_state, "Advanced map settings"), expanded=False):
@@ -1805,26 +1846,28 @@ def render_climate_file_source() -> None:
             provider_text(st.session_state, "Show individual stations from zoom level"),
             min_value=5,
             max_value=12,
-            value=int(st.session_state.get("station_detail_zoom_threshold", 8)),
+            value=int(state.get(zoom_key, 8)),
+            key=keys["zoom_widget"],
             help=(
                 m("catalog_zoom_help")
             ),
         )
-        st.session_state["station_detail_zoom_threshold"] = detail_zoom_threshold
+        state[zoom_key] = detail_zoom_threshold
         selectable_limit = st.slider(
             m("catalog_max_groups"),
             min_value=1000,
             max_value=100000,
-            value=int(st.session_state.get("station_selectable_cluster_limit", 50000)),
+            value=int(state.get(limit_key, 50000)),
+            key=keys["limit_widget"],
             step=5000,
             help=(
                 m("catalog_max_help")
             ),
         )
-        st.session_state["station_selectable_cluster_limit"] = selectable_limit
+        state[limit_key] = selectable_limit
 
     station_groups_for_map = station_groups_all
-    if len(station_groups_for_map) > int(st.session_state.get("station_selectable_cluster_limit", 50000)):
+    if len(station_groups_for_map) > int(state.get(limit_key, 50000)):
         st.warning(
             m("catalog_too_many",count=number(len(station_groups_for_map),locale))
         )
@@ -1833,10 +1876,10 @@ def render_climate_file_source() -> None:
     left, right = st.columns([2, 1])
     with left:
         st.caption(
-            m("catalog_map_note",zoom=str(int(st.session_state.get("station_detail_zoom_threshold",8))))
+            m("catalog_map_note",zoom=str(int(state.get(zoom_key,8))))
         )
         marker_payload = _cached_station_marker_payload(map_cache_key, station_groups_for_map)
-        _r232_map_qualification("onebuilding")
+        _r232_map_qualification(namespace)
         base_map, marker_group = station_catalog_persistent_map_layers(
             station_groups_for_map,
             marker_payload=marker_payload,
@@ -1844,7 +1887,7 @@ def render_climate_file_source() -> None:
             # instance owns subsequent user pan/zoom without a Python override.
             center=default_center,
             zoom=initial_zoom,
-            detail_zoom_threshold=int(st.session_state.get("station_detail_zoom_threshold",8)),
+            detail_zoom_threshold=int(state.get(zoom_key,8)),
         )
         map_state = st_folium(
             base_map,
@@ -1852,7 +1895,7 @@ def render_climate_file_source() -> None:
             height=620,
             use_container_width=True,
             returned_objects=["last_object_clicked_tooltip"],
-            key=f"climate_onebuilding_selectable_cluster_map_{int(st.session_state.get('station_map_view_epoch', 0))}",
+            key=f"{keys['map_prefix']}{int(state.get(map_view_epoch_key,0))}",
         )
 
     clicked_group = None
@@ -1860,7 +1903,7 @@ def render_climate_file_source() -> None:
         clicked_group = station_group_from_tooltip(station_groups_for_map, map_state.get("last_object_clicked_tooltip"))
     if clicked_group is not None and str(clicked_group["station_group_id"]) != selected_group_id:
         selected_group_id = str(clicked_group["station_group_id"])
-        st.session_state["selected_station_group_id"] = selected_group_id
+        state[group_key] = selected_group_id
 
     selected_group_matches = station_groups_all[station_groups_all["station_group_id"].astype(str) == str(selected_group_id)]
     selected_group = selected_group_matches.iloc[0] if not selected_group_matches.empty else station_groups_all.iloc[0]
@@ -1871,7 +1914,7 @@ def render_climate_file_source() -> None:
         selected_group,
     )
     if selected_climates.empty:
-        clear_file_selection(state, "station_climate_choice_file")
+        clear_file_selection(state, file_key)
         st.warning(m("no_downloads"))
         return
 
@@ -1900,12 +1943,12 @@ def render_climate_file_source() -> None:
         st.markdown(provider_text(st.session_state, "#### Available climates at this station"))
         selected = select_climate_file(
             st, state, provider_text(state, "Choose climate file"), selected_climates,
-            key="station_climate_choice_file",
+            key=file_key,
         )
         if selected is None:
             st.warning(m("no_downloads"))
             return
-        show_file_receipt(st, selected, key="station_climate_choice_file")
+        show_file_receipt(st, selected, key=file_key)
 
         st.dataframe(
             table_display(state,pd.DataFrame(
@@ -1926,19 +1969,19 @@ def render_climate_file_source() -> None:
             use_container_width=True,
         )
 
-        if st.button(m("select_download"), type="primary",key="onebuilding_download_epw"):
+        if st.button(action_label, type="primary",key=keys["download"]):
             try:
-                with st.spinner(m("downloading")):
+                with st.spinner(downloading_label):
                     result = download_station_epw(selected)
                 source_text = station_provenance_text(
                     selected,
                     final_download_url=result.source_url,
                     archive_name=result.extracted_from,
                 )
-                set_active_climate_file(result.file_name, result.payload, source_text)
+                on_download(result, source_text, selected)
                 st.rerun()
             except Exception as exc:
-                st.error(m("station_download_error",reason=str(exc)))
+                st.error(download_error(exc))
 
     st.info(
         m("catalog_source_note")
@@ -2689,11 +2732,8 @@ def load_comparison_datasets(
 
 def render_r223_epw_comparison_basket(active_file: ClimateFilePayload | None) -> None:
     """Render controls for adding, renaming and removing comparison climates."""
-    # Compare Climates must not depend on the Find climate map dependency gate.
-    # Keep all catalog/download helpers page-local so direct navigation to this
-    # page is safe in a fresh Streamlit process.
-    from epw_climate_analyzer.catalog_runtime import catalog_runtime_summary, station_provenance_text
-    from epw_climate_analyzer.climate_sources import download_station_epw, filter_station_catalog
+    # The shared catalogue browser owns lazy map dependencies; direct
+    # navigation remains safe without first visiting Find climate.
 
     from epw_climate_analyzer.i18n import get_locale
     from epw_climate_analyzer.i18n.comparison import msg
@@ -2727,7 +2767,7 @@ def render_r223_epw_comparison_basket(active_file: ClimateFilePayload | None) ->
                 add_to_comparison_basket(file.name, file.getvalue(), "Local comparison upload | user-provided EPW | transient session", file.name)
             st.rerun()
 
-    # Do not evaluate the full station catalogue inside a collapsed expander.
+    # Catalogue loading and map dependencies stay opt-in.
     if st.checkbox(m("add_station"),key="comparison_enable_station_browser"):
         try:
             catalog = cached_station_catalog()
@@ -2737,66 +2777,15 @@ def render_r223_epw_comparison_basket(active_file: ClimateFilePayload | None) ->
         if catalog.empty:
             st.warning(m("no_catalog"))
         else:
-            st.caption(catalog_runtime_summary(catalog))
-            from epw_climate_analyzer.geographic_ui import render_geographic_search
-            geographic_target = render_geographic_search(st, namespace="comparison")
-            from epw_climate_analyzer.i18n.locale import get_locale
-            from epw_climate_analyzer.geographic_targets import climates_for_ranked_groups, DISTANCE, distance_label, refresh_target_view
-            from epw_climate_analyzer.geographic_provider_ui import nearest_candidates, show_nearest
-            c1, c2, c3 = st.columns([2, 1, 1])
-            search_text = c1.text_input(m("station_search"), value="", key="comparison_station_search")
-            countries = sorted([value for value in catalog["country"].dropna().unique().tolist() if str(value).strip()])
-            datasets = sorted([value for value in catalog["dataset"].dropna().unique().tolist() if str(value).strip()])
-            selected_countries = c2.multiselect(m("countries"), countries, default=[], key="comparison_station_countries")
-            selected_datasets = c3.multiselect(m("datasets"), datasets, default=[], key="comparison_station_datasets")
-            filtered_catalog = filter_station_catalog(
-                catalog,
-                search_text=search_text,
-                countries=selected_countries if selected_countries else None,
-                datasets=selected_datasets if selected_datasets else None,
+            def add_selected(result, source_text, selected):
+                display=f"{selected.get('name', result.file_name)} — {selected.get('country', '')}"
+                add_to_comparison_basket(result.file_name, result.payload, source_text, display)
+
+            render_climate_catalogue_browser(
+                catalog, namespace="comparison", on_download=add_selected,
+                action_label=m("download_station"), downloading_label=m("downloading"),
+                download_error=lambda exc:m("station_error",error=str(exc)),
             )
-            refresh_target_view(st.session_state,"comparison",geographic_target,
-                                epoch_key="_r229_comparison_epoch",selection_key="_r229_comparison_group")
-            if geographic_target is not None and not filtered_catalog.empty:
-                if not search_text.strip() and not selected_countries and not selected_datasets:
-                    try:
-                        groups = _cached_station_group_snapshot(str(catalog["catalog_version"].iloc[0]),str(catalog["catalog_sha256"].iloc[0]))
-                    except Exception:
-                        groups = grouped_station_catalog(filtered_catalog)
-                else:
-                    groups = grouped_station_catalog(filtered_catalog)
-                ranked = nearest_candidates(st,groups,geographic_target,id_column="station_group_id")
-                chosen_group=show_nearest(st,ranked,id_column="station_group_id",namespace="comparison",
-                                         selection_key="_r229_comparison_group")
-                filtered_catalog = climates_for_ranked_groups(filtered_catalog,
-                    ranked.loc[ranked["station_group_id"].astype(str)==chosen_group])
-            elif geographic_target is not None:
-                ranked=nearest_candidates(st,filtered_catalog.iloc[:0],geographic_target,id_column="station_group_id")
-                show_nearest(st,ranked,id_column="station_group_id",namespace="comparison",
-                             selection_key="_r229_comparison_group")
-            st.caption(m("matching",count=str(len(filtered_catalog))))
-            from epw_climate_analyzer.climate_file_selection import select_climate_file, show_file_receipt
-            file_catalog = filtered_catalog if geographic_target is not None else filtered_catalog.head(10000)
-            selected = select_climate_file(
-                st, st.session_state, provider_text(st.session_state, "Choose climate file"), file_catalog,
-                key="_r229_comparison_file", include_station=geographic_target is None,
-            )
-            if selected is not None:
-                show_file_receipt(st, selected, key="_r229_comparison_file")
-                if st.button(m("download_station"), type="primary", key="_r229_comparison_download"):
-                    try:
-                        with st.spinner(m("downloading")):
-                            result = download_station_epw(selected)
-                        display = f"{selected.get('name', result.file_name)} — {selected.get('country', '')}"
-                        source_text = station_provenance_text(
-                            selected,
-                            final_download_url=result.source_url,
-                            archive_name=result.extracted_from,
-                        )
-                        add_to_comparison_basket(result.file_name, result.payload, source_text, display)
-                        st.rerun()
-                    except Exception as exc:
-                        st.error(m("station_error",error=str(exc)))
 
     payloads = get_comparison_payloads()
     if payloads:

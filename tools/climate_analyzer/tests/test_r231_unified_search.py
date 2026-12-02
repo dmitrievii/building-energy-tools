@@ -125,7 +125,7 @@ class R231(unittest.TestCase):
     def test_map_routes_do_not_use_nearest_table_or_filter_by_geography(self):
         source=(Path(__file__).resolve().parents[1]/"app.py").read_text(encoding="utf-8")
         tree=ast.parse(source)
-        for name in ("render_climate_file_source","render_geosphere_source"):
+        for name in ("render_climate_catalogue_browser","render_geosphere_source"):
             node=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name==name)
             body=ast.get_source_segment(source,node)
             self.assertIn("render_unified_search",body)
@@ -165,13 +165,15 @@ class R231(unittest.TestCase):
 
     def test_catalogue_receipt_reports_admitted_not_manifest_count(self):
         source=(Path(__file__).resolve().parents[1]/"app.py").read_text(encoding="utf-8")
-        self.assertIn('with st.container(key="_r231_catalog_admission"):',source)
+        self.assertIn('admission="_r231_catalog_admission"',source)
+        self.assertIn('admission="_r232_comparison_catalog_admission"',source)
+        self.assertIn('with st.container(key=keys["admission"]):',source)
         self.assertIn('m("catalog_visible",visible=number(len(filtered_catalog),locale),total=number(len(catalog),locale))',source)
 
     def test_map_viewport_is_initialized_only_by_epoch(self):
         source=(Path(__file__).resolve().parents[1]/"app.py").read_text(encoding="utf-8")
         tree=ast.parse(source)
-        for name in ("render_climate_file_source","render_geosphere_source"):
+        for name in ("render_climate_catalogue_browser","render_geosphere_source"):
             node=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name==name)
             calls=[n for n in ast.walk(node) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name)]
             layer=next(n for n in calls if n.func.id=="station_catalog_persistent_map_layers")

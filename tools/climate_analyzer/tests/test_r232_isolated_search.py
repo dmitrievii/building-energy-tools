@@ -61,3 +61,54 @@ class R232(unittest.TestCase):
         browser=(root/"scripts"/"r229_browser.mjs").read_text()
         self.assertIn("Draft query reconstructed the map",browser)
         self.assertIn("Draft query retransmitted map render messages",browser)
+
+    def test_find_and_comparison_share_browser_independent_state(self):
+        import ast
+        from pathlib import Path
+        root=Path(__file__).resolve().parents[1]
+        source=(root/"app.py").read_text(encoding="utf-8")
+        tree=ast.parse(source)
+        nodes={n.name:n for n in tree.body if isinstance(n,ast.FunctionDef)}
+        def body(name):return ast.get_source_segment(source,nodes[name])
+        for route,namespace,action in (("render_climate_file_source","onebuilding","set_active_climate_file"),
+                                       ("render_r223_epw_comparison_basket","comparison","add_to_comparison_basket")):
+            text=body(route)
+            self.assertIn("render_climate_catalogue_browser(",text)
+            self.assertIn('namespace="'+namespace+'"',text)
+            self.assertIn(action+"(",text)
+            self.assertNotIn("nearest_candidates(",text)
+            self.assertNotIn("render_geographic_search(",text)
+            self.assertNotIn("station_catalog_persistent_map_layers(",text)
+        shared=body("render_climate_catalogue_browser")
+        self.assertIn('namespace=namespace, provider="onebuilding"',shared)
+        self.assertIn("station_catalog_persistent_map_layers(",shared)
+        self.assertIn("on_download(result, source_text, selected)",shared)
+        self.assertNotIn("head(10000)",shared)
+        scope={}
+        exec(compile(ast.Module(body=[nodes["climate_catalogue_browser_keys"]],type_ignores=[]),"<browser-keys>","exec"),scope)
+        keys=scope["climate_catalogue_browser_keys"]
+        find,compare=keys("onebuilding"),keys("comparison")
+        self.assertEqual(find.keys(),compare.keys())
+        self.assertFalse(set(find.values()) & set(compare.values()))
+        self.assertEqual(find["file"],"station_climate_choice_file")
+        self.assertEqual(compare["file"],"_r229_comparison_file")
+        self.assertRaises(ValueError,keys,"unknown")
+        search=(root/"epw_climate_analyzer"/"unified_climate_search.py").read_text(encoding="utf-8")
+        self.assertIn("catalogue_identity(catalog,provider)",search)
+        self.assertIn("build_choices(catalog,query,provider",search)
+
+    def test_comparison_map_state_is_independent(self):
+        from epw_climate_analyzer.unified_climate_search import navigation_state,reset_navigation
+        df=pd.DataFrame([dict(station_group_id="graz",latitude=47.,longitude=15.),
+                         dict(station_group_id="wien",latitude=48.,longitude=16.)])
+        state={}
+        def navigate(ns,choice):
+            return navigation_state(state,df,choice,namespace=ns,filter_identity="shared-catalog",
+                                    id_column="station_group_id",epoch_key=ns+"_epoch",selection_key=ns+"_group")
+        find=dict(kind="place",id=1,latitude=47.,longitude=15.)
+        compare=dict(kind="place",id=2,latitude=48.,longitude=16.)
+        self.assertEqual(navigate("onebuilding",find)[2],"graz")
+        self.assertEqual(navigate("comparison",compare)[2],"wien")
+        reset_navigation(state,namespace="comparison",epoch_key="comparison_epoch")
+        self.assertEqual(navigate("onebuilding",find)[:3],([47.,15.],10,"graz"))
+        self.assertEqual(state["comparison_group"],"wien")

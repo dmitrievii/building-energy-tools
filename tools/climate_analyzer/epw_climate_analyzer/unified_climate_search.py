@@ -175,7 +175,7 @@ def commit_unified(state, namespace, widget_key, generation, allowed):
     state[key+"_ack"]=token
 
 
-def render_unified_search(area, state, catalog, *, namespace, heading, country_code=None):
+def render_unified_search(area, state, catalog, *, namespace, heading, country_code=None, provider=None):
     """Draft events are fragment-only; a validated commit requests one full run."""
     import streamlit as st
     from streamlit.components.v1 import declare_component
@@ -186,7 +186,8 @@ def render_unified_search(area, state, catalog, *, namespace, heading, country_c
     labels["heading"]=heading
     key="_ige_unified_"+namespace
     state.setdefault(key,dict(query="",selected=None,choice=None))
-    catalog_id=catalogue_identity(catalog,namespace)
+    provider=provider or namespace
+    catalog_id=catalogue_identity(catalog,provider)
     identity=(locale,catalog_id,country_code)
     if state.get(key+"_r232_identity")!=identity or key+"_generation" not in state:
         state[key+"_r232_identity"]=identity
@@ -209,7 +210,7 @@ def render_unified_search(area, state, catalog, *, namespace, heading, country_c
             cache.move_to_end(query)
         else:
             index=cached_catalogue_index(catalog_id,catalog) if query.strip() else None
-            choices=build_choices(catalog,query,namespace,labels,locale,country_code=country_code,index=index)
+            choices=build_choices(catalog,query,provider,labels,locale,country_code=country_code,index=index)
             cache[query]=choices
             while len(cache)>32:
                 cache.popitem(last=False)
