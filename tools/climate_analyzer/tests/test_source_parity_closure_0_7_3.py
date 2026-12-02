@@ -19,6 +19,9 @@ EXPECTED_MAPPED = {
 EXPLICITLY_DEFERRED = {"ff", "pred", "ts", "tsmax", "tsmin", "zeitx"}
 
 
+from localized_legacy_contract import assert_catalog_label
+
+
 class SourceParityClosure073Tests(unittest.TestCase):
     def test_priority_a_mapping_boundary_is_closed_and_secondary_fields_remain_explicitly_deferred(self) -> None:
         self.assertEqual(set(FIELD_SPEC_BY_PROVIDER), EXPECTED_MAPPED)
@@ -43,8 +46,12 @@ class SourceParityClosure073Tests(unittest.TestCase):
 
     def test_compare_climates_remains_explicitly_epw_only_in_0_7_3(self) -> None:
         source = APP.read_text(encoding="utf-8")
-        self.assertIn("Add two or more EPW climates. All comparison metrics are calculated from EPW hourly data only.", source)
-        self.assertIn("Compare several EPW climates", source)
+        assert_catalog_label(self,source,"compare.add_intro","Add two or more EPW climates. Metrics use the selected source observations and derived quantities.",source_key="add_intro")
+        self.assertIn('st.caption(m("add_intro"))',source)
+        loader=source.split("def load_comparison_datasets(",1)[1].split("def render_r223_epw_comparison_basket(",1)[0]
+        self.assertIn("load_epw_from_bytes(",loader)
+        self.assertIn('bytes(item["payload"])',loader)
+        assert_catalog_label(self,source,"compare.intro","Compare several EPW climates using ranked metrics, overlays, small multiples and differences to a reference climate.",source_key="intro")
         doc = DOC.read_text(encoding="utf-8")
         self.assertIn("explicitly EPW-only", doc)
 

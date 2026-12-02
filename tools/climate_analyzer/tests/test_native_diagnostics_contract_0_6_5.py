@@ -65,6 +65,9 @@ def dataset_fixture() -> CanonicalClimateDataset:
     )
 
 
+from localized_legacy_contract import assert_catalog_label
+
+
 class NativeDiagnosticsBackend065Tests(unittest.TestCase):
     def tearDown(self) -> None:
         clear_historical_hourly_cache()
@@ -118,11 +121,18 @@ class NativeDiagnosticsUi065ContractTests(unittest.TestCase):
         self.assertIn("global analysis Data filter is intentionally not applied", self.source)
 
     def test_ui_distinguishes_source_and_analysis_cadence(self) -> None:
-        self.assertIn('st.caption(f"Source cadence: {source_interval:g} min")', self.source)
-        self.assertIn('st.caption(f"Canonical analysis cadence: {analysis_interval:g} min")', self.source)
-        self.assertIn("source {source_interval:g} min → canonical analysis {analysis_interval:g} min", self.source)
-        self.assertIn("Source records in loaded interval", self.source)
-        self.assertIn("canonical hourly analysis series", self.source)
+        self.assertIn('hm("cadence_source",value=f"{source_interval:g}")', self.source)
+        self.assertIn('hm("cadence_analysis",value=f"{analysis_interval:g}")', self.source)
+        self.assertIn('hm("source_analysis",source=f"{source_interval:g}",analysis=f"{analysis_interval:g}")', self.source)
+        for key,label in (("cadence_source","Source cadence: {value} min"),("cadence_analysis","Canonical analysis cadence: {value} min"),("source_analysis","GeoSphere Austria · source {source} min → canonical analysis {analysis} min")):
+            assert_catalog_label(self,self.source,"historical."+key,label,source_key=key)
+        from epw_climate_analyzer.i18n import get_translator
+        for locale in ("en","de","es","ru"):
+            t=get_translator(locale)
+            self.assertTrue(t.render("historical.source_records"))
+            self.assertTrue(t.render("historical.native_note"))
+            self.assertIn("10",t.render("historical.cadence_source",value="10"))
+            self.assertIn("60",t.render("historical.cadence_analysis",value="60"))
 
     def test_precipitation_ui_uses_native_records_only_for_native_occurrence_metrics(self) -> None:
         # 0.6.5 correctly stopped calling *hourly analysis rows* source records.

@@ -30,6 +30,34 @@ def atlas_live(d,df,context):
         from r28_live_route_capture import capture_atlas
         return capture_atlas(d,df,context)
     # Independently reproduce the new website controls at the Atlas reference settings.
+    if k in ("passive_annual","design_tail","design_day","shading_sunpath"):
+        from r28_live_route_capture import capture_atlas
+        return capture_atlas(d,df,context)
+    # Use the same public chart adapters as the website, with independently
+    # specified, matching control values (no Atlas or report renderer).
+    if k in ("facade_temperature","solar_cooling","solar_scatter"):
+        from epw_climate_analyzer.solar_analysis_views import facade_temperature_analysis,cooling_analysis,scatter_analysis
+        if k=="facade_temperature":
+            f,note,_=facade_temperature_analysis(df,cold=a[0],hot=a[1],locale="en")
+            return f,note
+        if k=="solar_cooling":
+            return cooling_analysis(df,a[0],temperature=24.,irradiance=300.,locale="en")
+        return scatter_analysis(df,"en")
+    if k in ("relative_sunshine","sky_joint","sky_scatter","sky_threshold"):
+        from epw_climate_analyzer.sky_analysis_views import relative_analysis,joint_analysis,scatter_analysis,threshold_analysis
+        if k=="relative_sunshine":
+            return relative_analysis(df,float(context["latitude"]),"en")
+        if k=="sky_joint":
+            return joint_analysis(df,float(a[0]),"en")
+        if k=="sky_scatter":
+            return scatter_analysis(df,"en")
+        return threshold_analysis(df,a[0],a[1],"en")
+    if k=="shading_orientation":
+        from epw_climate_analyzer.shading_findings import orientation_shading_result
+        from epw_climate_analyzer.p6_report_structure import temperature_thresholds
+        lo,hi=temperature_thresholds(context)
+        f,note,_=orientation_shading_result(df,geometry=cat.GEOMETRY,cold_c=lo,hot_c=hi,locale="en")
+        return f,note
     if k=="ridgeline":
         from epw_climate_analyzer.ridgeline import ridgeline_figure
         return ridgeline_figure(df,c,d.unit,cat.LABELS[c],grouping=a[0],bins=40,quantiles=True,wet_only=a[1]=="wet")
@@ -247,19 +275,9 @@ def standard_live(entry,df,context):
             from epw_climate_analyzer.wind_findings import wind_opportunity,wind_opportunity_figure,wind_design_interpretation
             table,sectors=wind_opportunity(df,min_speed_m_s=.5)
             return wind_opportunity_figure(table,sectors),wind_design_interpretation(df,min_speed_m_s=.5)
-        if k=="shading_orientation":
-            from epw_climate_analyzer.shading_findings import orientation_shading_table,orientation_shading_figure,orientation_shading_interpretation
-            table=orientation_shading_table(df,geometry=cat.GEOMETRY,cold_c=18.,hot_c=26.)
-            return orientation_shading_figure(table,cold_c=18.,hot_c=26.),orientation_shading_interpretation(table,cold_c=18.,hot_c=26.)
-        if k=="facade_temperature":
-            from epw_climate_analyzer.solar_findings import facade_temperature_table,facade_temperature_figure,facade_temperature_interpretation
-            table=facade_temperature_table(df,cold_c=18.,hot_c=26.)
-            return facade_temperature_figure(table,cold_c=18.,hot_c=26.),facade_temperature_interpretation(table,cold_c=18.,hot_c=26.)
-        # The website uses the same monthly relative sunshine statistic.
-        from epw_climate_analyzer.daylight import monthly_daylight_sunshine_summary
-        from epw_climate_analyzer.sky_findings import sunshine_interpretation
-        table=monthly_daylight_sunshine_summary(df,float(context["latitude"]))
-        return go.Figure(go.Bar(x=table["month"],y=table["relative_sunshine_pct"],marker_color=metric_color("relative_sunshine_pct"))),sunshine_interpretation(df,latitude=float(context["latitude"]),kind="relative_sunshine")
+        from epw_climate_analyzer.p6_report_structure import temperature_thresholds
+        args=temperature_thresholds(context) if k=="facade_temperature" else ()
+        return atlas_live(cat.Diagram(ident,chapter,title,k,c,u,args),df,context)
     mappings={
         "psychrometric":("psychrometric",("T-d","Climate zone")),
         "facade":("facade",("Bar chart",)),

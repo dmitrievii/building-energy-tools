@@ -73,7 +73,7 @@ def hash_text(s):
 def record(surface,ident,chapter,kind,args,status,reason="",note="",expected=""):
     actual={"sunpath_view","monthly_radiation","degree","day_indicators","cumulative",
             "freeze_cycles","snow_calendar","correlation","joint","condensation","moisture","illumination",
-            "total","eligibility_map","eligibility_total","temp_threshold","passive","nv_special"}
+            "total","eligibility_map","eligibility_total","temp_threshold","passive","nv_special","passive_annual","design_day","design_tail","shading_sunpath"}
     verification="actual UI renderer" if (surface=="Atlas" and (kind in actual or kind=="utci" or kind.startswith("utci_"))) or (
         surface=="Standard report" and (kind in ("sunpath","degree","utci","utci_shading","illumination","nv","night","shade","snow_hours","hvac_design_hot","hvac_design_cold","total"))) else "independent chart construction"
     if status!="PARITY_PASS" and status!="PARITY_FAIL":verification="not qualified"

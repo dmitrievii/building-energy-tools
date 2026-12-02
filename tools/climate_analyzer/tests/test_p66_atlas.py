@@ -85,7 +85,13 @@ class AtlasTests(unittest.TestCase):
         df=self.fixture()
         for coverage in c.LEVELS:
             rows=c.catalogue(df,{},coverage)
-            self.assertFalse(any(d.kind in ("design_tail","tail_curve") for d in rows))
+            # The later design-condition UI deliberately restores the empirical
+            # design screen, distinct from the ordinary duration curve.
+            self.assertFalse(any(d.kind=="tail_curve" for d in rows))
+            screens=[d for d in rows if d.kind=="design_tail"]
+            self.assertEqual({(d.column,d.args) for d in screens},
+                             {(column,(upper,)) for column in (c.T,c.W,c.H) for upper in (True,False)})
+            self.assertEqual(len(screens),6)
             self.assertEqual(len([d for d in rows if d.kind=="critical_windows"]),6)
             self.assertTrue(any(d.kind=="duration" and d.column==c.T for d in rows))
 

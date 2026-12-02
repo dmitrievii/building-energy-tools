@@ -14,6 +14,9 @@ def function_block(source: str, name: str, next_name: str) -> str:
     return source[start:end]
 
 
+from localized_legacy_contract import assert_catalog_label
+
+
 class UxCleanup074C3Tests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
@@ -39,13 +42,14 @@ class UxCleanup074C3Tests(unittest.TestCase):
         fig,_=extensive_total_figure(df,"sunshine_duration_s","Daily")
         self.assertAlmostEqual(float(fig.data[0].y[0]),.5)
         self.assertIn("fixed_variable_label=q", block)
-        self.assertIn("describe complementary observed conditions", block)
+        self.assertIn('msg("intro",locale)',block)
+        assert_catalog_label(self,block,"sky.intro","Astronomical daylight follows date and latitude. Measured sunshine duration, sky cover and exterior illuminance describe complementary observed conditions. Sunshine duration is summed; sky cover and illuminance use the selected statistical aggregation.",source_key="intro")
 
     def test_natural_ventilation_removes_redundant_month_hour_route(self) -> None:
         block = function_block(self.source, "render_natural_ventilation", "render_hvac_passive")
         self.assertNotIn('"Month × hour suitability"', block)
         self.assertIn('compare_options = ["Hour of day"] if time_basis(df_nv) == CHRONOLOGICAL', block)
-        self.assertIn("Switch Time basis to Calendar profile", block)
+        assert_catalog_label(self,block,"nv.audit.chronological","Chronological natural-ventilation heat maps keep real periods in sequence across years. Choose Calendar profile to compare equivalent calendar periods by year.")
 
     def test_humidity_is_canonical_for_moisture_thresholds_and_hvac_has_no_duplicate_routes(self) -> None:
         humidity = function_block(self.source, "render_humidity", "render_wind")

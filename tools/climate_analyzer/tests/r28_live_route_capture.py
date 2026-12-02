@@ -114,6 +114,18 @@ def capture_atlas(d,df,context):
         low,high=context.get("temperature thresholds",(18.,26.))
         return _capture(df,"temperature_threshold_panel",{"temperature_threshold_period":a[0],"temperature_threshold_mode":"Heating and cooling thresholds",
              "temperature_condition_heating":low,"temperature_condition_cooling":high})
+    if k=="passive_annual":
+        return _capture(df,"render_hvac_passive",{"Analysis type":"Passive strategy summary","passive_strategy_view":"Annual totals","passive_strategy_annual_summary":"By year" if a and a[0]=="by_year" else "Selected-period summary"})
+    if k=="design_day":
+        return _capture(df,"render_hvac_passive",{"Analysis type":"Design-day candidates","p4_hvac_design":"Daily ranking","p4_hvac_ranking":a[0]})
+    if k=="design_tail":
+        return _capture(df,"hvac_panel",{"p4_hvac_quantity":LABELS[c],"p4_hvac_tail":"Upper (cooling / moisture)" if a[0] else "Lower (heating)","p4_hvac_view":"Statistical design conditions"})
+    if k=="shading_sunpath":
+        style,inverted=a
+        if style=="Technical" and inverted:
+            from r28_specialized_routes import UnmatchedRoute
+            raise UnmatchedRoute("Technical sun path has no invert-axis control")
+        return _capture(df,"render_sun_path",{"shading_sun_path_chart_type":{"2D":"2D sun-path diagram","Technical":"Technical sun-path diagram"}[style],"solar_path_invert":bool(inverted)},app_kwargs={"shading_geometry":cat.GEOMETRY})
     if k=="passive":
         return _capture(df,"render_hvac_passive",{"Analysis type":"Passive strategy summary","passive_strategy_view":"Monthly strategy matrix"})
     if k=="nv_special":
