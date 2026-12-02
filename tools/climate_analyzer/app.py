@@ -1909,11 +1909,11 @@ def render_climate_file_source() -> None:
         filtered_catalog,
         selected_group,
     )
+    from epw_climate_analyzer.climate_file_selection import select_climate_file, clear_file_selection
     if selected_climates.empty:
-        if geographic_target is not None:
-            st.warning(m("no_downloads"))
-            return
-        selected_climates = filtered_catalog.head(1).copy()
+        clear_file_selection(state, "station_climate_choice_file")
+        st.warning(m("no_downloads"))
+        return
 
     with right:
         st.markdown(provider_text(st.session_state, "#### Selected station"))
@@ -1938,18 +1938,13 @@ def render_climate_file_source() -> None:
         )
 
         st.markdown(provider_text(st.session_state, "#### Available climates at this station"))
-        climate_labels = [climate_option_label(row) for _, row in selected_climates.iterrows()]
-        if not climate_labels:
+        selected = select_climate_file(
+            st, state, provider_text(state, "Choose climate file"), selected_climates,
+            key="station_climate_choice_file",
+        )
+        if selected is None:
             st.warning(m("no_downloads"))
-            selected = filtered_catalog.iloc[0]
-        else:
-            climate_index = st.selectbox(
-                provider_text(st.session_state, "Choose climate file"),
-                list(range(len(climate_labels))),
-                format_func=lambda i: climate_labels[i],
-                key=f"station_climate_choice_{selected_group['station_group_id']}",
-            )
-            selected = selected_climates.iloc[int(climate_index)]
+            return
 
         st.dataframe(
             table_display(state,pd.DataFrame(
@@ -2827,23 +2822,14 @@ def render_r223_epw_comparison_basket(active_file: ClimateFilePayload | None) ->
                 show_nearest(st,ranked,id_column="station_group_id",namespace="comparison",
                              selection_key="_r229_comparison_group")
             st.caption(m("matching",count=str(len(filtered_catalog))))
-            if not filtered_catalog.empty:
-                if geographic_target is not None:
-                    station_options = {
-                        f"{station_label(row)} · {distance_label(row[DISTANCE],get_locale(st.session_state))} · {row['station_id']}":str(row["station_id"])
-                        for _,row in filtered_catalog.iterrows()}
-                else:
-                    station_options = station_options_from_catalog(filtered_catalog, limit=10000)
-                if geographic_target is not None:
-                    from epw_climate_analyzer.i18n.widgets import localized_selectbox
-                    file_labels={v:k for k,v in station_options.items()}
-                    selected_id=localized_selectbox(st,st.session_state,m("station"),list(file_labels),
-                        key="_r229_comparison_file",format_func=lambda v:file_labels[v])
-                else:
-                    label = st.selectbox(m("station"), list(station_options.keys()), key="comparison_station_select")
-                    selected_id=station_options[label]
-                selected = filtered_catalog[filtered_catalog["station_id"].astype(str) == selected_id].iloc[0]
-                if st.button(m("download_station"), type="primary"):
+            from epw_climate_analyzer.climate_file_selection import select_climate_file
+            file_catalog = filtered_catalog if geographic_target is not None else filtered_catalog.head(10000)
+            selected = select_climate_file(
+                st, st.session_state, provider_text(st.session_state, "Choose climate file"), file_catalog,
+                key="_r229_comparison_file", include_station=True,
+            )
+            if selected is not None:
+                if st.button(m("download_station"), type="primary", key="_r229_comparison_download"):
                     try:
                         with st.spinner(m("downloading")):
                             result = download_station_epw(selected)

@@ -254,7 +254,18 @@ def _extract_epw_from_zip(zip_payload: bytes, archive_name: str) -> tuple[str, b
             if not candidates:
                 raise ValueError(f"The archive '{archive_name}' does not contain an EPW file.")
 
-            selected = sorted(candidates, key=lambda item: (PurePosixPath(item.filename).parent.parts, len(item.filename)))[0]
+            # Climate.OneBuilding archives usually contain exactly one EPW.
+            # If several are present, admit only a unique exact archive-stem
+            # match, rather than silently activating a different dataset.
+            expected_stem = Path(archive_name).stem.casefold()
+            matching = [item for item in candidates
+                        if PurePosixPath(item.filename).stem.casefold() == expected_stem]
+            if len(candidates) == 1:
+                selected = candidates[0]
+            elif len(matching) == 1:
+                selected = matching[0]
+            else:
+                raise ValueError(f"The archive '{archive_name}' contains ambiguous EPW files.")
             epw_payload = archive.read(selected)
             epw_name = Path(selected.filename).name
             validate_epw_payload(epw_payload, epw_name)
@@ -309,7 +320,16 @@ def download_climate_file(url: str, timeout_s: int = 120) -> DownloadResult:
 
 def download_station_epw(station: pd.Series) -> DownloadResult:
     """Download and extract the EPW file for a selected catalog station."""
-    return download_climate_file(str(station["download_url"]))
+    requested_url = str(station["download_url"])
+    result = download_climate_file(requested_url)
+    # When both provider filenames declare a climatological period, they must
+    # agree. A provider alias without a period is not evidence of a mismatch.
+    period = re.compile(r"(?<!\d)\d{4}-\d{4}(?!\d)")
+    expected = period.search(_safe_file_name_from_url(requested_url))
+    observed = period.search(result.file_name)
+    if expected and observed and expected.group() != observed.group():
+        raise ValueError("Downloaded EPW period differs from the selected climate file.")
+    return result
 
 
 def load_station_catalog(path: str | Path | None = None) -> pd.DataFrame:

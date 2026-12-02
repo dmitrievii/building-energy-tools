@@ -245,7 +245,7 @@ try{
   await p.waitForFunction(()=>document.querySelector('.st-key-comparison_enable_station_browser input[type="checkbox"]')?.checked===true,{},{timeout:90000});
   await choose(p,'comparison','en','München',2867714);
   await checkNearest(p,'en','comparison',true);
-  await wait(p,p.locator('.st-key-_r229_comparison_file__i18n_en [role="combobox"]'));
+  await wait(p,p.locator('[class*="st-key-_r229_comparison_file_"][class*="__i18n_en"] [role="combobox"]'));
   await evidence(p,'comparison',1280);
  }catch(e){await p.screenshot({path:out+'/comparison-failure.png',fullPage:true});await fs.writeFile(out+'/comparison-failure.json',JSON.stringify({error:String(e),body:(await p.locator('body').innerText()).slice(0,20000)},null,2));throw e;}
  finally{await context.close();}
