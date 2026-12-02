@@ -1,3 +1,4 @@
+import {verifyMonthlyRequestReferences} from './r231_monthly_transaction_browser.mjs';
 // Browser regression for the shared readiness contract, including unrelated
 // tables, incremental Glide mounting, detached nodes and ambiguous forms.
 import assert from 'node:assert/strict';
@@ -24,4 +25,13 @@ try{
  await page.evaluate(()=>{const f=document.querySelector('[data-testid="stForm"]');f.after(f.cloneNode(true));});
  await assert.rejects(waitForMonthlyEditor(page,400),/did not become uniquely ready/);
  console.log('HF6 shared DataEditor browser contract PASS');
+ const expected={stationId:'105',parameters:['rf_mittel','p','tl_mittel']};
+ const reference='https://dataset.api.hub.geosphere.at/v1/station/historical/klima-v2-1m?station_ids=105&parameters=rf_mittel%2Cp%2Ctl_mittel&start=2020-01-01T00%3A00%3A00Z&end=2025-12-31T23%3A59%3A00Z';
+ assert.equal(verifyMonthlyRequestReferences([reference],expected).length,1);
+ assert.throws(()=>verifyMonthlyRequestReferences([reference.replace('station_ids=105','station_ids=106')],expected),/station mismatch/);
+ assert.throws(()=>verifyMonthlyRequestReferences([reference.replace('%2Cp','')],expected),/parameters mismatch/);
+ assert.throws(()=>verifyMonthlyRequestReferences([reference.replace('%2Cp','%2Cp%2Cp_flag')],expected),/parameters mismatch/);
+ assert.throws(()=>verifyMonthlyRequestReferences([reference.replace('klima-v2-1m','klima-v2-1h')],expected),/No actual monthly/);
+ assert.throws(()=>verifyMonthlyRequestReferences([],expected),/No actual monthly/);
+ console.log('HF7 exact monthly transaction provenance contract PASS');
 }finally{await browser.close();}

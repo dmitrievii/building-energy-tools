@@ -249,6 +249,21 @@ class R231(unittest.TestCase):
         self.assertIn("assert.rejects(waitForMonthlyEditor",fixture)
         self.assertIn("old.replaceWith(fresh)",fixture)
 
+    def test_monthly_activation_requires_real_submit_and_provenance(self):
+        deployment=Path(__file__).resolve().parents[3]/"deployment"
+        helper=(deployment/"r231_monthly_transaction_browser.mjs").read_text(encoding="utf-8")
+        for required in ("await submit.click(", "station_ids", "searchParams.get('parameters')",
+                         "verifyMonthlyRequestReferences(references,expected)",
+                         "Current climate: ", "Data source details", "Climate overview",
+                         "Activated provider parameters mismatch", "No actual monthly measurement request"):
+            self.assertIn(required,helper)
+        for name in ("pr98_geosphere_request_fast_smoke_v2.mjs","pr83_visual_walkthrough_core.mjs"):
+            source=(deployment/name).read_text(encoding="utf-8")
+            self.assertIn("await submitAndVerifyMonthlyActivation(page,",source)
+        source=(deployment/"pr98_geosphere_request_fast_smoke_v2.mjs").read_text(encoding="utf-8")
+        self.assertIn("toggledFromFreshBaseline:true",source)
+        self.assertNotIn("if (state.load === 'true') return state;",source)
+
     def test_locale_keys(self):
         for locale in ("en","de","es","ru"):
             for key in ("station","filter","filter_note"):

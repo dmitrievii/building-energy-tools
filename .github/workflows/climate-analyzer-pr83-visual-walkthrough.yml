@@ -7,6 +7,7 @@ on:
       - 'deployment/r219_navigation.mjs'
       - 'tools/climate_analyzer/epw_climate_analyzer/sidebar_layout.py'
       - 'deployment/pr83_visual_walkthrough_core.mjs'
+      - 'deployment/r231_monthly_transaction_browser.mjs'
       - 'deployment/r231_monthly_editor_browser.mjs'
       - 'deployment/r231_monthly_editor_browser_test.mjs'
       - 'tools/climate_analyzer/epw_climate_analyzer/source_parity_runtime.py'

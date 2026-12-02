@@ -1,3 +1,4 @@
+import { submitAndVerifyMonthlyActivation } from './r231_monthly_transaction_browser.mjs';
 import { waitForMonthlyEditor, monthlyEditorRowCount } from './r231_monthly_editor_browser.mjs';
 import { selectUnifiedGeoSphere } from './r231_geosphere_browser.mjs';
 import fs from 'node:fs/promises';
@@ -129,7 +130,7 @@ async function labelledInput(frame, label, timeoutMs = 20000) {
 
 async function selectStation(page) {
   let frame=await appFrame(page,'Selected station',60000);
-  await selectUnifiedGeoSphere(frame,STATION_ID);
+  await selectUnifiedGeoSphere(frame,STATION_ID,STATION_NAME);
   frame=await appFrame(page,'Measured variables to load',60000);
   await frame.locator('.st-key-_r231_geosphere_station_receipt').getByText('ID: '+STATION_ID,{exact:true}).waitFor({state:'visible',timeout:60000});
   return frame;
@@ -196,35 +197,32 @@ async function measuredEditorRowCount(frame) {
   return monthlyEditorRowCount(frame);
 }
 async function selectParameterSet(page, name) {
-  const initial = await waitMonthlySurface(page, 12000);
-  const radio = initial.getByRole('radio', { name, exact: true }).last();
-  if (await radio.count().catch(() => 0) && await radio.isChecked().catch(() => false)) return initial;
-
-  const beforeRows = await measuredEditorRowCount(initial);
-  const oldLoadHandle = await initial.getByRole('button', { name: LOAD_LABEL, exact: true }).first().elementHandle().catch(() => null);
-  if (await radio.count().catch(() => 0) && await radio.isVisible().catch(() => false)) {
-    await radio.check({ force: true, timeout: 5000 }).catch(async () => {
-      await initial.getByText(name, { exact: true }).last().click({ force: true, timeout: 5000 });
-    });
-  } else {
-    await initial.getByText(name, { exact: true }).last().click({ force: true, timeout: 5000 });
-  }
-
-  const started = performance.now();
-  while (performance.now() - started < 20000) {
-    const frame = await appFrame(page, 'Measured variables to load', 5000).catch(() => null);
-    if (!frame) continue;
-    const selected = frame.getByRole('radio', { name, exact: true }).last();
-    const checked = Boolean(await selected.count().catch(() => 0) && await selected.isChecked().catch(() => false));
-    const afterRows = await measuredEditorRowCount(frame);
-    const oldDetached = oldLoadHandle ? await oldLoadHandle.evaluate((node) => !node.isConnected).catch(() => true) : true;
-    const editorChanged = beforeRows != null && afterRows != null && beforeRows !== afterRows;
-    if (checked && (oldDetached || editorChanged)) return waitMonthlySurface(page, 10000);
-    await sleep(160);
-  }
-  throw new Error(`Parameter set did not finish Streamlit rerun: ${name}`);
+  const initial=await waitForMonthlyEditor(page);
+  const radio=initial.frame.getByRole('radio',{name,exact:true}).last();
+  if(await radio.count()&&await radio.isChecked())return initial.frame;
+  const old=await initial.editor.elementHandle({timeout:5000});
+  if(!old)throw Error('Missing old monthly editor before parameter-set change');
+  try{
+    if(await radio.count()&&await radio.isVisible()){
+      await radio.check({force:true,timeout:5000}).catch(async()=>{
+        await initial.frame.getByText(name,{exact:true}).last().click({force:true,timeout:5000});
+      });
+    }else await initial.frame.getByText(name,{exact:true}).last().click({force:true,timeout:5000});
+    const deadline=Date.now()+45000;
+    while(Date.now()<deadline){
+      const live=await waitForMonthlyEditor(page,Math.max(1000,Math.min(5000,deadline-Date.now()))).catch(()=>null);
+      if(!live)continue;
+      const selected=live.frame.getByRole('radio',{name,exact:true}).last();
+      const changed=await old.evaluate(node=>!node.isConnected).catch(()=>true);
+      if(changed&&await selected.count()&&await selected.isChecked()){
+        // New widget generation, not merely a different catalogue row count.
+        return live.frame;
+      }
+      await sleep(180);
+    }
+    throw Error('Parameter-set change did not mount a new ready editor: '+name);
+  }finally{await old.dispose().catch(()=>{});}
 }
-
 async function variableEditor(page) {
   return waitForMonthlyEditor(page);
 }
@@ -355,21 +353,15 @@ async function waitProviderState(page, provider, expected, timeoutMs = 7000) {
 }
 
 async function selectProvider(page, provider) {
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    const state = await providerState(page, provider);
-    if (state.load === 'true') return state;
-    if (state.load !== 'false') throw new Error(`Unexpected Load state for ${provider}: ${state.load}`);
-
-    await addressLoadCell(page, provider, state.dataIndex);
-    await page.keyboard.press('Space');
-    try { return await waitProviderState(page, provider, 'true', 8000); }
-    catch (error) {
-      if (attempt === 2) throw error;
-    }
-  }
-  throw new Error(`Could not select provider ${provider}.`);
+  // All callers establish a fresh empty baseline (actual empty submit).
+  // Glide accessibility text is diagnostic, not authority to skip a toggle.
+  const state=await providerState(page,provider);
+  await addressLoadCell(page,provider,state.dataIndex);
+  await page.keyboard.press('Space');
+  await sleep(500);
+  return {provider,dataIndex:state.dataIndex,accessibilityBeforeToggle:state.load,
+    toggledFromFreshBaseline:true};
 }
-
 const report = {
   schema: 'climate-analyzer-geosphere-request-fast-v2-stepwise-glide',
   mode: FAST_MODE ? 'fast' : 'load-path',
@@ -381,11 +373,11 @@ const report = {
   error: null,
 };
 
-let browser;
+let browser,page;
 try {
   browser = await chromium.launch({ executablePath: CHROME_PATH, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   const context = await browser.newContext({ viewport: { width: 1440, height: 1100 }, locale: 'en-US' });
-  const page = await context.newPage();
+  page = await context.newPage();
   page.on('pageerror', (error) => report.page_errors.push(String(error)));
   page.on('console', (message) => { if (message.type() === 'error') report.console_errors.push(message.text()); });
 
@@ -398,8 +390,11 @@ try {
   report.checks.initial_empty_submit_blocked = true;
 
   await selectParameterSet(page, 'All provider parameters');
-  for (const provider of REQUIRED) await selectProvider(page, provider);
-  report.checks.all_three_selected = true;
+  await assertEmptySubmitBlocked(page);
+  const allToggles=[];
+  for (const provider of REQUIRED) allToggles.push(await selectProvider(page, provider));
+  report.checks.all_three_selected = allToggles.length===REQUIRED.length;
+  report.checks.all_three_toggle_evidence=allToggles;
   if ((await bodyText(await appFrame(page, 'Measured variables to load'))).includes('GeoSphere load complete')) {
     throw new Error('Checkbox edit triggered provider loading.');
   }
@@ -414,13 +409,16 @@ try {
   report.checks.core_to_all_stays_empty = true;
 
   await selectParameterSet(page, 'Core variables');
-  for (const provider of REQUIRED) await selectProvider(page, provider);
-  report.checks.reselection_after_roundtrip = true;
+  await assertEmptySubmitBlocked(page);
+  const coreToggles=[];
+  for (const provider of REQUIRED) coreToggles.push(await selectProvider(page, provider));
+  report.checks.reselection_after_roundtrip = coreToggles.length===REQUIRED.length;
+  report.checks.core_toggle_evidence=coreToggles;
 
   if (!FAST_MODE) {
-    const frame = await waitMonthlySurface(page);
-    await frame.getByRole('button', { name: LOAD_LABEL, exact: true }).first().click({ timeout: 10000 });
-    await appFrame(page, 'Overview', 120000);
+    report.checks.monthly_transaction=await submitAndVerifyMonthlyActivation(page,{
+      stationId:STATION_ID,stationName:STATION_NAME,parameters:REQUIRED
+    });
     report.checks.dataset_activated_after_explicit_load = true;
   } else {
     const frame = await appFrame(page, 'Measured variables to load');
@@ -432,6 +430,11 @@ try {
   report.success = true;
 } catch (error) {
   report.error = String(error?.stack || error);
+  if(page){
+    report.failure_body=(await bodyText(page.mainFrame())).slice(0,20000);
+    await fs.mkdir(OUT_PATH.split('/').slice(0,-1).join('/')||'.',{recursive:true});
+    await page.screenshot({path:OUT_PATH.replace(/\.json$/,'')+'-failure.png',fullPage:true}).catch(()=>{});
+  }
   process.exitCode = 1;
 } finally {
   report.completed_at_utc = new Date().toISOString();

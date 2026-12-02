@@ -1,3 +1,4 @@
+import { submitAndVerifyMonthlyActivation } from './r231_monthly_transaction_browser.mjs';
 import { waitForMonthlyEditor } from './r231_monthly_editor_browser.mjs';
 import { selectUnifiedGeoSphere } from './r231_geosphere_browser.mjs';
 import { clickGroupedNavigation } from './r219_navigation.mjs';
@@ -352,8 +353,9 @@ try {
   await load.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
   await sleep(700);
   await screenshot(page, '02-monthly-core-selected.png');
-  await load.click({ timeout: 15000 });
-  await appFrame(page, 'Overview', 180000);
+  report.checks.monthly_transaction=await submitAndVerifyMonthlyActivation(page,{
+    stationId:fixture.station_id,stationName:fixture.station_name,parameters:REQUIRED
+  });
   // Only the successful provider-load transition proves that the three staged
   // checkbox edits reached Python. Do not mark selection success before this.
   report.checks.required_core_variables_selected = true;
