@@ -1739,6 +1739,7 @@ def render_climate_file_source() -> None:
         render_geosphere_source()
         return
 
+    from epw_climate_analyzer.climate_file_selection import select_climate_file, clear_file_selection
     _ensure_map_dependencies()
     st.subheader(provider_text(st.session_state, "Find a climate from Climate.OneBuilding"))
     st.caption(
@@ -1754,6 +1755,7 @@ def render_climate_file_source() -> None:
         manifest=load_station_catalog_manifest()
         st.caption(m("catalog_summary",version=str(manifest.catalog_version),count=number(len(catalog),locale),date=str(manifest.source_snapshot_date),coverage=str(manifest.coverage)))
     if catalog.empty:
+        clear_file_selection(state, "station_climate_choice_file")
         st.error(m("catalog_empty"))
         return
 
@@ -1787,6 +1789,7 @@ def render_climate_file_source() -> None:
     refresh_target_view(st.session_state,"onebuilding",geographic_target,
                         epoch_key="station_map_view_epoch",selection_key="selected_station_group_id")
     if filtered_catalog.empty:
+        clear_file_selection(state, "station_climate_choice_file")
         if geographic_target is not None:
             ranked=nearest_candidates(st,filtered_catalog.iloc[:0],geographic_target,id_column="station_group_id")
             show_nearest(st,ranked,id_column="station_group_id",namespace="onebuilding",
@@ -1809,6 +1812,7 @@ def render_climate_file_source() -> None:
         # Only derived view caches depend on the target; the full catalog/group cache does not.
         map_cache_key += "|target=" + repr(target_identity(geographic_target))
     if station_groups_all.empty:
+        clear_file_selection(state, "station_climate_choice_file")
         if geographic_target is None:st.warning(m("catalog_no_groups"))
         return
 
@@ -1909,7 +1913,6 @@ def render_climate_file_source() -> None:
         filtered_catalog,
         selected_group,
     )
-    from epw_climate_analyzer.climate_file_selection import select_climate_file, clear_file_selection
     if selected_climates.empty:
         clear_file_selection(state, "station_climate_choice_file")
         st.warning(m("no_downloads"))
