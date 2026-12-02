@@ -7,6 +7,11 @@ presentation-only marker supplies a cropped native Plotly colourbar.
 from __future__ import annotations
 
 import math
+import base64
+import binascii
+from hashlib import sha256 as _legend_source_sha256
+from pathlib import Path as _LegendSourcePath
+_RUNTIME_SOURCE_SHA256 = _legend_source_sha256(_LegendSourcePath(__file__).read_bytes()).hexdigest()
 from decimal import Decimal, ROUND_FLOOR, ROUND_CEILING
 import re
 import numpy as np
@@ -114,12 +119,51 @@ def crop_palette(palette, domain_lo, domain_hi, lo, hi, reverse=False):
     return result
 
 
+def _array(raw):
+    """Read Plotly 6 typed arrays without changing the scientific trace.
+
+    A JSON/figure round trip may retain the bdata mapping rather than
+    materializing a NumPy array. The serialized numeric values are exact.
+    """
+    if isinstance(raw, dict):
+        dtype = raw.get("dtype")
+        if dtype not in ("f4", "f8", "i1", "i2", "i4", "u1", "u2", "u4"):
+            raise ValueError("Unsupported Plotly numeric dtype")
+        payload = base64.b64decode(raw["bdata"], validate=True)
+        a = np.frombuffer(payload, dtype=np.dtype(dtype).newbyteorder("<"))
+        shape = raw.get("shape")
+        if shape is not None:
+            dims = tuple(int(d.strip()) for d in str(shape).split(","))
+            if not dims or any(d < 0 for d in dims) or math.prod(dims) != a.size:
+                raise ValueError("Invalid Plotly numeric shape")
+            a = a.reshape(dims)
+        return a
+    return np.asarray(raw)
+
+
 def _finite(raw):
     try:
-        v = np.asarray(raw, dtype=float)
+        v = np.asarray(_array(raw), dtype=float)
         return v[np.isfinite(v)]
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, KeyError, binascii.Error, OverflowError):
         return np.array([], dtype=float)
+
+
+def _first_coordinate(raw):
+    if raw is None:
+        return 0
+    a = _array(raw)
+    if a.size == 0:
+        return 0
+    v = a.flat[0]
+    return v.item() if isinstance(v, np.generic) else v
+
+
+def _equal_cells(a, b):
+    try:
+        return np.array_equal(_array(a), _array(b), equal_nan=True)
+    except (TypeError, ValueError, KeyError, binascii.Error, OverflowError):
+        return False
 
 
 def _admitted(fig, t, unit, values):
@@ -162,7 +206,7 @@ def restore(fig):
 def _unit(fig, index, t, owner):
     from .i18n.chart_identity import identity_metadata, indexed_label
     return str(_meta(t).get("canonical_heatmap_colorbar") or indexed_label(
-        identity_metadata(fig), "colorbar_titles", index, owner.colorbar.title.text or ""))
+        identity_metadata(fig), "colorbar_titles", index, "") or owner.colorbar.title.text or "")
 
 
 def _carrier(t, scale, bar, lo, hi):
@@ -175,8 +219,8 @@ def _carrier(t, scale, bar, lo, hi):
     if t.type in ("barpolar", "scatterpolar"):
         return go.Scatterpolar(theta=[0,0], r=[0,0], subplot=t.subplot, **opts)
     # Existing cell coordinates: no axis expansion and no extra visible marks.
-    x = t.x[0] if t.x is not None and len(t.x) else 0
-    y = t.y[0] if t.y is not None and len(t.y) else 0
+    x = _first_coordinate(t.x)
+    y = _first_coordinate(t.y)
     return go.Scatter(x=[x,x], y=[y,y], xaxis=t.xaxis, yaxis=t.yaxis, **opts)
 
 
@@ -225,7 +269,7 @@ def apply(fig):
                     candidates = [t for t in fig.data if _meta(t).get(CONTOUR_LAYER) and
                                   t.type == "contour" and t.showscale is not False and
                                   t.xaxis == source.xaxis and t.yaxis == source.yaxis and
-                                  np.array_equal(np.asarray(t.z),np.asarray(source.z),equal_nan=True)]
+                                  _equal_cells(t.z,source.z)]
                 if len(candidates) != 1: continue
                 anchor = candidates[0]
             owner = anchor.marker if anchor.type in ("barpolar","scatterpolar") else anchor
@@ -241,7 +285,7 @@ def apply(fig):
         else:
             if not values or not owner.colorscale: continue
             ticks = owner.colorbar.ticktext
-            if ticks and any(not re.fullmatch(r"[-+]?\d+(?:[.,]\d+)?(?:\s*%)?",str(v).strip()) for v in ticks):
+            if ticks and any(not re.fullmatch(r"[-+]?\d+(?:[.,]\d+)?(?:\s*%)?",str(v).strip().replace("−","-")) for v in ticks):
                 continue
             lo,hi = min(float(v.min()) for v in values),max(float(v.max()) for v in values)
             if domain_lo is None or domain_hi is None: continue
@@ -260,11 +304,24 @@ def apply(fig):
                 else: tickvals[-1]=b
                 bar.update(tickmode="array",tickvals=tickvals)
                 carrier = _carrier(anchor,scale,bar,a,b)
-            except (ValueError,TypeError,OverflowError): continue
+            except (ValueError,TypeError,OverflowError,KeyError,binascii.Error): continue
             if shared: state["axes"].append([ref,owner.showscale])
             else: state["traces"].append([next(i for i,t in enumerate(fig.data) if t is anchor),owner is not anchor,owner.showscale])
             owner.showscale = False
             fig.add_trace(carrier)
     if state["axes"] or state["traces"]:
         fig.layout.meta = {**_meta(fig.layout),STATE:state}
+    return fig
+
+def ensure_temporal_legend(fig):
+    """Recover a missing legend on a canonical explorer/report snapshot.
+
+    Preserve an existing carrier and its print styling. Never reinterpret
+    categorical, angular or unrelated figures. No geometry or data changes.
+    """
+    if not any(_meta(t).get(LAYER) for t in fig.data) and any(
+        t.type == "heatmap" and _meta(t).get("heatmap_quantity") and
+        _meta(t).get("heatmap_semantics") == "continuous" for t in fig.data
+    ):
+        apply(fig)
     return fig

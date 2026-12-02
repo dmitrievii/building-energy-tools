@@ -224,7 +224,8 @@ def report_figure(fig,*,width_pt,height_pt,font_pt=11,external_zone_legend=False
     f=restore_canonical_labels(go.Figure(raw))
     # Report snapshots may be generated without the browser font pass.
     # Explicitly style the visible R2.28 colourbar, not the hidden source bar.
-    from .dynamic_heatmap_legend import LAYER as DYNAMIC_LEGEND
+    from .dynamic_heatmap_legend import LAYER as DYNAMIC_LEGEND, ensure_temporal_legend
+    ensure_temporal_legend(f)
     for trace in f.data:
         if isinstance(trace.meta,dict) and trace.meta.get(DYNAMIC_LEGEND):
             trace.marker.colorbar.update(tickfont=dict(size=px,family=print_family),

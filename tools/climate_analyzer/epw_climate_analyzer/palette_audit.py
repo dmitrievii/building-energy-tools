@@ -28,6 +28,17 @@ def inspect_palette(fig):
         if tr.get("visible") in (False,"legendonly") or tr.get("opacity")==0:continue
         kind=tr.get("type","scatter");name=str(tr.get("name",""))
         marker=tr.get("marker",{});line=tr.get("line",{})
+        # The cropped legend is a presentation-only view of the same physical
+        # palette. Validate its explicit channels separately; do not hash its
+        # presentation range as another scientific series.
+        meta=tr.get("meta")
+        if isinstance(meta,dict) and meta.get("ige_dynamic_heatmap_legend"):
+            lo,hi=marker.get("cmin"),marker.get("cmax")
+            if (not meta.get("presentation_only_trace") or
+                    marker.get("opacity")!=0 or marker.get("showscale") is not True or
+                    not marker.get("colorscale") or lo is None or hi is None or not lo<hi):
+                missing.append(f"{i}:{name}:dynamic-legend")
+            continue
         mode=tr.get("mode","lines")
         fill=tr.get("fillcolor")
         color=marker.get("color");lc=line.get("color")

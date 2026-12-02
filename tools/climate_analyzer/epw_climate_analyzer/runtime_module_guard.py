@@ -17,6 +17,7 @@ import inspect
 from hashlib import sha256
 from pathlib import Path
 from types import ModuleType
+from threading import RLock
 
 _RUNTIME_GUARD_SOURCE_SHA256=sha256(Path(__file__).read_bytes()).hexdigest()
 
@@ -247,3 +248,35 @@ def ensure_current_heatmap_runtime() -> ModuleType:
     if _stale_source(theme) or _stale_source(charts) or _missing_callable_parameters(charts, "temporal_heatmap_chart", required):
         raise RuntimeError("Heat-map runtime is incompatible after refresh. Restart the Streamlit worker.")
     return charts
+
+
+_LEGEND_RUNTIME_LOCK = RLock()
+_LEGEND_RUNTIME_MODULES = ("dynamic_heatmap_legend", "heatmap_presentation", "chart_presentation")
+_LEGEND_RUNTIME_VERIFIED = {}
+
+
+def ensure_current_legend_runtime() -> ModuleType:
+    """Verify active presentation code, not just files on disk.
+
+    A Streamlit worker can retain pre-release modules and the old global
+    plotly_chart closure. Refresh the three presentation-only owners in
+    dependency order once per changed source generation. The global wrapper
+    installer compares the loaded source identity and rebinds to its original
+    Streamlit callable instead of nesting wrappers.
+    """
+    with _LEGEND_RUNTIME_LOCK:
+        for name in _LEGEND_RUNTIME_MODULES:
+            module = importlib.import_module("epw_climate_analyzer." + name)
+            path = Path(module.__file__)
+            st = path.stat()
+            token = (st.st_mtime_ns, st.st_size, st.st_ino, getattr(module, "__spec__", None),
+                     getattr(module, "_RUNTIME_SOURCE_SHA256", None))
+            if _LEGEND_RUNTIME_VERIFIED.get(name) != token:
+                if _stale_source(module):
+                    module = importlib.reload(module)
+                if _stale_source(module):
+                    raise RuntimeError("Heatmap legend runtime could not be refreshed: " + name)
+                _LEGEND_RUNTIME_VERIFIED[name] = (
+                    st.st_mtime_ns, st.st_size, st.st_ino, getattr(module, "__spec__", None),
+                    module._RUNTIME_SOURCE_SHA256)
+        return module

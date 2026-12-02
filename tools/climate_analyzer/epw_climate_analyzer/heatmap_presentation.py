@@ -5,6 +5,9 @@ are presentation-only, never inputs to statistics or interpretations.
 No new grids, smoothing, extrapolation, global caches or retained figure copies.
 """
 from __future__ import annotations
+from hashlib import sha256 as _legend_source_sha256
+from pathlib import Path as _LegendSourcePath
+_RUNTIME_SOURCE_SHA256 = _legend_source_sha256(_LegendSourcePath(__file__).read_bytes()).hexdigest()
 import math
 import re
 import numpy as np
