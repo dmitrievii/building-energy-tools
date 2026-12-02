@@ -10,18 +10,22 @@ import numpy as np
 import pandas as pd
 
 EARTH_RADIUS_KM = 6371.0088
-NEAREST_LIMIT = 20
+NEAREST_LIMIT = 7
+NEAREST_RADIUS_KM = 30.0
 DISTANCE = "geographic_distance_km"
 
 
 def rank_stations(catalog: pd.DataFrame, latitude: float, longitude: float, *,
-                  id_column: str, limit: int = NEAREST_LIMIT) -> pd.DataFrame:
+                  id_column: str, limit: int = NEAREST_LIMIT,
+                  radius_km: float | None = None) -> pd.DataFrame:
     """Rank distinct provider identities; preserve original columns and rows."""
     if not (math.isfinite(latitude) and math.isfinite(longitude)
             and -90 <= latitude <= 90 and -180 <= longitude <= 180):
         raise ValueError("Invalid geographic target")
     if type(limit) is not int or not 1 <= limit <= 100:
         raise ValueError("Invalid nearest-station limit")
+    if radius_km is not None and (not math.isfinite(radius_km) or radius_km <= 0):
+        raise ValueError("Invalid nearest-station radius")
     if catalog.empty:
         return catalog.assign(**{DISTANCE: pd.Series(dtype=float)})
     lat = pd.to_numeric(catalog["latitude"],errors="coerce").to_numpy(dtype=float)
@@ -36,6 +40,9 @@ def rank_stations(catalog: pd.DataFrame, latitude: float, longitude: float, *,
     h = np.sin(dphi/2)**2 + np.cos(phi)*math.cos(phi0)*np.sin(dlon/2)**2
     distance = 2*EARTH_RADIUS_KM*np.arcsin(np.sqrt(np.clip(h,0,1)))
     order = pd.DataFrame({"position":idx,"distance":distance,"identity":ids.iloc[idx].astype(str).to_numpy()})
+    if radius_km is not None:
+        # Compare unrounded great-circle distances, not display strings.
+        order = order.loc[order["distance"] <= radius_km + 1e-9]
     order = order.sort_values(["distance","identity","position"],kind="stable").drop_duplicates("identity").head(limit)
     result = catalog.iloc[order["position"].to_numpy(dtype=int)].copy()
     result[DISTANCE] = order["distance"].to_numpy()
@@ -91,6 +98,7 @@ def refresh_target_view(state, namespace, place, *, epoch_key, selection_key):
     state[key]=identity
     state[epoch_key]=int(state.get(epoch_key,0))+1
     state.pop(selection_key,None)
+    state.pop("_ige_nearest_station_view_"+namespace,None)
 
 
 def distance_label(value, locale):
