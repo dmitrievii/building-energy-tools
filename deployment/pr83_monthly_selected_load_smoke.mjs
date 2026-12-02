@@ -140,49 +140,21 @@ async function labelledInput(frame, label, timeoutMs = 60000) {
 }
 
 async function selectStation(page, stationName, stationId) {
-  const targetId = String(stationId);
-  let frame = await appFrame(page, 'Search GeoSphere station', 60000);
-  let search = await labelledInput(frame, 'Search GeoSphere station');
-  await search.fill(String(stationName), { timeout: 15000 });
-  await search.press('Tab').catch(() => {});
-  await sleep(800);
-
-  const started = performance.now();
-  let observed = '';
-  while (performance.now() - started < 60000) {
-    frame = await appFrame(page, 'Manual station selection', 5000);
-    search = await labelledInput(frame, 'Search GeoSphere station', 5000).catch(() => null);
-    if (search && await search.inputValue().catch(() => '') !== String(stationName)) {
-      await search.fill(String(stationName), { timeout: 5000 }).catch(() => {});
-      await search.press('Tab').catch(() => {});
-      await sleep(500);
-    }
-
-    const control = await combo(frame, 'Search-result stations', 5000).catch(() => null);
-    if (!control) {
-      await sleep(250);
-      continue;
-    }
-    observed = await rendered(control);
-    const matches = (text) => text.includes(stationName) && (text.includes(`ID ${targetId}`) || text.includes(targetId));
-    if (!matches(observed)) {
-      await control.click({ timeout: 5000 }).catch(() => {});
-      const option = await visibleOption(page, frame, matches);
-      if (option) await option.click({ timeout: 5000 }).catch(() => {});
-      await sleep(500);
-      continue;
-    }
-
-    const button = frame.getByRole('button', { name: 'Use station from list', exact: true }).first();
-    if (await button.count().catch(() => 0) && await button.isVisible().catch(() => false)) {
-      try {
-        await button.click({ timeout: 10000 });
-        return await appFrame(page, 'Measured variables to load', 60000);
-      } catch {}
-    }
-    await sleep(250);
-  }
-  throw new Error(`Could not commit station ${stationName} ID ${targetId}; observed=${observed}`);
+  // R2.31: exact provider ID is a unified autocomplete result. The
+  // geographic picker is a nested iframe; no legacy manual station list.
+  let frame = await appFrame(page, 'Selected station', 60000);
+  const picker = frame.frameLocator('iframe[title*="geographic_autocomplete"]');
+  const input = picker.locator('main[data-namespace="geosphere"][data-ready="true"] #query');
+  await input.waitFor({state:'visible',timeout:60000});
+  await input.fill(String(stationId),{timeout:15000});
+  const result = picker.locator('#results button[data-kind="station"][data-provider-id="'+String(stationId)+'"]');
+  await result.waitFor({state:'visible',timeout:60000});
+  await result.click();
+  await picker.locator('#results').waitFor({state:'hidden',timeout:60000});
+  frame = await appFrame(page, 'Measured variables to load', 60000);
+  const receipt = frame.locator('.st-key-_r231_geosphere_station_receipt').getByText('ID: '+String(stationId),{exact:true});
+  await receipt.waitFor({state:'visible',timeout:60000});
+  return frame;
 }
 
 function dateValueMatches(value, iso) {

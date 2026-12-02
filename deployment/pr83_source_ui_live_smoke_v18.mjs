@@ -141,50 +141,21 @@ async function selectDataset(page, needle, resourceId) {
 }
 
 async function selectExactStation(page, stationName, stationId) {
-  let frame = await appFrame(page, 'Search GeoSphere station', 60000);
-  const input = await labelledInput(frame, 'Search GeoSphere station');
-  await input.fill(String(stationName), { timeout: 15000 });
-  await input.press('Tab').catch(() => {});
-  frame = await appFrame(page, 'Manual station selection', 60000);
-
-  const targetId = String(stationId);
-  frame = await selectVisibleOption(
-    page,
-    frame,
-    'Search-result stations',
-    (text) => text.includes(stationName) && (text.includes(`ID ${targetId}`) || text.includes(targetId)),
-    60000,
-  );
-
-  const settled = performance.now();
-  let lastControl = '';
-  while (performance.now() - settled < 30000) {
-    frame = await appFrame(page, 'Climate Analyzer', 5000);
-    try {
-      lastControl = await rendered(await combo(frame, 'Search-result stations', 5000));
-      if (lastControl.includes(stationName) && (lastControl.includes(`ID ${targetId}`) || lastControl.includes(targetId))) break;
-    } catch {}
-    await sleep(250);
-  }
-  if (!lastControl.includes(stationName) || (!lastControl.includes(`ID ${targetId}`) && !lastControl.includes(targetId))) {
-    throw new Error(`Exact station ID ${targetId} did not settle; control=${lastControl}`);
-  }
-
-  const commitStarted = performance.now();
-  while (performance.now() - commitStarted < 30000) {
-    frame = await appFrame(page, 'Manual station selection', 5000);
-    const button = frame.getByRole('button', { name: 'Use station from list', exact: true }).first();
-    if (await button.count().catch(() => 0) && await button.isVisible().catch(() => false)) {
-      await button.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
-      await button.click({ timeout: 15000 });
-      const committed = await appFrame(page, 'Measured variables to load', 60000);
-      const committedText = await bodyText(committed);
-      if (!committedText.includes('Measured variables to load')) throw new Error('Station commit did not expose measured-variable controls.');
-      return committed;
-    }
-    await sleep(250);
-  }
-  throw new Error('Use station from list button did not become available.');
+  // R2.31: exact provider ID is a unified autocomplete result. The
+  // geographic picker is a nested iframe; no legacy manual station list.
+  let frame = await appFrame(page, 'Selected station', 60000);
+  const picker = frame.frameLocator('iframe[title*="geographic_autocomplete"]');
+  const input = picker.locator('main[data-namespace="geosphere"][data-ready="true"] #query');
+  await input.waitFor({state:'visible',timeout:60000});
+  await input.fill(String(stationId),{timeout:15000});
+  const result = picker.locator('#results button[data-kind="station"][data-provider-id="'+String(stationId)+'"]');
+  await result.waitFor({state:'visible',timeout:60000});
+  await result.click();
+  await picker.locator('#results').waitFor({state:'hidden',timeout:60000});
+  frame = await appFrame(page, 'Measured variables to load', 60000);
+  const receipt = frame.locator('.st-key-_r231_geosphere_station_receipt').getByText('ID: '+String(stationId),{exact:true});
+  await receipt.waitFor({state:'visible',timeout:60000});
+  return frame;
 }
 
 async function waitBody(page, predicate, description, timeoutMs = 60000, stable = 2) {

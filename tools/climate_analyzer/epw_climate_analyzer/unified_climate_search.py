@@ -6,6 +6,7 @@ from pathlib import Path
 import sqlite3
 from uuid import uuid4
 
+import numpy as np
 import pandas as pd
 
 from .geographic_search import GazetteerUnavailable, search_places, normalize_name, connect_index
@@ -23,7 +24,7 @@ def physical_id(row, provider):
     if provider == "geosphere":
         return str(row["station_id"])
     return (f"{_text(row['country']).strip().lower()}|{_text(row['name']).strip().lower()}|"
-            f"{round(float(row['latitude']),4):.4f}|{round(float(row['longitude']),4):.4f}")
+            f"{np.round(float(row['latitude']),4):.4f}|{np.round(float(row['longitude']),4):.4f}")
 
 
 def _choice_id(kind, value):

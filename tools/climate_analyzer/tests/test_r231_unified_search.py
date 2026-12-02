@@ -104,6 +104,33 @@ class R231(unittest.TestCase):
             self.assertIn('returned_objects=["last_object_clicked_tooltip"]',body)
         self.assertIn("select_climate_file",source)
 
+    def test_country_aliases_in_offline_index(self):
+        # The static ISO bridge and original country alias table are a
+        # presentation-only lookup; no weather metadata is rewritten.
+        from epw_climate_analyzer.unified_climate_search import _country_aliases
+        import tempfile, sqlite3
+        from epw_climate_analyzer.geographic_search import SCHEMA_VERSION
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"index.sqlite3"
+            db=sqlite3.connect(path)
+            db.executescript(f"""
+                PRAGMA user_version={SCHEMA_VERSION};
+                CREATE TABLE metadata(key TEXT,value TEXT);
+                INSERT INTO metadata VALUES('complete','1');
+                CREATE TABLE region_ref(kind TEXT,code TEXT,geonameid INTEGER);
+                CREATE TABLE region_alias(geonameid INTEGER,language TEXT,name TEXT);
+                INSERT INTO region_ref VALUES('country','AT',1);
+                INSERT INTO region_alias VALUES(1,'en','Austria'),(1,'de','Österreich'),(1,'ru','Австрия');
+            """)
+            db.close()
+            try:
+                aliases=_country_aliases(path)
+                self.assertEqual(aliases["austria"],("AUT",))
+                self.assertEqual(aliases["österreich"],("AUT",))
+                self.assertEqual(aliases["австрия"],("AUT",))
+            finally:
+                _country_aliases.cache_clear()
+
     def test_locale_keys(self):
         for locale in ("en","de","es","ru"):
             for key in ("station","filter","filter_note"):

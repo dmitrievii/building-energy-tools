@@ -87,24 +87,23 @@ async function stationMetadata(frame) {
 }
 
 async function selectStationByName(page, frame, stationName, stationId, timeoutMs = 60_000) {
-  const search = await labelledInput(frame, 'Search GeoSphere station');
-  await search.fill(String(stationName), { timeout: 15_000 });
-  await search.press('Tab').catch(() => {});
-
-  const started = performance.now();
-  let observed = {};
-  while (performance.now() - started < timeoutMs) {
-    try {
-      frame = await appFrame(page, 'Selected station', 5_000);
-      frame = await appFrame(page, 'Measured variables to load', 5_000);
-      observed = await stationMetadata(frame);
-      if (String(observed.ID || '') === String(stationId) && String(observed.Station || '').includes(stationName)) {
-        return { frame, metadata: observed };
-      }
-    } catch { /* rerun in flight */ }
-    await sleep(300);
-  }
-  throw new Error(`Station search did not settle on ${stationName} (ID ${stationId}); observed ${JSON.stringify(observed)}.`);
+  // R2.31: exact provider ID is a unified autocomplete result. The
+  // geographic picker is a nested iframe; no legacy manual station list.
+  frame = await appFrame(page, 'Selected station', 60000);
+  const picker = frame.frameLocator('iframe[title*="geographic_autocomplete"]');
+  const input = picker.locator('main[data-namespace="geosphere"][data-ready="true"] #query');
+  await input.waitFor({state:'visible',timeout:60000});
+  await input.fill(String(stationId),{timeout:15000});
+  const result = picker.locator('#results button[data-kind="station"][data-provider-id="'+String(stationId)+'"]');
+  await result.waitFor({state:'visible',timeout:60000});
+  await result.click();
+  await picker.locator('#results').waitFor({state:'hidden',timeout:60000});
+  frame = await appFrame(page, 'Measured variables to load', 60000);
+  const receipt = frame.locator('.st-key-_r231_geosphere_station_receipt').getByText('ID: '+String(stationId),{exact:true});
+  await receipt.waitFor({state:'visible',timeout:60000});
+  const metadata=await stationMetadata(frame);
+  if(String(metadata.ID||'')!==String(stationId)||!String(metadata.Station||'').includes(stationName))throw new Error('Station metadata does not match exact unified selection');
+  return {frame,metadata};
 }
 
 function dateValueMatches(value, iso) {

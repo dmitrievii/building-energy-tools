@@ -217,17 +217,47 @@ async function verifyWorldMap(p,namespace,lat,lon){
    const map=keys.map(k=>window[k]).find(x=>window.L&&x instanceof L.Map);
    return map&&map.getZoom()===old;
  },z,{timeout:30000});
- const candidate=await after.f.evaluate(()=>{
+ let distant=null;
+ if(namespace==='onebuilding'){
+   distant=await after.f.evaluate(({lat,lon})=>{
+     const map=Object.keys(window).filter(k=>k==='map'||k==='map_div'||k.startsWith('map_')).map(k=>window[k]).find(x=>x instanceof L.Map);
+     const layers=[];map.eachLayer(x=>{if(typeof x.getVisibleParent==='function'&&typeof x.getLayers==='function')layers.push(x);});
+     const center=L.latLng(lat,lon);
+     const markers=layers[0].getLayers().map(x=>({lat:x.getLatLng().lat,lon:x.getLatLng().lng,tooltip:x.getTooltip()?.getContent(),distance:center.distanceTo(x.getLatLng())/1000}));
+     const hits=markers.filter(x=>x.distance>35&&x.distance<75&&x.tooltip&&markers.every(y=>x===y||L.latLng(x.lat,x.lon).distanceTo(L.latLng(y.lat,y.lon))>1800));
+     hits.sort((a,b)=>a.distance-b.distance);
+     return hits[0]||null;
+   },{lat,lon});
+   assert.ok(distant,'No isolated catalogue station beyond 30 km');
+   const surface=after.f.locator('.leaflet-container').first();
+   await surface.scrollIntoViewIfNeeded();
+   for(let i=0;i<8;i++){
+     const delta=await after.f.evaluate(target=>{
+       const map=Object.keys(window).filter(k=>k==='map'||k==='map_div'||k.startsWith('map_')).map(k=>window[k]).find(x=>x instanceof L.Map);
+       const q=map.latLngToContainerPoint([target.lat,target.lon]),s=map.getSize();
+       return {x:q.x-s.x/2,y:q.y-s.y/2,w:s.x,h:s.y};
+     },distant);
+     if(Math.abs(delta.x)<delta.w*.24&&Math.abs(delta.y)<delta.h*.24)break;
+     const b=await surface.boundingBox();
+     const dx=Math.max(-delta.w*.32,Math.min(delta.w*.32,delta.x));
+     const dy=Math.max(-delta.h*.32,Math.min(delta.h*.32,delta.y));
+     const x=b.x+b.width*.5,y=b.y+b.height*.5;
+     await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x-dx,y-dy,{steps:14});await p.mouse.up();
+     await p.waitForTimeout(500);
+   }
+ }
+ const candidate=await after.f.evaluate((target)=>{
    const map=Object.keys(window).filter(k=>k==='map'||k==='map_div'||k.startsWith('map_')).map(k=>window[k]).find(x=>x instanceof L.Map);
    const layers=[];map.eachLayer(x=>{if(typeof x.getVisibleParent==='function'&&typeof x.getLayers==='function')layers.push(x);});
    const markers=layers[0].getLayers().map(x=>({point:map.latLngToContainerPoint(x.getLatLng()),tooltip:x.getTooltip()?.getContent(),lat:x.getLatLng().lat,lon:x.getLatLng().lng}));
    const size=map.getSize();
    const visible=markers.filter(x=>x.point.x>30&&x.point.y>30&&x.point.x<size.x-30&&x.point.y<size.y-30);
    // Pick an isolated marker away from the city center for a reliable canvas hit.
+   if(target)return visible.find(x=>x.tooltip===target.tooltip)||null;
    const candidates=visible.filter(x=>x.tooltip&&visible.every(y=>x===y||x.point.distanceTo(y.point)>15));
    candidates.sort((a,b)=>Math.hypot(b.point.x-size.x/2,b.point.y-size.y/2)-Math.hypot(a.point.x-size.x/2,a.point.y-size.y/2));
    return candidates[0]||null;
- });
+ },distant);
  assert.ok(candidate,'No isolated visible station marker available');
  const canvas=after.f.locator('.leaflet-container').first();
  await canvas.hover({position:{x:candidate.point.x,y:candidate.point.y},timeout:30000});
@@ -242,11 +272,12 @@ async function verifyWorldMap(p,namespace,lat,lon){
    const name=candidate.tooltip.split(' | ')[1].split(' — ')[0];
    const expected=realRows.filter(r=>r.name===name&&Math.abs(r.latitude-candidate.lat)<.0002&&Math.abs(r.longitude-candidate.lon)<.0002);
    assert.ok(expected.some(x=>selected==='ID: '+x.station_id),'Marker selected a different climate station: '+selected+' / '+name);
+   assert.ok(distant&&distant.distance>30,'Far station was not selected');
  }else{
    const expected=candidate.tooltip.match(/· ID ([^ ·]+) ·/);
    assert.ok(expected&&selected==='ID: '+expected[1],'GeoSphere marker selected a different ID: '+selected);
  }
- rowsEvidence.push({namespace,count:m.count,center:m.center,zoom:z,unrestrictedZoom:true,markerClick:true,selected,status:'PASS'});
+ rowsEvidence.push({namespace,count:m.count,center:m.center,zoom:z,unrestrictedZoom:true,markerClick:true,selected,distanceKm:distant?.distance??null,status:'PASS'});
  await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
 }
 async function chooseExactFile(p,key,l,row){
@@ -361,9 +392,11 @@ async function chooseFileVariant(p,ns,key,l){
      if(!groups.has(group))groups.set(group,[]);
      groups.get(group).push(row);
    }
-   const eligible=[...groups.values()].filter(g=>g.filter(x=>/\d{4}-\d{4}/.test(x.station_id)).length>=2).sort((a,b)=>a[0].name.localeCompare(b[0].name))[0];
-   assert.ok(eligible,'No independently verified multi-variant Vienna station');
-   await chooseExactFile(p,key,l,eligible[0]);
+   const eligible=[...groups.values()].find(g=>g.some(x=>x.station_id==='AUT_WI_Wien-Innere.Stadt.110340_TMYx.2007-2021'));
+   assert.ok(eligible&&eligible.length>=2,'No independently verified multi-variant Vienna station');
+   const first=eligible.find(r=>r.station_id.includes('2004-2018'));
+   assert.ok(first,'Expected previously qualified alternate climate period');
+   await chooseExactFile(p,key,l,first);
    const options=await openFileOptions(p,key,l);
    const labels=(await options.allTextContents()).map(s=>s.trim());
    assert.equal(new Set(labels).size,labels.length);
@@ -371,7 +404,7 @@ async function chooseFileVariant(p,ns,key,l){
      const period=label.match(/(\d{4})–(\d{4})/);
      if(!period)continue;
      const hits=eligible.filter(r=>r.station_id.includes(period[1]+'-'+period[2]));
-     if(hits.length!==1||hits[0].station_id===eligible[0].station_id)continue;
+     if(hits.length!==1||hits[0].station_id!== 'AUT_WI_Wien-Innere.Stadt.110340_TMYx.2007-2021')continue;
      const row=hits[0];
      await p.getByRole('option',{name:label,exact:true}).filter({visible:true}).click();
      const selection={id:row.station_id,url:row.download_url,label,labels,station:row.name};
