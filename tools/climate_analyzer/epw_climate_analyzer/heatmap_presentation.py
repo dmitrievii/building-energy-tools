@@ -156,7 +156,7 @@ def _restore(fig):
             t.showscale=old.get("showscale")
             t.meta=old.get("meta")
 
-def apply_heatmap_presentation(fig,mode=TILES,*,interval=0.,labels=True,width=CONTOUR_DEFAULT_WIDTH,contrast="Auto",geometry="Cartesian",arrangement="Calendar angle",boundary_guides=True):
+def _apply_heatmap_geometry(fig,mode=TILES,*,interval=0.,labels=True,width=CONTOUR_DEFAULT_WIDTH,contrast="Auto",geometry="Cartesian",arrangement="Calendar angle",boundary_guides=True):
     from . import circular_heatmap as circular
     circular.restore(fig)
     if geometry==circular.CIRCULAR:
@@ -208,6 +208,13 @@ def apply_heatmap_presentation(fig,mode=TILES,*,interval=0.,labels=True,width=CO
             trace.meta=meta;trace.opacity=0.;trace.showscale=False
         fig.add_trace(contour)
     return fig
+
+def apply_heatmap_presentation(fig,mode=TILES,*,interval=0.,labels=True,width=CONTOUR_DEFAULT_WIDTH,contrast="Auto",geometry="Cartesian",arrangement="Calendar angle",boundary_guides=True):
+    from . import dynamic_heatmap_legend as legend
+    legend.restore(fig)
+    _apply_heatmap_geometry(fig,mode,interval=interval,labels=labels,width=width,
+        contrast=contrast,geometry=geometry,arrangement=arrangement,boundary_guides=boundary_guides)
+    return legend.apply(fig)
 
 def settings_from_context(context):
     settings=context.get("heatmap presentation",{}) if isinstance(context,dict) else {}

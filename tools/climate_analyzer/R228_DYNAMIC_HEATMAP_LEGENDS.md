@@ -1,0 +1,7 @@
+# R2.28 — Dynamic heatmap colour legends
+
+The canonical heatmap cell matrix determines outward-rounded limits, not the full EPW file. Temperature (including UTCI), humidity ratio, absolute humidity and relative humidity use increments of five physical units. Wind speed uses 1 m/s, irradiance/irradiation 100 W or Wh/m², illuminance 1000 lx, pressure 100 Pa (0.1 kPa), enthalpy 10 kJ/kg, density and specific volume 0.01, snow depth 5 cm. Large non-temperature/non-humidity spans can use a larger nice step. Other continuous quantities use 1–2–5 decade increments; exact constant fields get one nonzero interval. Categorical and angular scales remain unchanged.
+
+The native colour mapping of the scientific trace and its contour geometry stays unchanged. A tagged zero-size marker carries only a cropped legend; it is excluded by the existing presentation-only CSV filter. Repeated palette stops retain their positions in physical space, and rounded bounds beyond canonical endpoints use the existing endpoint colours. Shared heatmap axes use the union of canonical matrices; mixed-use axes remain unchanged. No finite data, implicit domains or unsupported palettes retain their original legend.
+
+This first implementation is enabled by default via the common heatmap presentation path. No new UI preference is introduced. Browser, export and report parity, local/secondary colourbars, contour/polar transitions and existing full regression require qualification before merge.
