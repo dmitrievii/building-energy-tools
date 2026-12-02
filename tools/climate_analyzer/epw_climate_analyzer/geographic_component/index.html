@@ -11,7 +11,10 @@ button:hover,button[aria-pressed=true]{border-color:var(--primary,#3478c8)}
 button span{display:block;font-size:.75rem;opacity:.8;margin-top:3px}
 #selection{margin-top:7px;overflow-wrap:anywhere} #clear{margin-top:5px;width:auto;max-width:100%}
 small{display:block;font-size:.75rem;line-height:1.4;margin-top:5px;overflow-wrap:anywhere} #status{min-height:0}
-main[data-compact=true]{padding:2px 2px 4px}
+main[data-compact=true]{padding:2px 2px 4px;position:relative}
+main[data-compact=true] #query{padding-right:36px}
+main[data-compact=true] #query::-webkit-search-cancel-button{display:none}
+main[data-compact=true] #compactClear{position:absolute;right:9px;top:31px;width:28px;height:30px;padding:0;text-align:center;border:0;background:transparent;font-size:20px;opacity:.8}
 main[data-compact=true] #results{max-height:210px;border:1px solid var(--border,#b9bbc4);border-radius:8px;padding:3px}
 main[data-compact=true] #results:empty{border:0;padding:0;margin:0}
 main[data-compact=true] #results button{border:0;border-radius:4px;padding:7px 8px}
@@ -21,6 +24,7 @@ main[data-compact=true] #attribution{font-size:.68rem;margin-top:3px;opacity:.72
 [hidden]{display:none!important}
 </style></head>
 <body><main><label id="heading" for="query"></label><input id="query" type="search" maxlength="256" autocomplete="off" aria-controls="results">
+<button id="compactClear" type="button" hidden aria-label="Clear">×</button>
 <div id="status" role="status" aria-live="polite"></div><div id="results" role="group"></div>
 <div id="selection" hidden><strong id="selectedTitle"></strong><small id="selectedDetails"></small><button id="clear" type="button"></button></div>
 <small id="note"></small><small id="attribution"></small></main>
@@ -42,7 +46,7 @@ function flush(){
 function queue(query,selected,delay=0){
   clearTimeout(timer);
   queued={query,selected};
-  if(args?.compact)opened=selected===null&&!!query.trim();
+  if(args?.compact){opened=selected===null&&!!query.trim();el("compactClear").hidden=!query;}
   results.replaceChildren();el("selection").hidden=true;
   status.textContent=args?args.labels.loading:"";
   height();
@@ -88,6 +92,7 @@ results.addEventListener("keydown",event=>{
   if(event.key==="Escape"){input.focus();if(args?.compact){opened=false;renderResults();}}
 });
 el("clear").addEventListener("click",()=>queue(input.value,null));
+el("compactClear").addEventListener("click",()=>{input.value="";queue("",null);input.focus();});
 window.addEventListener("message",event=>{
   if(event.source!==window.parent||event.data?.type!=="streamlit:render")return;
   const next=event.data.args;
@@ -110,7 +115,7 @@ window.addEventListener("message",event=>{
   main.dataset.selected=args.selected===null?"":String(args.selected);
   main.dataset.generation=args.generation;
   main.dataset.ready="true";
-  if(args.compact){input.setAttribute("aria-autocomplete","list");input.setAttribute("aria-expanded",String(opened));}
+  if(args.compact){input.setAttribute("aria-autocomplete","list");input.setAttribute("aria-expanded",String(opened));el("compactClear").hidden=!input.value;el("compactClear").setAttribute("aria-label",args.labels.clear);}
   input.disabled=false;
   renderResults();
   if(queued&&!flight&&!composing){clearTimeout(timer);timer=setTimeout(flush,280);}

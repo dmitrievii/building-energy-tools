@@ -1,12 +1,14 @@
 """R2.31: one search surface with explicit navigation and catalogue filtering."""
 from hashlib import sha256
+from functools import lru_cache
+import json
 from pathlib import Path
 import sqlite3
 from uuid import uuid4
 
 import pandas as pd
 
-from .geographic_search import GazetteerUnavailable, search_places, normalize_name
+from .geographic_search import GazetteerUnavailable, search_places, normalize_name, connect_index
 from .geographic_presentation import configured_index, localize_places
 from .geographic_targets import rank_stations
 from .i18n.locale import get_locale
@@ -31,13 +33,13 @@ def _choice_id(kind, value):
 def catalog_suggestions(catalog, query, provider, labels, limit=8):
     """Bound returned choices; exact file IDs precede physical-station hits."""
     term = normalize_name(query)
-    if len(term) < 2 or catalog.empty:
+    if not term or catalog.empty:
         return []
     ids = catalog["station_id"].astype("string").fillna("")
     names = catalog["name"].astype("string").fillna("")
     exact = ids.str.casefold().eq(term)
-    prefix = ids.str.casefold().str.startswith(term, na=False)
-    name_match = names.str.casefold().str.contains(term, regex=False, na=False)
+    prefix = ids.str.casefold().str.startswith(term, na=False) if len(term)>=2 else exact
+    name_match = names.str.casefold().str.contains(term, regex=False, na=False) if len(term)>=2 else pd.Series(False,index=catalog.index)
     output = []
     for _, row in catalog.loc[exact | (prefix & ~name_match)].head(3).iterrows():
         fid = str(row["station_id"])
@@ -63,6 +65,31 @@ def catalog_suggestions(catalog, query, provider, labels, limit=8):
     return output[:limit]
 
 
+@lru_cache(maxsize=1)
+def _country_aliases(path):
+    """Reuse the reviewed GeoNames country aliases and ISO code bridge."""
+    iso=json.loads((Path(__file__).parent/"data"/"iso3166_alpha2_alpha3.json").read_text(encoding="utf-8"))
+    db=connect_index(path)
+    try:
+        records=db.execute("""SELECT r.code,a.name FROM region_ref r JOIN region_alias a
+             ON r.geonameid=a.geonameid WHERE r.kind='country'
+             AND a.language IN ('','en','de','es','ru')""").fetchall()
+        lookup={}
+        for code,name in records:
+            if code in iso:
+                lookup.setdefault(normalize_name(name),set()).add(iso[code])
+        return {key:tuple(sorted(value)) for key,value in lookup.items()}
+    finally:
+        db.close()
+
+
+def country_codes(query):
+    try:
+        return _country_aliases(configured_index()).get(normalize_name(query),())
+    except (GazetteerUnavailable,sqlite3.Error,OSError):
+        return ()
+
+
 def catalog_filter(catalog, choice):
     """Only an explicitly committed catalogue filter affects admission."""
     if not choice or choice["kind"]!="filter":
@@ -70,6 +97,12 @@ def catalog_filter(catalog, choice):
     query=normalize_name(choice["filter"])
     if not query:
         return catalog
+    codes=choice.get("country_codes",())
+    if codes:
+        if "country" in catalog:
+            return catalog.loc[catalog["country"].astype(str).isin(codes)]
+        if "AUT" in codes:
+            return catalog
     mask=pd.Series(False,index=catalog.index)
     for column in ("name","station_id","country","region","state","dataset"):
         if column in catalog:
@@ -91,9 +124,10 @@ def build_choices(catalog, query, provider, labels, locale, *, country_code=None
     except (GazetteerUnavailable,sqlite3.Error,OSError):
         pass
     stations=catalog_suggestions(catalog,query,provider,labels)
-    explicit=dict(id=_choice_id("filter",query),kind="filter",filter=query,
+    codes=country_codes(query)
+    explicit=dict(id=_choice_id("filter",query),kind="filter",filter=query,country_codes=codes,
                   title=labels["filter"]+": "+query,detail=labels["filter_note"],coordinates="",matched="")
-    return [x for x in stations if x["exact"]]+geo+[x for x in stations if not x["exact"]]+[explicit]
+    return [x for x in stations if x["exact"]]+([explicit] if codes else [])+geo+[x for x in stations if not x["exact"]]+([] if codes else [explicit])
 
 
 def apply_unified_event(current,event,allowed):
@@ -134,7 +168,15 @@ def render_unified_search(area, state, catalog, *, namespace, heading, country_c
     labels["heading"]=heading
     key="_ige_unified_"+namespace
     current=state.setdefault(key,dict(query="",selected=None,choice=None))
-    choices=build_choices(catalog,current["query"],namespace,labels,locale,country_code=country_code)
+    # Keep one small result set per provider/session; station clicks and file
+    # selections need not repeat the expensive catalogue/gazetteer lookup.
+    catalog_id=(len(catalog),str(catalog["catalog_sha256"].iloc[0])) if len(catalog) and "catalog_sha256" in catalog else (len(catalog),tuple(catalog["station_id"].astype(str)))
+    cache_key=(current["query"],locale,catalog_id)
+    cached=state.get(key+"_choices")
+    if cached is None or cached[0]!=cache_key:
+        cached=(cache_key,build_choices(catalog,current["query"],namespace,labels,locale,country_code=country_code))
+        state[key+"_choices"]=cached
+    choices=cached[1]
     if state.get(key+"_locale")!=locale or key+"_generation" not in state:
         state[key+"_locale"]=locale
         state[key+"_generation"]=uuid4().hex

@@ -1369,6 +1369,8 @@ def render_geosphere_source() -> None:
     station = station_by_id[selected_id]
     with right:
         st.markdown(provider_text(st.session_state, "#### Selected station"))
+        with st.container(key="_r231_geosphere_station_receipt"):
+            st.caption("ID: " + selected_id)
         def yes_no_unknown(value: bool | None) -> str:
             return "Yes" if value is True else ("No" if value is False else "Unknown")
 
