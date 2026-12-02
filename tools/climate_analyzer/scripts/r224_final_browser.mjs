@@ -59,15 +59,35 @@ async function picker(p,namespace,loc){
  throw Error('No unique ready geographic iframe: '+namespace+' / '+loc);
 }
 async function choose(p,ns,l,q,id){
- const f=await picker(p,ns,l);
- await f.locator('#query').fill(q);
- const result=f.locator('#results button[data-geonameid="'+id+'"]');
- await result.waitFor({timeout:90000});
- await result.click();
- await f.locator('#results button[data-geonameid="'+id+'"][aria-pressed="true"]').waitFor({timeout:90000});
- return f;
+ const deadline=Date.now()+120000;
+ const selector='#results button[data-geonameid="'+id+'"]';
+ let sent=false, clicked=false, lastError;
+ while(Date.now()<deadline){
+   const f=await picker(p,ns,l);
+   try{
+     const host=f.locator('main');
+     if(await host.getAttribute('data-selected')===String(id)&&await host.getAttribute('data-query')===q&&(clicked||sent)){
+       if(ns==='onebuilding'||ns==='geosphere')await f.locator('#results').waitFor({state:'hidden',timeout:5000});
+       else await f.locator(selector+'[aria-pressed="true"]').waitFor({timeout:5000});
+       return f;
+     }
+     if(!sent||await f.locator('#query').inputValue()!==q){
+       await f.locator('#query').fill(q,{timeout:5000});sent=true;
+     }
+     if(await host.getAttribute('data-query')!==q){await p.waitForTimeout(200);continue;}
+     if(!clicked){
+       await f.locator(selector).waitFor({state:'visible',timeout:5000});
+       await f.locator(selector).click({timeout:5000});clicked=true;
+     }
+     await f.locator('main[data-selected="'+id+'"]').waitFor({timeout:5000});
+     if(ns==='onebuilding'||ns==='geosphere')await f.locator('#results').waitFor({state:'hidden',timeout:5000});
+     else await f.locator(selector+'[aria-pressed="true"]').waitFor({timeout:5000});
+     return f;
+   }catch(e){lastError=e;if(!/detached|Timeout|timeout/i.test(String(e)))throw e;}
+ }
+ throw Error('Geographic selection not committed: '+ns+' / '+q+' / '+id+' / '+lastError);
 }
-async function checkNearest(p,l){await wait(p,p.getByText(cats[l]['geographic.nearest_note'],{exact:true}));}
+async function checkNearest(p,l){const f=await picker(p,'onebuilding',l);await f.locator('main[data-compact="true"]').waitFor({timeout:90000});await f.locator('#results').waitFor({state:'hidden',timeout:90000});assert.equal(await p.getByText(cats[l]['geographic.nearest_note'],{exact:true}).count(),0);}
 async function evidence(p,label,width){
  assert.equal(await p.getByTestId('stException').count(),0);
  await p.screenshot({path:out+'/'+width+'-'+label+'.png',fullPage:true});
@@ -89,7 +109,7 @@ try{
     // Require canonical state and visible selection; do not reselect the city.
     f=await picker(p,'onebuilding',l);
     await f.locator('main[data-selected="524901"][data-query="Москва"]').waitFor({timeout:90000});
-    await f.locator('#results button[data-geonameid="524901"][aria-pressed="true"]').waitFor({timeout:90000});
+    await f.locator('main[data-selected="524901"]').waitFor({timeout:90000});
     await checkNearest(p,l);await evidence(p,'onebuilding-'+l,width);
    }
    await mode(p,'generate','en');
@@ -106,7 +126,7 @@ try{
    await evidence(p,'interpolation-coordinates',width);
    await mode(p,'find','en');
    f=await picker(p,'onebuilding','en');
-   await f.locator('#results button[data-geonameid="524901"][aria-pressed="true"]').waitFor({timeout:90000});
+   await f.locator('main[data-selected="524901"]').waitFor({timeout:90000});
    await evidence(p,'restore-city',width);
    await setLocale(p,'auto','de');
    await picker(p,'onebuilding','de');

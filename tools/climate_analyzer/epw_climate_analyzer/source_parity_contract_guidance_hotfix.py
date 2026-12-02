@@ -19,6 +19,7 @@ from . import source_parity_contract_closure as contract
 from . import source_parity_monthly_cleanup as monthly_cleanup
 from .climate_model import CANONICAL_VARIABLES
 from .geosphere import GEOSPHERE_RESOURCES
+from .source_parity_longterm_followup import OFFICIAL_HOURLY_CONTEXT_EN
 from .geosphere_monthly import (
     MONTHLY_DATASET_PAGE,
     MONTHLY_DOI,
@@ -193,8 +194,8 @@ def _install_guidance_safe(parity: Any) -> None:
             if text.startswith(_HOURLY_CONTEXT_PREFIX):
                 if selected_resource == _HOURLY_RESOURCE_ID:
                     hourly_context["body"] = text
-                    # Hourly context is deliberately re-rendered below the map
-                    # as a collapsed expander instead of as a blue info panel.
+                    # R2.31 renders the context explicitly before the unified
+                    # station browser. Retain the old capture only for legacy callers.
                     return None
                 if text in seen_info:
                     return None
@@ -219,9 +220,8 @@ def _install_guidance_safe(parity: Any) -> None:
                 return
             spec = GEOSPHERE_RESOURCES[_HOURLY_RESOURCE_ID]
             with real_expander(provider_text(st.session_state,"About this GeoSphere hourly dataset"), expanded=False):
-                body = str(hourly_context.get("body", "") or "").strip()
-                if body:
-                    real_write(body)
+                body = str(hourly_context.get("body", "") or OFFICIAL_HOURLY_CONTEXT_EN).strip()
+                real_write(body)
                 real_caption(
                     f"Official source: GeoSphere Austria Station Data-v2 (1 h) · {spec.doi} · {spec.dataset_page}"
                 )
@@ -229,9 +229,8 @@ def _install_guidance_safe(parity: Any) -> None:
 
         def markdown(body: Any, *args: Any, **kwargs: Any):
             if selected_resource == _HOURLY_RESOURCE_ID and str(body).strip() in (_MANUAL_STATION_HEADING,provider_text(st.session_state,_MANUAL_STATION_HEADING)):
-                # Mature UI closes the map/station-detail columns immediately
-                # before this heading, so this is the deterministic under-map
-                # insertion point requested by the presentation contract.
+                # Compatibility only: the current app has no manual station
+                # heading and explicitly renders its resource-owned context.
                 render_hourly_context()
             if not callable(real_markdown):
                 return None

@@ -1,3 +1,4 @@
+import { selectUnifiedGeoSphere } from './r231_geosphere_browser.mjs';
 import fs from 'node:fs/promises';
 import process from 'node:process';
 import { chromium } from 'playwright-core';
@@ -15,6 +16,7 @@ const HOURLY_CONTEXT = 'About this GeoSphere hourly dataset';
 const HOURLY_INFO = 'Official GeoSphere Austria availability context (translated summary)';
 const HOURLY_SOURCE = 'Official source: GeoSphere Austria Station Data-v2 (1 h)';
 const LEGACY_HOURLY_SOURCE = 'Authoritative source: GeoSphere Austria Stationsdaten-v2 (1 h)';
+const HOURLY_VALIDITY = 'Hourly request dates use the GeoSphere resource extent. Station metadata validity is advisory; actual measurement coverage is assessed after loading.';
 
 function occurrences(text, needle) { return text.split(needle).length - 1; }
 async function bodyText(frame) { try { return await frame.locator('body').innerText({ timeout: 2000 }); } catch { return ''; } }
@@ -141,50 +143,14 @@ async function selectDataset(page, needle, resourceId) {
 }
 
 async function selectExactStation(page, stationName, stationId) {
-  let frame = await appFrame(page, 'Search GeoSphere station', 60000);
-  const input = await labelledInput(frame, 'Search GeoSphere station');
-  await input.fill(String(stationName), { timeout: 15000 });
-  await input.press('Tab').catch(() => {});
-  frame = await appFrame(page, 'Manual station selection', 60000);
-
-  const targetId = String(stationId);
-  frame = await selectVisibleOption(
-    page,
-    frame,
-    'Search-result stations',
-    (text) => text.includes(stationName) && (text.includes(`ID ${targetId}`) || text.includes(targetId)),
-    60000,
-  );
-
-  const settled = performance.now();
-  let lastControl = '';
-  while (performance.now() - settled < 30000) {
-    frame = await appFrame(page, 'Climate Analyzer', 5000);
-    try {
-      lastControl = await rendered(await combo(frame, 'Search-result stations', 5000));
-      if (lastControl.includes(stationName) && (lastControl.includes(`ID ${targetId}`) || lastControl.includes(targetId))) break;
-    } catch {}
-    await sleep(250);
-  }
-  if (!lastControl.includes(stationName) || (!lastControl.includes(`ID ${targetId}`) && !lastControl.includes(targetId))) {
-    throw new Error(`Exact station ID ${targetId} did not settle; control=${lastControl}`);
-  }
-
-  const commitStarted = performance.now();
-  while (performance.now() - commitStarted < 30000) {
-    frame = await appFrame(page, 'Manual station selection', 5000);
-    const button = frame.getByRole('button', { name: 'Use station from list', exact: true }).first();
-    if (await button.count().catch(() => 0) && await button.isVisible().catch(() => false)) {
-      await button.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
-      await button.click({ timeout: 15000 });
-      const committed = await appFrame(page, 'Measured variables to load', 60000);
-      const committedText = await bodyText(committed);
-      if (!committedText.includes('Measured variables to load')) throw new Error('Station commit did not expose measured-variable controls.');
-      return committed;
-    }
-    await sleep(250);
-  }
-  throw new Error('Use station from list button did not become available.');
+  // R2.31: exact provider ID is a unified autocomplete result. The
+  // geographic picker is a nested iframe; no legacy manual station list.
+  let frame = await appFrame(page, 'Selected station', 60000);
+  await selectUnifiedGeoSphere(frame,stationId);
+  frame = await appFrame(page, 'Measured variables to load', 60000);
+  const receipt = frame.locator('.st-key-_r231_geosphere_station_receipt').getByText('ID: '+String(stationId),{exact:true});
+  await receipt.waitFor({state:'visible',timeout:60000});
+  return frame;
 }
 
 async function waitBody(page, predicate, description, timeoutMs = 60000, stable = 2) {
@@ -203,7 +169,7 @@ async function waitBody(page, predicate, description, timeoutMs = 60000, stable 
     } catch { passes = 0; }
     await sleep(400);
   }
-  throw new Error(`Timed out waiting for ${description}; resource=${lastText.match(/Selected resource:[^\n]*/)?.[0] || 'none'}`);
+  throw new Error(`Timed out waiting for ${description}; resource=${lastText.match(/Selected resource:[^\n]*/)?.[0] || 'none'}; rendered text=${lastText.slice(0,12000)}`);
 }
 
 async function expandContext(frame, label) {
@@ -255,20 +221,29 @@ try {
   await selectExactStation(page, fixture.station_name, fixture.station_id);
   const hourlyCollapsed = await waitBody(
     page,
-    (text) => text.includes('Selected resource: klima-v2-1h') && text.includes('Station metadata validity') && occurrences(text, HOURLY_CONTEXT) === 1,
+    (text) => text.includes('Selected resource: klima-v2-1h') && text.includes(HOURLY_VALIDITY) && occurrences(text, HOURLY_CONTEXT) === 1 && text.includes('Full station year and EPW admission') && text.includes('Measured variables to load'),
     'collapsed hourly source UI',
     90000,
     3,
   );
   if (hourlyCollapsed.text.includes(MONTHLY_CONTEXT) || hourlyCollapsed.text.includes('Parameter set')) throw new Error('Monthly-only controls remained visible for hourly resource.');
   if (hourlyCollapsed.text.includes(LEGACY_HOURLY_SOURCE)) throw new Error('Legacy German hourly source caption is still visible.');
-  const contextIndex = hourlyCollapsed.text.indexOf(HOURLY_CONTEXT);
-  const manualIndex = hourlyCollapsed.text.indexOf('Manual station selection');
-  if (contextIndex < 0 || manualIndex < 0 || contextIndex >= manualIndex) {
-    throw new Error('Hourly dataset context is not positioned before Manual station selection.');
-  }
+  // R2.31: source context remains above the station browser, now a
+  // unified autocomplete with a canonical provider receipt.
+  if(hourlyCollapsed.text.includes('Manual station selection')||hourlyCollapsed.text.includes('Search-result stations'))throw new Error('Removed manual station list reappeared.');
+  const contextControl=hourlyCollapsed.frame.getByText(HOURLY_CONTEXT,{exact:true}).filter({visible:true});
+  const stationReceipt=hourlyCollapsed.frame.locator('.st-key-_r231_geosphere_station_receipt').getByText('ID: '+String(fixture.station_id),{exact:true});
+  await contextControl.waitFor({state:'visible',timeout:30000});
+  await stationReceipt.waitFor({state:'visible',timeout:30000});
+  const receiptHandle=await stationReceipt.elementHandle();
+  const contextBeforeStation=await contextControl.evaluate((el,receipt)=>!!(el.compareDocumentPosition(receipt)&Node.DOCUMENT_POSITION_FOLLOWING),receiptHandle);
+  if(!contextBeforeStation)throw new Error('Hourly dataset context is not positioned before selected station metadata.');
+  const picker=hourlyCollapsed.frame.frameLocator('iframe[title*="geographic_autocomplete"]');
+  await picker.locator('main[data-namespace="geosphere"][data-compact="true"][data-ready="true"]').waitFor({state:'visible',timeout:30000});
   report.checks.hourly_expander_count = occurrences(hourlyCollapsed.text, HOURLY_CONTEXT);
-  report.checks.hourly_context_before_manual_station = true;
+  report.checks.hourly_context_before_station_receipt = true;
+  report.checks.unified_station_browser = true;
+  report.checks.hourly_validity_advisory = true;
 
   await expandContext(hourlyCollapsed.frame, HOURLY_CONTEXT);
   const hourlyExpanded = await waitBody(

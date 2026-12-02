@@ -61,10 +61,29 @@ class GeoSpherePrecipSnowLiveSmoke071ContractTests(unittest.TestCase):
         self.assertIn("for (const part of ['year', 'month', 'day'])", self.browser)
 
     def test_browser_smoke_explicitly_selects_filtered_station(self) -> None:
+        # R2.31: the explicit selection contract survives the removal of the
+        # manual station list. Exercise the shared browser path, not old labels.
+        helper = (ROOT / "deployment" / "r231_geosphere_browser.mjs").read_text(encoding="utf-8")
         self.assertIn("async function selectStationFromList", self.browser)
-        self.assertIn("Search-result stations", self.browser)
-        self.assertIn("Use station from list", self.browser)
+        self.assertIn("await selectUnifiedGeoSphere(frame,fixture.station_id,fixture.station_name)", self.browser)
         self.assertIn("station_selection_option", self.browser)
+        self.assertIn("station_selection_rendered", self.browser)
+        self.assertIn("_r231_geosphere_station_name", self.browser)
+        self.assertIn("data-namespace=\"geosphere\"", helper)
+        self.assertIn("data-kind=\"station\"", helper)
+        self.assertIn("data-provider-id=", helper)
+        self.assertIn("data-exact=\"true\"", helper)
+        self.assertIn("await input.fill(id,", helper)
+        self.assertIn("await option.click(", helper)
+        self.assertIn("_r231_geosphere_station_receipt", helper)
+        self.assertIn("getByText('ID: '+id,{exact:true})", helper)
+        self.assertIn("_r231_geosphere_station_name", helper)
+        self.assertIn("getByText(String(stationName),{exact:true})", helper)
+        self.assertLess(helper.index("await option.click("), helper.index("_r231_geosphere_station_receipt"))
+        self.assertLess(helper.index("_r231_geosphere_station_receipt"), helper.index("_r231_geosphere_station_name"))
+        for retired in ("Search-result stations", "Use station from list", "Manual station selection"):
+            self.assertNotIn(retired, self.browser)
+            self.assertNotIn(retired, helper)
         self.assertNotIn("await waitForText(appFrame, `ID ${fixture.station_id}`);", self.browser)
 
     def test_browser_smoke_drives_exact_fixture_dates(self) -> None:

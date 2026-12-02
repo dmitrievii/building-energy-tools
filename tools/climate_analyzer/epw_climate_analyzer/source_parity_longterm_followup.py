@@ -32,6 +32,25 @@ VARIABLE_EDITOR_KEY_PREFIX = "geosphere_variable_editor_v2"
 
 OFFICIAL_HOURLY_DATASET_PAGE = "https://data.hub.geosphere.at/en/dataset/klima-v2-1h"
 OFFICIAL_HOURLY_DOI = "https://doi.org/10.60669/9bdm-yq93"
+OFFICIAL_HOURLY_CONTEXT_EN = (
+    "Official GeoSphere Austria availability context (translated summary): the hourly dataset begins with "
+    "Vienna sunshine-duration observations from 1880. Hourly air temperature, humidity and precipitation "
+    "are documented for a small number of stations from 1941; measured/observed parameters and station "
+    "coverage increase continuously from about 1950. Depending on the parameter, an hourly value can be "
+    "an instantaneous observation, previous-hour mean, previous-hour extreme or previous-hour sum. "
+    "Quality status is provided through matching *_flag fields. The archived dataset is refreshed every "
+    "10 minutes and retrospective changes can occur after quality control."
+)
+
+
+def render_hourly_dataset_context(st: Any) -> None:
+    """Explicit resource-owned presentation; independent of legacy station UI."""
+    if str(st.session_state.get("geosphere_resource_id", "")) != "klima-v2-1h":
+        return
+    from .i18n.provider import provider_text
+    with st.expander(provider_text(st.session_state, "About this GeoSphere hourly dataset"), expanded=False):
+        st.write(OFFICIAL_HOURLY_CONTEXT_EN)
+        st.caption(f"Official source: GeoSphere Austria Station Data-v2 (1 h) · {OFFICIAL_HOURLY_DOI} · {OFFICIAL_HOURLY_DATASET_PAGE}")
 
 # GeoSphere's published dataset-level history says that the oldest observations
 # are Vienna sunshine-duration records from 1880, while hourly air temperature,
@@ -392,15 +411,7 @@ def _install_geosphere_selection_and_guidance(proxy: Any, parity: Any) -> None:
                 and bool(data["Field"].astype(str).eq("Station metadata validity").any())
                 and str(st.session_state.get("geosphere_resource_id", "")) == "klima-v2-1h"
             ):
-                st.info(
-                    "Official GeoSphere Austria availability context (translated summary): the hourly dataset begins with "
-                    "Vienna sunshine-duration observations from 1880. Hourly air temperature, humidity and precipitation "
-                    "are documented for a small number of stations from 1941; measured/observed parameters and station "
-                    "coverage increase continuously from about 1950. Depending on the parameter, an hourly value can be "
-                    "an instantaneous observation, previous-hour mean, previous-hour extreme or previous-hour sum. "
-                    "Quality status is provided through matching *_flag fields. The archived dataset is refreshed every "
-                    "10 minutes and retrospective changes can occur after quality control."
-                )
+                st.info(OFFICIAL_HOURLY_CONTEXT_EN)
                 st.caption(
                     f"Authoritative source: GeoSphere Austria Stationsdaten-v2 (1 h) · {OFFICIAL_HOURLY_DOI} · "
                     f"{OFFICIAL_HOURLY_DATASET_PAGE}"

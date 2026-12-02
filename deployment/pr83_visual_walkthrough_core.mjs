@@ -1,3 +1,6 @@
+import { submitAndVerifyMonthlyActivation } from './r231_monthly_transaction_browser.mjs';
+import { waitForMonthlyEditor } from './r231_monthly_editor_browser.mjs';
+import { selectUnifiedGeoSphere } from './r231_geosphere_browser.mjs';
 import { clickGroupedNavigation } from './r219_navigation.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -163,59 +166,13 @@ async function selectDataset(page) {
 }
 
 async function selectStation(page) {
-  let frame = await appFrame(page, 'Search GeoSphere station', 60000);
-  const search = await labelledInput(frame, 'Search GeoSphere station');
-  await search.fill(String(fixture.station_name), { timeout: 15000 });
-  await search.press('Tab').catch(() => {});
-  frame = await appFrame(page, 'Manual station selection', 60000);
-
-  const targetId = String(fixture.station_id);
-  frame = await selectVisibleOption(
-    page,
-    frame,
-    'Search-result stations',
-    (text) => text.includes(fixture.station_name) && (text.includes(`ID ${targetId}`) || text.includes(targetId)),
-    60000,
-  );
-
-  const settleStarted = performance.now();
-  let lastControl = '';
-  while (performance.now() - settleStarted < 30000) {
-    frame = await appFrame(page, 'Climate Analyzer', 5000);
-    try {
-      lastControl = await rendered(await combo(frame, 'Search-result stations', 5000));
-      if (lastControl.includes(fixture.station_name) && (lastControl.includes(`ID ${targetId}`) || lastControl.includes(targetId))) break;
-    } catch {}
-    await sleep(250);
-  }
-  if (!lastControl.includes(fixture.station_name) || (!lastControl.includes(`ID ${targetId}`) && !lastControl.includes(targetId))) {
-    throw new Error(`Exact station ID ${targetId} did not settle; control=${lastControl}`);
-  }
-
-  const commitStarted = performance.now();
-  while (performance.now() - commitStarted < 30000) {
-    frame = await appFrame(page, 'Manual station selection', 5000);
-    const button = frame.getByRole('button', { name: 'Use station from list', exact: true }).first();
-    if (await button.count().catch(() => 0)) {
-      await button.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
-      await button.click({ timeout: 15000 });
-      return await appFrame(page, 'Parameter set', 60000);
-    }
-    await sleep(250);
-  }
-  throw new Error('Use station from list button did not become available.');
+  const frame=await appFrame(page,'Selected station',60000);
+  await selectUnifiedGeoSphere(frame,fixture.station_id,fixture.station_name);
+  return appFrame(page,'Measured variables to load',60000);
 }
-
 async function variableEditor(page) {
-  const frame = await appFrame(page, 'Measured variables to load', 30000);
-  const tables = frame.locator('[data-testid="stDataFrame"]');
-  if (await tables.count() < 2) throw new Error('Measured-variable editor not found.');
-  const editor = tables.last();
-  const canvas = editor.locator('canvas[data-testid="data-grid-canvas"]').first();
-  if (!(await canvas.count())) throw new Error('Measured-variable Glide canvas not found.');
-  return { frame, editor, canvas };
+  return waitForMonthlyEditor(page);
 }
-
 async function resetEditor(page) {
   let current = await variableEditor(page);
   await current.editor.locator('.dvn-scroller').first().evaluate((node) => {
@@ -367,7 +324,7 @@ try {
   // radio is not proof that the request form and DataEditor have completed their
   // render. Wait for the form heading that is emitted after both dates before
   // taking the visual/DOM contract snapshot.
-  const sourceFrame = await appFrame(page, 'Measured variables to load', 30000);
+  const {frame:sourceFrame}=await waitForMonthlyEditor(page);
   const sourceText = await bodyText(sourceFrame);
   report.checks.parameter_set_core = sourceText.includes('Core variables');
   report.checks.monthly_context_once = (sourceText.match(/About this GeoSphere monthly dataset/g) || []).length === 1;
@@ -396,8 +353,9 @@ try {
   await load.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
   await sleep(700);
   await screenshot(page, '02-monthly-core-selected.png');
-  await load.click({ timeout: 15000 });
-  await appFrame(page, 'Overview', 180000);
+  report.checks.monthly_transaction=await submitAndVerifyMonthlyActivation(page,{
+    stationId:fixture.station_id,stationName:fixture.station_name,parameters:REQUIRED
+  });
   // Only the successful provider-load transition proves that the three staged
   // checkbox edits reached Python. Do not mark selection success before this.
   report.checks.required_core_variables_selected = true;

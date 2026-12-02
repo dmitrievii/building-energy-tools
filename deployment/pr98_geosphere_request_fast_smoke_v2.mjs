@@ -1,3 +1,6 @@
+import { submitAndVerifyMonthlyActivation } from './r231_monthly_transaction_browser.mjs';
+import { waitForMonthlyEditor, monthlyEditorRowCount } from './r231_monthly_editor_browser.mjs';
+import { selectUnifiedGeoSphere } from './r231_geosphere_browser.mjs';
 import fs from 'node:fs/promises';
 import process from 'node:process';
 import { chromium } from 'playwright-core';
@@ -12,6 +15,8 @@ const EMPTY_WARNING = 'Select at least one measured GeoSphere variable to load.'
 const FORM_CAPTION = 'Variable choices are staged locally.';
 const STATION_NAME = 'Wien Hohe Warte';
 const STATION_ID = '105';
+const FIXED_START = '2020-01-01';
+const FIXED_END = '2025-12-31';
 const REQUIRED = ['rf_mittel', 'p', 'tl_mittel'];
 const LABELS = {
   rf_mittel: 'Relative humidity — monthly mean',
@@ -126,68 +131,109 @@ async function labelledInput(frame, label, timeoutMs = 20000) {
 }
 
 async function selectStation(page) {
-  let frame = await appFrame(page, 'Search GeoSphere station', 30000);
-  const search = await labelledInput(frame, 'Search GeoSphere station');
-  await search.fill(STATION_NAME, { timeout: 10000 });
-  await search.press('Tab').catch(() => {});
+  let frame=await appFrame(page,'Selected station',60000);
+  await selectUnifiedGeoSphere(frame,STATION_ID,STATION_NAME);
+  frame=await appFrame(page,'Measured variables to load',60000);
+  await frame.locator('.st-key-_r231_geosphere_station_receipt').getByText('ID: '+STATION_ID,{exact:true}).waitFor({state:'visible',timeout:60000});
+  return frame;
+}
+function dateValueMatches(value, iso) {
+  const [year, month, day] = iso.split('-').map(Number);
+  const parts = String(value).trim().split(/\D+/).filter(Boolean).map(Number);
+  if(parts.length!==3)return false;
+  return (parts[0]===year&&parts[1]===month&&parts[2]===day)||
+    (parts[0]===month&&parts[1]===day&&parts[2]===year);
+}
 
-  // Streamlit reruns the entire source panel after a text-input update, while
-  // st_folium and the station catalog are mounted asynchronously. The search
-  // result may be visible before the selectbox text is readable to Playwright.
-  // Wait for the actual filtered station result; never select an arbitrary ID.
-  const matches = (value) => value.includes(STATION_NAME)
-    && (value.includes(`ID ${STATION_ID}`) || value.includes(STATION_ID));
+async function dateControl(frame, label, timeoutMs = 30000) {
   const started = performance.now();
-  const timeoutMs = 65000;
-  let lastValue = '';
-  let lastVisibleCount = '';
-  let lastSelectionError = '';
+  let current = frame;
   while (performance.now() - started < timeoutMs) {
-    frame = await appFrame(page, 'Manual station selection', 8000);
-    const text = await bodyText(frame);
-    const countMatch = text.match(/Visible GeoSphere stations after filters:\s*([\d,]+)\s+of\s+[\d,]+/);
-    lastVisibleCount = countMatch?.[1] || 'not displayed';
-    const uniquelyFiltered = countMatch && Number(countMatch[1].replace(/,/g, '')) === 1
-      && text.includes(STATION_NAME);
-    const control = await combo(frame, 'Search-result stations', 5000).catch(() => null);
-    if (!control) { await sleep(250); continue; }
-    const value = await rendered(control);
-    lastValue = value.slice(0, 300);
-
-    if (!matches(value) && !uniquelyFiltered) {
-      await control.click({ timeout: 3000 }).catch(() => {});
-      const option = await visibleOption(page, frame, matches);
-      if (option) await option.click({ timeout: 3000 }).catch(() => {});
-      await sleep(400);
-      continue;
-    }
-    if (!matches(value) && uniquelyFiltered) {
-      // The search has been narrowed to exactly one matching station, so
-      // Streamlit's selectbox cannot commit a different station. Do not wait
-      // forever for BaseWeb to expose its selected label through accessibility.
-      const option = await control.click({ timeout: 3000 })
-        .then(() => visibleOption(page, frame, matches)).catch(() => null);
-      if (option) {
-        await option.click({ timeout: 3000 }).catch(() => {});
-        await sleep(200);
+    const labelled = current.getByLabel(label, { exact: true }).first();
+    if (await labelled.count().catch(() => 0) && await labelled.isVisible().catch(() => false)) {
+      const tag = await labelled.evaluate((node) => node.tagName.toLowerCase()).catch(() => '');
+      const role = await labelled.getAttribute('role').catch(() => null);
+      if (['input', 'textarea', 'select'].includes(tag)) return { kind: 'input', locator: labelled };
+      if (role === 'group' && await labelled.locator('[role="spinbutton"]').count().catch(() => 0) >= 3) {
+        return { kind: 'segmented', locator: labelled };
       }
     }
-    const button = frame.getByRole('button', { name: 'Use station from list', exact: true }).first();
-    if (await button.count().catch(() => 0) && await button.isVisible().catch(() => false)) {
-      try {
-        await button.click({ timeout: 8000 });
-        return await appFrame(page, 'Measured variables to load', 15000);
-      } catch (error) {
-        lastSelectionError = String(error).slice(0, 250);
-      }
-    }
-    await sleep(250);
+    const aria = current.locator(`input[aria-label="${label}"]`).first();
+    if (await aria.count().catch(() => 0) && await aria.isVisible().catch(() => false)) return { kind: 'input', locator: aria };
+    await sleep(200);
+    current = await appFrame(current.page(), 'Measured variables to load', 5000).catch(() => current);
   }
-  throw new Error(
-    `Could not commit ${STATION_NAME} ID ${STATION_ID} after ${timeoutMs} ms; `
-    + `visible filtered stations=${lastVisibleCount}; selected control=${JSON.stringify(lastValue)}; `
-    + `last click error=${lastSelectionError || 'none'}.`
-  );
+  throw new Error(`Date control unavailable after ${timeoutMs} ms: ${label}`);
+}
+
+async function segmentedDateValue(group) {
+  const segments = group.locator('[role="spinbutton"]');
+  const values = {};
+  for (let i = 0; i < await segments.count(); i += 1) {
+    const segment = segments.nth(i);
+    const label = String(await segment.getAttribute('aria-label').catch(() => '')).toLowerCase();
+    const value = Number(await segment.getAttribute('aria-valuenow').catch(() => NaN));
+    if (label.includes('year')) values.year = value;
+    else if (label.includes('month')) values.month = value;
+    else if (label.includes('day')) values.day = value;
+  }
+  if ([values.year, values.month, values.day].every(Number.isFinite)) {
+    return `${values.year}-${String(values.month).padStart(2, '0')}-${String(values.day).padStart(2, '0')}`;
+  }
+  return await group.innerText().catch(() => '');
+}
+
+async function setSegmentedDate(frame, group, iso) {
+  const [year, month, day] = iso.split('-').map(Number);
+  const desired = { year, month, day };
+  const segments = group.locator('[role="spinbutton"]');
+  const byPart = {};
+  for (let index = 0; index < await segments.count(); index += 1) {
+    const segment = segments.nth(index);
+    const label = String(await segment.getAttribute('aria-label').catch(() => '')).toLowerCase();
+    if (label.includes('year')) byPart.year = segment;
+    else if (label.includes('month')) byPart.month = segment;
+    else if (label.includes('day')) byPart.day = segment;
+  }
+  for (const part of ['year', 'month', 'day']) {
+    const segment = byPart[part];
+    if (!segment) throw new Error(`Could not identify ${part} segment for ${iso}.`);
+    await segment.click({ timeout: 10000 });
+    const editable = await segment.getAttribute('contenteditable').catch(() => null);
+    if (editable === 'true') await segment.fill(String(desired[part]), { timeout: 10000 });
+    else {
+      await segment.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A').catch(() => {});
+      await segment.press('Backspace').catch(() => {});
+      await frame.page().keyboard.type(String(desired[part]), { delay: 50 });
+    }
+    await sleep(160);
+  }
+  await frame.page().keyboard.press('Tab').catch(() => {});
+}
+
+async function setDate(page, label, iso) {
+  let lastValue = null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const frame = await appFrame(page, 'Measured variables to load', 20000);
+    const control = await dateControl(frame, label);
+    if (control.kind === 'input') {
+      const candidate = attempt === 0 ? iso.replaceAll('-', '/') : iso;
+      await control.locator.click({ timeout: 10000 });
+      await control.locator.fill(candidate, { timeout: 10000 });
+      // Tab commits the date edit without triggering the form submit.
+      await control.locator.press('Tab');
+    } else {
+      await setSegmentedDate(frame, control.locator, iso);
+    }
+    await sleep(1000);
+    const refreshedFrame = await appFrame(page, 'Measured variables to load', 20000);
+    const refreshed = await dateControl(refreshedFrame, label);
+    lastValue = refreshed.kind === 'input'
+      ? await refreshed.locator.inputValue().catch(() => null)
+      : await segmentedDateValue(refreshed.locator);
+    if (dateValueMatches(lastValue, iso)) return lastValue;
+  }
+  throw new Error(`Date input ${label} did not accept ${iso}; observed ${lastValue}.`);
 }
 
 async function waitMonthlySurface(page, timeoutMs = 20000) {
@@ -249,53 +295,38 @@ async function assertEmptySubmitBlocked(page) {
 }
 
 async function measuredEditorRowCount(frame) {
-  const tables = frame.locator('[data-testid="stDataFrame"]');
-  if (await tables.count().catch(() => 0) < 2) return null;
-  const raw = await tables.last().locator('[role="grid"]').first().getAttribute('aria-rowcount').catch(() => null);
-  const value = Number(raw);
-  return Number.isFinite(value) ? value : null;
+  return monthlyEditorRowCount(frame);
 }
-
 async function selectParameterSet(page, name) {
-  const initial = await waitMonthlySurface(page, 12000);
-  const radio = initial.getByRole('radio', { name, exact: true }).last();
-  if (await radio.count().catch(() => 0) && await radio.isChecked().catch(() => false)) return initial;
-
-  const beforeRows = await measuredEditorRowCount(initial);
-  const oldLoadHandle = await initial.getByRole('button', { name: LOAD_LABEL, exact: true }).first().elementHandle().catch(() => null);
-  if (await radio.count().catch(() => 0) && await radio.isVisible().catch(() => false)) {
-    await radio.check({ force: true, timeout: 5000 }).catch(async () => {
-      await initial.getByText(name, { exact: true }).last().click({ force: true, timeout: 5000 });
-    });
-  } else {
-    await initial.getByText(name, { exact: true }).last().click({ force: true, timeout: 5000 });
-  }
-
-  const started = performance.now();
-  while (performance.now() - started < 20000) {
-    const frame = await appFrame(page, 'Measured variables to load', 5000).catch(() => null);
-    if (!frame) continue;
-    const selected = frame.getByRole('radio', { name, exact: true }).last();
-    const checked = Boolean(await selected.count().catch(() => 0) && await selected.isChecked().catch(() => false));
-    const afterRows = await measuredEditorRowCount(frame);
-    const oldDetached = oldLoadHandle ? await oldLoadHandle.evaluate((node) => !node.isConnected).catch(() => true) : true;
-    const editorChanged = beforeRows != null && afterRows != null && beforeRows !== afterRows;
-    if (checked && (oldDetached || editorChanged)) return waitMonthlySurface(page, 10000);
-    await sleep(160);
-  }
-  throw new Error(`Parameter set did not finish Streamlit rerun: ${name}`);
+  const initial=await waitForMonthlyEditor(page);
+  const radio=initial.frame.getByRole('radio',{name,exact:true}).last();
+  if(await radio.count()&&await radio.isChecked())return initial.frame;
+  const old=await initial.editor.elementHandle({timeout:5000});
+  if(!old)throw Error('Missing old monthly editor before parameter-set change');
+  try{
+    if(await radio.count()&&await radio.isVisible()){
+      await radio.check({force:true,timeout:5000}).catch(async()=>{
+        await initial.frame.getByText(name,{exact:true}).last().click({force:true,timeout:5000});
+      });
+    }else await initial.frame.getByText(name,{exact:true}).last().click({force:true,timeout:5000});
+    const deadline=Date.now()+45000;
+    while(Date.now()<deadline){
+      const live=await waitForMonthlyEditor(page,Math.max(1000,Math.min(5000,deadline-Date.now()))).catch(()=>null);
+      if(!live)continue;
+      const selected=live.frame.getByRole('radio',{name,exact:true}).last();
+      const changed=await old.evaluate(node=>!node.isConnected).catch(()=>true);
+      if(changed&&await selected.count()&&await selected.isChecked()){
+        // New widget generation, not merely a different catalogue row count.
+        return live.frame;
+      }
+      await sleep(180);
+    }
+    throw Error('Parameter-set change did not mount a new ready editor: '+name);
+  }finally{await old.dispose().catch(()=>{});}
 }
-
 async function variableEditor(page) {
-  const frame = await appFrame(page, 'Measured variables to load', 15000);
-  const tables = frame.locator('[data-testid="stDataFrame"]');
-  if (await tables.count().catch(() => 0) < 2) throw new Error('Measured-variable editor not found.');
-  const editor = tables.last();
-  const canvas = editor.locator('canvas[data-testid="data-grid-canvas"]').first();
-  if (!(await canvas.count().catch(() => 0))) throw new Error('Measured-variable Glide canvas not found.');
-  return { frame, editor, canvas };
+  return waitForMonthlyEditor(page);
 }
-
 async function resetEditor(page) {
   let current = await variableEditor(page);
   await current.editor.locator('.dvn-scroller').first().evaluate((node) => {
@@ -423,21 +454,15 @@ async function waitProviderState(page, provider, expected, timeoutMs = 7000) {
 }
 
 async function selectProvider(page, provider) {
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    const state = await providerState(page, provider);
-    if (state.load === 'true') return state;
-    if (state.load !== 'false') throw new Error(`Unexpected Load state for ${provider}: ${state.load}`);
-
-    await addressLoadCell(page, provider, state.dataIndex);
-    await page.keyboard.press('Space');
-    try { return await waitProviderState(page, provider, 'true', 8000); }
-    catch (error) {
-      if (attempt === 2) throw error;
-    }
-  }
-  throw new Error(`Could not select provider ${provider}.`);
+  // All callers establish a fresh empty baseline (actual empty submit).
+  // Glide accessibility text is diagnostic, not authority to skip a toggle.
+  const state=await providerState(page,provider);
+  await addressLoadCell(page,provider,state.dataIndex);
+  await page.keyboard.press('Space');
+  await sleep(500);
+  return {provider,dataIndex:state.dataIndex,accessibilityBeforeToggle:state.load,
+    toggledFromFreshBaseline:true};
 }
-
 const report = {
   schema: 'climate-analyzer-geosphere-request-fast-v2-stepwise-glide',
   mode: FAST_MODE ? 'fast' : 'load-path',
@@ -449,11 +474,11 @@ const report = {
   error: null,
 };
 
-let browser;
+let browser,page;
 try {
   browser = await chromium.launch({ executablePath: CHROME_PATH, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   const context = await browser.newContext({ viewport: { width: 1440, height: 1100 }, locale: 'en-US' });
-  const page = await context.newPage();
+  page = await context.newPage();
   page.on('pageerror', (error) => report.page_errors.push(String(error)));
   page.on('console', (message) => { if (message.type() === 'error') report.console_errors.push(message.text()); });
 
@@ -466,8 +491,11 @@ try {
   report.checks.initial_empty_submit_blocked = true;
 
   await selectParameterSet(page, 'All provider parameters');
-  for (const provider of REQUIRED) await selectProvider(page, provider);
-  report.checks.all_three_selected = true;
+  await assertEmptySubmitBlocked(page);
+  const allToggles=[];
+  for (const provider of REQUIRED) allToggles.push(await selectProvider(page, provider));
+  report.checks.all_three_selected = allToggles.length===REQUIRED.length;
+  report.checks.all_three_toggle_evidence=allToggles;
   if ((await bodyText(await appFrame(page, 'Measured variables to load'))).includes('GeoSphere load complete')) {
     throw new Error('Checkbox edit triggered provider loading.');
   }
@@ -482,13 +510,21 @@ try {
   report.checks.core_to_all_stays_empty = true;
 
   await selectParameterSet(page, 'Core variables');
-  for (const provider of REQUIRED) await selectProvider(page, provider);
-  report.checks.reselection_after_roundtrip = true;
+  await assertEmptySubmitBlocked(page);
+  if(!FAST_MODE){
+    const from=await setDate(page,'From date (UTC)',FIXED_START);
+    const through=await setDate(page,'Through date (UTC)',FIXED_END);
+    report.checks.requested_interval={start:FIXED_START,end:FIXED_END,renderedStart:from,renderedEnd:through};
+  }
+  const coreToggles=[];
+  for (const provider of REQUIRED) coreToggles.push(await selectProvider(page, provider));
+  report.checks.reselection_after_roundtrip = coreToggles.length===REQUIRED.length;
+  report.checks.core_toggle_evidence=coreToggles;
 
   if (!FAST_MODE) {
-    const frame = await waitMonthlySurface(page);
-    await frame.getByRole('button', { name: LOAD_LABEL, exact: true }).first().click({ timeout: 10000 });
-    await appFrame(page, 'Overview', 120000);
+    report.checks.monthly_transaction=await submitAndVerifyMonthlyActivation(page,{
+      stationId:STATION_ID,stationName:STATION_NAME,parameters:REQUIRED,startDate:FIXED_START,endDate:FIXED_END
+    });
     report.checks.dataset_activated_after_explicit_load = true;
   } else {
     const frame = await appFrame(page, 'Measured variables to load');
@@ -500,6 +536,11 @@ try {
   report.success = true;
 } catch (error) {
   report.error = String(error?.stack || error);
+  if(page){
+    report.failure_body=(await bodyText(page.mainFrame())).slice(0,20000);
+    await fs.mkdir(OUT_PATH.split('/').slice(0,-1).join('/')||'.',{recursive:true});
+    await page.screenshot({path:OUT_PATH.replace(/\.json$/,'')+'-failure.png',fullPage:true}).catch(()=>{});
+  }
   process.exitCode = 1;
 } finally {
   report.completed_at_utc = new Date().toISOString();

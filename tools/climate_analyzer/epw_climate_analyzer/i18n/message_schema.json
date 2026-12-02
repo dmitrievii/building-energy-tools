@@ -20527,5 +20527,20 @@
       "dehum": "text"
     },
     "status": "draft_review"
+  },
+  "unified.station": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "unified.filter": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "unified.filter_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

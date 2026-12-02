@@ -1,3 +1,4 @@
+import { selectUnifiedGeoSphere } from './r231_geosphere_browser.mjs';
 import { clickGroupedNavigation } from './r219_navigation.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -71,9 +72,10 @@ async function labelledInput(frame, label, timeoutMs = 60_000) {
 }
 
 async function stationMetadata(frame) {
-  const tables = frame.locator('[data-testid="stDataFrame"]');
-  if (!(await tables.count())) return {};
-  const rows = tables.first().locator('[role="grid"] tr[role="row"]');
+  // Scope the accessibility grid to the selected station metadata only.
+  const table = frame.locator('.st-key-_r231_geosphere_station_metadata [data-testid="stDataFrame"]').filter({visible:true});
+  if (await table.count()!==1) return {};
+  const rows = table.locator('[role="grid"] tr[role="row"]');
   const result = {};
   const count = await rows.count();
   for (let index = 0; index < count; index += 1) {
@@ -87,24 +89,26 @@ async function stationMetadata(frame) {
 }
 
 async function selectStationByName(page, frame, stationName, stationId, timeoutMs = 60_000) {
-  const search = await labelledInput(frame, 'Search GeoSphere station');
-  await search.fill(String(stationName), { timeout: 15_000 });
-  await search.press('Tab').catch(() => {});
-
-  const started = performance.now();
-  let observed = {};
-  while (performance.now() - started < timeoutMs) {
-    try {
-      frame = await appFrame(page, 'Selected station', 5_000);
-      frame = await appFrame(page, 'Measured variables to load', 5_000);
-      observed = await stationMetadata(frame);
-      if (String(observed.ID || '') === String(stationId) && String(observed.Station || '').includes(stationName)) {
-        return { frame, metadata: observed };
-      }
-    } catch { /* rerun in flight */ }
-    await sleep(300);
+  // R2.31: exact provider ID is a unified autocomplete result. The
+  // geographic picker is a nested iframe; no legacy manual station list.
+  frame = await appFrame(page, 'Selected station', 60000);
+  await selectUnifiedGeoSphere(frame,stationId);
+  frame = await appFrame(page, 'Measured variables to load', 60000);
+  const receipt = frame.locator('.st-key-_r231_geosphere_station_receipt').getByText('ID: '+String(stationId),{exact:true});
+  await receipt.waitFor({state:'visible',timeout:60000});
+  const nameReceipt=frame.locator('.st-key-_r231_geosphere_station_name').getByText(stationName,{exact:true});
+  await nameReceipt.waitFor({state:'visible',timeout:timeoutMs});
+  const deadline=Date.now()+timeoutMs;
+  let metadata={}, stable=0;
+  while(Date.now()<deadline){
+    frame=await appFrame(page,'Measured variables to load',5000);
+    metadata=await stationMetadata(frame).catch(()=>({}));
+    if(String(metadata.ID||'')===String(stationId)&&String(metadata.Station||'')===stationName){
+      if(++stable>=2)return {frame,metadata};
+    }else stable=0;
+    await sleep(250);
   }
-  throw new Error(`Station search did not settle on ${stationName} (ID ${stationId}); observed ${JSON.stringify(observed)}.`);
+  throw new Error('Station metadata does not match exact unified selection: '+JSON.stringify(metadata)+' expected '+stationName+' / '+stationId);
 }
 
 function dateValueMatches(value, iso) {

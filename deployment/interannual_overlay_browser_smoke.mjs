@@ -1,3 +1,4 @@
+import { selectUnifiedGeoSphere } from './r231_geosphere_browser.mjs';
 import { clickGroupedNavigation, expandSidebar } from './r219_navigation.mjs';
 import fs from 'node:fs/promises';
 import process from 'node:process';
@@ -115,38 +116,10 @@ async function labelledInput(frame, label, timeoutMs = 30000) {
 }
 
 async function selectStation(page) {
-  let frame = await appFrame(page, 'Search GeoSphere station');
-  const search = await labelledInput(frame, 'Search GeoSphere station');
-  await search.fill(String(fixture.station_name));
-  await search.press('Tab').catch(() => {});
-  await sleep(700);
-
-  const started = performance.now();
-  while (performance.now() - started < 45000) {
-    frame = await appFrame(page, 'Manual station selection', 5000);
-    const control = await combo(frame, 'Search-result stations', 5000).catch(() => null);
-    if (!control) { await sleep(250); continue; }
-    const text = [
-      await control.textContent().catch(() => ''),
-      await control.inputValue().catch(() => ''),
-    ].join(' ');
-    const matches = (value) => value.includes(fixture.station_name) && value.includes(String(fixture.station_id));
-    if (!matches(text)) {
-      await control.click({ timeout: 5000 }).catch(() => {});
-      const option = await visibleOption(page, frame, matches);
-      if (option) await option.click({ timeout: 5000 });
-      await sleep(500);
-      continue;
-    }
-    const button = frame.getByRole('button', { name: 'Use station from list', exact: true }).first();
-    if (await button.count().catch(() => 0)) {
-      await button.click({ timeout: 10000 });
-      return appFrame(page, 'Measured variables to load', 30000);
-    }
-  }
-  throw new Error('Could not commit station 105.');
+  const frame=await appFrame(page,'Selected station',60000);
+  await selectUnifiedGeoSphere(frame,fixture.station_id,fixture.station_name);
+  return appFrame(page,'Measured variables to load',60000);
 }
-
 function dateValueMatches(value, iso) {
   const [year, month, day] = iso.split('-').map(Number);
   const parts = String(value).split(/\D+/).filter(Boolean).map(Number);

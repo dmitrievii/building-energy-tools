@@ -1,3 +1,5 @@
+import { waitForMonthlyEditor, monthlyEditorRowCount } from './r231_monthly_editor_browser.mjs';
+import { selectUnifiedGeoSphere } from './r231_geosphere_browser.mjs';
 import fs from 'node:fs/promises';
 import process from 'node:process';
 import { chromium } from 'playwright-core';
@@ -126,39 +128,10 @@ async function labelledInput(frame, label, timeoutMs = 20000) {
 }
 
 async function selectStation(page) {
-  let frame = await appFrame(page, 'Search GeoSphere station', 30000);
-  let search = await labelledInput(frame, 'Search GeoSphere station');
-  await search.fill(STATION_NAME, { timeout: 10000 });
-  await search.press('Tab').catch(() => {});
-  await sleep(450);
-
-  const started = performance.now();
-  while (performance.now() - started < 30000) {
-    frame = await appFrame(page, 'Manual station selection', 5000);
-    const control = await combo(frame, 'Search-result stations', 5000).catch(() => null);
-    if (!control) {
-      await sleep(200);
-      continue;
-    }
-    const value = await rendered(control);
-    const matches = (text) => text.includes(STATION_NAME) && (text.includes(`ID ${STATION_ID}`) || text.includes(STATION_ID));
-    if (!matches(value)) {
-      await control.click({ timeout: 5000 }).catch(() => {});
-      const option = await visibleOption(page, frame, matches);
-      if (option) await option.click({ timeout: 5000 }).catch(() => {});
-      await sleep(350);
-      continue;
-    }
-    const button = frame.getByRole('button', { name: 'Use station from list', exact: true }).first();
-    if (await button.count().catch(() => 0) && await button.isVisible().catch(() => false)) {
-      await button.click({ timeout: 10000 });
-      return appFrame(page, 'Measured variables to load', 30000);
-    }
-    await sleep(200);
-  }
-  throw new Error(`Could not commit ${STATION_NAME} ID ${STATION_ID}.`);
+  const frame=await appFrame(page,'Selected station',60000);
+  await selectUnifiedGeoSphere(frame,STATION_ID,STATION_NAME);
+  return appFrame(page,'Measured variables to load',60000);
 }
-
 async function waitMonthlySurface(page, timeoutMs = 20000) {
   const started = performance.now();
   let stable = 0;
@@ -192,13 +165,8 @@ async function assertEmptySubmitBlocked(page) {
 }
 
 async function measuredEditorRowCount(frame) {
-  const tables = frame.locator('[data-testid="stDataFrame"]');
-  if (await tables.count().catch(() => 0) < 2) return null;
-  const raw = await tables.last().locator('[role="grid"]').first().getAttribute('aria-rowcount').catch(() => null);
-  const value = Number(raw);
-  return Number.isFinite(value) ? value : null;
+  return monthlyEditorRowCount(frame);
 }
-
 async function selectParameterSet(page, name) {
   const initial = await waitMonthlySurface(page, 12000);
   const radio = initial.getByRole('radio', { name, exact: true }).last();
@@ -230,15 +198,8 @@ async function selectParameterSet(page, name) {
 }
 
 async function variableEditor(page) {
-  const frame = await appFrame(page, 'Measured variables to load', 15000);
-  const tables = frame.locator('[data-testid="stDataFrame"]');
-  if (await tables.count().catch(() => 0) < 2) throw new Error('Measured-variable editor not found.');
-  const editor = tables.last();
-  const canvas = editor.locator('canvas[data-testid="data-grid-canvas"]').first();
-  if (!(await canvas.count().catch(() => 0))) throw new Error('Measured-variable Glide canvas not found.');
-  return { frame, editor, canvas };
+  return waitForMonthlyEditor(page);
 }
-
 async function providerState(page, provider) {
   const label = LABELS[provider];
   let current = await variableEditor(page);

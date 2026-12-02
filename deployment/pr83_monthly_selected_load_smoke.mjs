@@ -1,3 +1,5 @@
+import { waitForMonthlyEditor, monthlyEditorRowCount } from './r231_monthly_editor_browser.mjs';
+import { selectUnifiedGeoSphere } from './r231_geosphere_browser.mjs';
 import fs from 'node:fs/promises';
 import process from 'node:process';
 import { chromium } from 'playwright-core';
@@ -140,49 +142,14 @@ async function labelledInput(frame, label, timeoutMs = 60000) {
 }
 
 async function selectStation(page, stationName, stationId) {
-  const targetId = String(stationId);
-  let frame = await appFrame(page, 'Search GeoSphere station', 60000);
-  let search = await labelledInput(frame, 'Search GeoSphere station');
-  await search.fill(String(stationName), { timeout: 15000 });
-  await search.press('Tab').catch(() => {});
-  await sleep(800);
-
-  const started = performance.now();
-  let observed = '';
-  while (performance.now() - started < 60000) {
-    frame = await appFrame(page, 'Manual station selection', 5000);
-    search = await labelledInput(frame, 'Search GeoSphere station', 5000).catch(() => null);
-    if (search && await search.inputValue().catch(() => '') !== String(stationName)) {
-      await search.fill(String(stationName), { timeout: 5000 }).catch(() => {});
-      await search.press('Tab').catch(() => {});
-      await sleep(500);
-    }
-
-    const control = await combo(frame, 'Search-result stations', 5000).catch(() => null);
-    if (!control) {
-      await sleep(250);
-      continue;
-    }
-    observed = await rendered(control);
-    const matches = (text) => text.includes(stationName) && (text.includes(`ID ${targetId}`) || text.includes(targetId));
-    if (!matches(observed)) {
-      await control.click({ timeout: 5000 }).catch(() => {});
-      const option = await visibleOption(page, frame, matches);
-      if (option) await option.click({ timeout: 5000 }).catch(() => {});
-      await sleep(500);
-      continue;
-    }
-
-    const button = frame.getByRole('button', { name: 'Use station from list', exact: true }).first();
-    if (await button.count().catch(() => 0) && await button.isVisible().catch(() => false)) {
-      try {
-        await button.click({ timeout: 10000 });
-        return await appFrame(page, 'Measured variables to load', 60000);
-      } catch {}
-    }
-    await sleep(250);
-  }
-  throw new Error(`Could not commit station ${stationName} ID ${targetId}; observed=${observed}`);
+  // R2.31: exact provider ID is a unified autocomplete result. The
+  // geographic picker is a nested iframe; no legacy manual station list.
+  let frame = await appFrame(page, 'Selected station', 60000);
+  await selectUnifiedGeoSphere(frame,stationId);
+  frame = await appFrame(page, 'Measured variables to load', 60000);
+  const receipt = frame.locator('.st-key-_r231_geosphere_station_receipt').getByText('ID: '+String(stationId),{exact:true});
+  await receipt.waitFor({state:'visible',timeout:60000});
+  return frame;
 }
 
 function dateValueMatches(value, iso) {
@@ -329,16 +296,8 @@ async function assertEmptySubmitBlocked(page, frame) {
 }
 
 async function measuredEditorRowCount(frame) {
-  const tables = frame.locator('[data-testid="stDataFrame"]');
-  const count = await tables.count().catch(() => 0);
-  if (count < 2) return null;
-  const editor = tables.last();
-  const grid = editor.locator('[role="grid"]').first();
-  const raw = await grid.getAttribute('aria-rowcount').catch(() => null);
-  const value = Number(raw);
-  return Number.isFinite(value) ? value : null;
+  return monthlyEditorRowCount(frame);
 }
-
 async function selectParameterSet(page, name) {
   const initial = await waitMonthlySurface(page, 15000);
   const radio = initial.getByRole('radio', { name, exact: true }).last();
@@ -393,15 +352,8 @@ async function selectParameterSet(page, name) {
 }
 
 async function variableEditor(page) {
-  const frame = await appFrame(page, 'Measured variables to load', 30000);
-  const tables = frame.locator('[data-testid="stDataFrame"]');
-  if (await tables.count() < 2) throw new Error('Measured-variable editor not found.');
-  const editor = tables.last();
-  const canvas = editor.locator('canvas[data-testid="data-grid-canvas"]').first();
-  if (!(await canvas.count())) throw new Error('Measured-variable Glide canvas not found.');
-  return { frame, editor, canvas };
+  return waitForMonthlyEditor(page);
 }
-
 async function resetEditor(page) {
   let current = await variableEditor(page);
   await current.editor.locator('.dvn-scroller').first().evaluate((node) => {
