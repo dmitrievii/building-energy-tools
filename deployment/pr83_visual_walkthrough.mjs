@@ -1,3 +1,4 @@
+import { waitForMonthlyEditor } from './r231_monthly_editor_browser.mjs';
 import { selectUnifiedGeoSphere } from './r231_geosphere_browser.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -215,6 +216,8 @@ async function selectParameterSet(page, name) {
 }
 
 async function assertTransactionalEmptySelection(frame, label) {
+  const ready=await waitForMonthlyEditor(frame.page());
+  frame=ready.frame;
   const text = await bodyText(frame);
   if (!text.includes(`Selected resource: ${MONTHLY_RESOURCE}`)) throw new Error(`${label}: monthly resource is not active.`);
   if (!text.includes('Parameter set')) throw new Error(`${label}: monthly Parameter set control is missing.`);
@@ -224,9 +227,6 @@ async function assertTransactionalEmptySelection(frame, label) {
   if (!(await load.count().catch(() => 0)) || !(await load.isVisible().catch(() => false))) {
     throw new Error(`${label}: transactional Load submit is not visible.`);
   }
-
-  const tables = frame.locator('[data-testid="stDataFrame"]');
-  if (await tables.count().catch(() => 0) < 2) throw new Error(`${label}: measured-variable DataEditor is missing.`);
 
   const checkboxes = frame.getByRole('checkbox');
   const count = await checkboxes.count().catch(() => 0);

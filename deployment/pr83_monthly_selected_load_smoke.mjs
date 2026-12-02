@@ -1,3 +1,4 @@
+import { waitForMonthlyEditor, monthlyEditorRowCount } from './r231_monthly_editor_browser.mjs';
 import { selectUnifiedGeoSphere } from './r231_geosphere_browser.mjs';
 import fs from 'node:fs/promises';
 import process from 'node:process';
@@ -295,16 +296,8 @@ async function assertEmptySubmitBlocked(page, frame) {
 }
 
 async function measuredEditorRowCount(frame) {
-  const tables = frame.locator('[data-testid="stDataFrame"]');
-  const count = await tables.count().catch(() => 0);
-  if (count < 2) return null;
-  const editor = tables.last();
-  const grid = editor.locator('[role="grid"]').first();
-  const raw = await grid.getAttribute('aria-rowcount').catch(() => null);
-  const value = Number(raw);
-  return Number.isFinite(value) ? value : null;
+  return monthlyEditorRowCount(frame);
 }
-
 async function selectParameterSet(page, name) {
   const initial = await waitMonthlySurface(page, 15000);
   const radio = initial.getByRole('radio', { name, exact: true }).last();
@@ -359,15 +352,8 @@ async function selectParameterSet(page, name) {
 }
 
 async function variableEditor(page) {
-  const frame = await appFrame(page, 'Measured variables to load', 30000);
-  const tables = frame.locator('[data-testid="stDataFrame"]');
-  if (await tables.count() < 2) throw new Error('Measured-variable editor not found.');
-  const editor = tables.last();
-  const canvas = editor.locator('canvas[data-testid="data-grid-canvas"]').first();
-  if (!(await canvas.count())) throw new Error('Measured-variable Glide canvas not found.');
-  return { frame, editor, canvas };
+  return waitForMonthlyEditor(page);
 }
-
 async function resetEditor(page) {
   let current = await variableEditor(page);
   await current.editor.locator('.dvn-scroller').first().evaluate((node) => {

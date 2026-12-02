@@ -233,6 +233,22 @@ class R231(unittest.TestCase):
         self.assertIn("function closeResults()",html)
         self.assertIn("pendingArrow=true;renderResults()",html)
 
+    def test_monthly_browser_editors_share_readiness_contract(self):
+        deployment=Path(__file__).resolve().parents[3]/"deployment"
+        helper=(deployment/"r231_monthly_editor_browser.mjs").read_text(encoding="utf-8")
+        for required in ('[data-testid="stForm"]', 'data-grid-canvas', 'aria-rowcount',
+                         'dataRows.length>0', 'candidates.length===1', 'el===old'):
+            self.assertIn(required,helper)
+        for name in ("pr83_visual_walkthrough_core.mjs","pr83_monthly_selected_load_smoke.mjs",
+                     "pr98_geosphere_request_fast_smoke_v2.mjs","pr98_geosphere_request_fast_smoke.mjs",
+                     "pr83_visual_walkthrough.mjs"):
+            source=(deployment/name).read_text(encoding="utf-8")
+            self.assertIn("waitForMonthlyEditor(",source,msg=name)
+            self.assertNotIn("tables.last()",source,msg=name)
+        fixture=(deployment/"r231_monthly_editor_browser_test.mjs").read_text(encoding="utf-8")
+        self.assertIn("assert.rejects(waitForMonthlyEditor",fixture)
+        self.assertIn("old.replaceWith(fresh)",fixture)
+
     def test_locale_keys(self):
         for locale in ("en","de","es","ru"):
             for key in ("station","filter","filter_note"):

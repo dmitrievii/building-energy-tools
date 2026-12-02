@@ -1,3 +1,4 @@
+import { waitForMonthlyEditor } from './r231_monthly_editor_browser.mjs';
 import { selectUnifiedGeoSphere } from './r231_geosphere_browser.mjs';
 import { clickGroupedNavigation } from './r219_navigation.mjs';
 import fs from 'node:fs/promises';
@@ -169,15 +170,8 @@ async function selectStation(page) {
   return appFrame(page,'Measured variables to load',60000);
 }
 async function variableEditor(page) {
-  const frame = await appFrame(page, 'Measured variables to load', 30000);
-  const tables = frame.locator('[data-testid="stDataFrame"]');
-  if (await tables.count() < 2) throw new Error('Measured-variable editor not found.');
-  const editor = tables.last();
-  const canvas = editor.locator('canvas[data-testid="data-grid-canvas"]').first();
-  if (!(await canvas.count())) throw new Error('Measured-variable Glide canvas not found.');
-  return { frame, editor, canvas };
+  return waitForMonthlyEditor(page);
 }
-
 async function resetEditor(page) {
   let current = await variableEditor(page);
   await current.editor.locator('.dvn-scroller').first().evaluate((node) => {
@@ -329,7 +323,7 @@ try {
   // radio is not proof that the request form and DataEditor have completed their
   // render. Wait for the form heading that is emitted after both dates before
   // taking the visual/DOM contract snapshot.
-  const sourceFrame = await appFrame(page, 'Measured variables to load', 30000);
+  const {frame:sourceFrame}=await waitForMonthlyEditor(page);
   const sourceText = await bodyText(sourceFrame);
   report.checks.parameter_set_core = sourceText.includes('Core variables');
   report.checks.monthly_context_once = (sourceText.match(/About this GeoSphere monthly dataset/g) || []).length === 1;
