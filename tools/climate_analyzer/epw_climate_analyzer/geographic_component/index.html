@@ -47,14 +47,16 @@ function flush(){
   send("streamlit:setComponentValue",{value:event,dataType:"json"});
 }
 function queue(query,selected,delay=0,action=null){
+  const started=performance.now();
   clearTimeout(timer);
   queued={query,selected,...(args?.compact?{action:action||(selected===null?"draft":"select")}:{})};
-  if(args?.compact){dismissedQuery=null;opened=selected===null&&!!query.trim();el("compactClear").hidden=!query;}
+  if(args?.compact){dismissedQuery=null;opened=selected===null&&!!query.trim();el("compactClear").hidden=!query&&!args.has_committed_choice;}
   renderedKey=null;pendingArrow=false;
   results.replaceChildren();el("selection").hidden=true;
   status.textContent=args?args.labels.loading:"";
   height();
   timer=setTimeout(flush,delay);
+  main.dataset.inputHandlerMs=String((performance.now()-started).toFixed(3));
 }
 function renderResults(){
   if(!args)return;
@@ -166,7 +168,7 @@ window.addEventListener("message",event=>{
   main.dataset.isolated=String(!!args.isolated);
   main.dataset.lookupMs=String(args.lookup_ms??"");
   main.dataset.cacheHit=String(!!args.cache_hit);
-  if(args.compact){input.setAttribute("aria-autocomplete","list");input.setAttribute("aria-expanded",String(opened));el("compactClear").hidden=!input.value;el("compactClear").setAttribute("aria-label",args.labels.clear);}
+  if(args.compact){input.setAttribute("aria-autocomplete","list");input.setAttribute("aria-expanded",String(opened));el("compactClear").hidden=!input.value&&!args.has_committed_choice;el("compactClear").setAttribute("aria-label",args.labels.clear);}
   input.disabled=false;
   renderResults();
   if(queued&&!flight&&!composing){clearTimeout(timer);timer=setTimeout(flush,280);}

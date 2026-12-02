@@ -26,3 +26,6 @@ was unchanged.
   Target 0 draft map builds/messages and 0 full route executions; target warm
   lookup <=50 ms and input handling <=16 ms are not yet measured production SLAs.
 - No scientific changes. No merge/deployment before qualification.
+
+## Integrated qualification additions
+The two interpreter station-contract jobs explicitly run R2.32 tests. Visual Walkthrough is triggered by autocomplete/index changes. Real browser evidence includes an empty draft, repeated cached queries, frontend event-handler duration and server lookup duration, no map render message or reconstruction, plus measured post-selection map build count. The one-update and latency targets are reported separately (not fabricated as passing). The clear control stays accessible while a committed choice exists even if the draft field is empty.

@@ -295,12 +295,14 @@ async function verifyDraftIsolation(p,namespace,queries){
   const input=f.locator('#query'),host=f.locator('main');
   assert.equal(await host.getAttribute('data-isolated'),'true');
   const timings=[];
-  for(const query of [...queries,...queries]){
+  for(const query of [...queries,'',...queries]){
     const started=Date.now();
     await input.fill(query);
-    await host.locator('xpath=self::*[@data-query='+JSON.stringify(query)+']').waitFor({timeout:30000});
-    await f.locator('#results button').first().waitFor({timeout:30000});
-    timings.push({query,roundTripMs:Date.now()-started,lookupMs:Number(await host.getAttribute('data-lookup-ms')),cacheHit:await host.getAttribute('data-cache-hit')==='true'});
+    await f.locator('main[data-query='+JSON.stringify(query)+']').waitFor({timeout:30000});
+    if(query)await f.locator('#results button').first().waitFor({timeout:30000});
+    else await f.locator('#results').waitFor({state:'hidden',timeout:30000});
+    timings.push({query,roundTripMs:Date.now()-started,lookupMs:Number(await host.getAttribute('data-lookup-ms')),
+      inputHandlerMs:Number(await host.getAttribute('data-input-handler-ms')),cacheHit:await host.getAttribute('data-cache-hit')==='true'});
     assert.equal(Number(await receipt.innerText()),count,'Draft query reconstructed the map');
   }
   await p.waitForTimeout(700);
@@ -313,7 +315,18 @@ async function verifyDraftIsolation(p,namespace,queries){
   assert.deepEqual(after.center,m.center);
   const renderMessages=await mapFrame.evaluate(()=>window.__r232MapRenders);
   assert.equal(renderMessages,0,'Draft query retransmitted map render messages');
+  assert.ok(timings.slice(-queries.length).every(t=>t.cacheHit),'Repeated queries did not use result cache');
+  assert.ok(timings.every(t=>Number.isFinite(t.lookupMs)&&Number.isFinite(t.inputHandlerMs)),'Missing timing evidence');
   rowsEvidence.push({namespace,phase:'draft-isolation',mapBuilds:0,mapRenderMessages:renderMessages,timings,status:'PASS'});
+  await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
+  return count;
+}
+async function recordCommitCost(p,namespace,before){
+  await fileIdle(p);
+  const count=Number(await p.locator('.st-key-_r232_map_receipt_'+namespace).innerText());
+  assert.ok(count>before,'Explicit choice did not update the application');
+  rowsEvidence.push({namespace,phase:'commit-cost',mapBuilds:count-before,target:1,
+    targetMet:count-before===1});
   await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
 }
 async function verifyCompactKeyboard(p){
@@ -591,9 +604,10 @@ try{
    await checkUnified(p,'en','onebuilding',524901);
    await evidence(p,'restore-city',width);
    if(width===1280){
-     await verifyDraftIsolation(p,'onebuilding',['Gr','Gra','Graz']);
+     const onebuildingBefore=await verifyDraftIsolation(p,'onebuilding',['Gr','Gra','Graz']);
      await choose(p,'onebuilding','en','Graz',2778067);
      await checkUnified(p,'en','onebuilding',2778067);
+     await recordCommitCost(p,'onebuilding',onebuildingBefore);
      await verifyCompactKeyboard(p);
      await verifyWorldMap(p,'onebuilding',47.0673,15.442);
      await verifyMapReset(p,'onebuilding');
@@ -601,9 +615,10 @@ try{
      await evidence(p,'onebuilding-map-selection',width);
      // GeoSphere route uses real provider metadata, not a local fixture.
      await mode(p,'geosphere','en');
-     await verifyDraftIsolation(p,'geosphere',['Wi','Wie','Wien']);
+     const geosphereBefore=await verifyDraftIsolation(p,'geosphere',['Wi','Wie','Wien']);
      await choose(p,'geosphere','en','Wien',2761369);
      await checkUnified(p,'en','geosphere',2761369);
+     await recordCommitCost(p,'geosphere',geosphereBefore);
      await verifyWorldMap(p,'geosphere',48.2085,16.3721);
      await verifyMapReset(p,'geosphere');
      await evidence(p,'geosphere-map-selection',width);

@@ -226,6 +226,7 @@ def render_unified_search(area, state, catalog, *, namespace, heading, country_c
                   namespace=namespace,generation=generation,ack=state.get(key+"_ack"),
                   labels=labels,locale=locale,compact=True,key=widget_key,default=None,
                   lookup_ms=round(lookup_ms,3),cache_hit=hit,isolated=True,
+                  has_committed_choice=current['choice'] is not None,
                   on_change=commit)
         if state.pop(key+"_r232_commit_pending",False):
             # Never rerun from the widget callback itself. The fragment owns
