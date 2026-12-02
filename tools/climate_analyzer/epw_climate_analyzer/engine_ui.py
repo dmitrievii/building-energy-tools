@@ -115,13 +115,14 @@ def render_engine_source(activate) -> None:
     import streamlit as st
     from .location_picker import render_point_picker
 
-    task = st.radio(provider_text(st.session_state, "Climate task"), ["Historical climate", "Future climate from selected base"],
+    from .i18n.widgets import localized_radio
+    task = localized_radio(st,st.session_state,provider_text(st.session_state, "Climate task"), ["Historical climate", "Future climate from selected base"],
                     horizontal=True, key="ige_climate_task", format_func=lambda value: provider_text(st.session_state,value))
     if task == "Future climate from selected base":
         from .future_selected_ui import render_future_source
         render_future_source(st, activate)
         return
-    method = st.radio(provider_text(st.session_state, "Historical method"), ["Grid background", "Station / EPW interpolation"],
+    method = localized_radio(st,st.session_state,provider_text(st.session_state, "Historical method"), ["Grid background", "Station / EPW interpolation"],
                       horizontal=True, key="ige_historical_method", format_func=lambda value: provider_text(st.session_state,value))
     if method == "Station / EPW interpolation":
         from .point_interpolation_ui import render_point_interpolation

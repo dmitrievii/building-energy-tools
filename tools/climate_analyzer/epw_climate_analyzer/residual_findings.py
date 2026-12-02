@@ -231,20 +231,16 @@ def nv_special_figure(df,style,*,mask=None,t_min=16.,t_max=26.,w_max=9.,wind_min
     if style=="Directional suitability":
         table=directional_table(df,radial="Eligible hours",colour="Natural ventilation suitability",nv_mask=mask)
         fig=directional_figure(table,"Eligible hours","Natural ventilation suitability","Directionally classified strict-screen eligible hours")
-        if locale!="en":
-            from .i18n.nv import directional_display
-            from .i18n.wind import rose_period
-            return directional_display(fig,table,locale,radial="Eligible hours",quantity="Natural ventilation suitability",view="Strict-screen eligible hours",period=rose_period("Annual",None,locale),classes=False)
-        return fig,directional_interpretation(table,"Eligible hours","Natural ventilation suitability")
+        from .i18n.nv import directional_display
+        from .i18n.wind import rose_period
+        return directional_display(fig,table,locale,radial="Eligible hours",quantity="Natural ventilation suitability",view="Strict-screen eligible hours",period=rose_period("Annual",None,locale),classes=False)
     if style=="Wind during suitable hours":
         view=df.loc[mask.eq(1)].copy();view.attrs.update(df.attrs)
         if view.empty:raise ValueError("No suitable ventilation hours.")
         table=directional_class_table(view,quantity="Wind speed",radial="Hours",nv_mask=mask)
         if table.attrs["valid_hours"]<=0:raise ValueError("No valid coincident non-calm observations.")
         fig=directional_class_figure(table,"Mean wind during natural-ventilation-suitable hours")
-        if locale!="en":
-            from .i18n.nv import directional_display
-            from .i18n.wind import rose_period
-            return directional_display(fig,table,locale,radial="Hours",quantity="Wind speed",view="Wind during suitable hours",period=rose_period("Annual",None,locale),classes=True)
-        return fig,class_interpretation(table)
+        from .i18n.nv import directional_display
+        from .i18n.wind import rose_period
+        return directional_display(fig,table,locale,radial="Hours",quantity="Wind speed",view="Wind during suitable hours",period=rose_period("Annual",None,locale),classes=True)
     raise ValueError("Unknown ventilation chart.")

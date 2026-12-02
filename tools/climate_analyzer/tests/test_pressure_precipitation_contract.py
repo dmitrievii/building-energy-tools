@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 import unittest
+from localized_legacy_contract import assert_catalog_label
 from pathlib import Path
 
 import numpy as np
@@ -52,7 +53,7 @@ class PressureAndPrecipitationContractTests(unittest.TestCase):
         self.assertIsNone(custom)
         ui.selectbox.assert_not_called()
         self.assertIn("atmospheric station pressure stored in the EPW", self.source)
-        self.assertIn("hourly EPW station values; fallback median", self.source)
+        assert_catalog_label(self, self.source, "fq14.epw_pressure", "Pressure: hourly EPW station values; fallback median {value} Pa")
 
     def test_precipitation_has_a_first_class_navigation_page(self) -> None:
         self.assertIn("Precipitation and Snow", NAVIGATION_PAGES)
@@ -153,7 +154,8 @@ class PressureAndPrecipitationContractTests(unittest.TestCase):
         self.assertNotIn("metric_cols", source)
         self.assertNotIn("Max precipitation record", source)
         self.assertNotIn("Max snow depth", source)
-        self.assertIn('chart_group = st.selectbox("Analysis type", options)', source)
+        self.assertIn('chart_group = st.selectbox(rain_label("Analysis type",locale), options, key="precipitation_analysis"', source)
+        self.assertIn("format_func=lambda value:rain_label(value,locale)", source)
 
 
 if __name__ == "__main__":

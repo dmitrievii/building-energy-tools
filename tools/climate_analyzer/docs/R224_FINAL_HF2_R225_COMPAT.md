@@ -1,0 +1,3 @@
+# R2.24 FINAL HF2 — concurrent R2.25 HF1A integration
+
+The main branch advanced during HF2 qualification to c2f5bcb8fd61eb9787bd2627697f8e364be3dc3c. Preserve its exact SVG flag selector, local assets, responsive browser contract and tests by merging those Git blobs into the integrated candidate. The final gate now verifies the R2.25 HF1A source identity and runs its flag unit tests. Neither the geographic database nor the numerical algorithms were changed by this compatibility merge. The prior HF2 qualification run cannot certify this new commit; the integrated gate is rerun. No production merge or deployment is authorized by this source-only integration.

@@ -1,0 +1,5 @@
+# FINAL HF5F — final targeted closure, qualification pending
+
+HF5E: all ten previous legacy failures closed; 1689 PASS / 1 FAIL (retired solar translation adapter). Both allocator arms PASS. Interpretation 3136 PASS, 2 errors (missing CHRONOLOGICAL in extracted UI harness), 1 unmatched standard shading sun-path report. Palette 3185 MATCH, 3 render-only, 415 unsupported.
+
+Remove retired solar mapping. Preserve historical catalogue keys for schema compatibility. Supply the actual production temporal-filter symbols to the UI capture harness. Wire the standard 2D shading sun-path report to the existing public 2D mask UI; the catalogue has only the three valid Atlas styles (normal/inverted polar and technical). No invented technical inversion control. Add focused regression for the two passive annual configurations and standard shading mask, and an exclusion ledger for unavailable Atlas configurations. Unsupported cases are not converted to passes; broad or unresolved source admission remains explicitly marked. No numerical threshold, physics, allocator or admission gate changes. Final CI and manual production admission pending. No merge or deploy.

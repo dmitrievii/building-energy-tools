@@ -30,6 +30,34 @@ def atlas_live(d,df,context):
         from r28_live_route_capture import capture_atlas
         return capture_atlas(d,df,context)
     # Independently reproduce the new website controls at the Atlas reference settings.
+    if k in ("passive_annual","design_tail","design_day","shading_sunpath"):
+        from r28_live_route_capture import capture_atlas
+        return capture_atlas(d,df,context)
+    # Use the same public chart adapters as the website, with independently
+    # specified, matching control values (no Atlas or report renderer).
+    if k in ("facade_temperature","solar_cooling","solar_scatter"):
+        from epw_climate_analyzer.solar_analysis_views import facade_temperature_analysis,cooling_analysis,scatter_analysis
+        if k=="facade_temperature":
+            f,note,_=facade_temperature_analysis(df,cold=a[0],hot=a[1],locale="en")
+            return f,note
+        if k=="solar_cooling":
+            return cooling_analysis(df,a[0],temperature=24.,irradiance=300.,locale="en")
+        return scatter_analysis(df,"en")
+    if k in ("relative_sunshine","sky_joint","sky_scatter","sky_threshold"):
+        from epw_climate_analyzer.sky_analysis_views import relative_analysis,joint_analysis,scatter_analysis,threshold_analysis
+        if k=="relative_sunshine":
+            return relative_analysis(df,float(context["latitude"]),"en")
+        if k=="sky_joint":
+            return joint_analysis(df,float(a[0]),"en")
+        if k=="sky_scatter":
+            return scatter_analysis(df,"en")
+        return threshold_analysis(df,a[0],a[1],"en")
+    if k=="shading_orientation":
+        from epw_climate_analyzer.shading_findings import orientation_shading_result
+        from epw_climate_analyzer.p6_report_structure import temperature_thresholds
+        lo,hi=temperature_thresholds(context)
+        f,note,_=orientation_shading_result(df,geometry=cat.GEOMETRY,cold_c=lo,hot_c=hi,locale="en")
+        return f,note
     if k=="ridgeline":
         from epw_climate_analyzer.ridgeline import ridgeline_figure
         return ridgeline_figure(df,c,d.unit,cat.LABELS[c],grouping=a[0],bins=40,quantiles=True,wet_only=a[1]=="wet")
@@ -91,9 +119,11 @@ def atlas_live(d,df,context):
             matrix=orientation_tilt_matrix(df)
             f=ch.matrix_heatmap(matrix,"Website","Azimuth [deg]","Tilt [deg]","kWh/m²") if a[0]=="Heat map" else orientation_curves(matrix)
         elif k=="sky_patches":
-            from epw_climate_analyzer.sky_distribution import cumulative_sky,sky_figure
+            from epw_climate_analyzer.sky_distribution import cumulative_sky
+            from epw_climate_analyzer.solar_analysis_views import sky_analysis
             quantity,mf,style,model=a
-            f=sky_figure(cumulative_sky(df,mf=mf,quantity=quantity,model=model),quantity,style)
+            table=cumulative_sky(df,mf=mf,quantity=quantity,model=model)
+            return sky_analysis(table,quantity,style,model,locale="en")
         elif k=="sunpath_view":
             from epw_climate_analyzer.sun_path_views import classic_sun_path,technical_sun_path,sun_path_3d
             from epw_climate_analyzer.solar_shading import thermal_overlay
@@ -113,7 +143,9 @@ def atlas_live(d,df,context):
         return f,solar_figure_interpretation(df,f,k,column=c,args=a)
     if k in ("daylight","sunshine","sky_conditions"):
         from epw_climate_analyzer.sky_findings import sky_figure_interpretation
-        if k=="daylight":f=ex.daylight_envelope(df.index,float(context["latitude"]));mode=k
+        if k=="daylight":
+            from epw_climate_analyzer.sky_analysis_views import daylight_analysis
+            return daylight_analysis(df,float(context["latitude"]),a[0] if a else "Sunrise–sunset envelope","en")
         elif k=="sunshine":f=ex.sunshine_hour_heatmap(df);mode="sunshine_heatmap"
         else:
             table=ex.sky_distribution(df,c)
@@ -147,7 +179,10 @@ def atlas_live(d,df,context):
         frame=shading_frame(df,geometry=cat.GEOMETRY,metric=metric,device=device,threshold=DEFAULT_THRESHOLD)
         if k=="shading_calendar":
             f=shading_calendar(frame,metric,a[1],a[2],a[3],title="Website",threshold=DEFAULT_THRESHOLD)
-        else:f,_=monthly_shading_profiles(frame,metric,sorted(set(df.index.month)))
+        else:
+            from epw_climate_analyzer.shading_calendar import profiles_result
+            f,note,_=profiles_result(frame,metric,sorted(set(df.index.month)),device=device,threshold=DEFAULT_THRESHOLD,locale="en")
+            return f,note
         return f,shading_temporal_interpretation(frame,metric,device=device,threshold=DEFAULT_THRESHOLD)
     if k in ("temp_events","persistence","wetdry"):
         from epw_climate_analyzer.p4_ui import event_interpretation,event_timeline_figure
@@ -207,25 +242,25 @@ def atlas_live(d,df,context):
         for key in table:f.add_bar(x=table.index,y=table[key],name=key,marker_color=semantic_color_from_text(key))
         return f,humidity_figure_interpretation(df,None,"moisture",airflow_m3_h=1000.,target_g_kg=9.)
     if k=="vent_load":
-        from epw_climate_analyzer.hvac_findings import conditioning_monthly_figure,conditioning_interpretation
-        q=p3.ventilation_loads(df,airflow=1000.,heat=20.,cool=26.,w_low=4.,w_high=9.)
-        return conditioning_monthly_figure(df,q,grouped=True),conditioning_interpretation(df,q,airflow=1000.,heat=20.,cool=26.,w_low=4.,w_high=9.)
+        from epw_climate_analyzer.hvac_findings import conditioning_monthly_figure
+        from epw_climate_analyzer.i18n.hvac import conditioning_display
+        params=dict(airflow=1000.,heat=20.,cool=26.,w_low=4.,w_high=9.)
+        q=p3.ventilation_loads(df,**params)
+        return conditioning_display(conditioning_monthly_figure(df,q,grouped=True),df,q,"en",**params)
     if k=="economizer_stages":
         from epw_climate_analyzer.hvac_findings import economizer_stages,economizer_stages_figure,economizer_interpretation
         return economizer_stages_figure(economizer_stages(df,h_return=50.)),economizer_interpretation(df,h_return=50.)
     if k=="critical_windows":
-        from epw_climate_analyzer.p4_design_charts import critical_windows_figure
-        from epw_climate_analyzer.hvac_findings import critical_window_interpretation
-        f,table,details=critical_windows_figure(df,c,d.unit,hours=72,upper=a[0])
-        if f is None:raise UnmatchedRoute(details)
-        quantity={cat.T:"Air temperature",cat.W:"Humidity ratio",cat.H:"Moist-air enthalpy"}.get(c,c)
-        return f,critical_window_interpretation(table,quantity=quantity,unit=d.unit,upper=a[0],hours=72)+" "+details
+        from epw_climate_analyzer.hvac_findings import design_window_result
+        f,note,table=design_window_result(df,c,hours=a[1] if len(a)>1 else 72,upper=a[0],locale="en")
+        if f is None:raise UnmatchedRoute(note)
+        return f,note
     raise UnmatchedRoute("No independently reproduced matching website controls for "+k)
 
 
 def standard_live(entry,df,context):
     ident,chapter,title,c,u,k=entry
-    if k in ("sunpath","degree","utci","utci_shading","illumination","nv","night","shade","snow_hours","hvac_design_hot","hvac_design_cold","total"):
+    if k in ("sunpath","shading_sunpath","degree","utci","utci_shading","illumination","nv","night","shade","snow_hours","hvac_design_hot","hvac_design_cold","total"):
         from r28_live_route_capture import capture_standard
         return capture_standard(entry,df,context)
     if k=="climograph":
@@ -240,19 +275,9 @@ def standard_live(entry,df,context):
             from epw_climate_analyzer.wind_findings import wind_opportunity,wind_opportunity_figure,wind_design_interpretation
             table,sectors=wind_opportunity(df,min_speed_m_s=.5)
             return wind_opportunity_figure(table,sectors),wind_design_interpretation(df,min_speed_m_s=.5)
-        if k=="shading_orientation":
-            from epw_climate_analyzer.shading_findings import orientation_shading_table,orientation_shading_figure,orientation_shading_interpretation
-            table=orientation_shading_table(df,geometry=cat.GEOMETRY,cold_c=18.,hot_c=26.)
-            return orientation_shading_figure(table,cold_c=18.,hot_c=26.),orientation_shading_interpretation(table,cold_c=18.,hot_c=26.)
-        if k=="facade_temperature":
-            from epw_climate_analyzer.solar_findings import facade_temperature_table,facade_temperature_figure,facade_temperature_interpretation
-            table=facade_temperature_table(df,cold_c=18.,hot_c=26.)
-            return facade_temperature_figure(table,cold_c=18.,hot_c=26.),facade_temperature_interpretation(table,cold_c=18.,hot_c=26.)
-        # The website uses the same monthly relative sunshine statistic.
-        from epw_climate_analyzer.daylight import monthly_daylight_sunshine_summary
-        from epw_climate_analyzer.sky_findings import sunshine_interpretation
-        table=monthly_daylight_sunshine_summary(df,float(context["latitude"]))
-        return go.Figure(go.Bar(x=table["month"],y=table["relative_sunshine_pct"],marker_color=metric_color("relative_sunshine_pct"))),sunshine_interpretation(df,latitude=float(context["latitude"]),kind="relative_sunshine")
+        from epw_climate_analyzer.p6_report_structure import temperature_thresholds
+        args=temperature_thresholds(context) if k=="facade_temperature" else ()
+        return atlas_live(cat.Diagram(ident,chapter,title,k,c,u,args),df,context)
     mappings={
         "psychrometric":("psychrometric",("T-d","Climate zone")),
         "facade":("facade",("Bar chart",)),

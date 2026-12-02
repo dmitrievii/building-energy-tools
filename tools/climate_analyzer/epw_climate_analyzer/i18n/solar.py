@@ -76,7 +76,6 @@ LABELS={
     "Orientation sensitivity curves": "solar.tilt_curves",
     "Outdoor temperature threshold [°C]": "solar.temp_threshold",
     "Horizontal irradiance threshold [W/m²]": "solar.ghi_threshold",
-    "Solar chart families are being localized in stages; unqualified diagram text retains its canonical language.": "solar.analysis_partial",
     "Global horizontal radiation": "quantity.global_horizontal_irradiation",
     "Direct normal radiation": "quantity.direct_normal_irradiation",
     "Diffuse horizontal radiation": "quantity.diffuse_horizontal_irradiation",

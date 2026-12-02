@@ -10,6 +10,9 @@ ROOT=Path(__file__).resolve().parents[1]
 ENGINE=ROOT/"epw_climate_analyzer"
 
 
+from localized_legacy_contract import assert_catalog_label
+
+
 class InterpretationEditorialTests(unittest.TestCase):
     def test_automatic_interpretation_modules_avoid_old_boilerplate(self):
         modules=(
@@ -48,33 +51,40 @@ class InterpretationEditorialTests(unittest.TestCase):
             if (not isinstance(call,ast.Call)
                 or not isinstance(call.func,ast.Attribute)
                 or call.func.attr!="expander"
-                or not call.args
-                or not isinstance(call.args[0],ast.Constant)):
+                or not call.args):
                 continue
-            name=call.args[0].value
+            label=call.args[0]
+            if isinstance(label,ast.Call) and isinstance(label.func,ast.Name) and label.func.id=="msg" and label.args and isinstance(label.args[0],ast.Constant):
+                name=label.args[0].value
+            elif isinstance(label,ast.Constant):
+                name=label.value
+            else:
+                continue
             expanders[name]=(n,call)
-        self.assertIn("Chart metrics",expanders)
-        self.assertIn("Data mapping",expanders)
+        for key,english in (("psych.metrics","Chart metrics"),("psych.mapping","Data mapping")):
+            self.assertIn(key,expanders)
+            assert_catalog_label(self,source,key,english)
         self.assertNotIn("Chart metrics and overlays",expanders)
         self.assertNotIn("Loaded data mapping",expanders)
-        for name in ("Chart metrics","Data mapping"):
+        for name in ("psych.metrics","psych.mapping"):
             _,call=expanders[name]
             kw={k.arg:k.value for k in call.keywords}
             self.assertIn("expanded",kw)
             self.assertIsInstance(kw["expanded"],ast.Constant)
             self.assertIs(kw["expanded"].value,False)
-        metrics,_=expanders["Chart metrics"]
+        metrics,_=expanders["psych.metrics"]
         strings={x.value for x in ast.walk(metrics)
                  if isinstance(x,ast.Constant) and isinstance(x.value,str)}
-        for heading in (
-            "Dry-bulb temperature range [°C]",
-            "Moisture content range [g/kg]",
-            "Enthalpy range [kJ/kg dry air]",
-            "Metric lines",
-            "Show Givoni-Milne bioclimatic overlay",
-            "Show heat-index overlay",
+        for key,heading in (
+            ("psych.t_range","Dry-bulb temperature range [°C]"),
+            ("psych.d_range","Moisture content range [g/kg]"),
+            ("psych.i_range","Enthalpy range [kJ/kg dry air]"),
+            ("psych.lines","Metric lines"),
+            ("psych.givoni","Show Givoni-Milne bioclimatic overlay"),
+            ("psych.heat_index","Show heat-index overlay"),
         ):
-            self.assertIn(heading,strings)
+            self.assertIn(key,strings)
+            assert_catalog_label(self,source,key,heading)
 
     def test_temperature_and_humidity_examples_are_affirmative(self):
         import pandas as pd

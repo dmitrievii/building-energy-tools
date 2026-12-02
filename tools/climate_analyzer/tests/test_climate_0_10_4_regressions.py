@@ -14,7 +14,11 @@ class Climate0104RegressionTests(unittest.TestCase):
     def test_compare_catalog_helpers_are_page_local(self):
         source = (ROOT / "app.py").read_text(encoding="utf-8")
         tree = ast.parse(source)
-        fn = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "render_comparison_basket_manager")
+        fn = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "render_r223_epw_comparison_basket")
+        aliases = [node for node in tree.body if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "render_comparison_basket_manager" for t in node.targets)]
+        self.assertEqual(len(aliases), 1)
+        self.assertIsInstance(aliases[0].value, ast.Name)
+        self.assertEqual(aliases[0].value.id, fn.name)
         imported = set()
         for node in ast.walk(fn):
             if isinstance(node, ast.ImportFrom):

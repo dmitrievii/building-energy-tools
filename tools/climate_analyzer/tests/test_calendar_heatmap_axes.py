@@ -199,8 +199,14 @@ class CalendarHeatmapTests(unittest.TestCase):
         tree=ast.parse((Path(__file__).resolve().parents[1]/"app.py").read_text(encoding="utf-8"))
         funcs={n.name:n for n in tree.body if isinstance(n,ast.FunctionDef)}
         def guards(node, ancestors=()):
-            if isinstance(node,ast.Call) and isinstance(node.func,ast.Attribute) and node.func.attr=="slider" and node.args and isinstance(node.args[0],ast.Constant):
-                yield node.args[0].value,ancestors
+            if isinstance(node,ast.Call) and isinstance(node.func,ast.Attribute) and node.func.attr=="slider" and node.args:
+                label=node.args[0]
+                if isinstance(label,ast.Call) and isinstance(label.func,ast.Name) and label.func.id=="tr" and label.args:
+                    from epw_climate_analyzer.i18n import tr
+                    if isinstance(label.args[0],ast.Constant):
+                        yield tr(label.args[0].value,locale="en"),ancestors
+                elif isinstance(label,ast.Constant):
+                    yield label.value,ancestors
             if isinstance(node,ast.IfExp):
                 yield from guards(node.body,ancestors+(ast.unparse(node.test),))
                 yield from guards(node.orelse,ancestors)

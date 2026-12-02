@@ -13,6 +13,9 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "app.py"
 
 
+from localized_legacy_contract import assert_catalog_label
+
+
 class TemporalUx074Tests(unittest.TestCase):
     def test_temperature_minimum_heatmap_cannot_generate_invalid_colorscale(self) -> None:
         idx = pd.date_range("2025-01-01", periods=48, freq="h")
@@ -47,7 +50,8 @@ class TemporalUx074Tests(unittest.TestCase):
         df.attrs["canonical_native_interval_minutes"]=60
         fig,_=temperature_threshold_figure(df,"Daily",mode="Nighttime hours > 20 °C (20:00–06:59)")
         self.assertAlmostEqual(float(fig.data[0].y[0]),2.)
-        self.assertIn('"Cooling limit [°C]",\n        10.0,\n        35.0,\n        20.0', source)
+        assert_catalog_label(self, source, "temperature.degree.cooling_limit", "Cooling limit [°C]")
+        self.assertIn('msg("temperature.degree.cooling_limit"),\n        10.0,\n        35.0,\n        20.0', source)
 
 
 if __name__ == "__main__":

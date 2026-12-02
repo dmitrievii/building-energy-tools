@@ -48,6 +48,7 @@ jobs:
           IGE_R143_PERSISTENT_APP: ${{ matrix.persistent }}
           HF1_CYCLES: '6'
           IGE_R143_PARITY: '1'
+          IGE_R143_PROPERTY_EVIDENCE: '1'
         run: |
           set -euo pipefail
           mkdir -p artifacts/mem-perf-r12-hf1
@@ -77,3 +78,9 @@ jobs:
           pattern: r143-parity-*
           path: parity-artifacts
       - run: python tools/climate_analyzer/scripts/compare_r143_parity.py parity-artifacts/r143-parity-0/scientific-parity.json parity-artifacts/r143-parity-1/scientific-parity.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r143-property-differences
+          path: scientific-property-differences.json
+          if-no-files-found: ignore

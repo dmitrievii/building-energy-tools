@@ -1,0 +1,88 @@
+name: Climate Analyzer R2.27 Q integrated Overview
+on:
+  push:
+    branches: [climate-r224-final-production]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  numerical-and-legacy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt pytest
+      - name: Overview test suite
+        run: python -m pytest -q tests/test_r227_overview.py
+      - name: Exact baseline numerical and interpretation parity
+        run: |
+          mkdir -p artifacts/r227-q
+          git worktree add --detach /tmp/r227-baseline c2f5bcb8fd61eb9787bd2627697f8e364be3dc3c
+          cp scripts/r227_q_numerical.py /tmp/r227-numerical.py
+          PYTHONPATH=. python scripts/r227_q_numerical.py "$PWD/artifacts/r227-q/candidate.json"
+          (cd /tmp/r227-baseline/tools/climate_analyzer && PYTHONPATH=. python /tmp/r227-numerical.py /tmp/r227-baseline.json)
+          cp /tmp/r227-baseline.json artifacts/r227-q/baseline.json
+          diff -u artifacts/r227-q/baseline.json artifacts/r227-q/candidate.json
+      - name: Exact known legacy test reconciliation
+        run: |
+          cp scripts/r224_q_legacy.py /tmp/r227-legacy.py
+          (cd /tmp/r227-baseline/tools/climate_analyzer && PYTHONPATH=tests:. python /tmp/r227-legacy.py /tmp/r227-legacy-baseline.json)
+          cp /tmp/r227-legacy-baseline.json artifacts/r227-q/legacy-baseline.json
+          PYTHONPATH=tests:. python scripts/r224_q_legacy.py artifacts/r227-q/legacy-candidate.json
+          PYTHONPATH=. python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("artifacts/r227-q")
+          before=json.loads((p/"legacy-baseline.json").read_text())
+          after=json.loads((p/"legacy-candidate.json").read_text())
+          assert before.keys()==after.keys(), "Legacy test inventory changed"
+          assert all(v=="PASS" for v in after.values()), {k:v for k,v in after.items() if v!="PASS"}
+          print("PASS all",len(after),"legacy tests; strict admission, no inherited failures accepted")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r227-q-numerical-and-legacy
+          path: tools/climate_analyzer/artifacts/r227-q/
+  overview-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: pip install -r requirements.txt
+      - run: npm install --no-save playwright-core@1.55.0
+      - run: node --check scripts/r227_q_browser.mjs
+      - name: Real app Overview and multilingual export
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/r227-q
+          cd ../..
+          STREAMLIT_SERVER_DISCONNECTED_SESSION_TTL=0 python tools/climate_analyzer/scripts/run_managed_climate.py --server.headless=true --server.port=8513 > tools/climate_analyzer/artifacts/r227-q/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+          cd tools/climate_analyzer
+          node scripts/r227_q_browser.mjs
+          PYTHONPATH=. python scripts/r227_q_csv_verify.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r227-q-real-app
+          path: tools/climate_analyzer/artifacts/r227-q/

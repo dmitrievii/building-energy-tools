@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import unittest
+from localized_legacy_contract import assert_catalog_label
 
 import numpy as np
 import pandas as pd
@@ -88,7 +89,7 @@ class PsychrometricRepresentation0743Tests(unittest.TestCase):
         source = APP.read_text(encoding="utf-8")
         self.assertIn('["Points", "Distribution grid", "Climate contour"]', source)
         self.assertIn('["Climate contour", "Distribution grid", "Points"]', source)
-        self.assertIn('"Additional contour levels [%]"', source)
+        assert_catalog_label(self, source, "psych.additional", "Additional contour levels [%]")
         self.assertNotIn('"Show 50% core contour"', source)
         self.assertIn('"Distribution grid"', source)
 

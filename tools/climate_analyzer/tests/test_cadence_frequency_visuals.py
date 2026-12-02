@@ -6,6 +6,7 @@ import ast
 import math
 from pathlib import Path
 import unittest
+from localized_legacy_contract import assert_catalog_label
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -109,9 +110,9 @@ class CadenceFrequencyVisualTests(unittest.TestCase):
         ast.parse(source)
         self.assertIn('["Points", "Distribution grid", "Climate contour"]', source)
         self.assertIn('["Climate contour", "Distribution grid", "Points"]', source)
-        self.assertIn('"Outer contour coverage [%]"', source)
-        self.assertIn('"Zone interior"', source)
-        self.assertIn('"Year display"', source)
+        assert_catalog_label(self, source, "psych.coverage", "Outer contour coverage [%]")
+        assert_catalog_label(self, source, "psych.interior", "Zone interior")
+        assert_catalog_label(self, source, "psych.year_display", "Year display")
         self.assertNotIn('data_mode != "Distributive grid"', source)
         self.assertNotIn('"Source interval values"', source)
 

@@ -104,6 +104,27 @@ def record_psych_inputs(state,df,pressure):
                              "source_values":source_values,"upstream_legacy":upstream_legacy}
 
 
+def _property_fingerprints(value, path="", out=None):
+    """Test-only structural receipts: retain field hashes, not weather arrays."""
+    if out is None:out={}
+    if isinstance(value,dict):
+        for key,item in sorted(value.items()):
+            # JSON pointer escaping keeps property paths unambiguous.
+            part=str(key).replace("~","~0").replace("/","~1")
+            _property_fingerprints(item,path+"/"+part,out)
+    elif isinstance(value,list) and value and all(isinstance(item,dict) for item in value):
+        for index,item in enumerate(value):
+            _property_fingerprints(item,path+"/"+str(index),out)
+    else:
+        out[path or "/"]=_digest(value)
+    return out
+
+
+def _figure_property_receipt(figure):
+    graph=json.loads(figure)
+    return _property_fingerprints(graph)
+
+
 def evidence(state):
     from plotly.io import to_json
     from .chart_lifecycle import DISPLAYED
@@ -117,6 +138,11 @@ def evidence(state):
     # Explicit, test-only trace evidence. Do not retain diagnostic arrays in
     # session state or add data to production figures/captured snapshots.
     import os
+    if os.environ.get("IGE_R143_PROPERTY_EVIDENCE")=="1":
+        result["property_evidence"]={
+            "displayed":[{"key":key,"fields":_figure_property_receipt(to_json(fig,validate=True,remove_uids=True))}
+                         for fig,context,interpretation,key in state.get(DISPLAYED,[])],
+            "saved":[_figure_property_receipt(item["figure"]) for item in state.get(REPORT_KEY,[])]}
     if os.environ.get("IGE_E2_PSYCH_TRACE_EVIDENCE")=="1":
         rows=[]
         for fig,context,interpretation,key in state.get(DISPLAYED,[]):

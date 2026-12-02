@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import unittest
+from localized_legacy_contract import assert_catalog_label
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,8 +38,8 @@ class PsychrometricIntegration0741Tests(unittest.TestCase):
     def test_single_climate_ui_exposes_all_three_peer_representations(self) -> None:
         source = APP.read_text(encoding="utf-8")
         self.assertIn('["Points", "Distribution grid", "Climate contour"]', source)
-        self.assertIn('"Outer contour coverage [%]"', source)
-        self.assertIn('"Additional contour levels [%]"', source)
+        assert_catalog_label(self, source, "psych.coverage", "Outer contour coverage [%]")
+        assert_catalog_label(self, source, "psych.additional", "Additional contour levels [%]")
         self.assertNotIn('"Show 50% core contour"', source)
         self.assertIn('"All years combined"', source)
         self.assertIn('"Single year"', source)
@@ -48,11 +49,12 @@ class PsychrometricIntegration0741Tests(unittest.TestCase):
         source = APP.read_text(encoding="utf-8")
         self.assertIn('"Psychrometric climate zones"', source)
         self.assertIn('["Climate contour", "Distribution grid", "Points"]', source)
-        self.assertIn('"Reference psychrometric pressure"', source)
-        self.assertIn('"Standard atmosphere — 101325 Pa"', source)
-        self.assertIn('"Reference climate — {reference_name}"', source)
-        self.assertIn("points, grid cells and contours", source.lower())
-        self.assertIn("source station-pressure data remain unchanged", source.lower())
+        assert_catalog_label(self, source, "compare.pressure_mode", "Reference psychrometric pressure", source_key="pressure_mode")
+        assert_catalog_label(self, source, "compare.pressure_standard", "Standard atmosphere — 101325 Pa", source_key="pressure_standard")
+        assert_catalog_label(self, source, "compare.pressure_reference", "Reference climate — {name}", source_key="pressure_reference")
+        self.assertIn('["reference","standard","custom"]', source)
+        self.assertIn("reference_pressure_pa=float(reference_grid_pressure)", source)
+        assert_catalog_label(self, source, "compare.pressure_note", "All representations and reference overlays use a common display pressure of {pressure} Pa. Source station-pressure states remain unchanged.", source_key="pressure_note")
 
     def test_missing_pressure_fallbacks_are_location_specific(self) -> None:
         source = APP.read_text(encoding="utf-8")

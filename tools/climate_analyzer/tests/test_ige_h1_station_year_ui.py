@@ -116,7 +116,8 @@ class StationYearUITests(unittest.TestCase):
              patch("streamlit_folium.st_folium", return_value={}), \
              patch("epw_climate_analyzer.station_year_ui.run_station_year", return_value=self.refused) as run:
             app = AppTest.from_file(Path(__file__).resolve().parents[1] / "app.py", default_timeout=60).run()
-            app.radio(key="climate_source_mode").set_value("GeoSphere Austria").run()
+            app.radio(key="climate_source_mode__i18n_en").set_value("GeoSphere Austria").run()
+            assert app.session_state["climate_source_mode"] == "GeoSphere Austria"
             app.selectbox(key="_geosphere_resource_selector_widget_v1").set_value("klima-v2-1h").run()
             self.clean(app)
             self.assertEqual(app.session_state["geosphere_resource_id"], "klima-v2-1h")

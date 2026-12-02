@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import unittest
+from localized_legacy_contract import assert_catalog_label
 import json
 
 import numpy as np
@@ -140,10 +141,10 @@ class PsychrometricRedesign0741Tests(unittest.TestCase):
         distribution_source = DIST.read_text(encoding="utf-8")
         self.assertIn('["Points", "Distribution grid", "Climate contour"]', source)
         self.assertIn('["Climate contour", "Distribution grid", "Points"]', source)
-        self.assertIn('"Outer contour coverage [%]"', source)
-        self.assertIn('"Zone interior"', source)
+        assert_catalog_label(self, source, "psych.coverage", "Outer contour coverage [%]")
+        assert_catalog_label(self, source, "psych.interior", "Zone interior")
         self.assertIn('"Density gradient"', source)
-        self.assertIn('"Additional contour levels [%]"', source)
+        assert_catalog_label(self, source, "psych.additional", "Additional contour levels [%]")
         self.assertNotIn('"Show 50% core contour"', source)
         # The localized widget keeps a canonical state key and year options.
         self.assertIn('msg("psych.year_display")', source)
@@ -158,7 +159,7 @@ class PsychrometricRedesign0741Tests(unittest.TestCase):
             else:
                 self.assertNotEqual(label, "Year display")
         self.assertIn('"Compare selected years"', source)
-        self.assertIn('"Reference psychrometric pressure"', source)
+        assert_catalog_label(self, source, "compare.pressure_mode", "Reference psychrometric pressure", source_key="pressure_mode")
         self.assertNotIn("highest-density 1 °C × 5 %RH occupancy cells", source)
         self.assertNotIn("PsychrometricOccupancyEnvelope", distribution_source)
         self.assertNotIn("selected_tiles", distribution_source)

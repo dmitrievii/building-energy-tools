@@ -165,9 +165,14 @@ class GeoSphereProgress067Tests(unittest.TestCase):
         source = APP.read_text(encoding="utf-8")
         self.assertIn("progress_bar = st.progress(", source)
         self.assertIn("progress_callback=update_geosphere_progress", source)
-        self.assertIn("planned batch(es) complete", source)
-        self.assertIn("transient provider error", source)
-        self.assertIn("splitting this batch", source)
+        from localized_legacy_contract import assert_catalog_label
+        for key, english in (
+            ("progress", "GeoSphere load — {completed}/{total} planned batch(es) complete"),
+            ("batch_retry", "GeoSphere batch {batch}/{total}: transient provider error — retry {attempt}..."),
+            ("batch_split", "GeoSphere batch {batch}/{total}: provider response still slow — splitting this batch (level {depth})..."),
+        ):
+            self.assertIn(f'provider_message(st.session_state,"{key}"', source)
+            assert_catalog_label(self, source, "provider."+key, english, source_key=key)
         self.assertNotIn("Loading {len(batches)} bounded GeoSphere request batch(es)...", source)
 
 

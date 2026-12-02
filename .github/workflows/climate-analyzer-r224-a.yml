@@ -1,0 +1,65 @@
+name: Climate Analyzer R2.24 A Gazetteer
+on:
+  push:
+    branches: [climate-r224-a-gazetteer]
+    paths:
+      - 'tools/climate_analyzer/epw_climate_analyzer/geographic_search.py'
+      - 'tools/climate_analyzer/scripts/build_geographic_index.py'
+      - 'tools/climate_analyzer/tests/test_geographic_search_r224.py'
+      - '.github/workflows/climate-analyzer-r224-a.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Offline fixture qualification
+        run: python -m unittest discover -s tests -p test_geographic_search_r224.py -v
+      - name: Build worldwide candidate
+        run: |
+          mkdir -p /tmp/r224-a
+          python scripts/build_geographic_index.py --download --source-dir /tmp/geonames --output /tmp/r224-a/geographic_index.sqlite3 > /tmp/r224-a/build.json
+      - name: Real data qualification
+        run: |
+          python - <<'PY'
+          import json, time
+          from pathlib import Path
+          from epw_climate_analyzer.geographic_search import search_places
+          p = Path('/tmp/r224-a/geographic_index.sqlite3')
+          groups = [
+              ('RU', 524901, ['Moscow','Москва','Moskau','Moscú']),
+              ('AT', 2761369, ['Vienna','Wien','Viena','Вена']),
+              ('DE', 2867714, ['Munich','München','Múnich','Мюнхен','Munchen']),
+              ('IT', 3169070, ['Rome','Rom','Roma','Рим']),
+              ('CN', 1816670, ['Beijing','Peking','Pekín','Пекин','北京']),
+              ('PL', 756135, ['Warsaw','Warschau','Varsovia','Варшава','Warszawa']),
+              ('AT', 2778067, ['Graz','Грац']),
+          ]
+          results = []
+          for cc,gid,names in groups:
+              for q in names:
+                  start=time.perf_counter()
+                  hits=search_places(q,path=p,country_code=cc)
+                  elapsed=(time.perf_counter()-start)*1000
+                  passed=any(x.geonameid==gid for x in hits)
+                  results.append(dict(query=q,country=cc,expected=gid,pass_=passed,ms=elapsed,first=hits[0].geonameid if hits else None))
+          Path('/tmp/r224-a/search-evidence.json').write_text(json.dumps(results,ensure_ascii=False,indent=2),encoding='utf-8')
+          print(json.dumps(results,ensure_ascii=False,indent=2))
+          assert all(x['pass_'] for x in results)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r224-a-geographic-candidate
+          path: /tmp/r224-a/
+          if-no-files-found: warn
+          retention-days: 14

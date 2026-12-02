@@ -1,0 +1,20 @@
+name: Climate Analyzer R2.27 Overview localization
+on:
+  pull_request:
+    paths:
+      - 'tools/climate_analyzer/**'
+      - '.github/workflows/climate-analyzer-r227.yml'
+jobs:
+  overview-localization:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt pytest
+      - run: python -m compileall -q app.py epw_climate_analyzer
+      - run: python -m pytest -q tests/test_r227_overview.py
