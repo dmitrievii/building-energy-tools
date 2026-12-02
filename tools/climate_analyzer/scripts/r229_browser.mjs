@@ -153,10 +153,78 @@ function fileWidget(p,key,l){
 function fileReceipt(p,key){
  return p.locator('.st-key-'+key+'_receipt').filter({visible:true});
 }
+
+const popupEvidence=[];
+async function fileIdle(p){
+ // Wait for a quiet application, including late map/component reruns.
+ const deadline=Date.now()+60000;
+ let quiet=0;
+ await p.waitForTimeout(350);
+ while(Date.now()<deadline){
+   assert.equal(await p.getByTestId('stException').filter({visible:true}).count(),0);
+   const busy=await p.locator('[data-testid="stStatusWidget"]').filter({visible:true}).count();
+   if(!busy){if(++quiet>=5)return;}else quiet=0;
+   await p.waitForTimeout(200);
+ }
+ throw Error('Application did not become idle before file interaction');
+}
+async function widgetContract(p,key,l,stage){
+ const data=await fileWidget(p,key,l).evaluate(el=>({
+   host:el.outerHTML.slice(0,18000),
+   controls:[...el.querySelectorAll('[role="combobox"],input,button,[data-baseweb="select"]')].map(e=>({
+     tag:e.tagName,value:e.value,expanded:e.getAttribute('aria-expanded'),controls:e.getAttribute('aria-controls'),
+     disabled:e.disabled,html:e.outerHTML.slice(0,2500)
+   })),
+   popups:[...document.querySelectorAll('[role="listbox"],[role="option"],[role="menu"],[data-baseweb="menu"],[data-testid="stSelectboxVirtualDropdown"]')].slice(0,30).map(e=>e.outerHTML.slice(0,2500)),
+   active:document.activeElement?.outerHTML.slice(0,2500)
+ })).catch(e=>({error:String(e)}));
+ popupEvidence.push({key,locale:l,stage,...data});
+ await fs.writeFile(out+'/native-dropdown-contract.json',JSON.stringify(popupEvidence,null,2));
+}
+async function openFileOptions(p,key,l){
+ await fileIdle(p);
+ const widget=fileWidget(p,key,l);
+ const combo=widget.getByRole('combobox').filter({visible:true});
+ const options=p.getByRole('option').filter({visible:true});
+ // Require an actual open native popup, never set widget state from JS.
+ // Use the entire BaseWeb visible control first (input focus alone may not
+ // open it), then the accessible combobox and normal keyboard operation.
+ const control=widget.locator('[data-baseweb="select"]').filter({visible:true});
+ const actions=[
+   ['visible-control',async()=>{if(await control.count()!==1)return false;await control.click({timeout:8000});return true;}],
+   ['combobox',async()=>{await combo.click({timeout:8000});return true;}],
+   ['keyboard',async()=>{await combo.focus();await combo.press('ArrowDown');return true;}],
+   ['keyboard-enter',async()=>{await combo.focus();await combo.press('Enter');return true;}]
+ ];
+ await wait(p,combo);
+ await widgetContract(p,key,l,'before-open');
+ for(const [method,action] of actions){
+   if(await options.count()>=2)return options;
+   await fileIdle(p);
+   if(await options.count()>=2)return options;
+   try{if(!await action())continue;}catch(e){
+     await widgetContract(p,key,l,method+'-action-error');
+     continue;
+   }
+   const deadline=Date.now()+5000;
+   while(Date.now()<deadline){
+     assert.equal(await p.getByTestId('stException').filter({visible:true}).count(),0);
+     if(await options.count()>=2){
+       await widgetContract(p,key,l,method+'-open');
+       return options;
+     }
+     await p.waitForTimeout(125);
+   }
+   await widgetContract(p,key,l,method+'-no-options');
+ }
+ throw Error('Native climate dropdown did not expose at least two selectable options');
+}
+
 async function assertFile(p,key,l,selection){
  const widget=fileWidget(p,key,l);
  await wait(p,widget.locator('[role="combobox"]'));
  await wait(p,fileReceipt(p,key).getByText('ID: '+selection.id,{exact:true}));
+ await fileIdle(p);
  // Streamlit may put the selected value in a native input instead of a text
  // node. The server receipt is the authoritative assertion; capture the
  // native value as independent UI evidence, not getByText on an input.
@@ -175,19 +243,18 @@ async function chooseFileVariant(p,ns,key,l){
    const name=station.split(' — ')[0];
    const eligible=realRows.filter(r=>r.name===name);
    if(eligible.length<2)continue;
-   await stations.nth(i).click();
-   await wait(p,primary.filter({hasText:station}));
+   // Clicking an already selected station causes an unnecessary full rerun.
+   if((await primary.innerText()).trim()!==station){
+     await stations.nth(i).click();
+     await wait(p,primary.filter({hasText:station}));
+   }
+   await fileIdle(p);
    await p.waitForFunction(({key,ids})=>{
       const el=document.querySelector('.st-key-'+key+'_receipt');
       return el&&ids.some(id=>el.textContent.includes('ID: '+id));
    },{key,ids:eligible.map(r=>r.station_id)},{timeout:90000});
    const before=(await fileReceipt(p,key).innerText()).trim().replace(/^ID:\s*/,'');
-   const widget=fileWidget(p,key,l);
-   const combo=widget.locator('[role="combobox"]');
-   await wait(p,combo);
-   await combo.click();
-   const options=p.getByRole('option').filter({visible:true});
-   await wait(p,options.first());
+   const options=await openFileOptions(p,key,l);
    const labels=(await options.allTextContents()).map(s=>s.trim());
    assert.equal(new Set(labels).size,labels.length,'Climate file labels must be unique');
    // Independent catalog records, not a parsed ID hidden in the option
@@ -199,9 +266,12 @@ async function chooseFileVariant(p,ns,key,l){
      if(hits.length!==1||hits[0].station_id===before)continue;
      const row=hits[0];
      assert.ok(!label.includes(row.station_id),'Canonical ID leaked into compact label');
-     await options.filter({hasText:label}).first().click();
+     const target=p.getByRole('option',{name:label,exact:true}).filter({visible:true});
+     assert.equal(await target.count(),1,'Expected a unique selectable native option');
+     await target.click({timeout:30000});
      const selection={id:row.station_id,url:row.download_url,label,labels,station};
      selection.native=await assertFile(p,key,l,selection);
+     await saveFileEvidence({namespace:ns,phase:'non-default-selection',...selection,status:'PASS'});
      return selection;
    }
    await p.keyboard.press('Escape');
@@ -217,6 +287,7 @@ async function rememberFile(p,ns,key,selection){
    }
    await picker(p,ns,l);
    await assertFile(p,key,l,selection);
+   await saveFileEvidence({namespace:ns,phase:'locale-persistence',locale:l,id:selection.id,status:'PASS'});
  }
 }
 async function saveFileEvidence(record){
@@ -295,6 +366,7 @@ try{
      const selected=await chooseFileVariant(p,'onebuilding','station_climate_choice_file','en');
      await rememberFile(p,'onebuilding','station_climate_choice_file',selected);
      // Explicitly verify the actual provider download and activated provenance.
+     await fileIdle(p);
      await p.locator('.st-key-onebuilding_download_epw button').click({timeout:90000});
      const source=p.locator('.st-key-_r219_nav_Climate_source_button button');
      await wait(p,source);await source.click();
@@ -303,7 +375,8 @@ try{
      const provenance=p.getByText('station_id='+selected.id,{exact:false}).filter({visible:true}).first();
      await provenance.waitFor({timeout:120000});
      const sourceText=await provenance.innerText();
-     assert.ok(sourceText.includes(selected.url),'Activated source URL mismatch: '+sourceText);
+     assert.ok(sourceText.includes('requested='+selected.url),'Activated requested URL mismatch: '+sourceText);
+     assert.ok(sourceText.includes('retrieved=https://climate.onebuilding.org/'),'Missing actual provider URL: '+sourceText);
      await p.getByText(cats.en['source.current'].replace('{name}',selected.id+'.epw'),{exact:true}).filter({visible:true}).first().waitFor({timeout:120000});
      await saveFileEvidence({namespace:'onebuilding',...selected,locales:['ru','de','es','en'],download:true,status:'PASS'});
      await evidence(p,'onebuilding-file-download',width);
@@ -349,11 +422,13 @@ try{
   await evidence(p,'comparison',1280);
   const selected=await chooseFileVariant(p,'comparison','_r229_comparison_file','en');
   await rememberFile(p,'comparison','_r229_comparison_file',selected);
+  await fileIdle(p);
   await p.locator('.st-key-_r229_comparison_download button').click({timeout:90000});
   const provenance=p.getByText('station_id='+selected.id,{exact:false}).filter({visible:true}).first();
   await provenance.waitFor({timeout:120000});
   const sourceText=await provenance.innerText();
-  assert.ok(sourceText.includes(selected.url),'Comparison source URL mismatch: '+sourceText);
+  assert.ok(sourceText.includes('requested='+selected.url),'Comparison requested URL mismatch: '+sourceText);
+  assert.ok(sourceText.includes('retrieved=https://climate.onebuilding.org/'),'Missing actual provider URL: '+sourceText);
   assert.ok(sourceText.includes(selected.id+'.epw'),'Comparison EPW filename mismatch: '+sourceText);
   await saveFileEvidence({namespace:'comparison',...selected,locales:['ru','de','es','en'],download:true,status:'PASS'});
   await evidence(p,'comparison-file-download',1280);

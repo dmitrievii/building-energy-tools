@@ -48,7 +48,9 @@ class R229HF1(unittest.TestCase):
         self.assertEqual(len(opts), 3)
         self.assertEqual(len(set(v[2] for v in opts.values())), 3)
         self.assertEqual(list(opts), df.station_id.tolist())
-        self.assertEqual(opts[df.iloc[1].station_id][2], "TMYx · 2011–2025")
+        self.assertEqual(opts[df.iloc[1].station_id][2], "TMYx · 2011–2025 · #2")
+        self.assertEqual(opts[df.iloc[2].station_id][2], "TMYx · 2011–2025 · #1")
+        self.assertEqual(file_options(df.iloc[:2])[df.iloc[1].station_id][2], "TMYx · 2011–2025")
         self.assertEqual(opts[df.iloc[1].station_id][0], 1)
         self.assertIn("Wien", file_options(df, include_station=True)[df.iloc[1].station_id][2])
 

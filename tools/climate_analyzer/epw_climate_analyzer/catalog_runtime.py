@@ -234,6 +234,7 @@ def station_provenance_text(station: pd.Series, final_download_url: str, archive
         f"dataset={station.get('dataset', '')}",
         f"station={station.get('name', '')}",
         f"country={station.get('country', '')}",
+        f"requested={station.get('download_url', '')}",
         f"retrieved={final_download_url}",
     ]
     if archive_name:
