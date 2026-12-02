@@ -266,13 +266,13 @@ async function degreePilot(p,cycle){
  // A fragment rerun intentionally does not refresh the sidebar basket
  // count. The figure's own report count reads the same authoritative
  // session report list and is rendered within the fragment.
- const localCount=p.getByTestId('stMain').getByText(/^Report: \d+ saved diagram\(s\)\.$/).first();
+ const localCount=p.getByTestId('stMain').getByText(/^\d+ captured diagrams · [\d.]+ MiB$/).first();
  const priorCount=Number((await localCount.innerText()).match(/\d+/)[0]);
  console.log('Degree pilot cycle '+cycle+': fragment-only slider PASS; report count before '+priorCount);
  await p.getByTestId('stMain').getByRole('button',{name:'Add to report',exact:true}).first().click();
  await settle(p);
  await p.waitForFunction(n=>Array.from(document.querySelectorAll('[data-testid="stMain"] [data-testid="stCaptionContainer"]')).some(el=>{
-   const m=el.innerText.match(/^Report: (\d+) saved diagram\(s\)\.$/);
+   const m=el.innerText.match(/^(\d+) captured diagrams · [\d.]+ MiB$/);
    return m&&Number(m[1])===n+1;
  }),priorCount,{timeout:30000});
  const afterSave=parse(await marker.innerText());
@@ -315,12 +315,12 @@ async function preflight(ctx,p){
      await step('Degree days dropdown, fragment slider and report capture',()=>degreePilot(p,0));
    else if(!parity)await step('report button and diagnostic snapshot',async()=>{
      const main=p.getByTestId('stMain');
-     const counter=main.getByText(/^Report: \d+ saved diagram\(s\)\.$/).filter({visible:true}).first();
+     const counter=main.getByText(/^\d+ captured diagrams · [\d.]+ MiB$/).filter({visible:true}).first();
      const prior=Number((await counter.innerText()).match(/\d+/)[0]);
      await main.getByRole('button',{name:'Add to report',exact:true}).filter({visible:true}).first().click();
      await settle(p);
      await p.waitForFunction(n=>Array.from(document.querySelectorAll('[data-testid="stMain"] [data-testid="stCaptionContainer"]')).some(el=>{
-       const m=el.innerText.match(/^Report: (\d+) saved diagram\(s\)\.$/);
+       const m=el.innerText.match(/^(\d+) captured diagrams · [\d.]+ MiB$/);
        return m&&Number(m[1])===n+1;
      }),prior,{timeout:30000});
      await snapshot(p,'report-capture',0);
@@ -469,11 +469,17 @@ finally{
  const idle=[...new Map(rows.filter(r=>r.stage==='idle-observer').map(r=>r.reaper.last_idle_server_sample).filter(Boolean).map(x=>[x.captured_at_utc,x])).values()];
  const warm=idle.slice(3).map(x=>x.memory.process_anon).filter(Number.isFinite);
  const warmDrift=warm.length>=2?warm.at(-1)-warm[0]:null;
+ const drift=(values)=>values.length>=2?values.at(-1)-values[0]:null;
+ const warmAllocator=idle.slice(3).map(x=>x.allocator).filter(x=>x?.status==='sampled');
+ const allocated=warmAllocator.map(x=>x.allocated_arena_bytes).filter(Number.isFinite);
+ const free=warmAllocator.map(x=>x.free_arena_bytes).filter(Number.isFinite);
+ const allocatorEvidence={sampleCount:warmAllocator.length,allocatedDrift:drift(allocated),freeDrift:drift(free),
+   warmRssRange:warm.length?Math.max(...warm)-Math.min(...warm):null};
  // Provisional CI tolerance, not a platform-independent proof of no leak.
  const warmGate=warmDrift!==null&&warmDrift<=64*1024**2;
  if(!preflightOnly&&!error&&completed===cycles&&!warmGate)error='Provisional warm anonymous RSS drift gate failed';
- console.log('HF3D warm memory gate '+JSON.stringify({completed,cycles,warmDrift,warmGate,error}));
+ console.log('HF3D warm memory gate '+JSON.stringify({completed,cycles,warmDrift,warmGate,allocatorEvidence,error}));
  if(parity&&!preflightOnly)await fs.writeFile(path.join(dir,'scientific-parity.json'),JSON.stringify({schema:'R143-EF',completed,cycles,error,observations:parityRows},null,2));
- await fs.writeFile(path.join(dir,'summary.json'),JSON.stringify({schema:'R13',preflight:preflightResult,preflightOnly,scope:parity?'Real app.py, second EPW dry bulb/dew point +2 K synthetic, exact capture and concurrent reset':'Real app.py, two EPW identities, native reset/reload alternating, no PDF or UTCI; second EPW changes location label only',completed,cycles,error,baseline,lastIdle,idle,warmDrift,warmGate,rows},null,2));
+ await fs.writeFile(path.join(dir,'summary.json'),JSON.stringify({schema:'R13',preflight:preflightResult,preflightOnly,scope:parity?'Real app.py, second EPW dry bulb/dew point +2 K synthetic, exact capture and concurrent reset':'Real app.py, two EPW identities, native reset/reload alternating, no PDF or UTCI; second EPW changes location label only',completed,cycles,error,baseline,lastIdle,idle,warmDrift,warmGate,allocatorEvidence,rows},null,2));
 }
 if(error||preflightResult.status!=='passed'||(!preflightOnly&&completed!==cycles))process.exit(1);

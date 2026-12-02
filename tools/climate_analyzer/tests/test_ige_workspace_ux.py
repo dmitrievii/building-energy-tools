@@ -130,7 +130,8 @@ class DisplayTests(unittest.TestCase):
                 patch("epw_climate_analyzer.location_picker.render_location_map"), \
                 patch("epw_climate_analyzer.engine_ui.run_historical_product", return_value=self.historical):
             app = AppTest.from_file(APP, default_timeout=60).run()
-            app.radio(key="climate_source_mode").set_value("Generate climate").run()
+            app.radio(key="climate_source_mode__i18n_en").set_value("Generate climate").run()
+            assert app.session_state["climate_source_mode"] == "Generate climate"
             self.assertNotIn(picker.HEIGHT_REFERENCE, [x.key for x in app.text_input])
             app.button(key="ige_build_background").click().run()
             app.button(key="ige_explore").click().run()

@@ -1246,6 +1246,11 @@ def render_geosphere_source() -> None:
         st.error(provider_message(st.session_state,"metadata_failed",error=exc))
         return
 
+    from epw_climate_analyzer.geographic_ui import render_geographic_search
+    geographic_target = render_geographic_search(st, namespace="geosphere", country_code="AT")
+    from epw_climate_analyzer.i18n.locale import get_locale
+    from epw_climate_analyzer.geographic_targets import refresh_target_view, DISTANCE, distance_label
+    from epw_climate_analyzer.geographic_provider_ui import nearest_candidates, show_nearest
     col_filter1, col_filter2 = st.columns([2, 1])
     search = col_filter1.text_input(provider_text(st.session_state, "Search GeoSphere station"), value="", key="geosphere_station_search")
     states = sorted(value for value in catalog["state"].dropna().astype(str).unique().tolist() if value.strip())
@@ -1261,6 +1266,11 @@ def render_geosphere_source() -> None:
         filtered = filtered[mask]
     if selected_states:
         filtered = filtered[filtered["state"].isin(selected_states)]
+    refresh_target_view(st.session_state,"geosphere",geographic_target,
+                        epoch_key="geosphere_map_view_epoch",selection_key="geosphere_selected_station_id")
+    if geographic_target is not None:
+        filtered = nearest_candidates(st,filtered,geographic_target,id_column="station_id")
+        show_nearest(st,filtered,id_column="station_id")
     st.caption(provider_message(st.session_state,"visible_stations",visible=len(filtered),total=len(catalog)))
     if filtered.empty:
         st.warning(provider_text(st.session_state, "No GeoSphere stations match the current filter."))
@@ -1275,7 +1285,12 @@ def render_geosphere_source() -> None:
     def station_label(station_id: str) -> str:
         station = station_by_id[station_id]
         state = f" — {station.state}" if station.state else ""
-        return f"{station.name}{state} — ID {station.station_id}"
+        label = f"{station.name}{state} — ID {station.station_id}"
+        if DISTANCE in filtered:
+            hit=filtered.loc[filtered["station_id"].astype(str)==str(station_id),DISTANCE]
+            if not hit.empty:
+                label += " · " + distance_label(hit.iloc[0],get_locale(st.session_state))
+        return label
 
     selected_id = str(st.session_state.get("geosphere_selected_station_id", option_ids[0]))
     if selected_id not in option_ids:
@@ -1311,8 +1326,9 @@ def render_geosphere_source() -> None:
 
     if "geosphere_map_view_epoch" not in st.session_state:
         st.session_state["geosphere_map_view_epoch"] = 0
-    default_center = [float(map_groups["latitude"].mean()), float(map_groups["longitude"].mean())]
-    initial_zoom = 7 if len(map_groups) > 25 else 9
+    default_center = ([geographic_target.latitude,geographic_target.longitude] if geographic_target is not None
+                      else [float(map_groups["latitude"].mean()), float(map_groups["longitude"].mean())])
+    initial_zoom = 7 if geographic_target is not None or len(map_groups) > 25 else 9
 
     left, right = st.columns([2, 1])
     with left:
@@ -1674,7 +1690,8 @@ def render_climate_file_source() -> None:
             st.rerun()
 
     st.divider()
-    source_mode = st.radio(
+    from epw_climate_analyzer.i18n.widgets import localized_radio
+    source_mode = localized_radio(st,state,
         "Climate source",
         ["Upload EPW", "Find climate", "GeoSphere Austria", "Generate climate"],
         format_func=lambda value: source_label(value, locale),
@@ -1720,6 +1737,10 @@ def render_climate_file_source() -> None:
         st.error(m("catalog_empty"))
         return
 
+    from epw_climate_analyzer.geographic_ui import render_geographic_search
+    geographic_target = render_geographic_search(st, namespace="onebuilding")
+    from epw_climate_analyzer.geographic_targets import refresh_target_view, target_identity, DISTANCE, distance_label
+    from epw_climate_analyzer.geographic_provider_ui import nearest_candidates, show_nearest
     col_filter1, col_filter2, col_filter3 = st.columns([2, 1, 1])
     search_text = col_filter1.text_input(provider_text(st.session_state, "Search station, country, region, dataset or ID"), value="")
     catalog_version = str(catalog["catalog_version"].iloc[0])
@@ -1755,6 +1776,13 @@ def render_climate_file_source() -> None:
             station_groups_all = _cached_grouped_station_catalog(map_cache_key, filtered_catalog)
     else:
         station_groups_all = _cached_grouped_station_catalog(map_cache_key, filtered_catalog)
+    refresh_target_view(st.session_state,"onebuilding",geographic_target,
+                        epoch_key="station_map_view_epoch",selection_key="selected_station_group_id")
+    if geographic_target is not None and not station_groups_all.empty:
+        station_groups_all = nearest_candidates(st,station_groups_all,geographic_target,id_column="station_group_id")
+        show_nearest(st,station_groups_all,id_column="station_group_id")
+        # Only derived view caches depend on the target; the full catalog/group cache does not.
+        map_cache_key += "|target=" + repr(target_identity(geographic_target))
     if station_groups_all.empty:
         st.warning(m("catalog_no_groups"))
         return
@@ -1763,8 +1791,9 @@ def render_climate_file_source() -> None:
     # zoom or bounds to Streamlit: those values change continuously and used to
     # trigger Python reruns that could race with a freshly rendered Leaflet view.
     # A reset is explicit and remounts only the map component via a view epoch.
-    default_center = [float(station_groups_all["latitude"].mean()), float(station_groups_all["longitude"].mean())]
-    initial_zoom = 2 if len(station_groups_all) > 25 else 6
+    default_center = ([geographic_target.latitude,geographic_target.longitude] if geographic_target is not None
+                      else [float(station_groups_all["latitude"].mean()), float(station_groups_all["longitude"].mean())])
+    initial_zoom = 6 if geographic_target is not None else (2 if len(station_groups_all) > 25 else 6)
     if "station_map_view_epoch" not in st.session_state:
         st.session_state["station_map_view_epoch"] = 0
 
@@ -1848,6 +1877,9 @@ def render_climate_file_source() -> None:
         selected_group,
     )
     if selected_climates.empty:
+        if geographic_target is not None:
+            st.warning(m("no_downloads"))
+            return
         selected_climates = filtered_catalog.head(1).copy()
 
     with right:
@@ -1920,7 +1952,12 @@ def render_climate_file_source() -> None:
                 st.error(m("station_download_error",reason=str(exc)))
 
         st.markdown(provider_text(st.session_state, "#### Manual station selection"))
-        station_group_options = _cached_station_group_options(map_cache_key, 10000, station_groups_all)
+        if geographic_target is not None:
+            station_group_options = {
+                f"{row['name']} — {row['country']} · {distance_label(row[DISTANCE],locale)} · {row['station_group_id']}":str(row["station_group_id"])
+                for _,row in station_groups_all.iterrows()}
+        else:
+            station_group_options = _cached_station_group_options(map_cache_key, 10000, station_groups_all)
         if station_group_options:
             selected_label = st.selectbox(m("station_groups"), list(station_group_options.keys()),key="onebuilding_manual_station_group")
             if st.button(m("use_group"),key="onebuilding_use_manual_group"):
@@ -2195,11 +2232,16 @@ def apply_active_global_filter(df: pd.DataFrame) -> pd.DataFrame:
 
 def metric_cards(df: pd.DataFrame) -> None:
     """Render top-level climate summary metrics."""
-    col1, col2, col3, col4 = st.columns(4)
-    col1.metric("Mean dry-bulb temperature", f"{df['dry_bulb_temperature_c'].mean():.1f} °C")
-    col2.metric("Annual GHI", f"{df['global_horizontal_radiation_wh_m2'].sum() / 1000:.0f} kWh/m²")
-    col3.metric("Mean humidity ratio", f"{df['humidity_ratio_g_kg'].mean():.1f} g/kg")
-    col4.metric("Mean wind speed", f"{df['wind_speed_m_s'].mean():.1f} m/s")
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.overview import label,number
+    locale=get_locale(st.session_state)
+    cols=st.columns(4)
+    for col,name,value,unit,digits in zip(cols,
+        ("Mean dry-bulb temperature","Annual GHI","Mean humidity ratio","Mean wind speed"),
+        (df['dry_bulb_temperature_c'].mean(),df['global_horizontal_radiation_wh_m2'].sum()/1000,
+         df['humidity_ratio_g_kg'].mean(),df['wind_speed_m_s'].mean()),
+        ("°C","kWh/m²","g/kg","m/s"),(1,0,1,1)):
+        col.metric(label(name,locale),f"{number(value,locale,digits,grouping=False)} {unit}")
 
 
 def render_climate_summary_charts(df: pd.DataFrame) -> None:
@@ -2389,7 +2431,6 @@ def render_generic_variable_page(
     rain=title_prefix in ("Precipitation","Snow cover")
     from epw_climate_analyzer.i18n.precipitation import msg as rain_msg
     solar_locale=locale if solar or sky or rain else "en"
-    if locale!="en" and not solar and not sky and not rain:st.caption(tr("explorer.extended_partial",locale=locale))
     available_labels = [
         label
         for label in variable_labels
@@ -2720,6 +2761,11 @@ def render_r223_epw_comparison_basket(active_file: ClimateFilePayload | None) ->
             st.warning(m("no_catalog"))
         else:
             st.caption(catalog_runtime_summary(catalog))
+            from epw_climate_analyzer.geographic_ui import render_geographic_search
+            geographic_target = render_geographic_search(st, namespace="comparison")
+            from epw_climate_analyzer.i18n.locale import get_locale
+            from epw_climate_analyzer.geographic_targets import climates_for_ranked_groups, DISTANCE, distance_label
+            from epw_climate_analyzer.geographic_provider_ui import nearest_candidates, show_nearest
             c1, c2, c3 = st.columns([2, 1, 1])
             search_text = c1.text_input(m("station_search"), value="", key="comparison_station_search")
             countries = sorted([value for value in catalog["country"].dropna().unique().tolist() if str(value).strip()])
@@ -2732,11 +2778,27 @@ def render_r223_epw_comparison_basket(active_file: ClimateFilePayload | None) ->
                 countries=selected_countries if selected_countries else None,
                 datasets=selected_datasets if selected_datasets else None,
             )
+            if geographic_target is not None and not filtered_catalog.empty:
+                if not search_text.strip() and not selected_countries and not selected_datasets:
+                    try:
+                        groups = _cached_station_group_snapshot(str(catalog["catalog_version"].iloc[0]),str(catalog["catalog_sha256"].iloc[0]))
+                    except Exception:
+                        groups = grouped_station_catalog(filtered_catalog)
+                else:
+                    groups = grouped_station_catalog(filtered_catalog)
+                ranked = nearest_candidates(st,groups,geographic_target,id_column="station_group_id")
+                show_nearest(st,ranked,id_column="station_group_id")
+                filtered_catalog = climates_for_ranked_groups(filtered_catalog,ranked)
             st.caption(m("matching",count=str(len(filtered_catalog))))
             if not filtered_catalog.empty:
-                station_options = station_options_from_catalog(filtered_catalog, limit=10000)
+                if geographic_target is not None:
+                    station_options = {
+                        f"{station_label(row)} · {distance_label(row[DISTANCE],get_locale(st.session_state))} · {row['station_id']}":str(row["station_id"])
+                        for _,row in filtered_catalog.iterrows()}
+                else:
+                    station_options = station_options_from_catalog(filtered_catalog, limit=10000)
                 label = st.selectbox(m("station"), list(station_options.keys()), key="comparison_station_select")
-                selected = filtered_catalog[filtered_catalog["station_id"] == station_options[label]].iloc[0]
+                selected = filtered_catalog[filtered_catalog["station_id"].astype(str) == station_options[label]].iloc[0]
                 if st.button(m("download_station"), type="primary"):
                     try:
                         with st.spinner(m("downloading")):
@@ -3307,126 +3369,69 @@ render_compare_climates=render_r223_epw_comparison
 
 
 def render_calculated_epw_statistics(df: pd.DataFrame) -> None:
-    """Render calculated EPW-derived statistics inside the Overview page.
-
-    The section uses only the active EPW hourly table and columns derived from
-    that EPW file. It does not parse or depend on companion weather-package
-    files such as DDY, STAT, RAIN, CLM, WEA or PVSyst.
-    """
-    st.subheader("Calculated EPW statistics")
-    st.caption(
-        "All metrics below are calculated from the active EPW hourly data and the "
-        "derived psychrometric, solar-position and decision-indicator columns."
-    )
-
-    tables = calculated_statistics_tables(df)
-    tab_names = [
-        "Dataset",
-        "Temperature",
-        "Humidity and psychrometrics",
-        "Solar and daylight",
-        "Wind",
-        "Sky, precipitation and snow",
-        "Decision indicators",
-        "Monthly summary",
-        "Seasonal summary",
-        "Extreme days",
-    ]
-    tabs = st.tabs(tab_names)
-
-    for tab, name in zip(tabs[:7], tab_names[:7], strict=False):
+    """Render the canonical EPW statistics through the Overview locale adapter."""
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.overview import label,msg,table_display,csv_bytes,chart_display,interpretation,summary_metric_selector
+    from epw_climate_analyzer.i18n.widgets import localized_selectbox
+    locale=get_locale(st.session_state)
+    def show(value):return label(value,locale)
+    st.subheader(show("Calculated EPW statistics"))
+    st.caption(show("All metrics below are calculated from the active EPW hourly data and the derived psychrometric, solar-position and decision-indicator columns."))
+    tables=calculated_statistics_tables(df)
+    tab_names=["Dataset","Temperature","Humidity and psychrometrics","Solar and daylight","Wind","Sky, precipitation and snow","Decision indicators","Monthly summary","Seasonal summary","Extreme days"]
+    tabs=st.tabs([show(n) for n in tab_names])
+    def display(table,name,filename,kind):
+        presented=table_display(table,locale,kind=kind)
+        st.dataframe(presented,hide_index=True,use_container_width=True)
+        st.download_button(msg("download",locale,section=show(name)),data=csv_bytes(presented,locale),
+                           file_name=filename,mime="text/csv",key="r227_download_"+filename,on_click="ignore")
+    for tab,name in zip(tabs[:7],tab_names[:7]):
         with tab:
-            table = tables[name]
-            st.dataframe(table, hide_index=True, use_container_width=True)
-            st.download_button(
-                f"Download {name.lower()} statistics as CSV",
-                data=table.to_csv(index=False).encode("utf-8"),
-                file_name=f"epw_{name.lower().replace(' ', '_').replace(',', '')}_statistics.csv",
-                mime="text/csv",
-            )
-
-    with tabs[7]:
-        monthly = monthly_climate_summary(df)
-        st.dataframe(monthly, hide_index=True, use_container_width=True)
-        numeric_columns = [col for col in monthly.columns if col != "Month" and pd.api.types.is_numeric_dtype(monthly[col])]
-        if numeric_columns:
-            metric = st.selectbox("Monthly chart metric", numeric_columns, index=numeric_columns.index("Mean dry-bulb [°C]") if "Mean dry-bulb [°C]" in numeric_columns else 0)
-            fig = px.bar(monthly, x="Month", y=metric, title=f"Monthly summary: {metric}",color_discrete_sequence=[semantic_color_from_text(metric)])
-            fig.update_layout(template="plotly_white", xaxis_title="Month", yaxis_title=metric)
-            st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False, "scrollZoom": True}, key=next_plot_key())
-        st.download_button(
-            "Download monthly summary as CSV",
-            data=monthly.to_csv(index=False).encode("utf-8"),
-            file_name="epw_monthly_summary.csv",
-            mime="text/csv",
-        )
-
-    with tabs[8]:
-        seasonal = seasonal_climate_summary(df)
-        st.dataframe(seasonal, hide_index=True, use_container_width=True)
-        numeric_columns = [col for col in seasonal.columns if col != "Season" and pd.api.types.is_numeric_dtype(seasonal[col])]
-        if numeric_columns:
-            metric = st.selectbox("Seasonal chart metric", numeric_columns, index=numeric_columns.index("Mean dry-bulb [°C]") if "Mean dry-bulb [°C]" in numeric_columns else 0)
-            fig = px.bar(seasonal, x="Season", y=metric, title=f"Seasonal summary: {metric}",color_discrete_sequence=[semantic_color_from_text(metric)])
-            fig.update_layout(template="plotly_white", xaxis_title="Season", yaxis_title=metric)
-            st.plotly_chart(fig, use_container_width=True, config={"displaylogo": False, "scrollZoom": True}, key=next_plot_key())
-        st.download_button(
-            "Download seasonal summary as CSV",
-            data=seasonal.to_csv(index=False).encode("utf-8"),
-            file_name="epw_seasonal_summary.csv",
-            mime="text/csv",
-        )
-
+            display(tables[name],name,f"epw_{name.lower().replace(' ','_').replace(',','')}_statistics.csv","metrics")
+    for idx,axis,summary,filename in (
+        (7,"Month",monthly_climate_summary,"epw_monthly_summary.csv"),
+        (8,"Season",seasonal_climate_summary,"epw_seasonal_summary.csv")):
+        with tabs[idx]:
+            table=summary(df)
+            display(table,tab_names[idx],filename,"summary")
+            metric=summary_metric_selector(st,st.session_state,table,axis,locale)
+            if metric is not None:
+                fig=px.bar(table,x=axis,y=metric,title=f"{tab_names[idx]}: {metric}",color_discrete_sequence=[semantic_color_from_text(metric)])
+                fig.update_layout(template="plotly_white",xaxis_title=axis,yaxis_title=metric)
+                fig=chart_display(fig,table,axis,metric,locale)
+                st.plotly_chart(fig,use_container_width=True,config={"displaylogo":False,"scrollZoom":True},key=next_plot_key())
     with tabs[9]:
-        extremes = extreme_day_summary(df)
-        mode = st.selectbox("Extreme-day ranking", list(extremes.keys()))
-        table = extremes[mode].reset_index().rename(columns={"index": "Date"})
-        st.dataframe(table, hide_index=True, use_container_width=True)
-        st.download_button(
-            "Download selected extreme-day table as CSV",
-            data=table.to_csv(index=False).encode("utf-8"),
-            file_name=f"epw_{mode.lower().replace('-', '_').replace(' ', '_')}.csv",
-            mime="text/csv",
-        )
-
-    render_interpretation(climate_statistics_interpretation(df))
+        extremes=extreme_day_summary(df)
+        mode=localized_selectbox(st,st.session_state,show("Extreme-day ranking"),list(extremes),key="r227_extreme_mode",format_func=show)
+        table=extremes[mode].reset_index().rename(columns={"index":"Date"})
+        display(table,mode,f"epw_{mode.lower().replace('-','_').replace(' ','_')}.csv","summary")
+    render_interpretation(interpretation(df,locale))
 
 
 def render_overview(epw, df: pd.DataFrame, full_df: pd.DataFrame, issues: list[object]) -> None:
-    """Render the landing dashboard."""
+    """Render the localized climate-summary landing dashboard."""
     from epw_climate_analyzer.p6_dashboard import select_overview
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.overview import label,table_display,CHART_FAMILIES,quality
     if select_overview(df,render_plot,location=f"{epw.location.city}, {epw.location.country}",source=epw.name,reference_df=full_df):
         return
-    st.header("EPW Climate Analyzer")
-    st.write("Interactive climate-analysis dashboard for architecture and HVAC decision support.")
-    # Overview follows the same global data selection as every analysis page.
+    locale=get_locale(st.session_state)
+    def show(value):return label(value,locale)
+    st.header(show("EPW Climate Analyzer"))
+    st.write(show("Interactive climate-analysis dashboard for architecture and HVAC decision support."))
     metric_cards(df)
-
-    col1, col2 = st.columns([1, 2])
+    col1,col2=st.columns([1,2])
     with col1:
-        st.subheader("Location")
-        st.dataframe(pd.DataFrame(location_summary(epw.location).items(), columns=["Field", "Value"]), hide_index=True)
+        st.subheader(show("Location"))
+        table=pd.DataFrame(location_summary(epw.location).items(),columns=["Field","Value"])
+        st.dataframe(table_display(table,locale,kind="location"),hide_index=True)
     with col2:
-        st.subheader("Supported chart families")
-        st.markdown(
-            """
-            - Time-series profiles with hourly, daily, weekly, monthly and seasonal aggregation
-            - Min/mean/max ribbons and percentile bands
-            - Day-hour, week-hour and month-hour heatmaps
-            - Duration curves, histograms, boxplots and violin plots
-            - Psychrometric T-d and i-d charts
-            - Wind roses, sun-path plots and façade-radiation charts
-            - Precipitation totals, precipitation-record occurrence, snow depth and snow-cover occurrence
-            - Natural-ventilation, night-flushing, shading, economizer and latent-load indicators
-            - EPW data-quality diagnostics
-            """
-        )
-
+        st.subheader(show("Supported chart families"))
+        st.markdown("\n".join("- "+show(v) for v in CHART_FAMILIES))
     render_calculated_epw_statistics(df)
-
-    issue_count = len(issues)
-    error_count = sum(1 for issue in issues if getattr(issue, "severity", "") == "error")
-    st.info(data_quality_interpretation(issue_count, error_count))
+    issue_count=len(issues)
+    error_count=sum(1 for issue in issues if getattr(issue,"severity","")=="error")
+    st.info(quality(issue_count,error_count,locale))
 
 
 def render_temperature(
@@ -3532,7 +3537,6 @@ def _render_temperature_degree_days(df):
         representation_label, localize_degree_figure)
     locale=get_locale(st.session_state)
     def msg(key, **values):return tr(key,locale=locale,**values)
-    if locale!="en":st.caption(msg("temperature.degree.pilot_notice"))
     st.caption(msg("temperature.degree.intro"))
     st.markdown("**"+msg("temperature.degree.heating")+"**")
     heat_col1, heat_col2 = st.columns(2)
@@ -3661,7 +3665,6 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
         from epw_climate_analyzer.sensitivity_ui import available
         if available(df,["surface"]):chart_options.append("Surface moisture sensitivity")
     chart_group = st.selectbox(tr("common.analysis_type",locale=locale), chart_options, key="humidity_analysis_type",format_func=lambda v:analysis_label(v,locale))
-    if locale!="en":st.caption(tr("humidity.partial",locale=locale))
     if chart_group == "Humidity variable explorer":
         render_generic_variable_page(
             df,

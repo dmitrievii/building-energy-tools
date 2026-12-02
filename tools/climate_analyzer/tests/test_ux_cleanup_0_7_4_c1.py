@@ -21,6 +21,9 @@ REPO_ROOT = ROOT.parents[1]
 APP = ROOT / "app.py"
 
 
+from localized_legacy_contract import assert_catalog_label
+
+
 class UxCleanup074C1Tests(unittest.TestCase):
     def _ground_profile(self):
         harmonic = AnnualHarmonic(mean_c=10.0, sin_c=9.0, cos_c=2.0, amplitude_c=float(np.hypot(9.0, 2.0)))
@@ -66,13 +69,18 @@ class UxCleanup074C1Tests(unittest.TestCase):
 
     def test_ground_multiyear_and_precipitation_distribution_controls_are_explicit(self) -> None:
         source = APP.read_text(encoding="utf-8")
-        self.assertIn('"Ground-profile year"', source)
-        self.assertIn("Chronological multi-year mode", source)
-        self.assertIn("Calendar profile multi-year mode", source)
+        assert_catalog_label(self,source,"ground.year","Ground-profile year")
+        from epw_climate_analyzer.i18n import get_translator
+        for key,prefix in (("ground.chronological","Chronological multi-year mode"),("ground.calendar_profile","Calendar profile multi-year mode")):
+            self.assertIn('"'+key+'"',source)
+            self.assertTrue(get_translator("en").catalog[key].startswith(prefix))
+            for locale in ("en","de","es","ru"):
+                self.assertTrue(get_translator(locale).catalog[key].strip())
         self.assertIn('"Distribution basis"', source)
         self.assertIn('"Wet intervals only"', source)
         self.assertIn('"All intervals including dry periods"', source)
-        self.assertIn("precipitation depth > 0 mm", source)
+        self.assertIn('pd.to_numeric(df[column], errors="coerce").gt(0.0)',source)
+        self.assertIn('rain_msg("distribution_help",locale)',source)
 
     def test_temporary_c1_patch_transport_is_not_part_of_release_tree(self) -> None:
         self.assertFalse((ROOT / "scripts" / "apply_v074_c1.py").exists())

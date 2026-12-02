@@ -69,9 +69,13 @@ class GeoSphere062UiContractTests(unittest.TestCase):
         cls.source = APP.read_text(encoding="utf-8")
 
     def test_variable_selection_is_one_editable_checkbox_table(self) -> None:
-        self.assertIn('st.markdown("#### Measured variables to load")', self.source)
+        self.assertIn('st.markdown(provider_text(st.session_state, "#### Measured variables to load"))', self.source)
+        from localized_legacy_contract import assert_catalog_label
+        assert_catalog_label(self, self.source, "provider.measured", "#### Measured variables to load", source_key="#### Measured variables to load")
         self.assertIn("edited_variables = st.data_editor(", self.source)
-        self.assertIn('st.column_config.CheckboxColumn("Load"', self.source)
+        self.assertIn('st.column_config.CheckboxColumn(provider_text(st.session_state, "Load")', self.source)
+        from localized_legacy_contract import assert_catalog_label
+        assert_catalog_label(self, self.source, "provider.load", "Load", source_key="Load")
         self.assertNotIn('key="geosphere_provider_parameters"', self.source)
         self.assertNotIn('with st.expander("Measured variables and provenance"', self.source)
 

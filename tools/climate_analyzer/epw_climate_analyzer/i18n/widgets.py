@@ -42,10 +42,14 @@ def localized_selectbox(area,state,label,options,*,key,index=0,format_func=str,*
         current=default
     view_key=localized_key(state,key)
     _seed(state,key,view_key,current)
-    result=area.selectbox(label,choices,key=view_key,format_func=frozen_formatter(choices,format_func),
-                          on_change=_commit,args=(state,key,view_key,False),**kwargs)
-    state[key]=result
-    return result
+    # The native default must agree with the canonical selection on first
+    # registration, including after a locale switch or a native widget cleanup.
+    # An uncommitted frontend default never becomes the scientific choice.
+    state[key]=current
+    area.selectbox(label,choices,index=choices.index(current) if current in choices else None,
+                   key=view_key,format_func=frozen_formatter(choices,format_func),
+                   on_change=_commit,args=(state,key,view_key,False),**kwargs)
+    return current
 
 def localized_multiselect(area,state,label,options,*,key,default=None,format_func=str,**kwargs):
     choices=list(options)
@@ -54,10 +58,10 @@ def localized_multiselect(area,state,label,options,*,key,default=None,format_fun
     current=[v for v in state.get(key,default or []) if v in choices]
     view_key=localized_key(state,key)
     _seed(state,key,view_key,current)
-    result=area.multiselect(label,choices,key=view_key,format_func=frozen_formatter(choices,format_func),
-                            on_change=_commit,args=(state,key,view_key,True),**kwargs)
-    state[key]=list(result)
-    return result
+    state[key]=list(current)
+    area.multiselect(label,choices,default=current,key=view_key,format_func=frozen_formatter(choices,format_func),
+                     on_change=_commit,args=(state,key,view_key,True),**kwargs)
+    return current
 
 def localized_radio(area,state,label,options,*,key,index=0,format_func=str,**kwargs):
     """Radio choices follow the same canonical-state contract as selectboxes."""
@@ -70,7 +74,24 @@ def localized_radio(area,state,label,options,*,key,index=0,format_func=str,**kwa
         current=default
     view_key=localized_key(state,key)
     _seed(state,key,view_key,current)
-    result=area.radio(label,choices,key=view_key,format_func=frozen_formatter(choices,format_func),
-                      on_change=_commit,args=(state,key,view_key,False),**kwargs)
-    state[key]=result
-    return result
+    state[key]=current
+    area.radio(label,choices,index=choices.index(current) if current in choices else None,
+               key=view_key,format_func=frozen_formatter(choices,format_func),
+               on_change=_commit,args=(state,key,view_key,False),**kwargs)
+    return current
+
+def localized_scalar(area,state,kind,label,*args,key,default,**kwargs):
+    """Canonical non-widget scalar; only a user callback commits an edit.
+
+    Register the locale-specific view with an explicit canonical default.
+    A disappearing, disabled or newly registered widget cannot silently
+    replace the saved preference with the framework's implicit default.
+    """
+    if any(k in kwargs for k in ("value","on_change","args","kwargs")):
+        raise TypeError("Scalar view owns its default and callback")
+    current=state.setdefault(key,default)
+    view_key=localized_key(state,key)
+    _seed(state,key,view_key,current)
+    getattr(area,kind)(label,*args,value=current,key=view_key,
+                       on_change=_commit,args=(state,key,view_key,False),**kwargs)
+    return current

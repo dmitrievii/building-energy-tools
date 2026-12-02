@@ -19420,5 +19420,1112 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "geographic.heading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.placeholder": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.unavailable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.selected": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.clear": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.loading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.attribution": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.choose": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.nearest_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.nearest_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.distance": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.station_identity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.apply_coordinates": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.apply_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.column_name": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.column_country": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.column_region": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.column_state": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.column_latitude": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.column_longitude": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "geographic.column_climate_count": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_001": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_002": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_003": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_004": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_005": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_006": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_007": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_008": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_009": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_010": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_011": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_012": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_013": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_014": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_015": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_016": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_017": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_018": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_019": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_020": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_021": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_022": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_023": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_024": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_025": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_026": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_027": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_028": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_029": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_030": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_031": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_032": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_033": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_034": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_035": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_036": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_037": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_038": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_039": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_040": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_041": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_042": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_043": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_044": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_045": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_046": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_047": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_048": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_049": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_050": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_051": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_052": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_053": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_054": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_055": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_056": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_057": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_058": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_059": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_060": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_061": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_062": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_063": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_064": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_065": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_066": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_067": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_068": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_069": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_070": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_071": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_072": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_073": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_074": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_075": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_076": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_077": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_078": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_079": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_080": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_081": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_082": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_083": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_084": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_085": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_086": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_087": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_088": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_089": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_090": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_091": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_092": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_093": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_094": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_095": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_096": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_097": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_098": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_099": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_100": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_101": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_102": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_103": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_104": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_105": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_106": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_107": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_108": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_109": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_110": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_111": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_112": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_113": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_114": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_115": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_116": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_117": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_118": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_119": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_120": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_121": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_122": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_123": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_124": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_125": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_126": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_127": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_128": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_129": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_130": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_131": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_132": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_133": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_134": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_135": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_136": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_137": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_138": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_139": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_140": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_141": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_142": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_143": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_144": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_145": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_146": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_147": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_148": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_149": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_150": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_151": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_152": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_153": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_154": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_155": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_156": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_157": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_158": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_159": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_160": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_161": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_162": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_163": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_164": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_165": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_166": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_167": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_168": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_169": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_170": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_171": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_172": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_173": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_174": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_175": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_176": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_177": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_178": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_179": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_180": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_181": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_182": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_183": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_184": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_185": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_186": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_187": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_188": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_189": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.label_190": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overview.timestamp": {
+    "kind": "text",
+    "fields": {
+      "time": "text"
+    },
+    "status": "draft_review"
+  },
+  "overview.monthly_title": {
+    "kind": "text",
+    "fields": {
+      "metric": "text"
+    },
+    "status": "draft_review"
+  },
+  "overview.seasonal_title": {
+    "kind": "text",
+    "fields": {
+      "metric": "text"
+    },
+    "status": "draft_review"
+  },
+  "overview.download": {
+    "kind": "text",
+    "fields": {
+      "section": "text"
+    },
+    "status": "draft_review"
+  },
+  "overview.summary": {
+    "kind": "text",
+    "fields": {
+      "records": "text",
+      "temperature": "text",
+      "dominant": "text",
+      "hdd": "text",
+      "cdd": "text",
+      "ghi": "text",
+      "nv": "text",
+      "dehum": "text"
+    },
+    "status": "draft_review"
   }
 }

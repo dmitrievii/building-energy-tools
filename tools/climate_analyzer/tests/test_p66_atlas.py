@@ -85,7 +85,13 @@ class AtlasTests(unittest.TestCase):
         df=self.fixture()
         for coverage in c.LEVELS:
             rows=c.catalogue(df,{},coverage)
-            self.assertFalse(any(d.kind in ("design_tail","tail_curve") for d in rows))
+            # The later design-condition UI deliberately restores the empirical
+            # design screen, distinct from the ordinary duration curve.
+            self.assertFalse(any(d.kind=="tail_curve" for d in rows))
+            screens=[d for d in rows if d.kind=="design_tail"]
+            self.assertEqual({(d.column,d.args) for d in screens},
+                             {(column,(upper,)) for column in (c.T,c.W,c.H) for upper in (True,False)})
+            self.assertEqual(len(screens),6)
             self.assertEqual(len([d for d in rows if d.kind=="critical_windows"]),6)
             self.assertTrue(any(d.kind=="duration" and d.column==c.T for d in rows))
 
@@ -308,7 +314,7 @@ class AtlasTests(unittest.TestCase):
         from epw_climate_analyzer.charts import threshold_bar_chart
         from epw_climate_analyzer.p6_report_structure import report_figure
         df=self.fixture()
-        df[c.LUX]=np.resize([0.,299.,300.,1000.,np.nan],len(df))
+        df[c.LUX]=np.resize([0.,299.,300.,1000.,9999.,10000.,15000.,np.nan],len(df))
         rows=[d for d in c.catalogue(df,{},c.FULL) if d.kind=="illumination" and d.status=="available"]
         self.assertEqual({d.args[0] for d in rows},set(c.TOTAL_PERIODS))
         for d in rows:
@@ -317,8 +323,18 @@ class AtlasTests(unittest.TestCase):
                 self.assertEqual(len(copy.data),2)
                 self.assertEqual(copy.data[1].marker.color,ILLUMINANCE_THRESHOLD_COLOR)
                 self.assertNotEqual(copy.data[0].marker.color,ILLUMINANCE_THRESHOLD_COLOR)
-            self.assertAlmostEqual(float(np.nansum(fig.data[1].y)),float(df[c.LUX].ge(300.).sum()))
-            self.assertAlmostEqual(float(np.nansum(fig.data[0].y)),float(df[c.LUX].lt(300.).sum()))
+            threshold=float(d.args[1]) if len(d.args)>1 else 300.
+            percentage=bool(d.args[2]) if len(d.args)>2 else False
+            if percentage:
+                below=np.asarray(fig.data[0].y,dtype=float)
+                above=np.asarray(fig.data[1].y,dtype=float)
+                valid=np.isfinite(below)&np.isfinite(above)
+                self.assertTrue(valid.any())
+                np.testing.assert_allclose((below+above)[valid],100.)
+                self.assertTrue(((above[valid]>=0.)&(above[valid]<=100.)).all())
+            else:
+                self.assertAlmostEqual(float(np.nansum(fig.data[1].y)),float(df[d.column].ge(threshold).sum()))
+                self.assertAlmostEqual(float(np.nansum(fig.data[0].y)),float(df[d.column].lt(threshold).sum()))
         self.assertEqual(semantic_color_from_text("Illuminance >= 300 lux"),ILLUMINANCE_THRESHOLD_COLOR)
         self.assertEqual(threshold_bar_chart(pd.DataFrame({"hours":[10.]},index=["Jan"]),"Illuminance ≥ 300 lux").data[0].marker.color,ILLUMINANCE_THRESHOLD_COLOR)
 

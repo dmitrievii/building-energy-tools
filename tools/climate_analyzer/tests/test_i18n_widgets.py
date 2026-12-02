@@ -111,3 +111,46 @@ state['result']=localized_selectbox(st,state,'Compare across',choices,key='explo
         self.assertFalse(list(at.exception))
         self.assertEqual(at.session_state["result"],"Hour of day")
         self.assertEqual(at.session_state["explorer_compare_across"],"Hour of day")
+
+
+    def test_nonfirst_default_and_scalar_ownership_across_locale_and_hidden_page(self):
+        source="""
+import streamlit as st
+from epw_climate_analyzer.i18n import set_locale
+from epw_climate_analyzer.i18n.widgets import localized_selectbox,localized_scalar
+from epw_climate_analyzer.chart_presentation import ensure_default_state,settings_from_state,reset_appearance
+s=st.session_state
+loc=st.radio('Language',['en','de','es','ru'],key='loc')
+set_locale(s,loc)
+hide=st.checkbox('Hide views',key='hide')
+ensure_default_state(s)
+st.button('Reset appearance',on_click=reset_appearance,args=(s,))
+if not hide:
+    metric=localized_selectbox(st,s,'Metric',['Hours','Temperature','GHI'],index=1,key='metric',format_func=lambda v:loc+' '+v)
+    localized_scalar(st,s,'slider','Font',8,26,key='chart_presentation_font_size',default=18)
+    localized_scalar(st,s,'checkbox','Legend',key='chart_presentation_show_legend',default=True)
+    localized_scalar(st,s,'slider','Line',.5,3.,step=.25,key='chart_presentation_line_scale',default=1.)
+settings=settings_from_state(s)
+s['result']=(s.get('metric'),settings.font_size,settings.show_legend,settings.line_scale)
+"""
+        at=AppTest.from_string(source).run(timeout=30)
+        self.assertFalse(list(at.exception))
+        self.assertEqual(at.session_state['result'],('Temperature',18,True,1.))
+        for loc in ('de','es','ru','en'):
+            at.radio(key='loc').set_value(loc).run(timeout=30)
+            self.assertFalse(list(at.exception))
+            self.assertEqual(at.session_state['result'],('Temperature',18,True,1.))
+            self.assertEqual(at.selectbox(key='metric__i18n_'+loc).value,'Temperature')
+        at.selectbox(key='metric__i18n_en').select('GHI').run(timeout=30)
+        at.slider(key='chart_presentation_font_size__i18n_en').set_value(22).run(timeout=30)
+        at.checkbox(key='chart_presentation_show_legend__i18n_en').uncheck().run(timeout=30)
+        at.slider(key='chart_presentation_line_scale__i18n_en').set_value(1.5).run(timeout=30)
+        for loc in ('ru','de','en'):
+            at.checkbox(key='hide').check().run(timeout=30)
+            at.radio(key='loc').set_value(loc).run(timeout=30)
+            at.checkbox(key='hide').uncheck().run(timeout=30)
+            self.assertFalse(list(at.exception))
+            self.assertEqual(at.session_state['result'],('GHI',22,False,1.5),loc)
+        at.button[0].click().run(timeout=30)
+        self.assertFalse(list(at.exception))
+        self.assertEqual(at.session_state['result'],('GHI',18,True,1.))

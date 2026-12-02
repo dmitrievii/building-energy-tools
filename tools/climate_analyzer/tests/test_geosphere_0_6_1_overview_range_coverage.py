@@ -78,13 +78,18 @@ class GeoSphere061CoverageTests(unittest.TestCase):
         self.assertIn('def render_historical_overview(', source)
         self.assertIn('coverage_df: pd.DataFrame | None = None', source)
         self.assertIn('render_historical_overview(dataset, filtered_df, full_df)', source)
-        self.assertIn('st.markdown("#### Measured variables to load")', source)
+        self.assertIn('st.markdown(provider_text(st.session_state, "#### Measured variables to load"))', source)
+        from localized_legacy_contract import assert_catalog_label
+        assert_catalog_label(self, source, "provider.measured", "#### Measured variables to load", source_key="#### Measured variables to load")
         self.assertIn("edited_variables = st.data_editor(", source)
-        self.assertIn('st.column_config.CheckboxColumn("Load"', source)
+        self.assertIn('st.column_config.CheckboxColumn(provider_text(st.session_state, "Load")', source)
+        from localized_legacy_contract import assert_catalog_label
+        assert_catalog_label(self, source, "provider.load", "Load", source_key="Load")
         self.assertNotIn('key="geosphere_provider_parameters"', source)
         self.assertNotIn('selected_days > 366', source)
         self.assertIn('meteorological FROM convention', source)
-        self.assertIn('st.caption(WIND_DIRECTION_FROM_NOTE)', source)
+        self.assertIn('st.caption(display("Wind directions are meteorological FROM directions: E / 90° indicates wind coming from the east."))', source)
+        assert_catalog_label(self, source, "wind.rose.from_note", "Wind directions are meteorological FROM directions: E / 90° indicates wind coming from the east.", source_key="Wind directions are meteorological FROM directions: E / 90° indicates wind coming from the east.")
         self.assertIn('preferred = "Overview"', source)
 
 

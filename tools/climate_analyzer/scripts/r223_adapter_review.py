@@ -202,7 +202,7 @@ class Contracts:
                 "filter_option":("map","_OPTIONS")}),
             "explorer":("07af32d7611cd82505b6103d4d769e50222150dd",{
                 "label":("map_locale","LABELS"),"option_label":("map_locale","LABELS")}),
-            "settings":("49f406085ed0e1352bc064b6e13d6919eaa140b5",{
+            "settings":("436e454b22a663a37a86690603dd9cc9d7ca0fa5",{
                 "setting_message":("prefix_state","settings.")}),
             "runtime":("c82f049b7b4f05f427fd090810aeff2cd347b132",{
                 "historical_message":("prefix_state","historical."),

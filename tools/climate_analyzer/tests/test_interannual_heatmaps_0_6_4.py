@@ -163,11 +163,11 @@ class InterannualHeatmap064UiContractTests(unittest.TestCase):
         cls.source = APP.read_text(encoding="utf-8")
 
     def test_generic_heatmap_exposes_orthogonal_controls(self) -> None:
-        self.assertIn('st.selectbox("Heat-map aggregation", ["Day", "Week", "Month"]', self.source)
+        self.assertIn('localized_selectbox(st,st.session_state,display("Heat-map aggregation"),["Day","Week","Month"]', self.source)
         self.assertIn('compare_options = ["Hour of day"] if time_basis(df) == CHRONOLOGICAL else ["Hour of day", "Year"]', self.source)
-        self.assertIn('st.selectbox("Compare across", compare_options', self.source)
+        self.assertIn('localized_selectbox(st,st.session_state,display("Compare across"),compare_options', self.source)
         self.assertIn("Chronological heat maps keep every real day, week or month in sequence across years", self.source)
-        self.assertRegex(self.source,r'"Statistic",\s*statistic_options')
+        self.assertRegex(self.source,r'display\("Statistic"\),\s*statistic_options')
         self.assertIn("temporal_heatmap_chart(", self.source)
 
     def test_annual_is_exposed_in_generic_profile_aggregation(self) -> None:
@@ -182,12 +182,12 @@ class InterannualHeatmap064UiContractTests(unittest.TestCase):
         self.assertEqual(profile_aggregations(monthly,"dry_bulb_temperature_c"),
                          ("Monthly","Seasonal","Annual"))
         self.assertIn("periods=list(profile_aggregations(df,column))",self.source)
-        self.assertIn('st.selectbox("Aggregation",periods',self.source)
+        self.assertIn('st.selectbox(display("Aggregation"),periods',self.source)
 
     def test_natural_ventilation_heatmap_uses_same_dimensions(self) -> None:
-        self.assertIn('row_group = st.radio("Heat-map aggregation", ["Day", "Week", "Month"]', self.source)
+        self.assertIn('row_group = st.radio(display("Heat-map aggregation"), ["Day", "Week", "Month"]', self.source)
         self.assertIn('compare_options = ["Hour of day"] if time_basis(df_nv) == CHRONOLOGICAL else ["Hour of day", "Year"]', self.source)
-        self.assertIn('compare_across = st.radio("Compare across", compare_options', self.source)
+        self.assertIn('compare_across = st.radio(display("Compare across"), compare_options', self.source)
         self.assertIn("Switch Time basis to Calendar profile", self.source)
         self.assertIn('key="nv_heatmap_statistic"', self.source)
 

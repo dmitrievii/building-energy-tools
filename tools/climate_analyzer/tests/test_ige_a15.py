@@ -224,7 +224,8 @@ class ActualStationRouteTests(unittest.TestCase):
         from streamlit.testing.v1 import AppTest
         from epw_climate_analyzer.engine_ui import STATION_SOURCE
         app=AppTest.from_file(APP,default_timeout=60).run();self.clean(app)
-        app.radio(key="climate_source_mode").set_value("Generate climate").run();self.clean(app)
+        app.radio(key="climate_source_mode__i18n_en").set_value("Generate climate").run();self.clean(app)
+        assert app.session_state["climate_source_mode"] == "Generate climate"
         app.selectbox(key="ige_historical_source").set_value(STATION_SOURCE).run();self.clean(app)
         return app
 

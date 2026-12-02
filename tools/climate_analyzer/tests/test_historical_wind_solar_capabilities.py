@@ -75,7 +75,7 @@ class HistoricalCapabilityTests(unittest.TestCase):
         self.assertIn("canonical wind UI is source-neutral", source)
         self.assertIn('("Wind gust speed", "wind_gust_speed_m_s")', source)
         self.assertIn('("Wind gust direction", "wind_gust_direction_deg")', source)
-        self.assertIn('st.selectbox("Wind dataset"', source)
+        self.assertIn('st.selectbox(display("Wind dataset")', source)
         self.assertIn("def render_historical_solar", source)
         self.assertIn("available_historical_pages(dataset.data)", source)
         self.assertIn("Measured horizontal solar radiation", source)

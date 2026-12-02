@@ -343,10 +343,8 @@ def extreme_day_summary(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
     }
 
 
-def climate_statistics_interpretation(df: pd.DataFrame) -> str:
-    """Return a concise interpretation for the calculated EPW statistics section."""
-    if df.empty:
-        return "No EPW rows are available for the selected statistics scope."
+def climate_statistics_values(df: pd.DataFrame) -> dict:
+    """Shared values for canonical and localized climate-statistics interpretations."""
     mean_t = _safe_mean(df, "dry_bulb_temperature_c")
     hdd = _safe_sum(df, "heating_degree_hours_kh") / 24.0
     cdd = _safe_sum(df, "cooling_degree_hours_kh") / 24.0
@@ -354,6 +352,15 @@ def climate_statistics_interpretation(df: pd.DataFrame) -> str:
     nv_hours = _count(df, natural_ventilation_condition(df))
     dehum_hours = _count(df, dehumidification_condition(df))
     dominant = "heating-dominated" if hdd > cdd else "cooling-dominated"
+    return dict(mean_t=mean_t,hdd=hdd,cdd=cdd,ghi=ghi,nv_hours=nv_hours,dehum_hours=dehum_hours,dominant=dominant)
+
+
+def climate_statistics_interpretation(df: pd.DataFrame) -> str:
+    """Return a concise interpretation for the calculated EPW statistics section."""
+    if df.empty:
+        return "No EPW rows are available for the selected statistics scope."
+    values=climate_statistics_values(df)
+    mean_t,hdd,cdd,ghi,nv_hours,dehum_hours,dominant=(values[k] for k in ("mean_t","hdd","cdd","ghi","nv_hours","dehum_hours","dominant"))
     return (
         f"The selected EPW scope contains {len(df):,} hourly records. Mean outdoor temperature is {_fmt_number(mean_t)} °C. "
         f"With default bases, the climate is {dominant}: HDD18 = {_fmt_number(hdd, 0)} K·d and CDD26 = {_fmt_number(cdd, 0)} K·d. "

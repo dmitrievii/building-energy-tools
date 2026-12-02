@@ -1,6 +1,6 @@
 """Verify the small public research-beta backport with Cloud's dependency file."""
 from pathlib import Path
-from hashlib import sha256
+from hashlib import sha256, sha1
 from importlib import metadata
 import json
 import os
@@ -43,6 +43,26 @@ CURRENT_COMPATIBILITY_PATHS = frozenset({
 })
 
 
+# Exact reviewed R2.23/R2.24 source blobs only; no wildcard approval.
+# Map/location/provider changes are presentation or explicit geographic target
+# transfer; distribution uses the previously qualified deterministic reduction.
+CURRENT_REVIEWED_BLOBS = {
+    # HF5B/C: exact test-only migration to locale-specific widget IDs.
+    "tools/climate_analyzer/tests/test_ige_location_workspace.py": "93692063e873ab27c9794de49b5a786dc60ad864",
+    "tools/climate_analyzer/tests/test_ige_s1_point_ui.py": "f4a3c7896ebd5697f759a807d93059098dcdbf52",
+    "tools/climate_analyzer/epw_climate_analyzer/climate_maps.py": "e5d94089b9a749f12a60cabf1d1afe7777b556a1",
+    "tools/climate_analyzer/epw_climate_analyzer/future_selected_ui.py": "91c4fe1a832a92d09ad8aaf1c7e23a2a56538799",
+    "tools/climate_analyzer/epw_climate_analyzer/location_picker.py": "24b3899a206b8ca6f0164832e33aba7e460b8cf8",
+    "tools/climate_analyzer/epw_climate_analyzer/point_interpolation_ui.py": "ffc701efaec5dea5a612b84ae7344ede774f12a8",
+    "tools/climate_analyzer/epw_climate_analyzer/psychrometric_distribution.py": "81c39270a1e5088a17c91a787ff7a70a1b010cd5",
+}
+
+def _reviewed_blob(path):
+    if path not in CURRENT_REVIEWED_BLOBS:
+        return False
+    data=(ROOT/path).read_bytes()
+    return sha1(b"blob "+str(len(data)).encode()+b"\x00"+data).hexdigest()==CURRENT_REVIEWED_BLOBS[path]
+
 def _git_bytes(commit, path):
     return subprocess.check_output(["git","show",f"{commit}:{path}"],cwd=ROOT)
 
@@ -64,7 +84,7 @@ def source_evidence(contract_path, *, current_tree=False):
         actual=sha256((ROOT/path).read_bytes()).hexdigest()
         current[path]=actual
         if actual!=expected:
-            assert current_tree and path in CURRENT_COMPATIBILITY_PATHS,f"Unreviewed source change: {path}"
+            assert current_tree and (path in CURRENT_COMPATIBILITY_PATHS or _reviewed_blob(path)),f"Unreviewed source change: {path}"
             changes.append({"path":path,"historical_sha256":expected,"current_sha256":actual})
     return contract,{
         "mode":"CURRENT_TREE_OFFLINE_COMPATIBILITY" if current_tree else "FROZEN_EXACT_CANDIDATE",

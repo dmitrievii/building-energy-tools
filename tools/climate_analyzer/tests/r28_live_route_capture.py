@@ -17,7 +17,7 @@ import plotly.graph_objects as go
 
 from epw_climate_analyzer import p66_catalogue as cat, p4_ui, p3_ui
 from epw_climate_analyzer.degree_metrics import degree_metric_table,degree_metric_interpretation
-from epw_climate_analyzer.temporal_filtering import display_period_labels,time_basis
+from epw_climate_analyzer.temporal_filtering import display_period_labels,time_basis,CHRONOLOGICAL,available_years
 from epw_climate_analyzer.chart_theme import metric_color
 from epw_climate_analyzer.sun_path_views import available_radiation_fields
 from epw_climate_analyzer.relationship_findings import LABELS
@@ -30,7 +30,9 @@ APP_ROUTES=frozenset({"render_sun_path","render_monthly_radiation","_render_temp
 class Controls:
     def __init__(self,settings):
         self.settings=settings
-        self.session_state={}
+        # Simulate the canonical values already committed by a user interaction.
+        # Raw widgets still use settings; localized wrappers read these keys before registration.
+        self.session_state=dict(settings)
         self.messages=[]
     def _option(self,label,options,index=0,key=None,**kw):
         opts=list(options)
@@ -81,6 +83,7 @@ def _capture(df,name,settings,*,p4_args=(),app_kwargs=None):
         env=dict(pd=pd,np=np,px=px,go=go,st=ui,render_plot=render,
                  degree_metric_table=degree_metric_table,degree_metric_interpretation=degree_metric_interpretation,
                  display_period_labels=display_period_labels,time_basis=time_basis,metric_color=metric_color,
+                 CHRONOLOGICAL=CHRONOLOGICAL,available_years=available_years,
                  natural_ventilation_condition=natural_ventilation_condition)
         exec(app_code(),env)
         with patch.object(p3_ui,"st",ui):
@@ -112,6 +115,18 @@ def capture_atlas(d,df,context):
         low,high=context.get("temperature thresholds",(18.,26.))
         return _capture(df,"temperature_threshold_panel",{"temperature_threshold_period":a[0],"temperature_threshold_mode":"Heating and cooling thresholds",
              "temperature_condition_heating":low,"temperature_condition_cooling":high})
+    if k=="passive_annual":
+        return _capture(df,"render_hvac_passive",{"Analysis type":"Passive strategy summary","passive_strategy_view":"Annual totals","passive_strategy_annual_summary":"By year" if a and a[0]=="by_year" else "Selected-period summary"})
+    if k=="design_day":
+        return _capture(df,"render_hvac_passive",{"Analysis type":"Design-day candidates","p4_hvac_design":"Daily ranking","p4_hvac_ranking":a[0]})
+    if k=="design_tail":
+        return _capture(df,"hvac_panel",{"p4_hvac_quantity":LABELS[c],"p4_hvac_tail":"Upper (cooling / moisture)" if a[0] else "Lower (heating)","p4_hvac_view":"Statistical design conditions"})
+    if k=="shading_sunpath":
+        style,inverted=a
+        if style=="Technical" and inverted:
+            from r28_specialized_routes import UnmatchedRoute
+            raise UnmatchedRoute("Technical sun path has no invert-axis control")
+        return _capture(df,"render_sun_path",{"shading_sun_path_chart_type":{"2D":"2D sun-path diagram","Technical":"Technical sun-path diagram"}[style],"solar_path_invert":bool(inverted)},app_kwargs={"shading_geometry":cat.GEOMETRY})
     if k=="passive":
         return _capture(df,"render_hvac_passive",{"Analysis type":"Passive strategy summary","passive_strategy_view":"Monthly strategy matrix"})
     if k=="nv_special":
@@ -129,7 +144,8 @@ def capture_atlas(d,df,context):
     if k=="illumination":
         return _capture(df,"illuminance_panel",{"p3_lux_quantity":{"global_horizontal_illuminance_lux":"Global horizontal",
              "diffuse_horizontal_illuminance_lux":"Diffuse horizontal","direct_normal_illuminance_lux":"Direct normal"}[c],
-             "p3_lux_threshold":300.,"p3_lux_period":a[0],"p3_lux_view":"Availability hours"})
+             "p3_lux_threshold":float(a[1]) if len(a)>1 else 300.,
+             "p3_lux_period":a[0],"p3_lux_view":"Availability percentage" if len(a)>2 and a[2] else "Availability hours"})
     if k=="utci" or k.startswith("utci_"):
         settings={"p3_otc_year":"All selected years","p3_otc_model":"Open-sky screening"}
         if k=="utci":
@@ -174,9 +190,9 @@ def capture_atlas(d,df,context):
         if k=="snow_calendar" and a:settings["Year"]=a[0]
         return _capture(df,"precipitation_panel",settings,p4_args=(view,))
     if k=="correlation":
-        return _capture(df,"multivariate_panel",{"Multivariate analysis":"Correlation matrix","Quantities":[LABELS[v] for v in a]})
+        return _capture(df,"multivariate_panel",{"p4_multi_view":"Correlation matrix","p4_corr_quantities":[LABELS[v] for v in a]})
     if k=="joint":
-        return _capture(df,"multivariate_panel",{"Multivariate analysis":"Paired scatter" if a[1]=="scatter" else "Joint probability density","X quantity":LABELS[c],"Y quantity":LABELS[a[0]],"Bins per axis":25})
+        return _capture(df,"multivariate_panel",{"p4_multi_view":"Paired scatter" if a[1]=="scatter" else "Joint probability density","p4_density_x_False":LABELS[c],"p4_density_y_False":LABELS[a[0]],"p4_density_bins_False":25})
     raise AssertionError(f"Missing live capture for {k}")
 
 
@@ -199,6 +215,8 @@ def capture_standard(entry,df,context):
         return capture_atlas(cat.Diagram(ident,chapter,title,"utci",args=("Uniform radiant offset","stress")),df,context)
     if k=="utci_shading":
         return capture_atlas(cat.Diagram(ident,chapter,title,"utci_pair_delta"),df,context)
+    if k=="shading_sunpath":
+        return capture_atlas(cat.Diagram(ident,chapter,title,"shading_sunpath",args=("2D",False)),df,context)
     if k=="sunpath":
         return capture_atlas(cat.Diagram(ident,chapter,title,"sunpath_view",args=("2D",cat.N)),df,context)
     if k=="degree":

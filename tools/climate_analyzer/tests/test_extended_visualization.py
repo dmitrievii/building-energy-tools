@@ -107,6 +107,7 @@ import streamlit as st
 import pandas as pd
 import plotly.graph_objects as go
 from types import SimpleNamespace
+from epw_climate_analyzer.i18n.settings import setting_text
 NAVIGATION_KEY="page"
 st.session_state[NAVIGATION_KEY]="Sky and Daylight"
 st.session_state["_active_filtered_export_df"]=pd.DataFrame({"T":[1.,2.]})

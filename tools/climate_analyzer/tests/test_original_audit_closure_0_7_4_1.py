@@ -21,6 +21,9 @@ def block(source: str, name: str, next_name: str) -> str:
     return source[start:end]
 
 
+from localized_legacy_contract import assert_catalog_label
+
+
 class OriginalAuditClosure0741Tests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
@@ -36,7 +39,8 @@ class OriginalAuditClosure0741Tests(unittest.TestCase):
         df.attrs["canonical_native_interval_minutes"]=60
         fig,_=temperature_threshold_figure(df,"Daily",mode="Nighttime hours > 20 °C (20:00–06:59)")
         self.assertAlmostEqual(float(fig.data[0].y[0]),2.)
-        self.assertIn('"Cooling limit [°C]",\n        10.0,\n        35.0,\n        20.0', self.source)
+        assert_catalog_label(self, self.source, "temperature.degree.cooling_limit", "Cooling limit [°C]")
+        self.assertIn('msg("temperature.degree.cooling_limit"),\n        10.0,\n        35.0,\n        20.0', self.source)
         self.assertIn("Chronological heat maps keep every real day, week or month in sequence across years", self.source)
 
         idx = pd.date_range("2025-01-01", periods=48, freq="h")
@@ -68,8 +72,9 @@ class OriginalAuditClosure0741Tests(unittest.TestCase):
         self.assertNotIn("Monthly outdoor temperature profile", overview)
         self.assertIn('"Wet intervals only"', self.source)
         self.assertIn('"All intervals including dry periods"', self.source)
-        for label in ("Line style", "Line width", "Line color", "Opacity"):
-            self.assertIn(label, overlay)
+        for key,label in (("line_style","Line style"),("line_width","Line width"),("line_color","Line color"),("opacity","Opacity")):
+            self.assertIn('m("'+key+'")',overlay)
+            assert_catalog_label(self,overlay,"public."+key,label,source_key=key)
         self.assertIn('"Measured sunshine duration"', daylight)
         self.assertIn('"Relative sunshine duration"', daylight)
         self.assertNotIn('"Month × hour suitability"', nv)
@@ -88,16 +93,24 @@ class OriginalAuditClosure0741Tests(unittest.TestCase):
 
     def test_passive_annual_chronological_multiyear_defaults_to_by_year(self) -> None:
         hvac = block(self.source, "render_hvac_passive", "render_time_series_overlay")
-        self.assertIn('chronological_multiyear = time_basis(df) == CHRONOLOGICAL and len(available_years(df)) > 1', hvac)
-        self.assertIn('"Annual summary"', hvac)
-        self.assertIn('["By year", "Selected-period summary"]', hvac)
+        self.assertIn('chronological_multiyear=time_basis(df)==CHRONOLOGICAL and len(available_years(df))>1', hvac)
+        assert_catalog_label(self,hvac,"passive.annual_summary","Annual summary",source_key="annual_summary")
+        self.assertIn('["By year","Selected-period summary"]', hvac)
         self.assertIn('index=0', hvac)
-        self.assertIn('filter_year(df, int(year))', hvac)
-        self.assertIn('title="Passive and HVAC strategy hours by year"', hvac)
+        self.assertIn('passive_annual_result(df,by_year=by_year,locale=locale)', hvac)
+        from epw_climate_analyzer.residual_findings import passive_annual_result
+        import pandas as pd
+        df=pd.DataFrame({"dry_bulb_temperature_c":[18.,22.,19.,23.]},index=pd.to_datetime(["2025-01-01","2025-01-01 01:00","2026-01-01","2026-01-01 01:00"],format="mixed"))
+        df.attrs["canonical_native_interval_minutes"]=60
+        fig,note,table=passive_annual_result(df,by_year=True)
+        self.assertEqual(set(table.year),{"2025","2026"})
+        self.assertEqual(fig.layout.title.text,"Passive and HVAC strategy hours by year")
+        self.assertTrue(note)
 
     def test_compare_climates_uses_current_zone_contract_not_selected_cells(self) -> None:
         self.assertIn('["Climate contour", "Distribution grid", "Points"]', self.source)
-        self.assertIn('"Reference psychrometric pressure"', self.source)
+        assert_catalog_label(self,self.source,"compare.pressure_mode","Reference psychrometric pressure",source_key="pressure_mode")
+        self.assertIn('m("pressure_mode")',self.source)
         doc = DOC.read_text(encoding="utf-8")
         self.assertIn("duration-weighted two-dimensional density field", doc)
         self.assertIn("former 1 °C × 5 %RH selected-cell mosaic", doc)

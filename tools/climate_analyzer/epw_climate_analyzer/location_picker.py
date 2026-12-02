@@ -56,6 +56,13 @@ def coordinates_edited(state: MutableMapping) -> bool:
     return True
 
 
+def apply_geographic_point(state: MutableMapping, place) -> bool:
+    """Explicit target transfer; existing coordinate/height lifecycle owns changes."""
+    lat,lon=_coordinates(place.latitude,place.longitude)
+    state[LATITUDE],state[LONGITUDE]=lat,lon
+    return coordinates_edited(state)
+
+
 def accept_map_click(state: MutableMapping, component_key: str) -> bool:
     if component_key != f"ige_selected_point_map_{state[EPOCH]}":
         return False
@@ -145,6 +152,13 @@ def resolve_point_elevation(state: MutableMapping) -> None:
 
 def render_point_picker(st, *, purpose: str = "background", sources: tuple | list = ()) -> tuple[float, float, float | None, str]:
     initialize_point(st.session_state)
+    from .geographic_ui import render_geographic_search
+    geographic_target = render_geographic_search(st, namespace=f"point_{purpose}")
+    from .geographic_provider_ui import msg
+    if geographic_target is not None:
+        if st.button(msg(st,"apply_coordinates"),key=f"ige_geographic_apply_{purpose}"):
+            apply_geographic_point(st.session_state,geographic_target)
+        st.caption(msg(st,"apply_note"))
     resolve_point_elevation(st.session_state)
     left, right = st.columns([2, 1])
     # Render the widgets before the component, so map callbacks can update their

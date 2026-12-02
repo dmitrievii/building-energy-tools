@@ -15,6 +15,9 @@ APP = ROOT / "app.py"
 DOC = ROOT / "CLIMATE_SOURCE_PARITY_0_7_2.md"
 
 
+from localized_legacy_contract import assert_catalog_label
+
+
 class SourceParityAudit072Tests(unittest.TestCase):
     def test_current_geosphere_adapter_field_boundary_is_explicit(self) -> None:
         self.assertEqual(
@@ -56,7 +59,11 @@ class SourceParityAudit072Tests(unittest.TestCase):
 
     def test_comparison_is_still_explicitly_epw_only(self) -> None:
         source = APP.read_text(encoding="utf-8")
-        self.assertIn("Add two or more EPW climates. All comparison metrics are calculated from EPW hourly data only.", source)
+        assert_catalog_label(self,source,"compare.add_intro","Add two or more EPW climates. Metrics use the selected source observations and derived quantities.",source_key="add_intro")
+        self.assertIn('st.caption(m("add_intro"))',source)
+        loader=source.split("def load_comparison_datasets(",1)[1].split("def render_r223_epw_comparison_basket(",1)[0]
+        self.assertIn("load_epw_from_bytes(",loader)
+        self.assertIn('bytes(item["payload"])',loader)
 
     def test_priority_a_provider_fields_from_audit_are_now_explicitly_mapped(self) -> None:
         self.assertTrue({"ffx", "ddx", "so", "tlmin", "tlmax"}.issubset(FIELD_SPEC_BY_PROVIDER))
