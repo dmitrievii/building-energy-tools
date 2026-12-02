@@ -1,0 +1,55 @@
+name: Climate Analyzer R2.30 psychrometric zones
+on:
+  pull_request:
+    paths:
+      - 'tools/climate_analyzer/**'
+      - '.github/workflows/climate-analyzer-r230.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  geometry-and-classification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.14']
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -r requirements.txt pytest
+      - name: Cold geometry, reference pressure and multilingual report parity
+        run: python -m pytest -q tests/test_r230_givoni_cold_zones.py tests/test_i18n_givoni.py tests/test_i18n_psychrometric.py tests/test_psychrometric_comparison_overlays_0_7_4_5.py tests/test_psychrometric_reference_pressure_0_7_4_3.py tests/test_psychrometric_representation_0_7_4_3.py tests/test_psychrometric_integration_0_7_4_1.py
+      - name: Render actual cold T-d and i-d exports
+        run: |
+          mkdir -p artifacts/r230
+          PYTHONPATH=tests:. python - <<'PY'
+          from test_r230_givoni_cold_zones import sample
+          from epw_climate_analyzer.charts import psychrometric_chart
+          from epw_climate_analyzer.i18n.humidity import psych_display
+          from epw_climate_analyzer.i18n.explorer import apply_explorer_display
+          from epw_climate_analyzer.p6_report_structure import report_figure
+          from pathlib import Path
+          for kind in ('T-d','i-d'):
+              for locale in ('en','de','es','ru'):
+                  f=psychrometric_chart(sample(),chart_type=kind,pressure_pa=94000.,
+                      t_range=(-40.,50.),d_range=(0.,20.),h_range=(-50.,100.),
+                      data_mode='Points')
+                  f=apply_explorer_display(psych_display(f,locale,kind,'Points'))
+                  printed=report_figure(f,width_pt=720,height_pt=450)
+                  for fmt in ('png','svg','pdf'):
+                      path=Path(f'artifacts/r230/{kind}-{locale}.{fmt}')
+                      printed.write_image(str(path),format=fmt)
+                      assert path.stat().st_size>1000
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r230-cold-zone-exports-${{ matrix.python }}
+          path: tools/climate_analyzer/artifacts/r230/
