@@ -295,6 +295,42 @@ async function verifyWorldMap(p,namespace,lat,lon){
  rowsEvidence.push({namespace,count:m.count,center:m.center,zoom:z,unrestrictedZoom:true,markerClick:true,selected,distanceKm:distant?.distance??null,status:'PASS'});
  await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
 }
+async function verifyMapReset(p,namespace){
+ const before=await liveMap(p);
+ const receipt=namespace==='onebuilding'?fileReceipt(p,'station_climate_choice_file'):
+   p.locator('.st-key-_r231_geosphere_station_receipt');
+ const selected=(await receipt.innerText()).trim();
+ assert.ok(selected.startsWith('ID: '));
+ const label=namespace==='onebuilding'?'Reset map view to filtered stations':'Reset map';
+ await p.getByRole('button',{name:label,exact:true}).filter({visible:true}).click();
+ const expectedZoom=namespace==='onebuilding'?2:7;
+ const deadline=Date.now()+120000;
+ let after;
+ while(Date.now()<deadline){
+   after=await liveMap(p);
+   if(after.zoom===expectedZoom&&after.count===before.count)break;
+   await p.waitForTimeout(300);
+ }
+ assert.equal(after?.zoom,expectedZoom,'Reset did not restore catalogue overview');
+ assert.equal(after?.count,before.count,'Reset changed the admitted stations');
+ assert.equal((await receipt.innerText()).trim(),selected,'Reset changed the selected provider station/file');
+ rowsEvidence.push({namespace,phase:'map-reset',count:after.count,zoom:after.zoom,selected,status:'PASS'});
+ await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
+}
+async function verifyCompactKeyboard(p){
+ const f=await picker(p,'onebuilding','en');
+ const input=f.locator('#query'), results=f.locator('#results');
+ await input.click();
+ await results.waitFor({state:'visible',timeout:15000});
+ await input.press('Escape');
+ await results.waitFor({state:'hidden',timeout:15000});
+ await input.press('ArrowDown');
+ await results.waitFor({state:'visible',timeout:15000});
+ assert.ok(await f.locator('#results button:focus').count(),'ArrowDown did not focus a suggestion');
+ await f.locator('#results button:focus').press('Escape');
+ await results.waitFor({state:'hidden',timeout:15000});
+ assert.equal(await f.locator('main').getAttribute('data-selected'),'2778067');
+}
 async function chooseExactFile(p,key,l,row){
  const f=await picker(p,'onebuilding',l);
  await f.locator('#query').fill(row.station_id);
@@ -533,7 +569,9 @@ try{
    if(width===1280){
      await choose(p,'onebuilding','en','Graz',2778067);
      await checkUnified(p,'en','onebuilding',2778067);
+     await verifyCompactKeyboard(p);
      await verifyWorldMap(p,'onebuilding',47.0673,15.442);
+     await verifyMapReset(p,'onebuilding');
      await wait(p,p.locator('[class*="st-key-station_climate_choice_"] [role="combobox"]'));
      await evidence(p,'onebuilding-map-selection',width);
      // GeoSphere route uses real provider metadata, not a local fixture.
@@ -541,6 +579,7 @@ try{
      await choose(p,'geosphere','en','Wien',2761369);
      await checkUnified(p,'en','geosphere',2761369);
      await verifyWorldMap(p,'geosphere',48.2085,16.3721);
+     await verifyMapReset(p,'geosphere');
      await evidence(p,'geosphere-map-selection',width);
      // Return to the EPW route before testing automatic locale.
      await mode(p,'find','en');

@@ -77,6 +77,7 @@ function renderResults(){
   height();
 }
 input.addEventListener("focus",()=>{if(args?.compact&&input.value.trim()){dismissedQuery=null;opened=true;renderResults();}});
+input.addEventListener("click",()=>{if(args?.compact&&input.value.trim()&&!opened&&!queued&&!flight){dismissedQuery=null;opened=true;renderResults();}});
 main.addEventListener("focusout",()=>{
   // Do not discard suggestions during a transient Streamlit rerender.
   if(queued||flight||composing)return;

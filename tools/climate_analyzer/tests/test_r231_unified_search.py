@@ -64,8 +64,9 @@ class R231(unittest.TestCase):
         self.assertEqual(len(catalog_suggestions(df,"Graz","onebuilding",labels)),1)
 
     def test_exact_provider_id_precedes_prefixes(self):
-        df=pd.DataFrame([dict(station_id=x,name="Wien "+x,state="WI",latitude=48.2,longitude=16.3)
-                         for x in ("1050","1051","1052","1053","105")])
+        df=pd.DataFrame([dict(station_id=x,name=name,state="WI",latitude=48.2,longitude=16.3)
+                         for x,name in zip(("1050","1051","1052","1053","105"),
+                                           ("A","B","C","D","Wien Hohe Warte"))])
         options=catalog_suggestions(df,"105","geosphere",{"station":"Station"})
         self.assertEqual(options[0]["provider_id"],"105")
         self.assertEqual(options[0]["group_id"],"105")

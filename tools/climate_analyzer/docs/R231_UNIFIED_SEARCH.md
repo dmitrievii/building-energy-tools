@@ -38,3 +38,5 @@ rather than the removed nearest table on map routes. CI evidence pending.
 
 ## HF1
 Exact provider ID matches take priority over prefixes and carry explicit provider identity. The compact dropdown restores an uncommitted query on remount and does not collapse during a pending server receipt. Browser tests reacquire geographic frames after transient detachment and use exact GeoSphere IDs. Reset map changes only the viewport, retaining the selected station/file and explicit catalogue filters; a subsequent committed geographic choice recenters normally. The obsolete manual station list assertion is replaced with the unified search and bounded catalogue cache contract. CI evidence pending; no production admission until all gates pass.
+
+HF1 browser qualification additionally requires Escape/ArrowDown dropdown behavior and real map reset at unchanged provider station count and unchanged selected station/EPW receipt on both map routes.
