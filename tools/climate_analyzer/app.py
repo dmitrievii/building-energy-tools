@@ -1275,7 +1275,7 @@ def render_geosphere_source() -> None:
                      selection_key="geosphere_selected_station_id",epoch_key="geosphere_map_view_epoch")
     st.caption(provider_message(st.session_state,"visible_stations",visible=len(filtered),total=len(catalog)))
     if filtered.empty:
-        st.warning(provider_text(st.session_state, "No GeoSphere stations match the current filter."))
+        if geographic_target is None:st.warning(provider_text(st.session_state, "No GeoSphere stations match the current filter."))
         return
 
     station_by_id = {station.station_id: station for station in stations}
@@ -1330,6 +1330,9 @@ def render_geosphere_source() -> None:
         st.session_state["geosphere_map_view_epoch"] = 0
     default_center = ([geographic_target.latitude,geographic_target.longitude] if geographic_target is not None
                       else [float(map_groups["latitude"].mean()), float(map_groups["longitude"].mean())])
+    if geographic_target is not None:
+        selected_station=station_by_id[selected_id]
+        default_center=[float(selected_station.latitude),float(selected_station.longitude)]
     initial_zoom = 10 if geographic_target is not None else (7 if len(map_groups) > 25 else 9)
 
     left, right = st.columns([2, 1])
@@ -1772,8 +1775,14 @@ def render_climate_file_source() -> None:
         )
 
     st.caption(m("catalog_visible",visible=number(len(filtered_catalog),locale),total=number(len(catalog),locale)))
+    refresh_target_view(st.session_state,"onebuilding",geographic_target,
+                        epoch_key="station_map_view_epoch",selection_key="selected_station_group_id")
     if filtered_catalog.empty:
-        st.warning(provider_text(st.session_state, "No stations match the current filters."))
+        if geographic_target is not None:
+            ranked=nearest_candidates(st,filtered_catalog.iloc[:0],geographic_target,id_column="station_group_id")
+            show_nearest(st,ranked,id_column="station_group_id",namespace="onebuilding",
+                         selection_key="selected_station_group_id",epoch_key="station_map_view_epoch")
+        else:st.warning(provider_text(st.session_state, "No stations match the current filters."))
         return
 
     if uses_full_catalog_snapshot:
@@ -1784,16 +1793,14 @@ def render_climate_file_source() -> None:
             station_groups_all = _cached_grouped_station_catalog(map_cache_key, filtered_catalog)
     else:
         station_groups_all = _cached_grouped_station_catalog(map_cache_key, filtered_catalog)
-    refresh_target_view(st.session_state,"onebuilding",geographic_target,
-                        epoch_key="station_map_view_epoch",selection_key="selected_station_group_id")
-    if geographic_target is not None and not station_groups_all.empty:
+    if geographic_target is not None:
         station_groups_all = nearest_candidates(st,station_groups_all,geographic_target,id_column="station_group_id")
         show_nearest(st,station_groups_all,id_column="station_group_id",namespace="onebuilding",
                      selection_key="selected_station_group_id",epoch_key="station_map_view_epoch")
         # Only derived view caches depend on the target; the full catalog/group cache does not.
         map_cache_key += "|target=" + repr(target_identity(geographic_target))
     if station_groups_all.empty:
-        st.warning(m("catalog_no_groups"))
+        if geographic_target is None:st.warning(m("catalog_no_groups"))
         return
 
     # Leaflet/browser owns ordinary pan and zoom state. Do not return center,
@@ -1839,6 +1846,9 @@ def render_climate_file_source() -> None:
         selected_group_id = str(station_groups_all.iloc[0]["station_group_id"])
         st.session_state["selected_station_group_id"] = selected_group_id
 
+    if geographic_target is not None:
+        selected_position=station_groups_all.loc[station_groups_all["station_group_id"].astype(str)==selected_group_id].iloc[0]
+        default_center=[float(selected_position["latitude"]),float(selected_position["longitude"])]
     station_groups_for_map = station_groups_all
     if len(station_groups_for_map) > int(st.session_state.get("station_selectable_cluster_limit", 50000)):
         st.warning(
@@ -2803,6 +2813,10 @@ def render_r223_epw_comparison_basket(active_file: ClimateFilePayload | None) ->
                                          selection_key="_r229_comparison_group")
                 filtered_catalog = climates_for_ranked_groups(filtered_catalog,
                     ranked.loc[ranked["station_group_id"].astype(str)==chosen_group])
+            elif geographic_target is not None:
+                ranked=nearest_candidates(st,filtered_catalog.iloc[:0],geographic_target,id_column="station_group_id")
+                show_nearest(st,ranked,id_column="station_group_id",namespace="comparison",
+                             selection_key="_r229_comparison_group")
             st.caption(m("matching",count=str(len(filtered_catalog))))
             if not filtered_catalog.empty:
                 if geographic_target is not None:

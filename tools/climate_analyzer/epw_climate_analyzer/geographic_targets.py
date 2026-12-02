@@ -98,6 +98,7 @@ def refresh_target_view(state, namespace, place, *, epoch_key, selection_key):
     state[key]=identity
     state[epoch_key]=int(state.get(epoch_key,0))+1
     state.pop(selection_key,None)
+    state.pop("_ige_nearest_station_view_"+namespace,None)
 
 
 def distance_label(value, locale):

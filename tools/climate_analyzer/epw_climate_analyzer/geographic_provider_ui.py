@@ -1,6 +1,7 @@
 """Provider-specific nearest-station table and canonical selection adapters."""
 from hashlib import sha256
 import json
+import pandas as pd
 
 from .geographic_targets import DISTANCE, NEAREST_LIMIT, NEAREST_RADIUS_KM, rank_stations, distance_label
 from .i18n.locale import get_locale
@@ -89,11 +90,13 @@ def show_nearest(st, ranked, *, id_column, namespace, selection_key, epoch_key=N
     header[1].caption(msg(st,"distance"))
     if has_files:header[2].caption(msg(st,"column_climate_count"))
     generation=sha256(json.dumps(token,ensure_ascii=False,default=str).encode()).hexdigest()[:16]
+    def field(value):
+        return "" if pd.isna(value) else str(value)
     for _,row in ranked.iterrows():
         station_id=str(row[id_column])
         label=str(row["name"])
-        region=str(row.get("region",row.get("state","")) or "")
-        country=str(row.get("country","") or "")
+        region=field(row.get("region",row.get("state","")))
+        country=field(row.get("country",""))
         detail=" · ".join(dict.fromkeys(x for x in (country,region) if x and x!="nan"))
         if detail:label+=" — "+detail
         # Identity belongs to the callback/key, never to translated name text.
