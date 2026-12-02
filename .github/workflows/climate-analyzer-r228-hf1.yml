@@ -1,0 +1,70 @@
+name: Climate Analyzer R2.28 HF1 real climate legend
+on:
+  pull_request:
+    paths:
+      - 'tools/climate_analyzer/**'
+      - '.github/workflows/climate-analyzer-r228-hf1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real-builder-and-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.14']
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    env:
+      IGE_R228_SINGAPORE_EPW: /tmp/r228-hf1-singapore.epw
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -r requirements.txt pytest
+      - name: Fetch actual Singapore Changi TMYx 2009–2023 fixture
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/r228-hf1
+          curl --fail --location --retry 3 --max-time 120 'https://climate.onebuilding.org/WMO_Region_5_Southwest_Pacific/SGP_Singapore/SGP_SG_Singapore-Changi.Intl.AP.486980_TMYx.2009-2023.zip' -o /tmp/r228-hf1-singapore.zip
+          python - <<'PY'
+          from zipfile import ZipFile
+          from pathlib import Path
+          from hashlib import sha256
+          import os
+          with ZipFile('/tmp/r228-hf1-singapore.zip') as archive:
+              names=[n for n in archive.namelist() if n.lower().endswith('.epw')]
+              assert len(names)==1,names
+              data=archive.read(names[0])
+          assert data.startswith(b'LOCATION,') and len(data.splitlines())>8760
+          Path(os.environ['IGE_R228_SINGAPORE_EPW']).write_bytes(data)
+          Path('artifacts/r228-hf1/singapore-sha256.txt').write_text(names[0]+' '+sha256(data).hexdigest())
+          PY
+      - name: Real EPW builder, palette, locale, serialized report and stale-worker regression
+        run: python -m unittest discover -s tests -p test_r228_hf1_real_heatmaps.py -v
+      - uses: actions/setup-node@v4
+        if: matrix.python == '3.14'
+        with:
+          node-version: '24'
+      - if: matrix.python == '3.14'
+        run: npm install --no-save playwright-core@1.55.0
+      - name: Real app browser qualification
+        if: matrix.python == '3.14'
+        run: |
+          set -euo pipefail
+          cd ../..
+          STREAMLIT_SERVER_DISCONNECTED_SESSION_TTL=0 python tools/climate_analyzer/scripts/run_managed_climate.py --server.headless=true --server.port=8513 > tools/climate_analyzer/artifacts/r228-hf1/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+          cd tools/climate_analyzer
+          node scripts/r228_hf1_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r228-hf1-real-climate-${{ matrix.python }}
+          path: tools/climate_analyzer/artifacts/r228-hf1/
