@@ -19,11 +19,19 @@ class Climate0104RegressionTests(unittest.TestCase):
         self.assertEqual(len(aliases), 1)
         self.assertIsInstance(aliases[0].value, ast.Name)
         self.assertEqual(aliases[0].value.id, fn.name)
-        imported = set()
-        for node in ast.walk(fn):
-            if isinstance(node, ast.ImportFrom):
-                imported.update(alias.name for alias in node.names)
-        self.assertTrue({"catalog_runtime_summary", "station_provenance_text", "download_station_epw", "filter_station_catalog"}.issubset(imported))
+        shared = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "render_climate_catalogue_browser")
+        # Dependencies remain local to the lazily invoked shared browser, not
+        # dependent on a previous visit to the Find Climate route.
+        required={"catalog_runtime_summary", "station_provenance_text", "download_station_epw", "filter_station_catalog"}
+        def imports(node):
+            return {alias.name for item in ast.walk(node) if isinstance(item, ast.ImportFrom) for alias in item.names}
+        self.assertTrue(required.issubset(imports(shared)))
+        self.assertFalse(required & imports(ast.Module(body=[n for n in tree.body if isinstance(n,ast.ImportFrom)],type_ignores=[])))
+        gates=[n for n in ast.walk(fn) if isinstance(n,ast.If) and "comparison_enable_station_browser" in ast.unparse(n.test)]
+        self.assertEqual(len(gates),1)
+        calls=[n for n in ast.walk(gates[0]) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=="render_climate_catalogue_browser"]
+        self.assertEqual(len(calls),1)
+        self.assertIn('namespace=\'comparison\'',ast.unparse(calls[0]))
 
     def _frame(self):
         rows = []

@@ -69,7 +69,7 @@ async function choose(p,ns,l,q,id){
    try{
      const host=f.locator('main');
      if(await host.getAttribute('data-selected')===String(id)&&await host.getAttribute('data-query')===q&&(clicked||sent)){
-       if(ns==='onebuilding'||ns==='geosphere')await f.locator('#results').waitFor({state:'hidden',timeout:5000});
+       if(ns==='onebuilding'||ns==='geosphere'||ns==='comparison')await f.locator('#results').waitFor({state:'hidden',timeout:5000});
        else await f.locator(selector+'[aria-pressed="true"]').waitFor({timeout:5000});
        return f;
      }
@@ -82,32 +82,13 @@ async function choose(p,ns,l,q,id){
        await f.locator(selector).click({timeout:5000});clicked=true;
      }
      await f.locator('main[data-selected="'+id+'"]').waitFor({timeout:5000});
-     if(ns==='onebuilding'||ns==='geosphere')await f.locator('#results').waitFor({state:'hidden',timeout:5000});
+     if(ns==='onebuilding'||ns==='geosphere'||ns==='comparison')await f.locator('#results').waitFor({state:'hidden',timeout:5000});
      else await f.locator(selector+'[aria-pressed="true"]').waitFor({timeout:5000});
      return f;
    }catch(e){lastError=e;if(!/detached|Timeout|timeout/i.test(String(e)))throw e;}
  }
  throw Error('Geographic selection not committed: '+ns+' / '+q+' / '+id+' / '+lastError);
 }
-async function checkNearest(p,l,ns='comparison',chooseSecond=false){
- assert.equal(ns,'comparison','Nearest table is retained only by Compare Climates');
- await wait(p,p.getByText(cats[l]['geographic.nearest_note'],{exact:true}));
- const candidates=p.locator('[class*="st-key-_r229_nearest_'+ns+'_"] button').filter({visible:true});
- await wait(p,candidates.first());
- const n=await candidates.count();
- assert.ok(n>=1&&n<=7,'Nearest physical stations: '+n);
- const primary=p.locator('[class*="st-key-_r229_nearest_'+ns+'_"] button[data-testid="stBaseButton-primary"]').filter({visible:true});
- await wait(p,primary);
- assert.equal(await primary.count(),1);
- if(chooseSecond&&n>1){
-   const label=await candidates.nth(1).innerText();
-   await candidates.nth(1).click();
-   await wait(p,primary.filter({hasText:label}));
-   assert.equal(await primary.innerText(),label);
- }
- return await primary.innerText();
-}
-
 const rowsEvidence=[];
 
 async function checkUnified(p,l,ns='onebuilding',expectedId=null){
@@ -118,20 +99,21 @@ async function checkUnified(p,l,ns='onebuilding',expectedId=null){
  assert.equal(await p.getByText(cats[l]['geographic.nearest_note'],{exact:true}).filter({visible:true}).count(),0);
  if(expectedId!==null)assert.equal(await host.getAttribute('data-selected'),String(expectedId));
  assert.equal(await p.locator('[class*="st-key-_r229_nearest_'+ns+'_"] button').filter({visible:true}).count(),0);
- if(ns==='onebuilding'){
+ if(ns==='onebuilding'||ns==='comparison'){
    // The picker receipt can arrive before the rest of the Streamlit run.
    // Wait for the dedicated, real filtered-catalog caption (not the manifest).
-   const receipt=p.locator('.st-key-_r231_catalog_admission').filter({visible:true});
+   const receiptKey=ns==='onebuilding'?'_r231_catalog_admission':'_r232_comparison_catalog_admission';
+   const receipt=p.locator('.st-key-'+receiptKey).filter({visible:true});
    await wait(p,receipt);
    await fileIdle(p);
-   await p.waitForFunction(()=>{
-     const nodes=[...document.querySelectorAll('.st-key-_r231_catalog_admission [data-testid="stCaptionContainer"]')];
+   await p.waitForFunction(key=>{
+     const nodes=[...document.querySelectorAll('.st-key-'+key+' [data-testid="stCaptionContainer"]')];
      return nodes.some(n=>n.getClientRects().length&&n.innerText.replace(/[^0-9]/g,'')==='9804798047');
-   },null,{timeout:120000}).catch(async e=>{
+   },receiptKey,{timeout:120000}).catch(async e=>{
      throw Error('City navigation did not publish the complete catalogue: '+(await receipt.allInnerTexts()).join(' | ')+' / '+e);
    });
    assert.equal((await receipt.innerText()).replace(/[^0-9]/g,''),'9804798047');
-   await wait(p,fileReceipt(p,'station_climate_choice_file'));
+   await wait(p,fileReceipt(p,ns==='onebuilding'?'station_climate_choice_file':'_r229_comparison_file'));
  }
  return f;
 }
@@ -164,11 +146,11 @@ async function liveMap(p,expected=null){
 }
 async function verifyWorldMap(p,namespace,lat,lon){
  await fileIdle(p);
- let m=await liveMap(p,data=>Math.abs(data.center.lat-lat)<.2&&Math.abs(data.center.lng-lon)<.2&&data.zoom===10&&(namespace==='onebuilding'?data.count===26107:data.count>100));
+ let m=await liveMap(p,data=>Math.abs(data.center.lat-lat)<.2&&Math.abs(data.center.lng-lon)<.2&&data.zoom===10&&(namespace!=='geosphere'?data.count===26107:data.count>100));
  assert.ok(Math.abs(m.center.lat-lat)<.2&&Math.abs(m.center.lng-lon)<.2,
     'Search did not center on locality: '+JSON.stringify(m.center));
  assert.ok(m.zoom>=9);
- if(namespace==='onebuilding')assert.equal(m.count,26107);
+ if(namespace!=='geosphere')assert.equal(m.count,26107);
  else assert.ok(m.count>100,'GeoSphere map was restricted: '+m.count);
  // Ordinary user zooms must not change the admitted marker layer.
  const z=m.zoom;
@@ -188,7 +170,7 @@ async function verifyWorldMap(p,namespace,lat,lon){
  rowsEvidence.push({namespace,phase:'zoom-roundtrip',count:m.count,center:quietIn.center,zoom:z,status:'PASS'});
  await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
  let distant=null;
- if(namespace==='onebuilding'){
+ if(namespace!=='geosphere'){
    distant=await after.f.evaluate(({lat,lon})=>{
      const map=Object.keys(window).filter(k=>k==='map'||k==='map_div'||k.startsWith('map_')).map(k=>window[k]).find(x=>x instanceof L.Map);
      const layers=[];map.eachLayer(x=>{if(typeof x.getVisibleParent==='function'&&typeof x.getLayers==='function')layers.push(x);});
@@ -233,9 +215,9 @@ async function verifyWorldMap(p,namespace,lat,lon){
  await canvas.hover({position:{x:candidate.point.x,y:candidate.point.y},timeout:30000});
  await after.f.locator('.leaflet-tooltip').filter({hasText:candidate.tooltip.split(' | ')[0]+' |'}).waitFor({timeout:15000});
  await canvas.click({position:{x:candidate.point.x,y:candidate.point.y},timeout:30000});
- const receipt=namespace==='onebuilding'?fileReceipt(p,'station_climate_choice_file'):p.locator('.st-key-_r231_geosphere_station_receipt');
+ const receipt=namespace!=='geosphere'?fileReceipt(p,namespace==='comparison'?'_r229_comparison_file':'station_climate_choice_file'):p.locator('.st-key-_r231_geosphere_station_receipt');
  let expectedIds;
- if(namespace==='onebuilding'){
+ if(namespace!=='geosphere'){
    const name=candidate.tooltip.split(' | ')[1].split(' — ')[0];
    expectedIds=realRows.filter(r=>r.name===name&&Math.abs(r.latitude-candidate.lat)<.0002&&Math.abs(r.longitude-candidate.lon)<.0002).map(r=>r.station_id);
    assert.ok(expectedIds.length,'No independent catalogue identity for '+name);
@@ -262,13 +244,13 @@ async function verifyWorldMap(p,namespace,lat,lon){
 }
 async function verifyMapReset(p,namespace){
  const before=await liveMap(p);
- const receipt=namespace==='onebuilding'?fileReceipt(p,'station_climate_choice_file'):
+ const receipt=namespace!=='geosphere'?fileReceipt(p,namespace==='comparison'?'_r229_comparison_file':'station_climate_choice_file'):
    p.locator('.st-key-_r231_geosphere_station_receipt');
  const selected=(await receipt.innerText()).trim();
  assert.ok(selected.startsWith('ID: '));
- const label=namespace==='onebuilding'?'Reset map view to filtered stations':'Reset map';
+ const label=namespace!=='geosphere'?'Reset map view to filtered stations':'Reset map';
  await p.getByRole('button',{name:label,exact:true}).filter({visible:true}).click();
- const expectedZoom=namespace==='onebuilding'?2:7;
+ const expectedZoom=namespace!=='geosphere'?2:7;
  const after=await liveMap(p,data=>data.zoom===expectedZoom&&data.count===before.count);
  await fileIdle(p);
  assert.equal(after?.zoom,expectedZoom,'Reset did not restore catalogue overview');
@@ -276,6 +258,75 @@ async function verifyMapReset(p,namespace){
  assert.equal((await receipt.innerText()).trim(),selected,'Reset changed the selected provider station/file');
  rowsEvidence.push({namespace,phase:'map-reset',count:after.count,zoom:after.zoom,selected,status:'PASS'});
  await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
+}
+async function verifyDraftIsolation(p,namespace,queries){
+  await fileIdle(p);
+  const receipt=p.locator('.st-key-_r232_map_receipt_'+namespace);
+  await wait(p,receipt);
+  const count=Number(await receipt.innerText());
+  assert.ok(Number.isInteger(count)&&count>0);
+  const m=await liveMap(p);
+  const mapFrame=m.f;
+  await mapFrame.evaluate(()=>{
+    window.__r232MapRenders=0;
+    window.addEventListener('message',e=>{
+      if(e.source===window.parent&&e.data?.type==='streamlit:render')window.__r232MapRenders++;
+    });
+  });
+  const f=await picker(p,namespace,'en');
+  const input=f.locator('#query'),host=f.locator('main');
+  assert.equal(await host.getAttribute('data-isolated'),'true');
+  const timings=[];
+  for(const query of [...queries,'',...queries]){
+    const started=Date.now();
+    await input.fill(query);
+    await f.locator('main[data-query='+JSON.stringify(query)+']').waitFor({timeout:30000});
+    if(query)await f.locator('#results button').first().waitFor({timeout:30000});
+    else await f.locator('#results').waitFor({state:'hidden',timeout:30000});
+    const lookup=await host.getAttribute('data-lookup-ms'),handler=await host.getAttribute('data-input-handler-ms');
+    assert.ok(lookup!==null&&lookup.trim()!==''&&handler!==null&&handler.trim()!=='','Missing measured timing attributes');
+    timings.push({query,roundTripMs:Date.now()-started,lookupMs:Number(lookup),
+      inputHandlerMs:Number(handler),cacheHit:await host.getAttribute('data-cache-hit')==='true'});
+    assert.equal(Number(await receipt.innerText()),count,'Draft query reconstructed the map');
+  }
+  await p.waitForTimeout(700);
+  assert.equal(Number(await receipt.innerText()),count,'Late draft rerun reconstructed the map');
+  assert.equal(mapFrame.isDetached(),false,'Draft query remounted the map iframe');
+  const after=await liveMap(p);
+  assert.equal(after.f,mapFrame);
+  assert.equal(after.count,m.count);
+  assert.equal(after.zoom,m.zoom);
+  assert.deepEqual(after.center,m.center);
+  const renderMessages=await mapFrame.evaluate(()=>window.__r232MapRenders);
+  assert.equal(renderMessages,0,'Draft query retransmitted map render messages');
+  assert.ok(timings.slice(-queries.length).every(t=>t.cacheHit),'Repeated queries did not use result cache');
+  assert.ok(timings.every(t=>Number.isFinite(t.lookupMs)&&Number.isFinite(t.inputHandlerMs)&&t.lookupMs>=0&&t.inputHandlerMs>=0),'Missing timing evidence');
+  const warm=timings.filter(t=>t.query&&t.cacheHit);
+  const uncached=timings.filter(t=>t.query&&!t.cacheHit);
+  assert.ok(warm.length>=queries.length&&uncached.length>=1,'Cold/warm query evidence is incomplete');
+  const peak=(samples,key)=>samples.length?Math.max(...samples.map(t=>t[key])):null;
+  const summary={namespace,phase:'draft-isolation',mapBuilds:0,mapRenderMessages:renderMessages,
+    warmLookupMaxMs:peak(warm,'lookupMs'),uncachedLookupMaxMs:peak(uncached,'lookupMs'),
+    inputHandlerMaxMs:peak(timings,'inputHandlerMs'),roundTripMaxMs:peak(timings,'roundTripMs'),
+    thresholds:{warmLookupMs:50,inputHandlerMs:16},timings};
+  summary.targetMet=summary.warmLookupMaxMs<=50&&summary.inputHandlerMaxMs<=16;
+  summary.status=summary.targetMet?'PASS':'FAIL';
+  rowsEvidence.push(summary);
+  console.log('R232 SEARCH PERFORMANCE '+JSON.stringify(summary));
+  await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
+  assert.ok(summary.targetMet,'Autocomplete latency target failed: '+JSON.stringify(summary));
+  return count;
+}
+async function recordCommitCost(p,namespace,before){
+  await fileIdle(p);
+  const count=Number(await p.locator('.st-key-_r232_map_receipt_'+namespace).innerText());
+  assert.ok(count>before,'Explicit choice did not update the application');
+  const evidence={namespace,phase:'commit-cost',mapBuilds:count-before,target:1,
+    targetMet:count-before===1};
+  rowsEvidence.push(evidence);
+  console.log('R232 SEARCH COMMIT '+JSON.stringify(evidence));
+  await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
+  assert.ok(evidence.targetMet,'Committed selection exceeded one map reconstruction: '+JSON.stringify(evidence));
 }
 async function verifyCompactKeyboard(p){
  await fileIdle(p);
@@ -305,13 +356,13 @@ async function verifyCompactKeyboard(p){
  rows.push({width:1280,label:'autocomplete-keyboard-focus',status:'PASS'});
  await fs.writeFile(out+'/full-app.json',JSON.stringify(rows,null,2));
 }
-async function chooseExactFile(p,key,l,row){
- const f=await picker(p,'onebuilding',l);
+async function chooseExactFile(p,ns,key,l,row){
+ const f=await picker(p,ns,l);
  await f.locator('#query').fill(row.station_id);
  const deadline=Date.now()+120000;
  let clicked=false,lastError;
  while(Date.now()<deadline&&!clicked){
-   const current=await picker(p,'onebuilding',l);
+   const current=await picker(p,ns,l);
    try{
      if(await current.locator('#query').inputValue()!==row.station_id)await current.locator('#query').fill(row.station_id);
      if(await current.locator('main').getAttribute('data-query')!==row.station_id){await p.waitForTimeout(200);continue;}
@@ -320,7 +371,7 @@ async function chooseExactFile(p,key,l,row){
    }catch(e){lastError=e;if(!/detached|timeout/i.test(String(e)))throw e;}
  }
  assert.ok(clicked,'Exact EPW selection did not commit: '+lastError);
- const current=await picker(p,'onebuilding',l);
+ const current=await picker(p,ns,l);
  await current.locator('#results').waitFor({state:'hidden',timeout:90000});
  await wait(p,fileReceipt(p,key).getByText('ID: '+row.station_id,{exact:true}));
  await fileIdle(p);
@@ -417,7 +468,7 @@ async function assertFile(p,key,l,selection){
  return native;
 }
 async function chooseFileVariant(p,ns,key,l){
- if(ns==='onebuilding'){
+ if(ns==='onebuilding'||ns==='comparison'){
    // Start with an independently reviewed multi-variant station. Selecting
    // the exact provider ID is itself part of the unified search contract.
    const groups=new Map();
@@ -431,7 +482,7 @@ async function chooseFileVariant(p,ns,key,l){
    assert.ok(eligible&&eligible.length>=2,'No independently verified multi-variant Vienna station');
    const first=eligible.find(r=>r.station_id.includes('2004-2018'));
    assert.ok(first,'Expected previously qualified alternate climate period');
-   await chooseExactFile(p,key,l,first);
+   await chooseExactFile(p,ns,key,l,first);
    const options=await openFileOptions(p,key,l);
    const labels=(await options.allTextContents()).map(s=>s.trim());
    assert.equal(new Set(labels).size,labels.length);
@@ -449,50 +500,7 @@ async function chooseFileVariant(p,ns,key,l){
    }
    throw Error('No distinct non-default variant available in selected Vienna station');
  }
- assert.equal(ns,'comparison','Only comparison uses the retained station table');
- const stations=p.locator('[class*="st-key-_r229_nearest_'+ns+'_"] button').filter({visible:true});
- const primary=p.locator('[class*="st-key-_r229_nearest_'+ns+'_"] button[data-testid="stBaseButton-primary"]').filter({visible:true});
- await wait(p,stations.first());
- const count=await stations.count();
- for(let i=0;i<count;i++){
-   const station=(await stations.nth(i).innerText()).trim();
-   const name=station.split(' — ')[0];
-   const eligible=realRows.filter(r=>r.name===name);
-   if(eligible.length<2)continue;
-   // Clicking an already selected station causes an unnecessary full rerun.
-   if((await primary.innerText()).trim()!==station){
-     await stations.nth(i).click();
-     await wait(p,primary.filter({hasText:station}));
-   }
-   await fileIdle(p);
-   await p.waitForFunction(({key,ids})=>{
-      const el=document.querySelector('.st-key-'+key+'_receipt');
-      return el&&ids.some(id=>el.textContent.includes('ID: '+id));
-   },{key,ids:eligible.map(r=>r.station_id)},{timeout:90000});
-   const before=(await fileReceipt(p,key).innerText()).trim().replace(/^ID:\s*/,'');
-   const options=await openFileOptions(p,key,l);
-   const labels=(await options.allTextContents()).map(s=>s.trim());
-   assert.equal(new Set(labels).size,labels.length,'Climate file labels must be unique');
-   // Independent catalog records, not a parsed ID hidden in the option
-   // label. Choose a uniquely identifiable non-default period.
-   for(const label of labels){
-     const period=label.match(/(\d{4})–(\d{4})/);
-     if(!period)continue;
-     const hits=eligible.filter(r=>r.station_id.includes(period[1]+'-'+period[2]));
-     if(hits.length!==1||hits[0].station_id===before)continue;
-     const row=hits[0];
-     assert.ok(!label.includes(row.station_id),'Canonical ID leaked into compact label');
-     const target=p.getByRole('option',{name:label,exact:true}).filter({visible:true});
-     assert.equal(await target.count(),1,'Expected a unique selectable native option');
-     await target.click({timeout:30000});
-     const selection={id:row.station_id,url:row.download_url,label,labels,station};
-     selection.native=await assertFile(p,key,l,selection);
-     await saveFileEvidence({namespace:ns,phase:'non-default-selection',...selection,status:'PASS'});
-     return selection;
-   }
-   await p.keyboard.press('Escape');
- }
- throw Error('Expected at least one nearby station with distinct real climate periods');
+ throw Error('Unsupported catalogue browser namespace: '+ns);
 }
 async function rememberFile(p,ns,key,selection){
  for(const l of ['ru','de','es','en']){
@@ -552,8 +560,10 @@ try{
    await checkUnified(p,'en','onebuilding',524901);
    await evidence(p,'restore-city',width);
    if(width===1280){
+     const onebuildingBefore=await verifyDraftIsolation(p,'onebuilding',['Gr','Gra','Graz']);
      await choose(p,'onebuilding','en','Graz',2778067);
      await checkUnified(p,'en','onebuilding',2778067);
+     await recordCommitCost(p,'onebuilding',onebuildingBefore);
      await verifyCompactKeyboard(p);
      await verifyWorldMap(p,'onebuilding',47.0673,15.442);
      await verifyMapReset(p,'onebuilding');
@@ -561,8 +571,10 @@ try{
      await evidence(p,'onebuilding-map-selection',width);
      // GeoSphere route uses real provider metadata, not a local fixture.
      await mode(p,'geosphere','en');
+     const geosphereBefore=await verifyDraftIsolation(p,'geosphere',['Wi','Wie','Wien']);
      await choose(p,'geosphere','en','Wien',2761369);
      await checkUnified(p,'en','geosphere',2761369);
+     await recordCommitCost(p,'geosphere',geosphereBefore);
      await verifyWorldMap(p,'geosphere',48.2085,16.3721);
      await verifyMapReset(p,'geosphere');
      await evidence(p,'geosphere-map-selection',width);
@@ -620,8 +632,16 @@ try{
   await wait(p,uploader);
   await uploader.locator('input[type=file]').setInputFiles('../../research/ige_cmip6/at_graz2021_point_original_output_20261102.epw');
   await p.locator('.st-key-_r223_analyze_epw button').click({timeout:90000});
+  const sourceButton=p.locator('.st-key-_r219_nav_Climate_source_button button');
+  await wait(p,sourceButton);await sourceButton.click();
+  await mode(p,'find','en');
+  await choose(p,'onebuilding','en','Wien',2761369);
+  await checkUnified(p,'en','onebuilding',2761369);
+  const originalFindFile=(await fileReceipt(p,'station_climate_choice_file').innerText()).trim();
+  const originalActive=(await p.getByTestId('stAlert').filter({hasText:'Current climate:'}).innerText()).trim();
   const group=p.locator('.st-key-_r219_group_Explore button');
-  await wait(p,group);await group.click();
+  await wait(p,group);
+  if(!await p.locator('.st-key-_r220_page_Compare_Climates button').isVisible())await group.click();
   const nav=p.locator('.st-key-_r220_page_Compare_Climates button');
   await wait(p,nav);await nav.click();
   const manage=p.getByRole('tab',{name:cats.en['compare.manage'],exact:true});
@@ -634,8 +654,12 @@ try{
   await wait(p,label);
   if(!await enable.isChecked())await label.click({timeout:90000});
   await p.waitForFunction(()=>document.querySelector('.st-key-comparison_enable_station_browser input[type="checkbox"]')?.checked===true,{},{timeout:90000});
-  await choose(p,'comparison','en','München',2867714);
-  await checkNearest(p,'en','comparison',true);
+  const comparisonBefore=await verifyDraftIsolation(p,'comparison',['Gr','Gra','Graz']);
+  await choose(p,'comparison','en','Graz',2778067);
+  await checkUnified(p,'en','comparison',2778067);
+  await recordCommitCost(p,'comparison',comparisonBefore);
+  await verifyWorldMap(p,'comparison',47.0673,15.442);
+  await verifyMapReset(p,'comparison');
   await wait(p,p.locator('[class*="st-key-_r229_comparison_file_"][class*="__i18n_en"] [role="combobox"]'));
   await evidence(p,'comparison',1280);
   const selected=await chooseFileVariant(p,'comparison','_r229_comparison_file','en');
@@ -650,6 +674,12 @@ try{
   assert.ok(sourceText.includes(selected.id+'.epw'),'Comparison EPW filename mismatch: '+sourceText);
   await saveFileEvidence({namespace:'comparison',...selected,locales:['ru','de','es','en'],download:true,status:'PASS'});
   await evidence(p,'comparison-file-download',1280);
+  await sourceButton.click({timeout:30000});
+  await checkUnified(p,'en','onebuilding',2761369);
+  assert.equal((await fileReceipt(p,'station_climate_choice_file').innerText()).trim(),originalFindFile,'Comparison changed Find climate file selection');
+  assert.equal((await p.getByTestId('stAlert').filter({hasText:'Current climate:'}).innerText()).trim(),originalActive,'Comparison replaced the active climate');
+  rowsEvidence.push({namespace:'comparison',phase:'independent-selection-and-active-climate',status:'PASS'});
+  await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
  }catch(e){await p.screenshot({path:out+'/comparison-failure.png',fullPage:true});await fs.writeFile(out+'/comparison-failure.json',JSON.stringify({error:String(e),body:(await p.locator('body').innerText()).slice(0,20000)},null,2));throw e;}
  finally{await context.close();}
 }finally{

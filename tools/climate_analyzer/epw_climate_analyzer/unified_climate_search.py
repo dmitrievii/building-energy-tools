@@ -5,6 +5,9 @@ import json
 from pathlib import Path
 import sqlite3
 from uuid import uuid4
+from collections import OrderedDict
+from time import perf_counter
+from .unified_catalogue_index import catalogue_identity, cached_catalogue_index
 
 import numpy as np
 import pandas as pd
@@ -31,18 +34,16 @@ def _choice_id(kind, value):
     return kind + ":" + sha256(str(value).encode()).hexdigest()[:24]
 
 
-def catalog_suggestions(catalog, query, provider, labels, limit=8):
+def catalog_suggestions(catalog, query, provider, labels, limit=8, *, index=None):
     """Bound returned choices; exact file IDs precede physical-station hits."""
     term = normalize_name(query)
     if not term or catalog.empty:
         return []
-    ids = catalog["station_id"].astype("string").fillna("").str.strip()
-    names = catalog["name"].astype("string").fillna("")
-    exact = ids.str.casefold().eq(term)
-    prefix = ids.str.casefold().str.startswith(term, na=False) if len(term)>=2 else exact
-    name_match = names.str.casefold().str.contains(term, regex=False, na=False) if len(term)>=2 else pd.Series(False,index=catalog.index)
-    output = []
-    id_candidates = pd.concat([catalog.loc[exact], catalog.loc[prefix & ~exact & ~name_match].head(3)])
+    if index is None:
+        index=cached_catalogue_index(catalogue_identity(catalog,provider),catalog)
+    id_positions,name_positions=index.positions(term)
+    output=[]
+    id_candidates=catalog.iloc[id_positions]
     for _, row in id_candidates.drop_duplicates("station_id").head(3).iterrows():
         fid = str(row["station_id"]).strip()
         output.append(dict(id=_choice_id("file" if provider=="onebuilding" else "station",fid),kind="station",group_id=physical_id(row,provider),
@@ -51,7 +52,7 @@ def catalog_suggestions(catalog, query, provider, labels, limit=8):
                            latitude=float(row["latitude"]),longitude=float(row["longitude"]),
                            title=_text(row["name"]),detail=labels["station"]+" · "+fid,coordinates="",matched="",
                            exact=bool(normalize_name(fid)==term)))
-    candidates = catalog.loc[name_match, [c for c in ("station_id","name","country","region","state","latitude","longitude") if c in catalog]]
+    candidates = catalog.iloc[name_positions]
     seen=set()
     for _, row in candidates.head(200).iterrows():
         gid=physical_id(row,provider)
@@ -116,7 +117,7 @@ def catalog_filter(catalog, choice):
     return catalog.loc[mask]
 
 
-def build_choices(catalog, query, provider, labels, locale, *, country_code=None):
+def build_choices(catalog, query, provider, labels, locale, *, country_code=None, index=None):
     if not query.strip():
         return []
     geo=[]
@@ -129,7 +130,7 @@ def build_choices(catalog, query, provider, labels, locale, *, country_code=None
                             latitude=p.latitude,longitude=p.longitude,coordinates=hit.coordinates,matched=p.matched_name))
     except (GazetteerUnavailable,sqlite3.Error,OSError):
         pass
-    stations=catalog_suggestions(catalog,query,provider,labels)
+    stations=catalog_suggestions(catalog,query,provider,labels,index=index)
     codes=country_codes(query)
     explicit=dict(id=_choice_id("filter",query),kind="filter",filter=query,country_codes=codes,
                   title=labels["filter"]+": "+query,detail=labels["filter_note"],coordinates="",matched="")
@@ -143,6 +144,15 @@ def apply_unified_event(current,event,allowed):
     if not isinstance(q,str) or len(q)>256 or "\x00" in q:
         return current
     selected=event.get("selected")
+    action=event.get("action")
+    if action=="clear" and q=="" and selected is None:
+        return dict(query="",selected=None,choice=None)
+    if action=="draft" and selected is None:
+        # Even deleting the final character is a draft. Only the explicit
+        # clear control may remove a committed filter or navigation target.
+        if q==current["query"]:
+            return current
+        return dict(query=q,selected=None,choice=current["choice"])
     if q!=current["query"]:
         # Typing preserves committed navigation/filter until explicit selection.
         return dict(query=q,selected=None,choice=current["choice"] if q.strip() else None)
@@ -165,7 +175,9 @@ def commit_unified(state, namespace, widget_key, generation, allowed):
     state[key+"_ack"]=token
 
 
-def render_unified_search(area, state, catalog, *, namespace, heading, country_code=None):
+def render_unified_search(area, state, catalog, *, namespace, heading, country_code=None, provider=None):
+    """Draft events are fragment-only; a validated commit requests one full run."""
+    import streamlit as st
     from streamlit.components.v1 import declare_component
     locale=get_locale(state)
     labels={k:tr("geographic."+k,locale=locale) for k in
@@ -173,31 +185,60 @@ def render_unified_search(area, state, catalog, *, namespace, heading, country_c
     labels.update({k:tr("unified."+k,locale=locale) for k in ("station","filter","filter_note")})
     labels["heading"]=heading
     key="_ige_unified_"+namespace
-    current=state.setdefault(key,dict(query="",selected=None,choice=None))
-    # Keep one small result set per provider/session; station clicks and file
-    # selections need not repeat the expensive catalogue/gazetteer lookup.
-    catalog_id=(len(catalog),str(catalog["catalog_sha256"].iloc[0])) if len(catalog) and "catalog_sha256" in catalog else (len(catalog),tuple(catalog["station_id"].astype(str)))
-    cache_key=(current["query"],locale,catalog_id)
-    cached=state.get(key+"_choices")
-    if cached is None or cached[0]!=cache_key:
-        cached=(cache_key,build_choices(catalog,current["query"],namespace,labels,locale,country_code=country_code))
-        state[key+"_choices"]=cached
-    choices=cached[1]
-    if state.get(key+"_locale")!=locale or key+"_generation" not in state:
-        state[key+"_locale"]=locale
+    state.setdefault(key,dict(query="",selected=None,choice=None))
+    provider=provider or namespace
+    catalog_id=catalogue_identity(catalog,provider)
+    identity=(locale,catalog_id,country_code)
+    if state.get(key+"_r232_identity")!=identity or key+"_generation" not in state:
+        state[key+"_r232_identity"]=identity
         state[key+"_generation"]=uuid4().hex
+        state[key+"_r232_cache"]=OrderedDict()
+        state.pop(key+"_r232_commit_pending",None)
     generation=state[key+"_generation"]
     widget_key=key+"_"+generation
-    allowed={x["id"]:x for x in choices}
     component=declare_component("geographic_autocomplete",path=str(Path(__file__).parent/"geographic_component"))
-    def commit():
-        commit_unified(state,namespace,widget_key,generation,allowed)
-    with area:
-        component(query=current["query"],selected=current["selected"],items=choices,
+
+    @st.fragment
+    def autocomplete():
+        current=state[key]
+        started=perf_counter()
+        cache=state.setdefault(key+"_r232_cache",OrderedDict())
+        query=current["query"]
+        hit=query in cache
+        if hit:
+            choices=cache[query]
+            cache.move_to_end(query)
+        else:
+            index=cached_catalogue_index(catalog_id,catalog) if query.strip() else None
+            choices=build_choices(catalog,query,provider,labels,locale,country_code=country_code,index=index)
+            cache[query]=choices
+            while len(cache)>32:
+                cache.popitem(last=False)
+        lookup_ms=(perf_counter()-started)*1000
+        allowed={x["id"]:x for x in choices}
+
+        def commit():
+            before=state[key]["choice"]
+            commit_unified(state,namespace,widget_key,generation,allowed)
+            if state[key]["choice"]!=before:
+                state[key+"_r232_commit_pending"]=True
+
+        component(query=query,selected=current["selected"],items=choices,
                   namespace=namespace,generation=generation,ack=state.get(key+"_ack"),
                   labels=labels,locale=locale,compact=True,key=widget_key,default=None,
+                  lookup_ms=round(lookup_ms,3),cache_hit=hit,isolated=True,
+                  has_committed_choice=current['choice'] is not None,
                   on_change=commit)
-    return current["choice"]
+        if state.pop(key+"_r232_commit_pending",False):
+            # Never rerun from the widget callback itself. The fragment owns
+            # acknowledgement; only a validated changed choice escalates.
+            st.rerun()
+
+    # Enter the parent column before calling the fragment. The fragment writes
+    # only to its own body; it must not write into an external container.
+    with area:
+        autocomplete()
+    return state[key]["choice"]
 
 
 def reset_navigation(state, *, namespace, epoch_key):

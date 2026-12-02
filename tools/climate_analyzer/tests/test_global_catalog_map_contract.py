@@ -53,7 +53,8 @@ class GlobalCatalogMapContractTests(unittest.TestCase):
 
     def test_global_map_default_capacity_covers_snapshot(self) -> None:
         app = APP_PATH.read_text(encoding="utf-8")
-        self.assertIn('station_selectable_cluster_limit", 50000', app)
+        self.assertIn('limit="station_selectable_cluster_limit"', app)
+        self.assertIn('state.get(limit_key, 50000)', app)
         self.assertIn("max_value=100000", app)
 
         catalog = pd.read_csv(CATALOG_PATH, usecols=["name", "country", "latitude", "longitude"])
