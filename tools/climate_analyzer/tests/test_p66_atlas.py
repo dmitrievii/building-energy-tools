@@ -247,7 +247,20 @@ class AtlasTests(unittest.TestCase):
                     printed=report_figure(fig,width_pt=500,height_pt=230)
                     self.assertEqual(len(printed.data[0].x),ncols)
                     self.assertEqual(len(printed.layout.annotations),0)
-                    self.assertEqual(len(printed.data),1)
+                    from epw_climate_analyzer.dynamic_heatmap_legend import LAYER
+                    scientific=[t for t in printed.data if not (isinstance(t.meta,dict) and t.meta.get("presentation_only_trace"))]
+                    legends=[t for t in printed.data if isinstance(t.meta,dict) and t.meta.get(LAYER)]
+                    self.assertEqual(len(scientific),1)
+                    self.assertEqual(scientific[0].type,"heatmap")
+                    np.testing.assert_allclose(np.asarray(scientific[0].z,float),vals.values,equal_nan=True)
+                    self.assertTrue(np.isnan(np.asarray(scientific[0].z,float)[0]).all())
+                    if metric==AREA:
+                        self.assertEqual(len(legends),1)
+                        self.assertFalse(printed.layout.coloraxis.showscale)
+                        self.assertLessEqual(legends[0].marker.cmin,float(np.nanmin(vals.values)))
+                        self.assertGreaterEqual(legends[0].marker.cmax,float(np.nanmax(vals.values)))
+                    else:
+                        self.assertEqual(len(legends),0)
 
     def test_monthly_source_no_hourly_invention(self):
         df=self.fixture().iloc[[0]].copy();df.attrs["canonical_native_resolution"]="monthly"

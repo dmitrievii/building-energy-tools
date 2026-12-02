@@ -218,7 +218,7 @@ def apply_heatmap_presentation(fig,mode=TILES,*,interval=0.,labels=True,width=CO
 
 def settings_from_context(context):
     settings=context.get("heatmap presentation",{}) if isinstance(context,dict) else {}
-    return settings if isinstance(settings,dict) else {}
+    return {"dynamic_legend":True,**(settings if isinstance(settings,dict) else {})}
 
 def context_from_state(state):
     """Defaults for automatic Atlas and standard-report diagrams, not explorer state."""
