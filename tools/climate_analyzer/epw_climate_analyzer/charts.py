@@ -1227,8 +1227,12 @@ def _givoni_zone_membership(zone_id: int, x: np.ndarray, y: np.ndarray,
     renderer, including endpoints, without polygon chord approximation at
     exactly 20% RH or saturation. The warm zone 6 polygon remains unchanged.
     """
-    t_path, w_path = _build_givoni_zone_path(zone_id, pressure_pa, use_clip=True)
-    mask = _point_in_polygon(x, y, list(zip(t_path, w_path, strict=False)))
+    if zone_id == 7:
+        # The entire heating zone is an analytic temperature/saturation band.
+        mask = np.zeros_like(x, dtype=bool)
+    else:
+        t_path, w_path = _build_givoni_zone_path(zone_id, pressure_pa, use_clip=True)
+        mask = _point_in_polygon(x, y, list(zip(t_path, w_path, strict=False)))
     if zone_id not in (6, 7):
         return mask
     upper_t = GIVONI_COLD_JOIN_C if zone_id == 6 else 1.5
@@ -1241,7 +1245,6 @@ def _givoni_zone_membership(zone_id: int, x: np.ndarray, y: np.ndarray,
                            for t in temps])
     else:
         limits = np.array([_sat_humidity_ratio_g_kg(float(t), pressure_pa) for t in temps])
-        mask[:] = False
     mask[candidate] = (y[candidate] >= 0.0) & (y[candidate] <= limits[inverse] + 1e-10)
     return mask
 

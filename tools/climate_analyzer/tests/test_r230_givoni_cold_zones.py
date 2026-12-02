@@ -136,13 +136,14 @@ class R230(unittest.TestCase):
 
     def test_source_specific_water_curve_is_shared(self):
         df=sample()
+        from epw_climate_analyzer.engine.thermodynamics import EPSILON
         df.attrs["ige_display_water_curve"]="PROVIDER_MAGNUS_WATER"
         @source_humidity_chart
         def check(df):
             for z,rh in ((6,.2),(7,1.)):
                 t,w=ch._build_givoni_zone_path(z,85000.)
                 e=rh*610.94*np.exp(17.625*(-40.)/(243.04-40.))
-                expected=1000.*.621945*e/(85000.-e)
+                expected=1000.*EPSILON*e/(85000.-e)
                 self.assertAlmostEqual(float(w[t==-40.].max()),expected,places=8)
                 self.assertTrue(ch._givoni_zone_membership(z,np.array([-40.]),np.array([expected]),85000.)[0])
         check(df)
