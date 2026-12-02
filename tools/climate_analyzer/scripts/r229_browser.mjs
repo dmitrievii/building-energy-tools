@@ -144,6 +144,60 @@ async function bidirectional(p,namespace){
 }
 const rowsEvidence=[];
 
+
+const fileEvidence=[];
+function fileWidget(p,key,l){
+ return p.locator('[class*="st-key-'+key+'_"][class*="__i18n_'+l+'"]').filter({has:p.locator('[role="combobox"]')}).filter({visible:true});
+}
+async function assertFile(p,key,l,id){
+ const widget=fileWidget(p,key,l);
+ await wait(p,widget.locator('[role="combobox"]'));
+ await widget.getByText('ID: '+id,{exact:false}).first().waitFor({state:'visible',timeout:90000});
+ const text=await widget.innerText();
+ assert.ok(text.includes('ID: '+id),'Selected file mismatch: '+text);
+}
+async function chooseFileVariant(p,ns,key,l){
+ const stations=p.locator('[class*="st-key-_r229_nearest_'+ns+'_"] button').filter({visible:true});
+ await wait(p,stations.first());
+ const count=await stations.count();
+ for(let i=0;i<count;i++){
+   await stations.nth(i).click();
+   const widget=fileWidget(p,key,l);
+   const combo=widget.locator('[role="combobox"]');
+   await wait(p,combo);
+   await combo.click();
+   const options=p.getByRole('option').filter({visible:true});
+   await wait(p,options.first());
+   const labels=await options.allTextContents();
+   assert.equal(new Set(labels).size,labels.length,'Climate file labels must be unique');
+   if(labels.length>=2){
+     const label=labels[1].trim();
+     const match=label.match(/ID: (.+)$/);
+     assert.ok(match,'Option lacks canonical ID: '+label);
+     await options.nth(1).click();
+     await assertFile(p,key,l,match[1]);
+     return {id:match[1],labels,station:await stations.nth(i).innerText()};
+   }
+   await p.keyboard.press('Escape');
+ }
+ throw Error('Expected at least one nearby station with multiple real climate files');
+}
+async function rememberFile(p,ns,key,selection){
+ for(const l of ['ru','de','es','en']){
+   await setLocale(p,l);
+   if(ns==='comparison'){
+     const manage=p.getByRole('tab',{name:cats[l]['compare.manage'],exact:true});
+     await wait(p,manage);await manage.click();
+   }
+   await picker(p,ns,l);
+   await assertFile(p,key,l,selection.id);
+ }
+}
+async function saveFileEvidence(record){
+ fileEvidence.push(record);
+ await fs.writeFile(out+'/file-selection.json',JSON.stringify(fileEvidence,null,2));
+}
+
 async function evidence(p,label,width){
  assert.equal(await p.getByTestId('stException').count(),0);
  await p.screenshot({path:out+'/'+width+'-'+label+'.png',fullPage:true});
@@ -208,6 +262,22 @@ try{
    // checked on the actual application by the independent R2.25 suite.
    await p.reload();await locale(p,'de');
    await evidence(p,'reload-auto',width);
+   if(width===1280){
+     await setLocale(p,'en');
+     await mode(p,'find','en');
+     await choose(p,'onebuilding','en','Wien',2761369);
+     const selected=await chooseFileVariant(p,'onebuilding','station_climate_choice_file','en');
+     await rememberFile(p,'onebuilding','station_climate_choice_file',selected);
+     // Explicitly verify the actual provider download and activated provenance.
+     await p.locator('.st-key-onebuilding_download_epw button').click({timeout:90000});
+     const source=p.locator('.st-key-_r219_nav_Climate_source_button button');
+     await wait(p,source);await source.click();
+     const details=p.getByText(cats.en['source.details'],{exact:true}).filter({visible:true});
+     await wait(p,details);await details.click();
+     await p.getByText('station_id='+selected.id,{exact:false}).filter({visible:true}).first().waitFor({timeout:120000});
+     await saveFileEvidence({namespace:'onebuilding',...selected,locales:['ru','de','es','en'],download:true,status:'PASS'});
+     await evidence(p,'onebuilding-file-download',width);
+   }
   }catch(e){
    await p.screenshot({path:out+'/'+width+'-failure.png',fullPage:true});
    const info={error:String(e),body:(await p.locator('body').innerText()).slice(0,20000),frames:[]};
@@ -247,6 +317,12 @@ try{
   await checkNearest(p,'en','comparison',true);
   await wait(p,p.locator('[class*="st-key-_r229_comparison_file_"][class*="__i18n_en"] [role="combobox"]'));
   await evidence(p,'comparison',1280);
+  const selected=await chooseFileVariant(p,'comparison','_r229_comparison_file','en');
+  await rememberFile(p,'comparison','_r229_comparison_file',selected);
+  await p.locator('.st-key-_r229_comparison_download button').click({timeout:90000});
+  await p.getByText('station_id='+selected.id,{exact:false}).filter({visible:true}).first().waitFor({timeout:120000});
+  await saveFileEvidence({namespace:'comparison',...selected,locales:['ru','de','es','en'],download:true,status:'PASS'});
+  await evidence(p,'comparison-file-download',1280);
  }catch(e){await p.screenshot({path:out+'/comparison-failure.png',fullPage:true});await fs.writeFile(out+'/comparison-failure.json',JSON.stringify({error:String(e),body:(await p.locator('body').innerText()).slice(0,20000)},null,2));throw e;}
  finally{await context.close();}
 }finally{
