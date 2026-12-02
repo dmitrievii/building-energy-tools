@@ -1256,7 +1256,7 @@ def render_geosphere_source() -> None:
         st.error(provider_message(st.session_state,"metadata_failed",error=exc))
         return
 
-    from epw_climate_analyzer.unified_climate_search import render_unified_search, catalog_filter, navigation_state
+    from epw_climate_analyzer.unified_climate_search import render_unified_search, catalog_filter, navigation_state, reset_navigation
     from epw_climate_analyzer.i18n.widgets import localized_multiselect
     col_filter1, col_filter2 = st.columns([2, 1])
     choice = render_unified_search(col_filter1, st.session_state, catalog, namespace="geosphere", country_code="AT",
@@ -1320,7 +1320,7 @@ def render_geosphere_source() -> None:
         map_reset_col, map_note_col = st.columns([1, 3])
         with map_reset_col:
             if st.button(provider_text(st.session_state, "Reset map"), key="geosphere_reset_map"):
-                st.session_state["geosphere_map_view_epoch"] = int(st.session_state.get("geosphere_map_view_epoch", 0)) + 1
+                reset_navigation(st.session_state, namespace="geosphere", epoch_key="geosphere_map_view_epoch")
                 st.rerun()
         with map_note_col:
             st.caption(provider_text(st.session_state,"Clustered GeoSphere station map · click a station bubble to select it."))
@@ -1715,7 +1715,7 @@ def render_climate_file_source() -> None:
         st.error(m("catalog_empty"))
         return
 
-    from epw_climate_analyzer.unified_climate_search import render_unified_search, catalog_filter, navigation_state
+    from epw_climate_analyzer.unified_climate_search import render_unified_search, catalog_filter, navigation_state, reset_navigation
     from epw_climate_analyzer.i18n.widgets import localized_multiselect
     col_filter1, col_filter2, col_filter3 = st.columns([2, 1, 1])
     choice = render_unified_search(col_filter1, state, catalog, namespace="onebuilding",
@@ -1776,7 +1776,7 @@ def render_climate_file_source() -> None:
         state["station_climate_choice_file"] = exact_file
 
     if st.button(provider_text(st.session_state, "Reset map view to filtered stations")):
-        st.session_state["station_map_view_epoch"] = int(st.session_state.get("station_map_view_epoch", 0)) + 1
+        reset_navigation(state, namespace="onebuilding", epoch_key="station_map_view_epoch")
         st.rerun()
 
     with st.expander(provider_text(st.session_state, "Advanced map settings"), expanded=False):

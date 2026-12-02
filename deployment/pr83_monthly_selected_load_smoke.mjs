@@ -1,3 +1,4 @@
+import { selectUnifiedGeoSphere } from './r231_geosphere_browser.mjs';
 import fs from 'node:fs/promises';
 import process from 'node:process';
 import { chromium } from 'playwright-core';
@@ -143,14 +144,7 @@ async function selectStation(page, stationName, stationId) {
   // R2.31: exact provider ID is a unified autocomplete result. The
   // geographic picker is a nested iframe; no legacy manual station list.
   let frame = await appFrame(page, 'Selected station', 60000);
-  const picker = frame.frameLocator('iframe[title*="geographic_autocomplete"]');
-  const input = picker.locator('main[data-namespace="geosphere"][data-ready="true"] #query');
-  await input.waitFor({state:'visible',timeout:60000});
-  await input.fill(String(stationId),{timeout:15000});
-  const result = picker.locator('#results button[data-kind="station"][data-provider-id="'+String(stationId)+'"]');
-  await result.waitFor({state:'visible',timeout:60000});
-  await result.click();
-  await picker.locator('#results').waitFor({state:'hidden',timeout:60000});
+  await selectUnifiedGeoSphere(frame,stationId);
   frame = await appFrame(page, 'Measured variables to load', 60000);
   const receipt = frame.locator('.st-key-_r231_geosphere_station_receipt').getByText('ID: '+String(stationId),{exact:true});
   await receipt.waitFor({state:'visible',timeout:60000});

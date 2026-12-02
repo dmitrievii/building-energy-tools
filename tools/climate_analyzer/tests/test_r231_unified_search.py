@@ -6,7 +6,7 @@ import ast
 import pandas as pd
 from epw_climate_analyzer.unified_climate_search import (
     apply_unified_event,commit_unified,catalog_filter,catalog_suggestions,
-    navigation_state,physical_id,
+    navigation_state,physical_id,reset_navigation,
 )
 from epw_climate_analyzer.i18n.translator import tr
 
@@ -62,6 +62,37 @@ class R231(unittest.TestCase):
         self.assertEqual(result[3],df.iloc[1].station_id)
         self.assertEqual(result[2],physical_id(df.iloc[1],"onebuilding"))
         self.assertEqual(len(catalog_suggestions(df,"Graz","onebuilding",labels)),1)
+
+    def test_exact_provider_id_precedes_prefixes(self):
+        df=pd.DataFrame([dict(station_id=x,name="Wien "+x,state="WI",latitude=48.2,longitude=16.3)
+                         for x in ("1050","1051","1052","1053","105")])
+        options=catalog_suggestions(df,"105","geosphere",{"station":"Station"})
+        self.assertEqual(options[0]["provider_id"],"105")
+        self.assertEqual(options[0]["group_id"],"105")
+        self.assertTrue(options[0]["exact"])
+        self.assertIsNone(options[0]["file_id"])
+        self.assertEqual(len([x for x in options if x["group_id"]=="105"]),1)
+        result=navigation_state({},df,options[0],namespace="geosphere",filter_identity="all",
+                                id_column="station_id",epoch_key="epoch",selection_key="station")
+        self.assertEqual(result[2],"105")
+
+    def test_reset_view_preserves_selection_and_filters(self):
+        df=groups(catalog())
+        state={}
+        place=dict(id=1,kind="place",latitude=47.0673,longitude=15.442,revision="first")
+        def view(choice):
+            return navigation_state(state,df,choice,namespace="onebuilding",filter_identity="filtered",
+                                    id_column="station_group_id",epoch_key="epoch",selection_key="station")
+        self.assertEqual(view(place)[1],10)
+        state["station"]=str(df.iloc[-1].station_group_id)
+        epoch=state["epoch"]
+        reset_navigation(state,namespace="onebuilding",epoch_key="epoch")
+        result=view(place)
+        self.assertEqual(result[1],6)
+        self.assertEqual(result[2],str(df.iloc[-1].station_group_id))
+        self.assertEqual(state["epoch"],epoch+1)
+        self.assertEqual(view(place),result)
+        self.assertEqual(view(dict(place,revision="new"))[1],10)
 
     def test_typed_query_never_filters_until_commit(self):
         place=dict(kind="place",id=1,latitude=47.,longitude=15.)

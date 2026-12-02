@@ -22,7 +22,7 @@ def _text(value):
 
 def physical_id(row, provider):
     if provider == "geosphere":
-        return str(row["station_id"])
+        return str(row["station_id"]).strip()
     return (f"{_text(row['country']).strip().lower()}|{_text(row['name']).strip().lower()}|"
             f"{np.round(float(row['latitude']),4):.4f}|{np.round(float(row['longitude']),4):.4f}")
 
@@ -36,15 +36,17 @@ def catalog_suggestions(catalog, query, provider, labels, limit=8):
     term = normalize_name(query)
     if not term or catalog.empty:
         return []
-    ids = catalog["station_id"].astype("string").fillna("")
+    ids = catalog["station_id"].astype("string").fillna("").str.strip()
     names = catalog["name"].astype("string").fillna("")
     exact = ids.str.casefold().eq(term)
     prefix = ids.str.casefold().str.startswith(term, na=False) if len(term)>=2 else exact
     name_match = names.str.casefold().str.contains(term, regex=False, na=False) if len(term)>=2 else pd.Series(False,index=catalog.index)
     output = []
-    for _, row in catalog.loc[exact | (prefix & ~name_match)].head(3).iterrows():
-        fid = str(row["station_id"])
-        output.append(dict(id=_choice_id("file",fid),kind="station",group_id=physical_id(row,provider),
+    id_candidates = pd.concat([catalog.loc[exact], catalog.loc[prefix & ~exact & ~name_match].head(3)])
+    for _, row in id_candidates.drop_duplicates("station_id").head(3).iterrows():
+        fid = str(row["station_id"]).strip()
+        output.append(dict(id=_choice_id("file" if provider=="onebuilding" else "station",fid),kind="station",group_id=physical_id(row,provider),
+                           provider_id=fid,
                            file_id=fid if provider=="onebuilding" else None,
                            latitude=float(row["latitude"]),longitude=float(row["longitude"]),
                            title=_text(row["name"]),detail=labels["station"]+" · "+fid,coordinates="",matched="",
@@ -57,7 +59,10 @@ def catalog_suggestions(catalog, query, provider, labels, limit=8):
             continue
         seen.add(gid)
         detail=" · ".join(dict.fromkeys(_text(row.get(c,"")) for c in ("country","region","state") if _text(row.get(c,""))))
+        if any(item["group_id"]==gid and item["file_id"] is None for item in output):
+            continue
         output.append(dict(id=_choice_id("station",gid),kind="station",group_id=gid,file_id=None,
+                           provider_id=gid,
                            latitude=float(row["latitude"]),longitude=float(row["longitude"]),
                            title=_text(row["name"]),detail=labels["station"]+(" · "+detail if detail else ""),
                            coordinates="",matched="",exact=False))
@@ -195,6 +200,13 @@ def render_unified_search(area, state, catalog, *, namespace, heading, country_c
     return current["choice"]
 
 
+def reset_navigation(state, *, namespace, epoch_key):
+    """Reset viewport only; preserve committed catalogue filters and station/file."""
+    key="_ige_r231_map_"+namespace
+    state[key+"_reset_target"] = state.get(key,(None,None))[0]
+    state[epoch_key] = int(state.get(epoch_key,0))+1
+
+
 def navigation_state(state, groups, choice, *, namespace, filter_identity, id_column,
                      epoch_key, selection_key):
     """Return center, zoom, selected ID, explicit file ID without restricting map."""
@@ -205,6 +217,8 @@ def navigation_state(state, groups, choice, *, namespace, filter_identity, id_co
     changed=state.get(key)!=token
     target_changed=state.get(key,(None,None))[0]!=target_identity
     state[key]=token
+    if target_changed:
+        state.pop(key+"_reset_target",None)
     if changed:
         state[epoch_key]=int(state.get(epoch_key,0))+1
     selected=state.get(selection_key)
@@ -223,7 +237,7 @@ def navigation_state(state, groups, choice, *, namespace, filter_identity, id_co
     elif not valid:
         selected=str(ids.iloc[0])
     state[selection_key]=str(selected)
-    if target:
+    if target and state.get(key+"_reset_target")!=target_identity:
         center=[float(target["latitude"]),float(target["longitude"])]
         zoom=10
     else:

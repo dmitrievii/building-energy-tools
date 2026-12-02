@@ -82,10 +82,12 @@ class CommunityCloudMemoryHotfixTests(unittest.TestCase):
         # Manual station options must be derived from the compact physical-station
         # table, never by copying/re-scanning the 98k-row climate catalog.  The
         # current implementation additionally caches that compact derived mapping.
-        self.assertIn(
+        self.assertNotIn(
             "_cached_station_group_options(map_cache_key, 10000, station_groups_all)",
             app,
         )
+        self.assertIn("render_unified_search(col_filter1, state, catalog", app)
+        self.assertIn("station_groups_all = _cached_grouped_station_catalog(map_cache_key, filtered_catalog)", app)
         self.assertIn(
             "return station_group_options_from_groups(_station_groups, limit=limit)",
             app,
