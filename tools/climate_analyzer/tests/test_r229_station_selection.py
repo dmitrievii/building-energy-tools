@@ -104,3 +104,18 @@ class R229(unittest.TestCase):
             note=tr("geographic.nearest_note",locale=l)
             self.assertIn("30",note);self.assertNotIn("20",note)
             self.assertIn("30",tr("geographic.nearest_empty",locale=l))
+
+
+    def test_local_marker_rendering_does_not_change_world_map(self):
+        from pathlib import Path
+        import ast
+        source=(Path(__file__).resolve().parents[1]/"app.py").read_text(encoding="utf-8")
+        node=next(n for n in ast.parse(source).body
+                  if isinstance(n,ast.FunctionDef) and n.name=="station_catalog_persistent_map_layers")
+        body=ast.get_source_segment(source,node)
+        self.assertIn("all(len(row) == 5 for row in data)",body)
+        self.assertIn('fmap.options["preferCanvas"] = False',body)
+        self.assertIn("prefer_canvas=True",body)
+        self.assertIn("disableClusteringAtZoom=0 if local_candidates else int(detail_zoom_threshold)",body)
+        self.assertIn("ige-nearest-selected",body)
+        self.assertIn("station_idx=",body)

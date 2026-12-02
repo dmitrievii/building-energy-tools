@@ -86,6 +86,64 @@ async function checkNearest(p,l,ns='onebuilding',chooseSecond=false){
  }
  return await primary.innerText();
 }
+
+// Resolve the mounted Leaflet iframe by its visible selected SVG station.
+// Never manufacture a click event or invoke a Python callback in this test.
+async function mapFrame(p,index){
+ const deadline=Date.now()+90000;
+ while(Date.now()<deadline){
+   for(const f of p.frames()){
+     if(f===p.mainFrame())continue;
+     try{
+       const selected=f.locator('path.ige-nearest-station-'+index+'.ige-nearest-selected');
+       if(await selected.count()===1&&await selected.isVisible()){
+         const host=await f.frameElement();
+         if(await host.isVisible())return f;
+       }
+     }catch{}
+   }
+   if(await p.getByTestId('stException').filter({visible:true}).count())throw Error('Application exception during map selection');
+   await p.waitForTimeout(200);
+ }
+ throw Error('Map did not highlight station index '+index);
+}
+async function bidirectional(p,namespace){
+ const rows=p.locator('[class*="st-key-_r229_nearest_'+namespace+'_"] button').filter({visible:true});
+ const primary=p.locator('[class*="st-key-_r229_nearest_'+namespace+'_"] button[data-testid="stBaseButton-primary"]').filter({visible:true});
+ await wait(p,rows.nth(1));
+ const count=await rows.count();
+ assert.ok(count>=2&&count<=7,namespace+' needs at least two actual candidate stations');
+ const labels=await rows.allTextContents();
+ // Table -> selected marker, including fresh map generation.
+ await rows.nth(1).click();
+ await wait(p,primary.filter({hasText:labels[1].trim()}));
+ let f=await mapFrame(p,1);
+ assert.equal(await f.locator('path.ige-nearest-selected').count(),1);
+ // Zoom out two steps so that any local candidate can be reached.
+ // All local markers must remain separate, not become a cluster.
+ const zoom=f.locator('.leaflet-control-zoom-out');
+ await zoom.click();await zoom.click();
+ const marker=f.locator('path.ige-nearest-station-0');
+ await marker.waitFor({state:'visible',timeout:30000});
+ await marker.hover({timeout:30000});
+ const tooltip=f.locator('.leaflet-tooltip').filter({hasText:'station_idx=0 |'});
+ await tooltip.waitFor({state:'visible',timeout:10000});
+ await marker.click({timeout:30000});
+ // Map -> canonical table selection -> new selected marker.
+ await wait(p,primary.filter({hasText:labels[0].trim()}));
+ assert.equal((await primary.innerText()).trim(),labels[0].trim());
+ f=await mapFrame(p,0);
+ assert.equal(await f.locator('path.ige-nearest-selected').count(),1);
+ // Another explicit table click must not be overwritten by the old map event.
+ await rows.nth(1).click();
+ await wait(p,primary.filter({hasText:labels[1].trim()}));
+ await mapFrame(p,1);
+ assert.equal((await primary.innerText()).trim(),labels[1].trim());
+ rowsEvidence.push({namespace,count,tableToMap:true,mapToTable:true,staleClickRejected:true,status:'PASS'});
+ await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
+}
+const rowsEvidence=[];
+
 async function evidence(p,label,width){
  assert.equal(await p.getByTestId('stException').count(),0);
  await p.screenshot({path:out+'/'+width+'-'+label+'.png',fullPage:true});
@@ -126,6 +184,23 @@ try{
    f=await picker(p,'onebuilding','en');
    await f.locator('#results button[data-geonameid="524901"][aria-pressed="true"]').waitFor({timeout:90000});
    await evidence(p,'restore-city',width);
+   if(width===1280){
+     await choose(p,'onebuilding','en','Wien',2761369);
+     await checkNearest(p,'en');
+     await bidirectional(p,'onebuilding');
+     await wait(p,p.locator('[class*="st-key-station_climate_choice_"] [role="combobox"]'));
+     await evidence(p,'onebuilding-map-selection',width);
+     // GeoSphere route uses real provider metadata, not a local fixture.
+     await mode(p,'geosphere','en');
+     await choose(p,'geosphere','en','Wien',2761369);
+     await checkNearest(p,'en','geosphere');
+     await bidirectional(p,'geosphere');
+     await wait(p,p.locator('.st-key-geosphere_station_search input'));
+     await evidence(p,'geosphere-map-selection',width);
+     // Return to the EPW route before testing automatic locale.
+     await mode(p,'find','en');
+     await picker(p,'onebuilding','en');
+   }
    await setLocale(p,'auto','de');
    await picker(p,'onebuilding','de');
    await evidence(p,'restore-auto',width);
@@ -176,5 +251,6 @@ try{
  finally{await context.close();}
 }finally{
  await fs.writeFile(out+'/full-app.json',JSON.stringify(rows,null,2));
+ await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
  await browser.close();
 }

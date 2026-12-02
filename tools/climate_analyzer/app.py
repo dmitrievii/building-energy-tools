@@ -1048,6 +1048,12 @@ def station_catalog_persistent_map_layers(
     )
     feature_group = folium.FeatureGroup(name="Climate stations", overlay=True, control=False)
     data = marker_payload if marker_payload is not None else station_marker_payload(station_groups)
+    # Geographic results have at most seven rows. Keep them individually
+    # selectable even at a broad zoom and use SVG hit targets for visible
+    # selection. The unbounded world catalogue keeps its canvas/cluster path.
+    local_candidates = bool(data) and all(len(row) == 5 for row in data)
+    if local_candidates:
+        fmap.options["preferCanvas"] = False
     callback = """
     function (row) {
         var selected = row[4] === true;
@@ -1056,7 +1062,10 @@ def station_catalog_persistent_map_layers(
             color: selected ? '#111827' : '#7c3aed',
             fillColor: selected ? '#f59e0b' : '#7c3aed',
             fillOpacity: 0.86,
-            weight: selected ? 3 : 1
+            weight: selected ? 3 : 1,
+            className: row.length === 5
+                ? 'ige-nearest-station-' + row[2] + (selected ? ' ige-nearest-selected' : '')
+                : ''
         });
         marker.bindTooltip('station_idx=' + row[2] + ' | ' + row[3], {sticky: true});
         return marker;
@@ -1067,7 +1076,7 @@ def station_catalog_persistent_map_layers(
             data,
             callback=callback,
             name=f"Station clusters ({len(data):,})",
-            disableClusteringAtZoom=int(detail_zoom_threshold),
+            disableClusteringAtZoom=0 if local_candidates else int(detail_zoom_threshold),
             spiderfyOnMaxZoom=True,
             showCoverageOnHover=False,
             chunkedLoading=True,

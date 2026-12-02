@@ -43,7 +43,7 @@ jobs:
       - run: pip install -r requirements.txt
       - run: npm install --no-save playwright-core@1.55.0
       - run: node --check scripts/r229_browser.mjs
-      - name: Real Find climate and Compare station selection
+      - name: Real Find climate, GeoSphere and Compare station selection (bidirectional Leaflet)
         run: |
           set -euo pipefail
           mkdir -p artifacts/r229
