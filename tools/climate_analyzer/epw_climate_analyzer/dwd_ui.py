@@ -122,3 +122,36 @@ def render_total_precipitation(st, frame):
     table=total_precipitation_table(frame,col,period).rename(columns={"observed_sum":options[col],"valid_records":labels[6]})
     st.bar_chart(table[[options[col]]])
     st.dataframe(table,use_container_width=True)
+
+
+_SOLAR_REFERENCE_LABELS={
+    "en":("Solar reference-time analysis","ST observations use approximate nearest-hour labels, not exact UTC-hour integrals. Directional shading and coupled solar physics are not admitted. Totals contain only observed values.","Reference-hour observations","Monthly observed sum","Annual observed sum","Valid records","Global irradiation","Diffuse irradiation","Downward longwave irradiation"),
+    "de":("Solarstrahlung nach Bezugszeit","ST-Messungen nutzen näherungsweise Stundenmarken, keine exakten UTC-Stundensummen. Richtungsabhängige Verschattung und gekoppelte Solarphysik sind nicht freigegeben. Summen enthalten nur Messwerte.","Stundenbezugswerte","Monatliche beobachtete Summe","Jährliche beobachtete Summe","Gültige Messwerte","Globalstrahlung","Diffusstrahlung","Atmosphärische Gegenstrahlung"),
+    "es":("Análisis por referencia solar","Las observaciones ST usan referencias horarias aproximadas, no integrales UTC exactas. No se admiten sombras direccionales ni física solar acoplada. Las sumas contienen solo observaciones.","Observaciones de referencia horaria","Suma mensual observada","Suma anual observada","Registros válidos","Irradiación global","Irradiación difusa","Irradiación de onda larga descendente"),
+    "ru":("Анализ радиации по опорному времени","Измерения ST привязаны к приближённым часовым меткам, а не к точным интегралам UTC-часов. Направленное затенение и связанный солнечный расчёт не допускаются. Суммы содержат только наблюдаемые значения.","Часовые наблюдения по опорному времени","Наблюдаемая месячная сумма","Наблюдаемая годовая сумма","Действительные измерения","Глобальная радиация","Диффузная радиация","Нисходящая длинноволновая радиация"),
+}
+
+def render_solar_reference_notice(st):
+    labels=_SOLAR_REFERENCE_LABELS.get(get_locale(st.session_state),_SOLAR_REFERENCE_LABELS["en"])
+    st.warning(labels[1])
+
+def render_solar_reference_analysis(st,frame):
+    labels=_SOLAR_REFERENCE_LABELS.get(get_locale(st.session_state),_SOLAR_REFERENCE_LABELS["en"])
+    st.header(labels[0])
+    names=dict(zip(("global_horizontal_radiation_wh_m2","diffuse_horizontal_radiation_wh_m2","horizontal_infrared_radiation_intensity_wh_m2"),labels[6:9]))
+    options=[c for c in names if c in frame and frame[c].notna().any()]
+    if not options:
+        st.info(_LABELS.get(get_locale(st.session_state),_LABELS["en"])[6])
+        return
+    col=localized_selectbox(st,st.session_state,labels[0],options,key="dwd_solar_ref_variable",format_func=names.get)
+    modes={"native":labels[2],"monthly":labels[3],"annual":labels[4]}
+    mode=localized_selectbox(st,st.session_state,labels[0],list(modes),key="dwd_solar_ref_mode",format_func=modes.get)
+    values=pd.to_numeric(frame[col],errors="coerce")
+    if mode=="native":
+        table=values.to_frame(names[col]+" [Wh/m²]")
+        st.line_chart(table)
+    else:
+        grouped=values.resample("MS" if mode=="monthly" else "YS")
+        table=pd.DataFrame({names[col]+" [Wh/m²]":grouped.sum(min_count=1),labels[5]:grouped.count()})
+        st.bar_chart(table[[names[col]+" [Wh/m²]"]])
+    st.dataframe(table,use_container_width=True)
