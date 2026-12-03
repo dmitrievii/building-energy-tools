@@ -76,10 +76,10 @@ def render_dwd_controls(st, station, archives, activate):
     st.caption(f"DWD Climate Data Center · historical · {minutes} min · opendata.dwd.de")
     if minutes==60:
         clock_notes={
-            "en":"Archive coverage is not verified observation coverage. Historical UTC admission depends on station and variable metadata. Unresolved old clock periods are excluded; off-grid solar reference labels are not rounded.",
-            "de":"Archivzeitraum ist nicht gleich bestätigte Messwertabdeckung. Historische UTC-Zulassung hängt von Stations- und Parametermetadaten ab. Ungeklärte alte Zeitbezüge werden ausgeschlossen; solare Zeitstempel außerhalb des Stundenrasters werden nicht gerundet.",
-            "es":"La cobertura del archivo no garantiza observaciones. La admisión UTC histórica depende de los metadatos de estación y variable. Se excluyen periodos antiguos sin resolver; no se redondean marcas solares fuera de la malla horaria.",
-            "ru":"Период архива не гарантирует наличие измерений. Допуск исторических данных UTC зависит от метаданных станции и переменной. Неоднозначные старые периоды исключаются; солнечные метки вне часовой сетки не округляются.",
+            "en":"Archive coverage is not verified observation coverage. Historical UTC admission depends on station and variable metadata. Unresolved old clock periods are excluded; Solar records use approximate nearest-hour reference labels; raw timestamps and offsets are retained. These are not exact UTC-hour integrals.",
+            "de":"Archivzeitraum ist nicht gleich bestätigte Messwertabdeckung. Historische UTC-Zulassung hängt von Stations- und Parametermetadaten ab. Ungeklärte alte Zeitbezüge werden ausgeschlossen; Solarwerte erhalten näherungsweise die nächstgelegene Stundenmarke; Originalzeit und Abweichung bleiben erhalten. Keine exakten UTC-Stundensummen.",
+            "es":"La cobertura del archivo no garantiza observaciones. La admisión UTC histórica depende de los metadatos de estación y variable. Se excluyen periodos antiguos sin resolver; Las referencias solares se aproximan a la hora más cercana, conservando las marcas originales y desfases; no son integrales horarias UTC exactas.",
+            "ru":"Период архива не гарантирует наличие измерений. Допуск исторических данных UTC зависит от метаданных станции и переменной. Неоднозначные старые периоды исключаются; Солнечные метки приближённо привязываются к ближайшему часу; исходное время и смещение сохраняются. Это не точные интегралы UTC-часов.",
         }
         st.caption(clock_notes.get(get_locale(st.session_state),clock_notes["en"]))
     if not selected:
