@@ -1289,8 +1289,8 @@ def render_station_catalogue_filters(catalog, *, namespace, provider, countries,
 
 @bounded_cache(name="dwd_metadata",max_bytes=16*MIB,max_entries=1,ttl=GEOSPHERE_METADATA_CACHE_TTL_SECONDS)
 def _cached_dwd_catalogue():
-    from epw_climate_analyzer.dwd import fetch_catalogue
-    return fetch_catalogue()
+    from epw_climate_analyzer.dwd import fetch_combined_catalogue
+    return fetch_combined_catalogue()
 
 
 def render_geosphere_source() -> None:
