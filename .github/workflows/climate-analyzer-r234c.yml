@@ -1,0 +1,48 @@
+name: Climate Analyzer R2.34C native calendar qualification
+
+on:
+  push:
+    branches:
+      - climate-analyzer-r234c-calendar-native
+    paths:
+      - '.github/workflows/climate-analyzer-r234c.yml'
+      - 'tools/climate_analyzer/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: r234c-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-calendar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.14']
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: tools/climate_analyzer/requirements.txt
+      - name: Install production dependencies
+        run: python -m pip install -r requirements.txt pytest
+      - name: Compile
+        run: python -m compileall -q app.py epw_climate_analyzer tests
+      - name: Native calendar and prior universal contracts
+        run: |
+          python -m pytest -v tests/test_r234a_universal_contract.py tests/test_r234b_geosphere_binding.py tests/test_r234bq_universal_runtime.py tests/test_r234c_native_calendar.py -k 'not test_live'
+      - name: Live daily and annual archive
+        if: matrix.python == '3.14'
+        env:
+          IGE_R234C_LIVE: '1'
+        run: python -m pytest -v -s tests/test_r234c_native_calendar.py -k test_live_native_archive
