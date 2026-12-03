@@ -13,7 +13,7 @@ from urllib.parse import urlparse
 from urllib.request import build_opener, Request
 import pandas as pd
 from .meteoswiss import ROOT, MAX_BYTES, ATTRIBUTION, _station_id, _NoRedirect, read_csv, parse_stations, parse_observations
-from .meteoswiss_physics import merge_native
+
 
 @dataclass(frozen=True)
 class Network:
@@ -225,9 +225,28 @@ def load_network_period(network,assets,station,resolution,start,end,*,fetch=None
             manifest.append({"url":a.href,"lifecycle":a.lifecycle,"sha256":f.attrs["source_sha256"],"records":len(s)})
     if not frames:
         raise ValueError("No observations within requested reference interval")
-    out=merge_native(frames)
+    out=merge_network_frames(frames)
     out.attrs.pop("archive_lifecycle",None)
     out.attrs.pop("source_sha256",None)
     out.attrs.update(network=network.key,series_kind=network.series_kind,calendar=network.calendar,
                      archive_manifest=manifest,requested_start_utc=str(lo),requested_end_utc=str(hi))
+    return out
+
+def merge_network_frames(frames):
+    if not frames:
+        raise ValueError("No matching archives")
+    attrs=frames[0].attrs.copy()
+    keys=("network","station_id","resolution","series_kind","calendar")
+    columns=list(frames[0].columns)
+    for f in frames:
+        if any(f.attrs.get(k)!=attrs.get(k) for k in keys) or set(f.columns)!=set(columns):
+            raise ValueError("Mixed network, station, cadence or archive schema")
+    joined=pd.concat([f[columns] for f in frames]).sort_index(kind="stable")
+    for _,g in joined.loc[joined.index.duplicated(keep=False)].groupby(level=0):
+        first=g.iloc[0]
+        equal=g.eq(first).fillna(False) | (g.isna() & first.isna())
+        if not equal.all().all():
+            raise ValueError("Conflicting overlapping revisions")
+    out=joined.loc[~joined.index.duplicated()].copy()
+    out.attrs=attrs
     return out
