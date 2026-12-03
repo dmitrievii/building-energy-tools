@@ -62,15 +62,17 @@ def load_candidate(*, resource_id, station, start, end, metadata,
     if key.resolution == Resolution.MONTHLY:
         start = start.normalize().replace(day=1)
         stop = end.normalize().replace(day=1) + pd.DateOffset(months=1)
+    else:
+        minutes = 10 if key.resolution == Resolution.TEN_MINUTE else 60
+        stop = end.floor(f"{minutes}min") + pd.Timedelta(minutes=minutes)
 
     def supplied_metadata(*, resource_id, timeout_s):
         if resource_id != key.collection:
             raise ValueError("Metadata resource mismatch")
         return metadata
 
-    kwargs = {"metadata_loader": supplied_metadata, "progress_callback": progress_callback}
-    if key.resolution == Resolution.MONTHLY:
-        kwargs["legacy_monthly_range"] = original_range
+    kwargs = {"metadata_loader": supplied_metadata, "progress_callback": progress_callback,
+              "legacy_request_range": original_range}
     if timeout_s is not None:
         kwargs["timeout_s"] = timeout_s
     adapter = GeoSphereAdapter(**kwargs)
