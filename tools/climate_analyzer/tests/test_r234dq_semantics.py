@@ -38,6 +38,7 @@ def test_live_same_station_calendar_diagnostics():
     adapter=DWDProviderAdapter()
     a,b=(datetime(y,1,1,tzinfo=timezone.utc) for y in (2024,2025))
     datasets={}
+    receipts={}
     for key in COLLECTIONS[2:]:
         station=StationKey(key,"00044")
         req=ObservationRequest(station=station,variable_ids=tuple(v.native_id for v in adapter.variables(station)),start_utc=a,end_utc=b)
@@ -46,6 +47,7 @@ def test_live_same_station_calendar_diagnostics():
         assert data.attrs["dwd_archive_receipts"]
         assert not any(v["aggregation_admitted"] for v in data.attrs["native_parameter_metadata"].values())
         datasets[key.resolution.value]=data
+        receipts[key.resolution.value]=data.attrs["dwd_archive_receipts"]
     results=[]
     for daily,monthly,annual,stat in [
         ("RSK","MO_RR","JA_RR","sum"),("SDK","MO_SD_S","JA_SD_S","sum"),
@@ -61,5 +63,5 @@ def test_live_same_station_calendar_diagnostics():
             "scientific_equivalence_admitted":False})
     out=Path("artifacts/r234dq")
     out.mkdir(parents=True,exist_ok=True)
-    (out/"calendar-diagnostics.json").write_text(json.dumps({"station":"00044","year":2024,"comparisons":results},indent=2,allow_nan=False))
+    (out/"calendar-diagnostics.json").write_text(json.dumps({"station":"00044","year":2024,"comparisons":results,"archive_receipts":receipts},indent=2,allow_nan=False))
     print(json.dumps(results,indent=2,allow_nan=False))

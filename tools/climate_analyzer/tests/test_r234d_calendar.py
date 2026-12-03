@@ -65,7 +65,7 @@ class KLCalendarTests(unittest.TestCase):
         self.assertEqual(kl.MONTHLY["MO_TX"].statistic,"mean")
         self.assertEqual(kl.MONTHLY["MX_TX"].statistic,"max")
 
-    def test_annual_native_and_no_invented_units(self):
+    def test_annual_native_and_documented_units(self):
         raw=zipped("STATIONS_ID;MESS_DATUM_BEGINN;MESS_DATUM_ENDE;QN_4;JA_TT;JA_RR;eor\n"
                    "44;20240101;20241231;10;10.5;820.7;eor\n")
         rows,_=kl.read_archive(archive("annual"),raw,("JA_TT","JA_RR"),
@@ -73,7 +73,8 @@ class KLCalendarTests(unittest.TestCase):
         self.assertEqual(rows[date(2024,1,1)]["JA_TT"],10.5)
         self.assertEqual(rows[date(2024,1,1)]["JA_RR"],820.7)
         self.assertTrue(rows[date(2024,1,1)]["_declared_complete_label_period"])
-        self.assertEqual(kl.ANNUAL["JA_RR"].unit,"unreviewed")
+        self.assertEqual(kl.ANNUAL["JA_RR"].unit,"mm")
+        self.assertEqual(kl.ANNUAL["JA_RR"].quality_group,"QN_6")
 
     def test_wrong_station_duplicate_and_invalid_date_refused(self):
         header="STATIONS_ID;MESS_DATUM;TMK;eor\n"
