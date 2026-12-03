@@ -118,7 +118,7 @@ def inventory_windows(raw, station, *, station_col=None, code=None, start=None, 
     station_col = _column(raw, ("station_abbr", "station_id", "station"), station_col)
     code = _column(raw, ("parameter_shortname", "parameter_id", "parameter", "parameter_code", "parameter_abbr"), code)
     start = _column(raw, ("data_since", "date_from", "start_date", "parameter_data_since", "data_start", "reference_timestamp_from"), start)
-    end = _column(raw, ("data_until", "date_to", "end_date", "parameter_data_until", "data_end", "reference_timestamp_to"), end)
+    end = _column(raw, ("data_till", "data_until", "date_to", "end_date", "parameter_data_until", "data_end", "reference_timestamp_to"), end)
     result = {}
     for _, row in raw.loc[raw[station_col].astype("string").str.upper().eq(station.upper()).fillna(False)].iterrows():
         if pd.isna(row[code]):

@@ -34,7 +34,7 @@ META = {k: f"{DATA}/ogd-smn_meta_{k}.csv" for k in ("stations", "parameters", "d
 def _station_id(value):
     value = str(value).strip().upper()
     if not re.fullmatch(r"[A-Z0-9]{3}", value):
-        raise ValueError("Invalid SwissMetNet station identifier")
+        raise ValueError(f"Invalid SwissMetNet station identifier: {value!r}")
     return value
 
 

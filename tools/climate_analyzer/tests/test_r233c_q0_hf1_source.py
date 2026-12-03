@@ -9,6 +9,8 @@ from epw_climate_analyzer.meteoswiss import (
 )
 from epw_climate_analyzer.meteoswiss_registry import reconcile_dictionary, normalize_parameter
 from epw_climate_analyzer.meteoswiss_scientific import calendar_aggregate
+from epw_climate_analyzer.meteoswiss_physics import inventory_windows
+from epw_climate_analyzer.meteoswiss_audit import parameter_audit
 
 class HF1SourceTests(unittest.TestCase):
     def test_documented_legacy_timestamp_and_quoted_columns(self):
@@ -60,6 +62,46 @@ class HF1SourceTests(unittest.TestCase):
             calendar_aggregate(b,"day",day_offset_hours=6)
         metadata.loc[1,"description"]="daily total"
         self.assertEqual(reconcile_dictionary(metadata)["rka150d0"]["status"],"metadata_mismatch")
+
+    def test_actual_inventory_and_parameter_schema(self):
+        parameters=pd.DataFrame([{
+            "parameter_shortname":"tre200h0","parameter_description_en":"Air temperature; hourly mean",
+            "parameter_granularity":"h","parameter_unit":"°C","parameter_datatype":"float",
+            "parameter_decimals":"1"}])
+        inventory=pd.DataFrame([{"station_abbr":"BER","parameter_shortname":"tre200h0",
+            "meas_cat_nr":"1","data_since":"01.01.2018","data_till":"31.12.2024","owner":"MeteoSwiss"}])
+        stations=pd.DataFrame({"station_id":["BER"]})
+        windows=inventory_windows(inventory,"BER")
+        self.assertEqual(windows["tre200h0"],[(pd.Timestamp("2018-01-01",tz="UTC"),pd.Timestamp("2024-12-31",tz="UTC"))])
+        report=parameter_audit(parameters,inventory,stations)
+        self.assertEqual(report["parameters"][0]["decimal_places"],"1")
+        self.assertEqual(report["unknown_inventory_codes"],[])
+        self.assertEqual(report["unknown_inventory_stations"],[])
+        # Conflicting aliases remain invalid instead of silently choosing one.
+        with self.assertRaises(ValueError):
+            inventory_windows(inventory.assign(data_until="01.01.2020"),"BER")
+
+    def test_network_metadata_receipts_before_station_rejection(self):
+        from epw_climate_analyzer.meteoswiss_networks import NETWORKS, collection_metadata
+        n=NETWORKS["smn-precip"]
+        assets={}
+        contents={}
+        for role,body in {
+            "stations":b"station_abbr;station_name;station_canton;station_height_masl;station_coordinates_wgs84_lat;station_coordinates_wgs84_lon\\nABCD;Fixture;BE;500;46;7\\n",
+            "parameters":b"parameter_shortname;parameter_unit\\nrre150z0;mm\\n",
+            "datainventory":b"station_abbr;parameter_shortname;data_since;data_till\\nABCD;rre150z0;01.01.2020;\\n",
+        }.items():
+            name=f"{n.slug}_meta_{role}.csv"
+            url=f"https://data.geo.admin.ch/{n.collection}/{name}"
+            assets[name]={"href":url}
+            contents[url]=body.replace(b"\\n",b"\n")
+        contents[n.endpoint]=json.dumps({"id":n.collection,"assets":assets}).encode()
+        receipts={}
+        with self.assertRaisesRegex(ValueError,"Invalid SwissMetNet station identifier"):
+            collection_metadata(n,fetch=contents.__getitem__,evidence_callback=receipts.__setitem__)
+        self.assertEqual(set(receipts),{"stations","parameters","datainventory"})
+        self.assertEqual(receipts["stations"]["records"][0]["station_abbr"],"ABCD")
+        self.assertEqual(len(receipts["stations"]["sha256"]),64)
 
 if __name__=="__main__":
     unittest.main()

@@ -1,0 +1,50 @@
+name: Climate Analyzer R2.33C-Q Swiss qualification
+on:
+  push:
+    branches: [climate-analyzer-r233c-q0-evidence]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  numerical-contract:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.14']
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -r requirements.txt pytest
+      - run: python -m compileall -q epw_climate_analyzer tests
+      - name: Complete Swiss numerical and source contract regression
+        run: python -m pytest -v tests/test_r233c*.py --junitxml=artifacts/r233cq.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r233cq-contract-${{ matrix.python }}
+          path: tools/climate_analyzer/artifacts/r233cq.xml
+  full-regression:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - run: python -m pip install -r requirements.txt pytest
+      - name: Full scientific regression
+        run: python -m pytest -q tests --junitxml=artifacts/r233cq-full.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r233cq-full-regression
+          path: tools/climate_analyzer/artifacts/r233cq-full.xml

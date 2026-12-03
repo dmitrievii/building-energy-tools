@@ -1,5 +1,7 @@
 name: Climate Analyzer R2.33C2C extended MeteoSwiss networks
 on:
+  push:
+    branches: [climate-analyzer-r233c-q0-evidence]
   pull_request:
     paths:
       - 'tools/climate_analyzer/epw_climate_analyzer/meteoswiss_network*.py'
@@ -55,9 +57,16 @@ jobs:
           out=Path("r233c2c-evidence"); out.mkdir(exist_ok=True)
           def write(name,obj):
               (out/name).write_text(json.dumps(obj,ensure_ascii=False,indent=2,default=str),encoding="utf-8")
-          frames, metadata=collection_metadata(n)
+          captured={}
+          def retain(role,receipt):
+              captured[role]=receipt
+              write("metadata.json",captured)
+          frames, metadata=collection_metadata(n,evidence_callback=retain)
           write("metadata.json",metadata)
-          items=list(enumerate_network(n,include_now=True))
+          items=[]
+          for item in enumerate_network(n,include_now=True):
+              items.append(item)
+              write("enumerated-items.json",[{"station":s,"assets":[a.__dict__ for a in aa],"rejected":rr} for s,aa,rr in items])
           catalog=network_catalogue(n,frames["normalized_stations"],items)
           write("catalogue.json",{"rows":catalog.to_dict(orient="records"),
                 "items":[{"station":s,"assets":[a.__dict__ for a in assets],"rejected":r} for s,assets,r in items]})

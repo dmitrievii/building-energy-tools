@@ -68,7 +68,7 @@ def network_fetch(network,url,*,timeout=45,max_bytes=MAX_BYTES):
 def _get(network,url,fetch):
     return fetch(official(network,url)) if fetch is not None else network_fetch(network,url)
 
-def collection_metadata(network,fetch=None):
+def collection_metadata(network,fetch=None,*,evidence_callback=None):
     collection=json.loads(_get(network,network.endpoint,fetch))
     if collection.get("id")!=network.collection:
         raise ValueError("Network collection mismatch")
@@ -91,8 +91,12 @@ def collection_metadata(network,fetch=None):
                         "columns":list(frames[role]),"source_headers":list(frames[role].attrs.get("source_csv_headers", ())),
                         "rows":len(frames[role]),
                         "records":json.loads(frames[role].to_json(orient="records"))}
+        if evidence_callback is not None:
+            evidence_callback(role,evidence[role])
+        # Preserve evidence for every role before validating station IDs.
         if role=="stations":
-            frames["normalized_stations"]=parse_stations(data)
+            station_data=data
+    frames["normalized_stations"]=parse_stations(station_data)
     return frames,evidence
 
 @dataclass(frozen=True)

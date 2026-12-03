@@ -78,7 +78,7 @@ def parameter_audit(parameters, inventory, stations):
     unit = _column(parameters, ("parameter_unit","unit","unit_of_measurement"))
     gran = _column(parameters, ("parameter_granularity","granularity","parameter_resolution","parameter_time_interval","time_interval"))
     dtype = _column(parameters, ("parameter_datatype","parameter_data_type","data_type","datatype"))
-    precision = _column(parameters, ("parameter_decimalplaces","parameter_decimal_places","decimal_places","decimalplaces"))
+    precision = _column(parameters, ("parameter_decimals","parameter_decimalplaces","parameter_decimal_places","decimal_places","decimalplaces"))
     ic = _column(inventory, ("parameter_shortname","parameter_id","parameter","parameter_code","parameter_abbr"))
     sc = _column(inventory, ("station_abbr","station_id","station"))
     if parameters[code].isna().any() or parameters[code].duplicated().any():
