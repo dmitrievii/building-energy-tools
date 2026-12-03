@@ -776,19 +776,35 @@ async function swissBrowser(){
    await chooseMeasuredFilter(p,'_r233_measured_datasets','en','MeteoSwiss — SwissMetNet');
    const receipt=p.locator('.st-key-_r233c3_station_identity').filter({visible:true});
    async function station(id,network,label){
+     assert.match(id,/^[A-Z0-9]{3,5}$/,'Invalid test station identifier');
+     const expected='meteoswiss:'+network+':'+id;
      const deadline=Date.now()+120000;
+     let clicked=false;
      while(Date.now()<deadline){
        const f=await picker(p,'geosphere','en');
-       if(await receipt.count()===1&&(await receipt.innerText()).trim()==='meteoswiss:'+network+':'+id)return;
+       if(clicked&&await receipt.count()===1&&(await receipt.innerText()).trim()===expected){
+         results.push({network,station:id,exactProviderId:true,canonicalIdentity:expected,status:'PASS'});
+         await fs.writeFile(out+'/swiss-browser.json',JSON.stringify(results,null,2));
+         return;
+       }
        try{
          const input=f.locator('#query');
          if(await input.inputValue()!==id)await input.fill(id,{timeout:5000});
-         const row=f.locator('#results button').filter({hasText:id}).filter({hasText:label});
-         await row.waitFor({state:'visible',timeout:5000});assert.equal(await row.count(),1);
-         await row.click({timeout:5000});await fileIdle(p);
+         await f.locator('main[data-query="'+id+'"]').waitFor({state:'visible',timeout:8000});
+         // HF1: BER also matches legitimate partial names (Engelberg etc).
+         // Only the exact native ID plus the selected network is eligible.
+         const row=f.locator('#results button[data-kind="station"][data-provider-id="'+id+'"][data-exact="true"]').filter({hasText:label});
+         await row.waitFor({state:'visible',timeout:8000});
+         assert.equal(await row.count(),1,'Expected one exact provider/network station');
+         const candidates=await f.locator('#results button').evaluateAll(nodes=>nodes.map(node=>({
+           providerId:node.getAttribute('data-provider-id'),exact:node.getAttribute('data-exact'),
+           kind:node.getAttribute('data-kind'),text:node.textContent
+         })));
+         await fs.writeFile(out+'/swiss-station-contract.json',JSON.stringify({expected,candidates},null,2));
+         await row.click({timeout:5000});clicked=true;await fileIdle(p);
        }catch(e){if(!/Timeout|detached/i.test(String(e)))throw e;}
      }
-     throw Error('Swiss station selection did not commit: '+network+':'+id);
+     throw Error('Swiss station selection did not commit: '+expected);
    }
    await station('BER','smn','SwissMetNet');
    const highlight=await verifyHighlight(p,'geosphere',{providerId:'BER'});
@@ -801,7 +817,6 @@ async function swissBrowser(){
        async()=>{await combo.click({timeout:5000});},
        async()=>{const c=widget.locator('[data-baseweb="select"]').filter({visible:true});if(await c.count()===1)await c.click({timeout:5000});}
      ];
-     if(await widget.getByText(value,{exact:true}).filter({visible:true}).count()===1)return;
      for(const action of actions){
        if(await opt.count()===1)break;
        try{await action();await opt.waitFor({state:'visible',timeout:3500});}catch{}
@@ -810,20 +825,27 @@ async function swissBrowser(){
      await opt.click();await fileIdle(p);
    }
    const key='r233c3_smn_BER';
+   const resolutionReceipt=p.locator('.st-key-_r233c3_selected_resolution').filter({visible:true});
    for(const [display,res] of [['10 min','t'],['Hourly','h'],['Daily','d'],['Monthly','m'],['Annual','y']]){
-     await selectNative(p.locator('.st-key-'+key+'_resolution__i18n_en').filter({visible:true}),display);
+     const expected='meteoswiss:smn:BER:'+res;
+     const committed=resolutionReceipt.getByText(expected,{exact:true});
+     if(!await committed.isVisible()){
+       await selectNative(p.locator('.st-key-'+key+'_resolution__i18n_en').filter({visible:true}),display);
+     }
+     await wait(p,committed);
      await wait(p,p.locator('.st-key-'+key+'_'+res+'_variables__i18n_en').filter({visible:true}));
      assert.equal((await receipt.innerText()).trim(),'meteoswiss:smn:BER');
      await verifyHighlight(p,'geosphere',{providerId:'BER'});
-     results.push({network:'smn',station:'BER',resolution:res,status:'PASS'});
+     results.push({network:'smn',station:'BER',resolution:res,committed:expected,status:'PASS'});
      await fs.writeFile(out+'/swiss-browser.json',JSON.stringify(results,null,2));
    }
-   const fields=p.locator('.st-key-'+key+'_y_variables__i18n_en').filter({visible:true});
-   await selectNative(fields,'tre200y0 [°C]');
+   await chooseMeasuredFilter(p,key+'_y_variables','en','tre200y0 [°C]');
    for(const language of ['de','es','ru','en']){
      await setLocale(p,language);await picker(p,'geosphere',language);await fileIdle(p);
      assert.equal((await receipt.innerText()).trim(),'meteoswiss:smn:BER');
+     await wait(p,resolutionReceipt.getByText('meteoswiss:smn:BER:y',{exact:true}));
      await wait(p,p.locator('.st-key-'+key+'_y_variables__i18n_'+language).getByText('tre200y0 [°C]',{exact:true}));
+     await verifyHighlight(p,'geosphere',{providerId:'BER'});
    }
    await p.locator('.st-key-'+key+'_y_load button').click();
    await fileIdle(p);
@@ -831,8 +853,28 @@ async function swissBrowser(){
    const pending=p.waitForEvent('download',{timeout:120000});await download.click();
    const file=await pending;assert.equal(file.suggestedFilename(),'meteoswiss_smn_BER_y.csv');
    const saved=out+'/swiss-native.csv';await file.saveAs(saved);
-   const csv=await fs.readFile(saved,'utf8');assert.ok(csv.includes('reference_timestamp_utc,tre200y0')&&csv.split('\n').length>2);
-   results.push({network:'smn',station:'BER',locales:['en','de','es','ru'],download:true,status:'PASS'});
+   const csv=await fs.readFile(saved,'utf8');
+   const [header,...data]=csv.trim().split(/\r?\n/);
+   assert.equal(header,'reference_timestamp_utc,tre200y0','Export must retain selected source field and native reference labels');
+   assert.ok(data.length>=2,'Expected multi-year native annual observations');
+   const valid=[];const years=new Set();
+   for(const line of data){
+     const columns=line.split(',');
+     assert.equal(columns.length,2,'Unexpected native CSV columns');
+     const [reference,value]=columns;
+     assert.match(reference,/^\d{4}-01-01[ T]00:00:00(?:\+00:00|Z)$/,'Expected original UTC annual reference labels');
+     const year=reference.slice(0,4);
+     assert.ok(!years.has(year),'Duplicate annual observation label');
+     years.add(year);
+     if(value.trim()!==''){
+       assert.ok(Number.isFinite(Number(value)),'Non-numeric annual temperature');
+       valid.push(Number(value));
+     }
+   }
+   assert.ok(valid.length>0,'Live export contains no numeric annual observations');
+   results.push({network:'smn',station:'BER',resolution:'y',locales:['en','de','es','ru'],
+     download:true,records:data.length,numericRecords:valid.length,referenceYears:[...years],
+     minimum:Math.min(...valid),maximum:Math.max(...valid),status:'PASS'});
    await fs.writeFile(out+'/swiss-browser.json',JSON.stringify(results,null,2));
    await p.screenshot({path:out+'/swiss-native-loaded.png',fullPage:true});
  }catch(e){
