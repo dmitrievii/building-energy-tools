@@ -43,10 +43,14 @@ def read_time_spans(z, station_id):
             # Zusatz-Info is the final column. Description can mention a
             # different time basis of an ancillary daily measurement.
             remark=parts[-1]
+            field=parts[4].upper()
             text=remark.upper()
             zones=set(re.findall(r"\b(?:UTC|MEZ|WOZ|MOZ|MESZ)\b",text))
             reference=next(iter(zones)) if len(zones)==1 else "UNKNOWN"
             explicit=bool(re.search(r"\b(?:ZEITSTEMPEL|TIMESTAMP)\b",text))
+            # Documented eMD temperature archive clock, not a generic MEZ rule.
+            if field in ("TT_TU","RF_TU") and re.search(r"MEZ\s*\(MD\)",text):
+                explicit=True
             try:
                 begin=pd.to_datetime(parts[1],format="%Y%m%d",utc=True)
                 end=pd.to_datetime(parts[2],format="%Y%m%d",utc=True)+pd.Timedelta(days=1)
@@ -54,7 +58,7 @@ def read_time_spans(z, station_id):
                 continue
             if end<=begin:
                 continue
-            spans.append(TimeSpan(parts[4],begin,end,reference,explicit,name))
+            spans.append(TimeSpan(field,begin,end,reference,explicit,name))
     return tuple(spans)
 
 def qualify_hourly_clock(stamps, field, spans, modern_min):
@@ -85,3 +89,15 @@ def qualify_hourly_clock(stamps, field, spans, modern_min):
         admitted.loc[conflict]=False
         zone.loc[conflict]="conflict"
     return shifted,admitted,zone
+
+
+def align_solar_reference(stamps):
+    """Approximate nearest-hour labels, not a redistribution of interval energy.
+
+    Half hours go to the following hour. Original minute labels and signed
+    offsets must remain available. No assumption of exact UTC hour boundaries
+    or uniform intra-hour irradiance is made. The caller must reject collisions.
+    """
+    aligned=(stamps+pd.Timedelta(minutes=30)).dt.floor("h")
+    offsets=(stamps-aligned).dt.total_seconds()/60.0
+    return aligned,offsets
