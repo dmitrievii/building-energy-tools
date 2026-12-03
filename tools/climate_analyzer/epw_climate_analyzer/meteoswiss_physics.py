@@ -6,7 +6,6 @@ Monthly records keep calendar-month semantics and are not hourly datasets.
 from __future__ import annotations
 
 from dataclasses import dataclass
-import calendar
 import re
 import pandas as pd
 import numpy as np
@@ -69,7 +68,7 @@ def _unit(value):
             "hectopascal": "hpa", "mbar": "hpa", "meter_per_second": "m/s",
             "watt_per_square_meter": "w/m2", "w/m^2": "w/m2", "minute": "min",
             "minutes": "min", "millimeter": "mm", "centimeter": "cm",
-            "degree": "deg", "degrees": "deg"}.get(v, v or "deg")
+            "degree": "deg", "degrees": "deg"}.get(v, v)
 
 
 def _column(frame, candidates, explicit=None):
@@ -95,6 +94,8 @@ def parameter_dictionary(raw, *, code=None, unit=None, description=None):
         if key in result:
             raise ValueError(f"Duplicate parameter metadata: {key}")
         raw_unit = str(row[unit]).strip()
+        if not raw_unit:
+            continue
         result[key] = {"unit": "deg" if raw_unit == "°" else _unit(raw_unit),
                        "description": str(row[description]).strip().lower()}
     return result
@@ -189,6 +190,8 @@ def normalize_observations(raw, metadata, windows, *, resolution):
         valid = np.isfinite(v) & allowed
         if spec.low is not None:
             valid &= v >= spec.low
+        if spec.target == "atmospheric_station_pressure_pa":
+            valid &= v > 0
         if spec.high is not None:
             valid &= v <= spec.high
         if spec.target == "sunshine_duration_s":
@@ -267,7 +270,7 @@ def load_native_period(station, resolution, start, end, *, fetch=fetch_bytes):
 
 def make_hourly_dataset(frame, station):
     """Only post-2018 hourly data may enter the ordinary shared hourly route."""
-    if frame.attrs.get("resolution") != "h" or (frame.index.year < 2018).any():
+    if frame.attrs.get("resolution") != "h" or (frame.index.year < 2018).any() or not frame.attrs.get("source_parameter_audit"):
         raise ValueError("Native monthly or pre-2018 SYNOP series require separate analysis route")
     if str(station["station_id"]) != frame.attrs.get("station_id"):
         raise ValueError("Canonical location identity mismatch")
