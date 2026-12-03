@@ -526,6 +526,10 @@ async function chooseExactFile(p,ns,key,l,row){
 const fileEvidence=[];
 const realRows=JSON.parse(await fs.readFile(out+'/catalog-file-fixture.json','utf8'));
 function fileWidget(p,key,l){
+ const exact=p.locator('.st-key-'+key+'__i18n_'+l);
+ // Measured filter keys are direct locale-specific keys (unlike the
+ // EPW variant keys which include a physical-station suffix).
+ if(key.startsWith('_r233_measured_'))return exact.filter({visible:true});
  return p.locator('[class*="st-key-'+key+'_"][class*="__i18n_'+l+'"]').filter({has:p.locator('[role="combobox"]')}).filter({visible:true});
 }
 function fileReceipt(p,key){
@@ -597,6 +601,48 @@ async function openFileOptions(p,key,l,{minimum=2,expected=null}={}){
    await widgetContract(p,key,l,method+'-no-options');
  }
  throw Error('Native climate dropdown did not expose required options: '+JSON.stringify({key,locale:l,minimum,expected}));
+}
+
+async function chooseMeasuredFilter(p,key,l,value){
+ // Unlike file variants these are multiselects. Resolve the exact keyed
+ // host independently of transient input/popup children during reruns.
+ const deadline=Date.now()+90000;
+ const selected=()=>fileWidget(p,key,l).getByText(value,{exact:true});
+ const option=p.getByRole('option',{name:value,exact:true}).filter({visible:true});
+ let lastError;
+ while(Date.now()<deadline){
+   await fileIdle(p);
+   const host=fileWidget(p,key,l);
+   try{
+     if(await selected().count()===1&&await selected().isVisible())return;
+     await host.waitFor({state:'visible',timeout:8000});
+     const control=host.locator('[data-baseweb="select"]').filter({visible:true});
+     const combo=host.locator('input[role="combobox"],[role="combobox"]').filter({visible:true}).first();
+     if(!await option.count()){
+       await control.first().scrollIntoViewIfNeeded({timeout:5000});
+       await control.first().click({timeout:5000});
+     }
+     if(!await option.count()&&await combo.count()){
+       await combo.fill(value,{timeout:5000}).catch(()=>{});
+       await combo.press('ArrowDown',{timeout:5000}).catch(()=>{});
+     }
+     await option.waitFor({state:'visible',timeout:5000});
+     await option.click({timeout:5000});
+     await selected().waitFor({state:'visible',timeout:8000});
+     await fileIdle(p);
+     await widgetContract(p,key,l,'measured-committed');
+     return;
+   }catch(e){
+     lastError=e;
+     const snapshot=await p.locator('[class*="st-key-_r233_measured_"]').evaluateAll(els=>els.map(el=>({
+       className:el.className,text:el.textContent?.slice(0,500),html:el.outerHTML.slice(0,12000)
+     })));
+     popupEvidence.push({key,locale:l,stage:'measured-retry',error:String(e),snapshot});
+     await fs.writeFile(out+'/native-dropdown-contract.json',JSON.stringify(popupEvidence,null,2));
+     await p.keyboard.press('Escape').catch(()=>{});
+   }
+ }
+ throw Error('Measured native multiselect did not commit '+key+' / '+value+': '+lastError);
 }
 
 async function assertFile(p,key,l,selection){
@@ -741,8 +787,7 @@ try{
      for(const [key,value] of filters){
        // A multiselect may have exactly one option, unlike an EPW variant
        // dropdown. Open the actual visible native control before selecting.
-       await openFileOptions(p,key,'en',{minimum:1,expected:value});
-       await p.getByRole('option',{name:value,exact:true}).filter({visible:true}).click({timeout:30000});
+       await chooseMeasuredFilter(p,key,'en',value);
        await fileIdle(p);
        const widget=fileWidget(p,key,'en');
        await wait(p,widget.getByText(value,{exact:true}));
