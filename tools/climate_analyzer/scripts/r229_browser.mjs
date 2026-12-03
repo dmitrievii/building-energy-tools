@@ -524,8 +524,13 @@ async function chooseExactFile(p,ns,key,l,row){
 
 
 const fileEvidence=[];
-const realRows=JSON.parse(await fs.readFile(out+'/catalog-file-fixture.json','utf8'));
+const swissOnly=process.env.IGE_R233C3_BROWSER==='1';
+const realRows=swissOnly?[]:JSON.parse(await fs.readFile(out+'/catalog-file-fixture.json','utf8'));
 function fileWidget(p,key,l){
+ const exact=p.locator('.st-key-'+key+'__i18n_'+l);
+ // Measured filter keys are direct locale-specific keys (unlike the
+ // EPW variant keys which include a physical-station suffix).
+ if(key.startsWith('_r233_measured_'))return exact.filter({visible:true});
  return p.locator('[class*="st-key-'+key+'_"][class*="__i18n_'+l+'"]').filter({has:p.locator('[role="combobox"]')}).filter({visible:true});
 }
 function fileReceipt(p,key){
@@ -559,6 +564,88 @@ async function widgetContract(p,key,l,stage){
  popupEvidence.push({key,locale:l,stage,...data});
  await fs.writeFile(out+'/native-dropdown-contract.json',JSON.stringify(popupEvidence,null,2));
 }
+async function chooseMeasuredFilter(p,key,l,value){
+ // HF3: the HF2 artifact (15718684893) contains live React Aria
+ // stMultiSelect controls, not BaseWeb. Use actual accessible native
+ // interactions, keeping BaseWeb only as an older-runtime fallback.
+ const deadline=Date.now()+90000;
+ const selected=()=>fileWidget(p,key,l).getByText(value,{exact:true}).filter({visible:true});
+ const option=p.getByRole('option',{name:value,exact:true}).filter({visible:true});
+ const opened=()=>option.count().then(n=>n===1);
+ let lastError;
+ while(Date.now()<deadline){
+   await fileIdle(p);
+   const host=fileWidget(p,key,l);
+   try{
+     await host.waitFor({state:'visible',timeout:8000});
+     if(await selected().count()===1){
+       await widgetContract(p,key,l,'measured-already-committed');
+       return;
+     }
+     const combo=host.getByRole('combobox').filter({visible:true});
+     await combo.waitFor({state:'visible',timeout:8000});
+     assert.equal(await combo.count(),1,'Expected one native measured combobox');
+     await widgetContract(p,key,l,'measured-before-open');
+     const racButton=host.locator('button[aria-haspopup="listbox"]').filter({visible:true});
+     const baseweb=host.locator('[data-baseweb="select"]').filter({visible:true});
+     const actions=[
+       ['react-aria-button',async()=>{
+         if(await racButton.count()!==1)return false;
+         if(await racButton.getAttribute('aria-expanded')==='true')return false;
+         await racButton.click({timeout:5000});return true;
+       }],
+       ['keyboard-arrow-down',async()=>{
+         await combo.focus({timeout:5000});
+         await combo.press('ArrowDown',{timeout:5000});return true;
+       }],
+       ['native-input',async()=>{await combo.click({timeout:5000});return true;}],
+       ['legacy-baseweb',async()=>{
+         if(await baseweb.count()!==1)return false;
+         await baseweb.click({timeout:5000});return true;
+       }],
+       ['native-type',async()=>{await combo.fill(value,{timeout:5000});return true;}]
+     ];
+     let method='already-open';
+     for(const [name,action] of actions){
+       if(await opened())break;
+       try{
+         if(!await action())continue;
+         method=name;
+         await option.waitFor({state:'visible',timeout:2500});
+       }catch(e){
+         await widgetContract(p,key,l,'measured-'+name+'-not-open');
+       }
+     }
+     // One option is valid for a single admitted provider. Never use an
+     // arbitrary first option, a synthetic DOM event, or direct state writes.
+     assert.equal(await option.count(),1,'Native measured option is not uniquely visible');
+     await widgetContract(p,key,l,'measured-'+method+'-open');
+     await option.click({timeout:5000});
+     await selected().waitFor({state:'visible',timeout:8000});
+     // React Aria exposes committed tags separately from search input.
+     // Require a visible tag, not merely a matching typed string.
+     const tags=host.getByTestId('stMultiSelectTagsContainer').filter({visible:true});
+     if(await tags.count()===1){
+       await tags.getByText(value,{exact:true}).filter({visible:true}).waitFor({state:'visible',timeout:8000});
+     }
+     await fileIdle(p);
+     await selected().waitFor({state:'visible',timeout:8000});
+     await widgetContract(p,key,l,'measured-committed');
+     console.log('R233A HF3 NATIVE FILTER',JSON.stringify({key,locale:l,value,method,status:'PASS'}));
+     return;
+   }catch(e){
+     lastError=e;
+     const snapshot=await p.locator('[class*="st-key-_r233_measured_"]').evaluateAll(els=>els.map(el=>({
+       className:el.className,text:el.textContent?.slice(0,500),html:el.outerHTML.slice(0,12000)
+     })));
+     popupEvidence.push({key,locale:l,stage:'measured-retry',error:String(e),snapshot});
+     await fs.writeFile(out+'/native-dropdown-contract.json',JSON.stringify(popupEvidence,null,2));
+     await p.keyboard.press('Escape').catch(()=>{});
+   }
+ }
+ throw Error('Measured native multiselect did not commit '+key+' / '+value+': '+lastError);
+}
+
 async function openFileOptions(p,key,l,{minimum=2,expected=null}={}){
  await fileIdle(p);
  const widget=fileWidget(p,key,l);
@@ -673,7 +760,90 @@ async function evidence(p,label,width){
  rows.push({width,label,status:'PASS'});
  await fs.writeFile(out+'/full-app.json',JSON.stringify(rows,null,2));
 }
+
+async function swissBrowser(){
+ const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900},acceptDownloads:true});
+ const p=await context.newPage();const results=[];
+ try{
+   await p.goto(root);await locale(p,'en');await mode(p,'geosphere','en');
+   await picker(p,'geosphere','en');
+   const networkReceipt=p.locator('.st-key-_r233c3_network_admission').filter({visible:true});
+   await wait(p,networkReceipt);
+   const networks=await networkReceipt.innerText();
+   for(const name of ['smn','nbcn','nbcn-precip','smn-precip','nime','tot'])
+     assert.ok(networks.includes('meteoswiss:'+name+':'),'Missing Swiss catalogue '+name);
+   await chooseMeasuredFilter(p,'_r233_measured_countries','en','CHE');
+   await chooseMeasuredFilter(p,'_r233_measured_datasets','en','MeteoSwiss — SwissMetNet');
+   const receipt=p.locator('.st-key-_r233c3_station_identity').filter({visible:true});
+   async function station(id,network,label){
+     const deadline=Date.now()+120000;
+     while(Date.now()<deadline){
+       const f=await picker(p,'geosphere','en');
+       if(await receipt.count()===1&&(await receipt.innerText()).trim()==='meteoswiss:'+network+':'+id)return;
+       try{
+         const input=f.locator('#query');
+         if(await input.inputValue()!==id)await input.fill(id,{timeout:5000});
+         const row=f.locator('#results button').filter({hasText:id}).filter({hasText:label});
+         await row.waitFor({state:'visible',timeout:5000});assert.equal(await row.count(),1);
+         await row.click({timeout:5000});await fileIdle(p);
+       }catch(e){if(!/Timeout|detached/i.test(String(e)))throw e;}
+     }
+     throw Error('Swiss station selection did not commit: '+network+':'+id);
+   }
+   await station('BER','smn','SwissMetNet');
+   const highlight=await verifyHighlight(p,'geosphere',{providerId:'BER'});
+   async function selectNative(widget,value){
+     const opt=p.getByRole('option',{name:value,exact:true}).filter({visible:true});
+     const combo=widget.getByRole('combobox').filter({visible:true});
+     const actions=[
+       async()=>{const b=widget.locator('button[aria-haspopup="listbox"]').filter({visible:true});if(await b.count()===1&&await b.getAttribute('aria-expanded')!=='true')await b.click({timeout:5000});},
+       async()=>{await combo.focus();await combo.press('ArrowDown');},
+       async()=>{await combo.click({timeout:5000});},
+       async()=>{const c=widget.locator('[data-baseweb="select"]').filter({visible:true});if(await c.count()===1)await c.click({timeout:5000});}
+     ];
+     if(await widget.getByText(value,{exact:true}).filter({visible:true}).count()===1)return;
+     for(const action of actions){
+       if(await opt.count()===1)break;
+       try{await action();await opt.waitFor({state:'visible',timeout:3500});}catch{}
+     }
+     assert.equal(await opt.count(),1,'Native Swiss option not uniquely available: '+value);
+     await opt.click();await fileIdle(p);
+   }
+   const key='r233c3_smn_BER';
+   for(const [display,res] of [['10 min','t'],['Hourly','h'],['Daily','d'],['Monthly','m'],['Annual','y']]){
+     await selectNative(p.locator('.st-key-'+key+'_resolution__i18n_en').filter({visible:true}),display);
+     await wait(p,p.locator('.st-key-'+key+'_'+res+'_variables__i18n_en').filter({visible:true}));
+     assert.equal((await receipt.innerText()).trim(),'meteoswiss:smn:BER');
+     await verifyHighlight(p,'geosphere',{providerId:'BER'});
+     results.push({network:'smn',station:'BER',resolution:res,status:'PASS'});
+     await fs.writeFile(out+'/swiss-browser.json',JSON.stringify(results,null,2));
+   }
+   const fields=p.locator('.st-key-'+key+'_y_variables__i18n_en').filter({visible:true});
+   await selectNative(fields,'tre200y0 [°C]');
+   for(const language of ['de','es','ru','en']){
+     await setLocale(p,language);await picker(p,'geosphere',language);await fileIdle(p);
+     assert.equal((await receipt.innerText()).trim(),'meteoswiss:smn:BER');
+     await wait(p,p.locator('.st-key-'+key+'_y_variables__i18n_'+language).getByText('tre200y0 [°C]',{exact:true}));
+   }
+   await p.locator('.st-key-'+key+'_y_load button').click();
+   await fileIdle(p);
+   const download=p.getByRole('button',{name:'Download native CSV',exact:true});await wait(p,download);
+   const pending=p.waitForEvent('download',{timeout:120000});await download.click();
+   const file=await pending;assert.equal(file.suggestedFilename(),'meteoswiss_smn_BER_y.csv');
+   const saved=out+'/swiss-native.csv';await file.saveAs(saved);
+   const csv=await fs.readFile(saved,'utf8');assert.ok(csv.includes('reference_timestamp_utc,tre200y0')&&csv.split('\n').length>2);
+   results.push({network:'smn',station:'BER',locales:['en','de','es','ru'],download:true,status:'PASS'});
+   await fs.writeFile(out+'/swiss-browser.json',JSON.stringify(results,null,2));
+   await p.screenshot({path:out+'/swiss-native-loaded.png',fullPage:true});
+ }catch(e){
+   await p.screenshot({path:out+'/swiss-failure.png',fullPage:true});
+   await fs.writeFile(out+'/swiss-failure.json',JSON.stringify({error:String(e),body:(await p.locator('body').innerText()).slice(0,20000),popups:await p.getByRole('option').allTextContents()},null,2));
+   throw e;
+ }finally{await context.close();}
+}
 try{
+ if(swissOnly){await swissBrowser();}
+ else {
  for(const width of [390,1280]){
   const context=await browser.newContext({locale:'de-AT',viewport:{width,height:900},hasTouch:width<600});
   const p=await context.newPage();
@@ -872,6 +1042,7 @@ try{
   await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
  }catch(e){await p.screenshot({path:out+'/comparison-failure.png',fullPage:true});await fs.writeFile(out+'/comparison-failure.json',JSON.stringify({error:String(e),body:(await p.locator('body').innerText()).slice(0,20000)},null,2));throw e;}
  finally{await context.close();}
+}
 }finally{
  await fs.writeFile(out+'/full-app.json',JSON.stringify(rows,null,2));
  await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
