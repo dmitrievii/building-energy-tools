@@ -6115,6 +6115,13 @@ def render_canonical_climate_analysis(dataset) -> None:
         render_climate_file_source()
         return
 
+    approximate_solar=dataset.data.attrs.get("dwd_solar_reference_alignment")=="nearest_hour_approximate"
+    if approximate_solar:
+        from epw_climate_analyzer.dwd_ui import render_solar_reference_notice, render_solar_reference_analysis
+        render_solar_reference_notice(st)
+        if page=="Solar and Radiation":
+            render_solar_reference_analysis(st,dataset.data)
+            return
     pressure_mode,custom_pressure=_sidebar_layout.pressure_selection(st,page,[
                 "Measured station pressure with fallback median",
                 "Normal pressure: 101325 Pa",
@@ -6173,7 +6180,7 @@ def render_canonical_climate_analysis(dataset) -> None:
             full_df = prepare_historical_analysis_frame(
                 dataset,
                 include_psychrometrics=include_psychrometrics,
-                include_solar=(page in ("Overview","Shading analysis","Outdoor Thermal Comfort","Report")),
+                include_solar=(not approximate_solar and page in ("Overview","Shading analysis","Outdoor Thermal Comfort","Report")),
                 fallback_pressure_pa=fallback_pressure,
                 pressure_override_pa=pressure_override,
             )
@@ -6181,6 +6188,10 @@ def render_canonical_climate_analysis(dataset) -> None:
         st.error(hm("prepare_error",error=exc))
         return
 
+    if approximate_solar and page not in ("Data Quality","Time Series and Overlay"):
+        # Approximate ST time labels must not enter simultaneous weather/solar
+        # physics. Radiation remains available in the dedicated reference view.
+        full_df=full_df.drop(columns=[c for c in full_df.columns if "radiation_wh_m2" in c or "irradiance_w_m2" in c],errors="ignore")
     active_pressure = fallback_pressure if pressure_mode != "Measured station pressure with fallback median" else measured_median
     if page == "Data Quality":
         # Source-quality diagnostics must not interpret intentionally excluded
