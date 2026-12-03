@@ -1,0 +1,107 @@
+name: Climate Analyzer R2.34C native calendar qualification
+
+on:
+  push:
+    branches:
+      - climate-analyzer-r234c-calendar-native
+    paths:
+      - '.github/workflows/climate-analyzer-r234c.yml'
+      - 'tools/climate_analyzer/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: r234c-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-calendar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.14']
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: tools/climate_analyzer/requirements.txt
+      - name: Install production dependencies
+        run: python -m pip install -r requirements.txt pytest
+      - name: Compile
+        run: python -m compileall -q app.py epw_climate_analyzer tests
+      - name: Native calendar and prior universal contracts
+        run: |
+          python -m pytest -v tests/test_r234a_universal_contract.py tests/test_r234b_geosphere_binding.py tests/test_r234bq_universal_runtime.py tests/test_r234c_native_calendar.py tests/test_r234cq_calendar_aggregation.py tests/test_r234cq_parameter_census.py tests/test_r234cq_calendar_conservation.py -k 'not test_live'
+      - name: Live daily and annual archive
+        if: matrix.python == '3.14'
+        env:
+          IGE_R234C_LIVE: '1'
+        run: python -m pytest -v -s tests/test_r234c_native_calendar.py -k test_live_native_archive
+
+      - name: Official three-resource parameter census
+        if: matrix.python == '3.14' && !cancelled()
+        run: python -m epw_climate_analyzer.calendar_census_cli --out artifacts/r234cq/census
+      - name: Same-station native precipitation diagnostic and full census
+        if: matrix.python == '3.14' && !cancelled()
+        run: python -m scripts.r234cq_census --out artifacts/r234cq/conservation
+      - name: Retain census receipts even on failure
+        if: matrix.python == '3.14' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r234cq-parameter-census
+          path: tools/climate_analyzer/artifacts/r234cq/
+          if-no-files-found: warn
+
+  shared-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    env:
+      IGE_R234C_NATIVE_CALENDAR: '1'
+      IGE_R234CQ_BROWSER: '1'
+      IGE_R234B_UNIVERSAL_GEOSPHERE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: tools/climate_analyzer/requirements.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          npm install --no-save playwright-core@1.55.0
+      - name: Validate browser script syntax
+        run: node --check scripts/r229_browser.mjs
+      - name: Exercise existing shared browser with daily and annual resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/r229
+          python -m streamlit run app.py --server.headless true --server.port 8513 > artifacts/r229/streamlit.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8513/_stcore/health; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8513/_stcore/health
+          node scripts/r229_browser.mjs
+      - name: Upload real browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r234cq-shared-browser
+          path: tools/climate_analyzer/artifacts/r229
+          if-no-files-found: warn

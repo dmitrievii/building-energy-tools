@@ -525,7 +525,8 @@ async function chooseExactFile(p,ns,key,l,row){
 
 const fileEvidence=[];
 const swissOnly=process.env.IGE_R233C3_BROWSER==='1';
-const realRows=swissOnly?[]:JSON.parse(await fs.readFile(out+'/catalog-file-fixture.json','utf8'));
+const r235Country=process.env.IGE_R235_BROWSER_COUNTRY||'';
+const realRows=(swissOnly||r235Country)?[]:JSON.parse(await fs.readFile(out+'/catalog-file-fixture.json','utf8'));
 function fileWidget(p,key,l){
  const exact=p.locator('.st-key-'+key+'__i18n_'+l);
  // Measured filter keys are direct locale-specific keys (unlike the
@@ -770,6 +771,10 @@ async function swissBrowser(){
    const networkReceipt=p.locator('.st-key-_r233c3_network_admission').filter({visible:true});
    await wait(p,networkReceipt);
    const networks=await networkReceipt.innerText();
+   if(r235Country==='CHE'){
+     const census=p.locator('.st-key-_r235_provider_admission').filter({visible:true});await wait(p,census);
+     const value=await census.innerText();assert.ok(value.includes('geosphere: ')&&value.includes('dwd: '),'Missing integrated AT/DE catalogues');
+   }
    for(const name of ['smn','nbcn','nbcn-precip','smn-precip','nime','tot'])
      assert.ok(networks.includes('meteoswiss:'+name+':'),'Missing Swiss catalogue '+name);
    await chooseMeasuredFilter(p,'_r233_measured_countries','en','CHE');
@@ -883,8 +888,91 @@ async function swissBrowser(){
    throw e;
  }finally{await context.close();}
 }
+async function integratedBrowser(country){
+ const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900},acceptDownloads:true});
+ const p=await context.newPage();const results=[];
+ try{
+   await p.goto(root);await locale(p,'en');await mode(p,'geosphere','en');await picker(p,'geosphere','en');
+   const census=p.locator('.st-key-_r235_provider_admission').filter({visible:true});
+   await wait(p,census);
+   const count=await census.innerText();
+   for(const key of ['geosphere','dwd','meteoswiss:smn','meteoswiss:nbcn','meteoswiss:nbcn-precip','meteoswiss:smn-precip','meteoswiss:nime','meteoswiss:tot']){
+     const entry=count.split(' · ').find(s=>s.trim().startsWith(key+': '));
+     assert.ok(entry&&Number(entry.trim().split(': ').at(-1))>0,'Missing catalogue: '+key);
+   }
+   assert.equal(await p.locator('.st-key-geosphere_resource_id').filter({visible:true}).count(),0,'Legacy GeoSphere-only selector leaked');
+   const spec=country==='AUT'?{provider:'geosphere',dataset:'GeoSphere Austria',id:'105',prefix:'r235_at_105',collections:['klima-v2-10min','klima-v2-1h','klima-v2-1d','klima-v2-1m','klima-v2-1y'],field:'tl_mittel [°C]',file:'geosphere_klima-v2-1y_105.csv'}:
+     {provider:'dwd',dataset:'DWD',id:'00044',prefix:'r234d_00044',collections:['cdc-10min','cdc-hourly','cdc-daily-kl','cdc-monthly-kl','cdc-annual-kl'],field:'JA_RR [mm]',file:'dwd_cdc-annual-kl_00044.csv'};
+   await chooseMeasuredFilter(p,'_r233_measured_countries','en',country);
+   await chooseMeasuredFilter(p,'_r233_measured_datasets','en',spec.dataset);
+   const receipt=p.locator('.st-key-_r235_station_identity').filter({visible:true});
+   const expected=spec.provider+':'+spec.id;
+   const deadline=Date.now()+120000;let clicked=false;
+   while(Date.now()<deadline){
+     const f=await picker(p,'geosphere','en');
+     if(clicked&&await receipt.count()===1&&(await receipt.innerText()).trim()===expected)break;
+     try{
+       const input=f.locator('#query');if(await input.inputValue()!==spec.id)await input.fill(spec.id,{timeout:5000});
+       await f.locator('main[data-query="'+spec.id+'"]').waitFor({state:'visible',timeout:8000});
+       const row=f.locator('#results button[data-kind="station"][data-provider-id="'+spec.id+'"][data-exact="true"]').filter({hasText:spec.dataset});
+       await row.waitFor({state:'visible',timeout:8000});assert.equal(await row.count(),1);
+       await row.click({timeout:5000});clicked=true;await fileIdle(p);
+     }catch(e){if(!/Timeout|detached/i.test(String(e)))throw e;}
+   }
+   assert.ok(clicked);assert.equal((await receipt.innerText()).trim(),expected);
+   async function selectNative(widget,value){
+     const opt=p.getByRole('option',{name:value,exact:true}).filter({visible:true});
+     const combo=widget.getByRole('combobox').filter({visible:true});
+     const actions=[
+       async()=>{const b=widget.locator('button[aria-haspopup="listbox"]').filter({visible:true});if(await b.count()===1&&await b.getAttribute('aria-expanded')!=='true')await b.click({timeout:5000});},
+       async()=>{await combo.focus();await combo.press('ArrowDown');},
+       async()=>{await combo.click({timeout:5000});},
+       async()=>{const c=widget.locator('[data-baseweb="select"]').filter({visible:true});if(await c.count()===1)await c.click({timeout:5000});}
+     ];
+     for(const action of actions){if(await opt.count()===1)break;try{await action();await opt.waitFor({state:'visible',timeout:3500});}catch{}}
+     assert.equal(await opt.count(),1,'Native resolution not uniquely available: '+value);await opt.click();await fileIdle(p);
+   }
+   const key=spec.prefix;
+   for(const [i,name] of ['10 min','Hourly','Daily','Monthly','Annual'].entries()){
+     const collection=spec.collections[i];
+     const fields=p.locator('.st-key-'+key+'_'+collection+'_variables__i18n_en').filter({visible:true});
+     if(!await fields.isVisible())await selectNative(p.locator('.st-key-'+key+'_resolution__i18n_en').filter({visible:true}),name);
+     await wait(p,fields);
+     if(country==='AUT')await wait(p,p.locator('.st-key-_r235_at_resource').getByText(collection,{exact:true}));
+     assert.equal((await receipt.innerText()).trim(),expected);
+     await verifyHighlight(p,'geosphere',{providerId:spec.id});
+     results.push({country,provider:spec.provider,station:spec.id,collection,status:'PASS'});
+     await fs.writeFile(out+'/r235-'+country+'.json',JSON.stringify(results,null,2));
+   }
+   const annual=spec.collections.at(-1),fieldKey=key+'_'+annual+'_variables';
+   await chooseMeasuredFilter(p,fieldKey,'en',spec.field);
+   for(const language of ['de','es','ru','en']){
+     await setLocale(p,language);await picker(p,'geosphere',language);await fileIdle(p);
+     assert.equal((await receipt.innerText()).trim(),expected);
+     await wait(p,p.locator('.st-key-'+fieldKey+'__i18n_'+language).getByText(spec.field,{exact:true}));
+     await verifyHighlight(p,'geosphere',{providerId:spec.id});
+   }
+   await p.locator('.st-key-'+key+'_'+annual+'_load button').click();
+   await fileIdle(p);
+   const download=p.getByRole('button',{name:'Download native CSV',exact:true});await wait(p,download);
+   const pending=p.waitForEvent('download',{timeout:120000});await download.click();
+   const file=await pending;assert.equal(file.suggestedFilename(),spec.file);
+   const saved=out+'/r235-'+country+'.csv';await file.saveAs(saved);
+   const csv=await fs.readFile(saved,'utf8');
+   assert.ok(csv.includes(spec.field.split(' [')[0])&&csv.trim().split(/\r?\n/).length>2);
+   results.push({country,station:spec.id,annualExport:true,locales:['en','de','es','ru'],status:'PASS'});
+   await fs.writeFile(out+'/r235-'+country+'.json',JSON.stringify(results,null,2));
+   await p.screenshot({path:out+'/r235-'+country+'-loaded.png',fullPage:true});
+ }catch(e){
+   await p.screenshot({path:out+'/r235-'+country+'-failure.png',fullPage:true});
+   await fs.writeFile(out+'/r235-'+country+'-failure.json',JSON.stringify({error:String(e),body:(await p.locator('body').innerText()).slice(0,20000),popups:await p.getByRole('option').allTextContents()},null,2));
+   throw e;
+ }finally{await context.close();}
+}
+
 try{
- if(swissOnly){await swissBrowser();}
+ if(r235Country==='CHE'||swissOnly){await swissBrowser();}
+ else if(r235Country){await integratedBrowser(r235Country);}
  else {
  for(const width of [390,1280]){
   const context=await browser.newContext({locale:'de-AT',viewport:{width,height:900},hasTouch:width<600});

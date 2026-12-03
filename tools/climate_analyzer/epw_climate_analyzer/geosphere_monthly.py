@@ -263,6 +263,7 @@ def fetch_monthly_provider_frame(
     metadata: Mapping[str, Any],
     timeout_s: int = geosphere.DEFAULT_TIMEOUT_SECONDS,
     progress_callback: GeoSphereMonthlyProgressCallback | None = None,
+    strict_identity: bool = False,
 ) -> tuple[pd.DataFrame, tuple[str, ...]]:
     """Fetch provider-native monthly rows with bounded calendar-month batches."""
     parameters = _validate_monthly_parameter_names(metadata, provider_parameters)
@@ -303,7 +304,7 @@ def fetch_monthly_provider_frame(
                 time.sleep(geosphere.RETRY_BACKOFF_BASE_SECONDS * (2 ** (attempt - 1)))
         if payload is None:
             raise RuntimeError("GeoSphere monthly provider request failed.") from last_error
-        frames.append(geosphere.parse_station_data_response(payload, station_id, parameters))
+        frames.append(geosphere.parse_station_data_response(payload, station_id, parameters, **({"strict_identity": True} if strict_identity else {})))
         references.append(f"{endpoint}?{urlencode(query)}")
         _emit_progress(
             progress_callback,
@@ -464,6 +465,7 @@ def fetch_monthly_dataset(
     selected_flag_names: Iterable[str] = (),
     timeout_s: int = geosphere.DEFAULT_TIMEOUT_SECONDS,
     progress_callback: GeoSphereMonthlyProgressCallback | None = None,
+    strict_identity: bool = False,
 ) -> CanonicalClimateDataset:
     physical = _validate_monthly_parameter_names(metadata, provider_parameters)
     query_parameters = selected_monthly_query_parameters(
@@ -479,6 +481,7 @@ def fetch_monthly_dataset(
         metadata=metadata,
         timeout_s=timeout_s,
         progress_callback=progress_callback,
+        **({"strict_identity": True} if strict_identity else {}),
     )
     return build_monthly_dataset(
         station=station,

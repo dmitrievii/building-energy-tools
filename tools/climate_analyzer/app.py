@@ -1305,8 +1305,15 @@ def render_geosphere_source() -> None:
     publish_geosphere_admission(st.session_state, ())
     st.subheader(ui_text(st.session_state,"source.measured_heading"))
     import os
-    swiss_enabled=os.environ.get("IGE_R233C3_METEOSWISS")=="1"
-    if swiss_enabled:
+    integrated=os.environ.get("IGE_R235_MEASURED")=="1"
+    swiss_enabled=integrated or os.environ.get("IGE_R233C3_METEOSWISS")=="1"
+    from epw_climate_analyzer import native_calendar_ui as calendar_ui
+    calendar_resource=st.session_state.get("geosphere_resource_id")
+    native_calendar=not integrated and calendar_ui.enabled() and calendar_resource in calendar_ui.SPECS
+    if integrated:
+        from epw_climate_analyzer import measured_integration as integration
+        st.caption(integration.scope_text(st))
+    elif swiss_enabled:
         from epw_climate_analyzer import meteoswiss_ui as swiss
         st.caption(swiss.shared_scope(st))
     else:
@@ -1319,16 +1326,27 @@ def render_geosphere_source() -> None:
     catalogues={}
     swiss_bundles={}
     station_by_id={}
-    try:
-        metadata, supported, stations, catalog, capability_index, parameter_metadata = cached_geosphere_metadata_bundle()
-        station_by_id = {str(station.station_id): station for station in stations}
-        catalogues["geosphere"]=catalog.loc[catalog["station_id"].astype(str).isin(station_by_id)]
-    except Exception as exc:
-        st.error(provider_message(st.session_state,"metadata_failed",error=exc))
-        if not swiss_enabled:
-            return
+    if integrated:
+        catalogues,providers,at_adapter,de_adapter,swiss_bundles,errors=integration.browser_catalogues()
+        from epw_climate_analyzer import meteoswiss_ui as swiss
+        from epw_climate_analyzer import dwd_universal_ui as dwd
+        for source,error in errors.items():
+            st.warning(source+": "+error)
+        with st.container(key="_r235_provider_admission"):
+            st.caption(" · ".join(f"{key}: {len(frame)}" for key,frame in catalogues.items()))
+        with st.container(key="_r233c3_network_admission"):
+            st.caption(" · ".join(f"{key}: {len(catalogues[key])}" for key in swiss_bundles))
+    else:
+        try:
+            metadata, supported, stations, catalog, capability_index, parameter_metadata = cached_geosphere_metadata_bundle()
+            station_by_id = {str(station.station_id): station for station in stations}
+            catalogues["geosphere"]=catalog.loc[catalog["station_id"].astype(str).isin(station_by_id)]
+        except Exception as exc:
+            st.error(provider_message(st.session_state,"metadata_failed",error=exc))
+            if not swiss_enabled:
+                return
 
-    if swiss_enabled:
+    if swiss_enabled and not integrated:
         from epw_climate_analyzer import meteoswiss_ui as swiss
         from epw_climate_analyzer.measured_catalogue import MEASURED_PROVIDERS
         swiss_catalogues,swiss_bundles,errors=swiss.browser_catalogues()
@@ -1338,7 +1356,7 @@ def render_geosphere_source() -> None:
             st.warning("MeteoSwiss · "+network+": "+error)
         with st.container(key="_r233c3_network_admission"):
             st.caption(" · ".join(f"{key}: {len(catalogues[key])}" for key in swiss_catalogues))
-    else:
+    elif not integrated:
         from epw_climate_analyzer.source_parity_longterm_followup import render_hourly_dataset_context
         render_hourly_dataset_context(st)
 
@@ -1387,7 +1405,13 @@ def render_geosphere_source() -> None:
         selected_provider, selected_id = resolve_measured_station(filtered,selected_group_id)
     else:
         selected_provider, selected_id = resolve_measured_station(filtered,selected_group_id,providers=providers)
-    if selected_provider=="geosphere":
+    if integrated:
+        if selected_provider=="geosphere":
+            st.session_state["geosphere_selected_station_id"]=selected_id
+        elif selected_provider!="dwd" and selected_provider not in swiss_bundles:
+            st.error(ui_text(st.session_state,"source.measured_provider_unavailable"))
+            return
+    elif selected_provider=="geosphere":
         st.session_state["geosphere_selected_station_id"]=selected_id
         if swiss_enabled:
             from epw_climate_analyzer.source_parity_longterm_followup import render_hourly_dataset_context
@@ -1482,6 +1506,24 @@ def render_geosphere_source() -> None:
                 expected_epoch=map_view_epoch, selection_key=MEASURED_SELECTION_KEY),
         )
 
+    if integrated:
+        row=filtered.loc[filtered.station_group_id.eq(selected_group_id)].iloc[0]
+        with right:
+            with st.container(key="_r235_station_identity"):
+                st.caption(selected_group_id)
+            if selected_provider=="geosphere":
+                integration.render_at_details(st,row)
+            elif selected_provider=="dwd":
+                dwd.render_details(st,selected_id,row)
+            else:
+                swiss.render_details(st,swiss_bundles[selected_provider],row)
+        if selected_provider=="geosphere":
+            integration.render_at_controls(st,at_adapter,row,set_active_canonical_climate)
+        elif selected_provider=="dwd":
+            dwd.render_controls(st,de_adapter,selected_id,set_active_canonical_climate)
+        else:
+            swiss.render_controls(st,swiss_bundles[selected_provider],row,set_active_canonical_climate)
+        return
     if selected_provider!="geosphere":
         bundle=swiss_bundles[selected_provider]
         row=filtered.loc[filtered.station_group_id.eq(selected_group_id)].iloc[0]
@@ -1550,6 +1592,9 @@ def render_geosphere_source() -> None:
             )
 
 
+    if native_calendar:
+        calendar_ui.render_request(st,calendar_resource,station,metadata,set_active_canonical_climate)
+        return
     if st.session_state.get("geosphere_resource_id") == "klima-v2-1h":
         from epw_climate_analyzer.station_year_ui import render_station_year
         render_station_year(st, station, metadata)
@@ -1761,6 +1806,10 @@ def render_geosphere_source() -> None:
             )
             st.error(provider_message(st.session_state,"load_failed",error=exc))
 
+# Keep a direct entry point for the unified provider-neutral browser.
+# The historical GeoSphere selector wrappers must not intercept DWD/Swiss controls.
+_r235_unwrapped_measured_source=render_geosphere_source
+
 def render_climate_file_source() -> None:
     """Render the product entry page for local or catalog climate selection."""
     st.title(APP_NAME)
@@ -1821,7 +1870,11 @@ def render_climate_file_source() -> None:
         return
 
     if source_mode == "GeoSphere Austria":
-        render_geosphere_source()
+        import os
+        if os.environ.get("IGE_R235_MEASURED")=="1":
+            _r235_unwrapped_measured_source()
+        else:
+            render_geosphere_source()
         return
 
     st.subheader(provider_text(state, "Find a climate from Climate.OneBuilding"))

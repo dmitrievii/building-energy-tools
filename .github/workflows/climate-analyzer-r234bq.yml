@@ -1,0 +1,82 @@
+name: Climate Analyzer R2.34B-Q isolated qualification
+
+on:
+  push:
+    branches:
+      - climate-analyzer-r234a-universal-contract
+      - climate-analyzer-r234c-calendar-native
+    paths:
+      - '.github/workflows/climate-analyzer-r234bq.yml'
+      - 'tools/climate_analyzer/epw_climate_analyzer/geosphere*.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/provider_contract.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/temporal_contract.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/dataset_binding.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/source_parity_ui.py'
+      - 'tools/climate_analyzer/tests/test_r234*.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: r234bq-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  universal-qualification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.14']
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: tools/climate_analyzer/requirements.txt
+      - name: Install report regression dependency
+        if: matrix.python == '3.14'
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - name: Install production dependencies
+        run: python -m pip install -r requirements.txt pytest
+      - name: Compile candidate and tests
+        run: python -m compileall -q app.py epw_climate_analyzer tests
+      - name: Universal contracts, strict transport and selector boundary
+        run: |
+          python -m pytest -v tests/test_r234a_universal_contract.py tests/test_r234b_geosphere_binding.py tests/test_r234bq_universal_runtime.py -k 'not test_live_same_payload_numerical_parity'
+      - name: Live official archive same-payload parity
+        if: matrix.python == '3.14'
+        env:
+          IGE_R234B_LIVE: '1'
+        run: python -m pytest -v -s tests/test_r234bq_universal_runtime.py -k test_live_same_payload_numerical_parity
+  full-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    env:
+      IGE_R234B_UNIVERSAL_GEOSPHERE: '0'
+      IGE_R234B_LIVE: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: tools/climate_analyzer/requirements.txt
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - run: python -m pip install -r requirements.txt pytest
+      - name: Full existing scientific regression and production compatibility
+        run: python -m pytest tests -q --junitxml=artifacts/r234bq-regression.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r234bq-full-regression
+          path: tools/climate_analyzer/artifacts/r234bq-regression.xml
