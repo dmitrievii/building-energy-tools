@@ -86,7 +86,15 @@ class CommunityCloudMemoryHotfixTests(unittest.TestCase):
             "_cached_station_group_options(map_cache_key, 10000, station_groups_all)",
             app,
         )
-        self.assertIn("render_unified_search(col_filter1, state, catalog", app)
+        # Verify the actual shared search call, independent of formatting.
+        nodes={n.name:n for n in ast.parse(app).body if isinstance(n,ast.FunctionDef)}
+        shared=nodes["render_station_catalogue_filters"]
+        calls=[n for n in ast.walk(shared) if isinstance(n,ast.Call)
+               and isinstance(n.func,ast.Name) and n.func.id=="render_unified_search"]
+        self.assertTrue(any([getattr(a,"id",None) for a in n.args[:3]]
+                            ==["col_filter1","state","catalog"] for n in calls))
+        self.assertTrue(any([getattr(a,"id",None) for a in n.args[:3]]
+                            ==["col_filter1","state","searchable"] for n in calls))
         self.assertIn("station_groups_all = _cached_grouped_station_catalog(map_cache_key, filtered_catalog)", app)
         self.assertIn(
             "return station_group_options_from_groups(_station_groups, limit=limit)",

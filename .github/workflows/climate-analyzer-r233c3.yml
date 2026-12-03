@@ -6,6 +6,9 @@ on:
       - 'tools/climate_analyzer/app.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/meteoswiss_ui.py'
       - 'tools/climate_analyzer/tests/test_r233c3*.py'
+      - 'tools/climate_analyzer/tests/test_climate_0_10_12_memory_hotfix.py'
+      - 'tools/climate_analyzer/tests/test_i18n_shell.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/source_parity_ui.py'
       - 'tools/climate_analyzer/scripts/r229_browser.mjs'
       - '.github/workflows/climate-analyzer-r233c3.yml'
   workflow_dispatch:
@@ -31,7 +34,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -r requirements.txt pytest
       - run: python -m compileall -q app.py epw_climate_analyzer tests
-      - run: python -m pytest -v tests/test_r233c*.py
+      - run: python -m pytest -v tests/test_r233c*.py tests/test_climate_0_10_12_memory_hotfix.py tests/test_i18n_shell.py
   shared-browser:
     runs-on: ubuntu-latest
     timeout-minutes: 30
