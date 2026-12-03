@@ -55,7 +55,8 @@ class GeoSphereAdapter:
     provider_id = "geosphere"
 
     def __init__(self, *, metadata_loader: Callable | None = None,
-                 timeout_s: int = geo.DEFAULT_TIMEOUT_SECONDS, progress_callback=None):
+                 timeout_s: int = geo.DEFAULT_TIMEOUT_SECONDS, progress_callback=None,
+                 legacy_monthly_range: tuple[pd.Timestamp, pd.Timestamp] | None = None):
         # Reuse the two existing declarative resource registration functions,
         # not the Streamlit wrapper chain. No production admission occurs here.
         apply_geosphere_resource_overlay()
@@ -63,6 +64,7 @@ class GeoSphereAdapter:
         self._metadata_loader = metadata_loader or geo.fetch_metadata
         self._timeout_s = timeout_s
         self._progress_callback = progress_callback
+        self._legacy_monthly_range = legacy_monthly_range
         self._metadata: dict[CollectionKey, Mapping] = {}
 
     def collections(self):
@@ -159,8 +161,28 @@ class GeoSphereAdapter:
             raise ValueError("Unknown or unmatched selected quality flag")
         return meta, mapping, query
 
+    def _request_range(self, request):
+        start, end = _legacy_range(request)
+        if self._legacy_monthly_range is None:
+            return start, end
+        if request.station.collection.resolution != Resolution.MONTHLY:
+            raise ValueError("Legacy monthly bounds cannot be used for a fixed cadence")
+        original_start, original_end = map(pd.Timestamp, self._legacy_monthly_range)
+        if any(t.tz is None or t != t.floor("min") for t in (original_start, original_end)):
+            raise ValueError("Legacy bounds require explicit whole-minute timestamps")
+        original_start, original_end = original_start.tz_convert("UTC"), original_end.tz_convert("UTC")
+        if original_start > original_end:
+            raise ValueError("Invalid legacy monthly date range")
+        first = original_start.normalize().replace(day=1)
+        last_exclusive = original_end.normalize().replace(day=1) + pd.DateOffset(months=1)
+        if first != start or last_exclusive != pd.Timestamp(request.end_utc):
+            raise ValueError("Legacy monthly dates do not match selected calendar labels")
+        # Preserve the exact existing UI/API boundaries; the sidecar separately
+        # records the full set of selected calendar labels, not physical bounds.
+        return original_start, original_end
+
     def estimate_records(self, request):
-        start,end = _legacy_range(request)
+        start,end = self._request_range(request)
         self._query(request)
         if request.station.collection.resolution == Resolution.MONTHLY:
             return monthly.estimate_monthly_datapoints(start,end,1)
@@ -172,7 +194,7 @@ class GeoSphereAdapter:
 
     def fetch_bound(self, request):
         station = self._station(request.station)
-        start,end = _legacy_range(request)
+        start,end = self._request_range(request)
         meta,mapping,query = self._query(request)
         resource = request.station.collection.collection
         is_monthly = request.station.collection.resolution == Resolution.MONTHLY
