@@ -255,3 +255,81 @@ def test_existing_selector_fetch_boundary_switch(resource_registry,resource,monk
             parity._render_geosphere_resource_selector(legacy,original)
         assert old_fetch.call_count == 1
         assert captured[-1] is new
+
+
+@pytest.mark.parametrize("resource", [k.collection for k in COLLECTIONS[:2]])
+@pytest.mark.parametrize("flags",[(),("tl_flag",),("p_flag","tl_flag")])
+def test_actual_session_selected_query_order_and_numeric_parity(resource_registry,resource,flags,monkeypatch):
+    from types import SimpleNamespace
+    from epw_climate_analyzer.source_parity_longterm_hotfix import (
+        _install_quality_flag_query_selector, QUALITY_FLAG_SELECTION_KEY,
+    )
+    meta=metadata(resource)
+    meta["parameters"].append({"name":"p_flag","long_name":"p_flag","unit":"code"})
+    station=geo.parse_stations(meta)[0]
+    mapping=geo.supported_parameter_mapping(meta,resource_id=resource)
+    variables=("dry_bulb_temperature_c","global_horizontal_radiation_wh_m2","atmospheric_station_pressure_pa")
+    physical=("tl","cglo","p")
+    state={QUALITY_FLAG_SELECTION_KEY:{"resource_id":resource,"flags":flags}}
+    parity=SimpleNamespace(st=SimpleNamespace(session_state=state))
+    monkeypatch.setattr(geo,"provider_parameters_with_quality_flags",geo.provider_parameters_with_quality_flags)
+    _install_quality_flag_query_selector(parity)
+    select=lambda names: parity.provider_parameters_with_quality_flags(meta,names,resource_id=resource)
+    assert select(physical)==physical+flags
+    start=pd.Timestamp("2024-01-01T00:00:00Z")
+    end=pd.Timestamp("2024-01-01T23:59:00Z")
+    step="10min" if resource=="klima-v2-10min" else "h"
+    stamps=[t.isoformat() for t in pd.date_range(start,periods=3,freq=step)]
+    data=payload("00044",stamps,{"tl":[None,7.,8.],"cglo":[None,360.,600.],
+                "p":[None,990.,995.],"tl_flag":[None,10,10],"p_flag":[None,20,20]})
+    with patch.object(geo,"_bounded_get_json",return_value=data) as transfer:
+        candidate=load_candidate(resource_id=resource,station=station,start=start,end=end,
+                                 metadata=meta,canonical_variables=variables,supported_mapping=mapping,
+                                 query_selector=select)
+        candidate_queries=[call.kwargs["params"] for call in transfer.call_args_list]
+    with patch.object(geo,"_bounded_get_json",return_value=data) as transfer:
+        legacy=trim_empty_measured_edges(geo.fetch_station_dataset(station=station,start=start,end=end,
+                  resource_id=resource,metadata=meta,canonical_variables=variables))
+        legacy_queries=[call.kwargs["params"] for call in transfer.call_args_list]
+    assert candidate_queries==legacy_queries
+    assert candidate_queries[0]["parameters"]==",".join(physical+flags)
+    assert_parity(candidate,legacy)
+    for field in candidate.data.attrs[RECEIPT_ATTR]["fields"]:
+        expected=field["native_id"]+"_flag" in flags
+        assert (field["quality_column"] is not None)==expected
+
+
+@pytest.mark.parametrize("committed",[
+    ("tl","cglo","p","tl_flag","tl_flag"),
+    ("tl","cglo","p"),
+    ("tl","cglo","p","p_flag"),
+    ("cglo","tl","p","tl_flag"),
+])
+def test_invalid_committed_sequence_rejected_before_transport(resource_registry,committed):
+    from epw_climate_analyzer.provider_contract import ObservationRequest, StationKey
+    key=COLLECTIONS[0]
+    meta=metadata(key.collection)
+    adapter=GeoSphereAdapter(metadata_loader=lambda **kwargs:meta,
+                             committed_query_parameters=committed)
+    req=ObservationRequest(StationKey(key,"00044"),("tl","cglo","p"),
+            pd.Timestamp("2024-01-01T00:00Z").to_pydatetime(),
+            pd.Timestamp("2024-01-02T00:00Z").to_pydatetime(),("tl_flag",))
+    with patch.object(geo,"fetch_station_provider_frame") as transport:
+        with pytest.raises(ValueError,match="Committed provider query"):
+            adapter.fetch_bound(req)
+        transport.assert_not_called()
+
+
+def test_monthly_committed_order_must_match_native_loader(resource_registry):
+    from epw_climate_analyzer.provider_contract import ObservationRequest, StationKey
+    key=COLLECTIONS[2]
+    meta=metadata(key.collection)
+    adapter=GeoSphereAdapter(metadata_loader=lambda **kwargs:meta,
+                             committed_query_parameters=("tl_mittel","tl_mittel_flag","rr"))
+    req=ObservationRequest(StationKey(key,"00044"),("tl_mittel","rr"),
+            pd.Timestamp("2024-01-01T00:00Z").to_pydatetime(),
+            pd.Timestamp("2024-02-01T00:00Z").to_pydatetime(),("tl_mittel_flag",))
+    with patch.object(monthly,"fetch_monthly_dataset") as transport:
+        with pytest.raises(ValueError,match="Committed monthly query"):
+            adapter.fetch_bound(req)
+        transport.assert_not_called()
