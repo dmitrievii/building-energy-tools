@@ -88,7 +88,8 @@ def collection_metadata(network,fetch=None):
             raise ValueError("Metadata checksum mismatch")
         frames[role]=read_csv(data)
         evidence[role]={"url":url,"sha256":digest,"stac_checksum":checksum,
-                        "columns":list(frames[role]),"rows":len(frames[role]),
+                        "columns":list(frames[role]),"source_headers":list(frames[role].attrs.get("source_csv_headers", ())),
+                        "rows":len(frames[role]),
                         "records":json.loads(frames[role].to_json(orient="records"))}
         if role=="stations":
             frames["normalized_stations"]=parse_stations(data)
