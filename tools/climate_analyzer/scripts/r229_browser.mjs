@@ -526,7 +526,8 @@ async function chooseExactFile(p,ns,key,l,row){
 const fileEvidence=[];
 const swissOnly=process.env.IGE_R233C3_BROWSER==='1';
 const r235Country=process.env.IGE_R235_BROWSER_COUNTRY||'';
-const realRows=(swissOnly||r235Country)?[]:JSON.parse(await fs.readFile(out+'/catalog-file-fixture.json','utf8'));
+const continuityOnly=process.env.IGE_R235A_BROWSER==='1';
+const realRows=(swissOnly||r235Country||continuityOnly)?[]:JSON.parse(await fs.readFile(out+'/catalog-file-fixture.json','utf8'));
 function fileWidget(p,key,l){
  const exact=p.locator('.st-key-'+key+'__i18n_'+l);
  // Measured filter keys are direct locale-specific keys (unlike the
@@ -970,8 +971,130 @@ async function integratedBrowser(country){
  }finally{await context.close();}
 }
 
+async function continuityBrowser(){
+ const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900},acceptDownloads:true});
+ const p=await context.newPage();const results=[];
+ const C='_r233_measured_countries',D='_r233_measured_datasets';
+ const identity=p.locator('.st-key-_r235_station_identity').filter({visible:true});
+ const draft=p.locator('.st-key-_r235a_request_receipt').filter({visible:true});
+ const cache=p.locator('.st-key-_r235a_cache_receipt').filter({visible:true});
+ const specs=[
+   {country:'AUT',dataset:'GeoSphere Austria',id:'105',identity:'geosphere:105',prefix:'r235_at_105',resolution:'Annual',collection:'klima-v2-1y',field:'tl_mittel [°C]',code:'tl_mittel'},
+   {country:'DEU',dataset:'DWD',id:'00044',identity:'dwd:00044',prefix:'r234d_00044',resolution:'Monthly',collection:'cdc-monthly-kl',field:'MO_RR [mm]',code:'MO_RR'},
+   {country:'CHE',dataset:'MeteoSwiss — SwissMetNet',id:'BER',identity:'meteoswiss:smn:BER',prefix:'r233c3_smn_BER',resolution:'Annual',collection:'y',field:'tre200y0 [°C]',code:'tre200y0'}
+ ];
+ const receipts={};
+ async function read(locator){await wait(p,locator);return JSON.parse((await locator.innerText()).trim());}
+ async function clearTag(key,value){
+   const host=fileWidget(p,key,'en');
+   const tags=host.getByTestId('stMultiSelectTagsContainer').filter({visible:true});
+   const label=host.getByText(value,{exact:true}).filter({visible:true});
+   if(!await label.isVisible())return;
+   // Actual remove-button interaction; never assign internal widget state.
+   const named=host.getByRole('button',{name:new RegExp('remove.*'+value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i')}).filter({visible:true});
+   if(await named.count()===1)await named.click();
+   else{
+     const remove=tags.locator('button').filter({visible:true});
+     if(await remove.count()===1)await remove.click();
+     else{const combo=host.getByRole('combobox');await combo.focus();await combo.press('Backspace');}
+   }
+   await label.waitFor({state:'hidden',timeout:15000});await fileIdle(p);
+ }
+ async function filter(spec,previous){
+   if(previous&&previous.country!==spec.country)await clearTag(C,previous.country);
+   await chooseMeasuredFilter(p,C,'en',spec.country);
+   await chooseMeasuredFilter(p,D,'en',spec.dataset);
+ }
+ async function selectStation(spec){
+   const deadline=Date.now()+120000;let clicked=false;
+   while(Date.now()<deadline){
+     const f=await picker(p,'geosphere','en');
+     if(clicked&&await identity.count()===1&&(await identity.innerText()).trim()===spec.identity)return;
+     try{
+       const input=f.locator('#query');if(await input.inputValue()!==spec.id)await input.fill(spec.id,{timeout:5000});
+       await f.locator('main[data-query="'+spec.id+'"]').waitFor({state:'visible',timeout:8000});
+       const row=f.locator('#results button[data-kind="station"][data-provider-id="'+spec.id+'"][data-exact="true"]').filter({hasText:spec.dataset});
+       await row.waitFor({state:'visible',timeout:8000});assert.equal(await row.count(),1);
+       await row.click({timeout:5000});clicked=true;await fileIdle(p);
+     }catch(e){if(!/Timeout|detached/i.test(String(e)))throw e;}
+   }
+   throw Error('Station selection did not commit '+spec.identity);
+ }
+ async function selectResolution(spec){
+   const widget=p.locator('.st-key-'+spec.prefix+'_resolution__i18n_en').filter({visible:true});
+   const field=p.locator('.st-key-'+spec.prefix+'_'+spec.collection+'_variables__i18n_en').filter({visible:true});
+   if(await field.isVisible())return;
+   const opt=p.getByRole('option',{name:spec.resolution,exact:true}).filter({visible:true});
+   const combo=widget.getByRole('combobox');
+   const actions=[
+     async()=>{const b=widget.locator('button[aria-haspopup="listbox"]').filter({visible:true});if(await b.count()===1&&await b.getAttribute('aria-expanded')!=='true')await b.click({timeout:5000});},
+     async()=>{await combo.focus();await combo.press('ArrowDown');},
+     async()=>{await combo.click({timeout:5000});}
+   ];
+   for(const action of actions){if(await opt.count()===1)break;try{await action();await opt.waitFor({state:'visible',timeout:3500});}catch{}}
+   assert.equal(await opt.count(),1);await opt.click();await fileIdle(p);await wait(p,field);
+ }
+ try{
+   const cold=Date.now();
+   await p.goto(root);await locale(p,'en');await mode(p,'geosphere','en');await picker(p,'geosphere','en');
+   const first=await read(cache);
+   assert.equal(first.errors,0);assert.ok(first.retained,'Public catalogue snapshot not retained within budget');
+   assert.ok(first.estimated_bytes>0&&first.estimated_bytes<=first.budget_bytes);
+   results.push({stage:'cold',elapsed_ms:Date.now()-cold,...first});
+   let previous=null;
+   for(const spec of specs){
+     const started=Date.now();
+     await filter(spec,previous);await selectStation(spec);await selectResolution(spec);
+     await chooseMeasuredFilter(p,spec.prefix+'_'+spec.collection+'_variables','en',spec.field);
+     await fileIdle(p);const request=await read(draft);
+     assert.equal(request.prefix,spec.prefix+'_'+spec.collection);
+     assert.deepEqual(request.variables,[spec.code]);receipts[spec.identity]=request;
+     await verifyHighlight(p,'geosphere',{providerId:spec.id});
+     const warm=await read(cache);assert.equal(warm.snapshot_id,first.snapshot_id);assert.ok(warm.hit);assert.equal(warm.builds,first.builds);
+     results.push({stage:'select',country:spec.country,request,elapsed_ms:Date.now()-started,cache:warm});
+     previous=spec;
+   }
+   for(const spec of specs){
+     const started=Date.now();
+     await filter(spec,previous);
+     // No station click or resolution/variable re-selection on revisit.
+     await wait(p,identity.getByText(spec.identity,{exact:true}));
+     await fileIdle(p);assert.deepEqual(await read(draft),receipts[spec.identity]);
+     await verifyHighlight(p,'geosphere',{providerId:spec.id});
+     const warm=await read(cache);assert.ok(warm.hit);assert.equal(warm.snapshot_id,first.snapshot_id);assert.equal(warm.builds,first.builds);
+     results.push({stage:'restore',country:spec.country,request:receipts[spec.identity],elapsed_ms:Date.now()-started,cache:warm});
+     previous=spec;
+   }
+   for(const language of ['de','es','ru','en']){
+     await setLocale(p,language);await picker(p,'geosphere',language);await fileIdle(p);
+     assert.equal((await identity.innerText()).trim(),previous.identity);
+     assert.deepEqual(await read(draft),receipts[previous.identity]);
+   }
+   // Explicit live Swiss activation, then return to the same catalogue.
+   // Source switching/selection alone must not replace the active dataset.
+   await p.locator('.st-key-'+previous.prefix+'_'+previous.collection+'_load button').click();
+   await fileIdle(p);await wait(p,p.getByRole('button',{name:'Download native CSV',exact:true}));
+   const source=p.locator('.st-key-_r219_nav_Climate_source_button button');
+   await wait(p,source);await source.click();await fileIdle(p);
+   const active=p.getByTestId('stAlert').filter({hasText:'Current climate:'}).filter({visible:true});
+   await wait(p,active);const activeText=(await active.innerText()).trim();
+   await filter(specs[0],previous);await wait(p,identity.getByText(specs[0].identity,{exact:true}));
+   await fileIdle(p);assert.equal((await active.innerText()).trim(),activeText);
+   assert.deepEqual(await read(draft),receipts[specs[0].identity]);
+   const warm=await read(cache);assert.equal(warm.snapshot_id,first.snapshot_id);assert.ok(warm.hit);
+   results.push({stage:'active-climate-preserved',active:activeText,cache:warm,status:'PASS'});
+   await fs.writeFile(out+'/r235a-continuity.json',JSON.stringify(results,null,2));
+   await p.screenshot({path:out+'/r235a-final.png',fullPage:true});
+ }catch(e){
+   await fs.writeFile(out+'/r235a-continuity.json',JSON.stringify(results,null,2));
+   await fs.writeFile(out+'/r235a-failure.json',JSON.stringify({error:String(e),body:(await p.locator('body').innerText()).slice(0,20000),popups:await p.getByRole('option').allTextContents()},null,2));
+   await p.screenshot({path:out+'/r235a-failure.png',fullPage:true});throw e;
+ }finally{await context.close();}
+}
+
 try{
- if(r235Country==='CHE'||swissOnly){await swissBrowser();}
+ if(continuityOnly){await continuityBrowser();}
+ else if(r235Country==='CHE'||swissOnly){await swissBrowser();}
  else if(r235Country){await integratedBrowser(r235Country);}
  else {
  for(const width of [390,1280]){

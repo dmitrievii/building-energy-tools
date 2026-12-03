@@ -28,12 +28,12 @@ _RESOLUTIONS={
 def cached_bundle(collection):
     return DWDProviderAdapter().bundle(collection)
 
-def browser_catalogue():
+def browser_catalogue(loader=cached_bundle):
     """Independent collection admission; one failure does not hide others."""
     bundles,errors={},{}
     for collection in COLLECTIONS:
         try:
-            rows,archives=cached_bundle(collection)
+            rows,archives=loader(collection)
             if rows.empty:
                 raise ValueError("Empty DWD collection")
             bundles[collection]=(rows,archives)
@@ -59,6 +59,10 @@ def browser_catalogue():
     return catalog.reset_index(drop=True),adapter,errors
 
 def _keys(adapter,station_id):
+    lookup=getattr(adapter,"_r235a_station_resolutions",None)
+    if lookup is not None:
+        return tuple(key for key in COLLECTIONS if key in adapter._catalogues and
+                     key.resolution.value in lookup.get(station_id,()))
     return tuple(key for key in COLLECTIONS if key in adapter._catalogues
                  and any(s.key.native_id==station_id for s in adapter.stations(key)))
 
@@ -104,9 +108,10 @@ def render_controls(st,adapter,station_id,activate):
     st.caption(labels[5])
     st.caption(labels[6])
     st.caption(key.collection+" · "+low.isoformat()+" … "+high.isoformat())
+    from .measured_session import date_control,request_receipt
     a,b=st.columns(2)
-    first=a.date_input(labels[1],default_start,min_value=low,max_value=high,key=prefix+"_from")
-    last=b.date_input(labels[2],high,min_value=low,max_value=high,key=prefix+"_through")
+    first=date_control(a,state,labels[1],default_start,min_value=low,max_value=high,key=prefix+"_from")
+    last=date_control(b,state,labels[2],high,min_value=low,max_value=high,key=prefix+"_through")
     try:
         start,stop=_resolve_dates(key,first,last)
     except ValueError as exc:
@@ -116,6 +121,7 @@ def render_controls(st,adapter,station_id,activate):
     variables={v.native_id:v for v in adapter.variables(station)}
     selected=localized_multiselect(st,state,labels[3],list(variables),default=[],
         key=prefix+"_variables",format_func=lambda name: f"{name} [{variables[name].native_unit}]")
+    request_receipt(st,prefix,first,last,selected)
     if st.button(labels[4],type="primary",key=prefix+"_load"):
         if not selected:
             st.warning(labels[7])

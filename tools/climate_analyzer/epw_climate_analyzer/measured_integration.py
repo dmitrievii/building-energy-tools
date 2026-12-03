@@ -90,6 +90,10 @@ def browser_catalogues(at_loader=at_catalogue,de_loader=dwd.browser_catalogue,sw
     return catalogues,provider_specs(),at_adapter,de_adapter,bundles,errors
 
 def at_keys(adapter,station_id):
+    lookup=getattr(adapter,"_r235a_station_resolutions",None)
+    if lookup is not None:
+        return tuple(key for key in AT_KEYS if key in adapter._metadata and
+                     key.resolution.value in lookup.get(station_id,()))
     return tuple(key for key in AT_KEYS if key in adapter._metadata and
                  any(s.key.native_id==station_id for s in adapter.stations(key)))
 
@@ -172,11 +176,13 @@ def render_at_controls(st,adapter,row,activate):
         default_start=max(low,(pd.Timestamp(high)-pd.DateOffset(years=1)).date())
     prefix="r235_at_"+sid+"_"+key.collection
     st.caption(label[6]);st.caption(label[12])
+    from .measured_session import date_control,request_receipt
     a,b=st.columns(2)
-    first=a.date_input(label[1],default_start,min_value=low,max_value=high,key=prefix+"_from")
-    last=b.date_input(label[2],default_end,min_value=low,max_value=high,key=prefix+"_through")
+    first=date_control(a,state,label[1],default_start,min_value=low,max_value=high,key=prefix+"_from")
+    last=date_control(b,state,label[2],default_end,min_value=low,max_value=high,key=prefix+"_through")
     selected=localized_multiselect(st,state,label[3],list(variables),default=[],key=prefix+"_variables",
         format_func=lambda code:f"{code} [{params[code].unit}]")
+    request_receipt(st,prefix,first,last,selected)
     if selected:
         st.dataframe(pd.DataFrame([{"Code":v,"Description":params[v].long_name,
             "Unit":params[v].unit} for v in selected]),hide_index=True,use_container_width=True)

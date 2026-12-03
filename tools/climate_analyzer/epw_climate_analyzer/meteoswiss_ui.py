@@ -220,11 +220,13 @@ def render_controls(st,bundle,row,activate):
     k=key+"_"+res
     st.caption(label[6])
     st.caption(label[12])
+    from .measured_session import date_control,request_receipt
     a,b=st.columns(2)
-    first=a.date_input(label[1],default_start,min_value=low,max_value=high,key=k+"_from")
-    last=b.date_input(label[2],high,min_value=low,max_value=high,key=k+"_through")
+    first=date_control(a,state,label[1],default_start,min_value=low,max_value=high,key=k+"_from")
+    last=date_control(b,state,label[2],high,min_value=low,max_value=high,key=k+"_through")
     selected=localized_multiselect(st,state,label[3],list(variables),default=[],key=k+"_variables",
         format_func=lambda code:f"{code} [{variables[code]['unit']}]")
+    request_receipt(st,k,first,last,selected)
     if selected:
         st.dataframe(pd.DataFrame([{"Code":c,"Description":variables[c]["description"],
             "Unit":variables[c]["unit"],"Admission":variables[c]["status"]} for c in selected]),
