@@ -1,7 +1,7 @@
 """DWD CDC historical ten-minute observations (R2.33B candidate).
 
 Only official historical ZIPs; no recent/now, interpolation or EPW conversion.
-Initially admit UTC-era archives (2000 onward). Metadata periods are archive
+Normalize pre-2000 fixed MEZ and later UTC timestamps. Metadata periods are archive
 coverage, not a guarantee of observations or unchanged station location.
 """
 from __future__ import annotations
@@ -46,9 +46,10 @@ PRODUCTS = {
         "LS_10": ("horizontal_infrared_radiation_intensity_wh_m2", 10000.0 / 3600.0),
         "SD_10": ("sunshine_duration_s", 3600.0),
     }),
-    # Total precipitation must not silently become liquid-only precipitation.
-    # RWS_10 admission requires reconciliation with the canonical rain/snow
-    # semantics; leave it out of the first observation route.
+    "precipitation": ("nieder", "rr", {
+        "RWS_10": ("total_precipitation_depth_mm", 1.0),
+        "RWS_DAU_10": ("precipitation_duration_min", 1.0),
+    }),
 }
 
 @dataclass(frozen=True)
@@ -82,8 +83,14 @@ def parse_archive_index(product, html):
         station, begin, end = match.groups()
         start = pd.to_datetime(begin, format="%Y%m%d", utc=True)
         finish = pd.to_datetime(end, format="%Y%m%d", utc=True)
-        if start < MIN_UTC or finish < start:
+        if finish < start:
             continue
+        # Dates in file names are provider dates. Normalize pre-2000 bounds
+        # and retain a conservative inclusive day envelope for selection.
+        if start < MIN_UTC:
+            start -= pd.Timedelta(hours=1)
+        if finish < MIN_UTC:
+            finish -= pd.Timedelta(hours=1)
         item = Archive(product, station, start, finish, BASE + product + "/historical/" + href)
         out[item.url] = item
     if not out:
@@ -170,8 +177,10 @@ def parse_product_zip(archive, payload, selected, start, end):
     if not ids.eq(archive.station_id).all():
         raise ValueError("DWD archive station identity mismatch")
     stamps = pd.to_datetime(raw["MESS_DATUM"].str.strip(), format="%Y%m%d%H%M", utc=True, errors="raise")
-    if (stamps < MIN_UTC).any() or (stamps.dt.minute % 10 != 0).any():
+    if (stamps.dt.minute % 10 != 0).any():
         raise ValueError("Unsupported DWD timestamp convention")
+    # DWD MEZ is fixed UTC+1, including summer; never Europe/Berlin DST.
+    stamps = stamps.where(stamps >= MIN_UTC, stamps - pd.Timedelta(hours=1))
     raw.index = pd.DatetimeIndex(stamps)
     raw = raw.loc[(raw.index >= _utc(start)) & (raw.index <= _utc(end))]
     if raw.index.has_duplicates:
@@ -184,6 +193,9 @@ def parse_product_zip(archive, payload, selected, start, end):
             raise ValueError("DWD field missing: " + field)
         values = pd.to_numeric(raw[field].str.strip(), errors="raise")
         frame[canonical] = values.mask(values.eq(-999)) * factor
+    if archive.product == "precipitation" and "RWS_IND_10" in raw:
+        indicator = pd.to_numeric(raw["RWS_IND_10"].str.strip(), errors="raise")
+        frame["dwd_precipitation_indicator"] = indicator.mask(indicator.eq(-999))
     for field in raw.columns:
         if re.fullmatch(r"QN(?:_\d+)?", field):
             values = pd.to_numeric(raw[field].str.strip(), errors="raise")
@@ -192,8 +204,8 @@ def parse_product_zip(archive, payload, selected, start, end):
 
 def fetch_station_dataset(station, archives, start, end, canonical_variables, get=_get):
     start, end = _utc(start), _utc(end)
-    if start < MIN_UTC or end < start:
-        raise ValueError("DWD currently admits historical UTC data from 2000 onward")
+    if end < start:
+        raise ValueError("DWD end date precedes start date")
     station_id = str(station["station_id"])
     requested = set(canonical_variables)
     products = available_products(archives, station_id)
@@ -229,7 +241,7 @@ def fetch_station_dataset(station, archives, start, end, canonical_variables, ge
     data.attrs.update(canonical_analysis_timezone_name="Europe/Berlin",
                       canonical_standard_utc_offset_hours=1.0,
                       canonical_requested_start=start.isoformat(),canonical_requested_end=end.isoformat(),
-                      dwd_interval_semantics="instantaneous TU; preceding interval wind and solar")
+                      dwd_interval_semantics="TU instantaneous; wind/solar/precipitation provider reference timestamps; precipitation instrument delay not corrected")
     return CanonicalClimateDataset(
         climate_id="dwd:10min:historical:"+station_id,
         display_name=str(station["name"])+" — DWD 10 min",
@@ -241,7 +253,9 @@ def fetch_station_dataset(station, archives, start, end, canonical_variables, ge
         provenance=ClimateProvenance("Deutscher Wetterdienst (DWD)","CDC historical 10-minute observations",
             "DWD CDC ZIP / semicolon text","DWD station "+station_id,"\n".join(references),station_id,
             datetime.now(timezone.utc).isoformat(),
-            ("Official historical archives only; raw quality levels preserved.",
+            ("Official historical archives only; raw quality levels preserved. CC BY 4.0; Deutscher Wetterdienst.",
+             "Before 2000 fixed MEZ (UTC+1) converted to UTC; subsequent timestamps already UTC.",
+             "Precipitation is total water-equivalent depth, not liquid-only; instrument-dependent delay retained.",
              "Solar interval energy converted from J/cm² to Wh/m².",
              "Missing values remain missing; station coordinates reflect catalogue metadata, not historic relocation history.")),
     )
