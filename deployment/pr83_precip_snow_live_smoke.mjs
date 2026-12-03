@@ -440,7 +440,7 @@ try {
   page.on('console', (message) => { if (message.type() === 'error') report.console_errors.push(message.text()); });
   page.on('response', (response) => { if (response.status() >= 400) report.http_errors.push({ status: response.status(), url: response.url() }); });
   await page.goto(TARGET_URL, { waitUntil: 'domcontentloaded', timeout: 60_000 });
-  let frame = await chooseAndWait(page, 'GeoSphere Austria', 'GeoSphere Austria — measured historical station data');
+  let frame = await chooseAndWait(page, 'Measured Climate', 'Find measured climate data');
   frame = await appFrame(page, 'Selected resource: klima-v2-10min', 30_000); report.checks.resource = 'klima-v2-10min';
   const station = await selectStationByName(page, frame, fixture.station_name, fixture.station_id); frame = station.frame; report.checks.station = station.metadata;
   const fromValue = await setDateInput(page, 'From date (UTC)', fixture.ui_start_date);

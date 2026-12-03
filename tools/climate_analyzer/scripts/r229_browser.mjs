@@ -718,12 +718,32 @@ try{
      await evidence(p,'onebuilding-map-selection',width);
      // GeoSphere route uses real provider metadata, not a local fixture.
      await mode(p,'geosphere','en');
+     await wait(p,p.getByRole('heading',{name:cats.en['source.measured_heading'],exact:true}));
+     const measuredPicker=await picker(p,'geosphere','en');
+     await measuredPicker.locator('main[data-ready="true"]').waitFor({state:'visible',timeout:60000});
+     await wait(p,p.locator('.st-key-_r233_measured_countries__i18n_en [role="combobox"]'));
+     await wait(p,p.locator('.st-key-_r233_measured_datasets__i18n_en [role="combobox"]'));
+     const admission=p.locator('.st-key-_r233_measured_admission');
+     await wait(p,admission);
+     const admitted=(await admission.innerText()).match(/([\d,]+) of ([\d,]+)/);
+     assert.ok(admitted&&admitted[1]===admitted[2],'Measured catalogue not initially unrestricted');
      const geosphereBefore=await verifyDraftIsolation(p,'geosphere',['Wi','Wie','Wien']);
      await choose(p,'geosphere','en','Wien',2761369);
      await checkUnified(p,'en','geosphere',2761369);
      await recordCommitCost(p,'geosphere',geosphereBefore);
      await verifyWorldMap(p,'geosphere',48.2085,16.3721);
      await verifyMapReset(p,'geosphere');
+     const beforeFilter=await admission.innerText();
+     for(const [key,value] of [['_r233_measured_countries','AUT'],['_r233_measured_datasets','GeoSphere Austria']]){
+       const combo=p.locator('.st-key-'+key+'__i18n_en [role="combobox"]');
+       await combo.click();
+       const option=p.getByRole('option',{name:value,exact:true}).filter({visible:true});
+       await option.click({timeout:30000});
+       await fileIdle(p);
+       assert.equal(await admission.innerText(),beforeFilter,'Single admitted provider filter changed station count');
+       const selected=await liveMap(p,data=>data.count>100);
+       assert.ok(selected.highlights.length===1,'Measured filter lost selected station highlight');
+     }
      await evidence(p,'geosphere-map-selection',width);
      // Return to the EPW route before testing automatic locale.
      await mode(p,'find','en');
