@@ -604,33 +604,73 @@ async function openFileOptions(p,key,l,{minimum=2,expected=null}={}){
 }
 
 async function chooseMeasuredFilter(p,key,l,value){
- // Unlike file variants these are multiselects. Resolve the exact keyed
- // host independently of transient input/popup children during reruns.
+ // HF3: the HF2 artifact (15718684893) contains live React Aria
+ // stMultiSelect controls, not BaseWeb. Use actual accessible native
+ // interactions, keeping BaseWeb only as an older-runtime fallback.
  const deadline=Date.now()+90000;
- const selected=()=>fileWidget(p,key,l).getByText(value,{exact:true});
+ const selected=()=>fileWidget(p,key,l).getByText(value,{exact:true}).filter({visible:true});
  const option=p.getByRole('option',{name:value,exact:true}).filter({visible:true});
+ const opened=()=>option.count().then(n=>n===1);
  let lastError;
  while(Date.now()<deadline){
    await fileIdle(p);
    const host=fileWidget(p,key,l);
    try{
-     if(await selected().count()===1&&await selected().isVisible())return;
      await host.waitFor({state:'visible',timeout:8000});
-     const control=host.locator('[data-baseweb="select"]').filter({visible:true});
-     const combo=host.locator('input[role="combobox"],[role="combobox"]').filter({visible:true}).first();
-     if(!await option.count()){
-       await control.first().scrollIntoViewIfNeeded({timeout:5000});
-       await control.first().click({timeout:5000});
+     if(await selected().count()===1){
+       await widgetContract(p,key,l,'measured-already-committed');
+       return;
      }
-     if(!await option.count()&&await combo.count()){
-       await combo.fill(value,{timeout:5000}).catch(()=>{});
-       await combo.press('ArrowDown',{timeout:5000}).catch(()=>{});
+     const combo=host.getByRole('combobox').filter({visible:true});
+     await combo.waitFor({state:'visible',timeout:8000});
+     assert.equal(await combo.count(),1,'Expected one native measured combobox');
+     await widgetContract(p,key,l,'measured-before-open');
+     const racButton=host.locator('button[aria-haspopup="listbox"]').filter({visible:true});
+     const baseweb=host.locator('[data-baseweb="select"]').filter({visible:true});
+     const actions=[
+       ['react-aria-button',async()=>{
+         if(await racButton.count()!==1)return false;
+         if(await racButton.getAttribute('aria-expanded')==='true')return false;
+         await racButton.click({timeout:5000});return true;
+       }],
+       ['keyboard-arrow-down',async()=>{
+         await combo.focus({timeout:5000});
+         await combo.press('ArrowDown',{timeout:5000});return true;
+       }],
+       ['native-input',async()=>{await combo.click({timeout:5000});return true;}],
+       ['legacy-baseweb',async()=>{
+         if(await baseweb.count()!==1)return false;
+         await baseweb.click({timeout:5000});return true;
+       }],
+       ['native-type',async()=>{await combo.fill(value,{timeout:5000});return true;}]
+     ];
+     let method='already-open';
+     for(const [name,action] of actions){
+       if(await opened())break;
+       try{
+         if(!await action())continue;
+         method=name;
+         await option.waitFor({state:'visible',timeout:2500});
+       }catch(e){
+         await widgetContract(p,key,l,'measured-'+name+'-not-open');
+       }
      }
-     await option.waitFor({state:'visible',timeout:5000});
+     // One option is valid for a single admitted provider. Never use an
+     // arbitrary first option, a synthetic DOM event, or direct state writes.
+     assert.equal(await option.count(),1,'Native measured option is not uniquely visible');
+     await widgetContract(p,key,l,'measured-'+method+'-open');
      await option.click({timeout:5000});
      await selected().waitFor({state:'visible',timeout:8000});
+     // React Aria exposes committed tags separately from search input.
+     // Require a visible tag, not merely a matching typed string.
+     const tags=host.getByTestId('stMultiSelectTagsContainer').filter({visible:true});
+     if(await tags.count()===1){
+       await tags.getByText(value,{exact:true}).filter({visible:true}).waitFor({state:'visible',timeout:8000});
+     }
      await fileIdle(p);
+     await selected().waitFor({state:'visible',timeout:8000});
      await widgetContract(p,key,l,'measured-committed');
+     console.log('R233A HF3 NATIVE FILTER',JSON.stringify({key,locale:l,value,method,status:'PASS'}));
      return;
    }catch(e){
      lastError=e;
@@ -799,7 +839,7 @@ try{
        await verifyHighlight(p,'geosphere',expectedStation);
      }
      // The canonical filters must survive localized widget recreation.
-     for(const language of ['de','en']){
+     for(const language of ['de','es','ru','en']){
        await setLocale(p,language);
        await picker(p,'geosphere',language);
        await fileIdle(p);
@@ -810,8 +850,8 @@ try{
        await verifyHighlight(p,'geosphere',expectedStation);
      }
      assert.equal(await admission.innerText(),beforeFilter,'Locale change altered admitted station count');
-     console.log('R233A HF1 MEASURED FILTERS',JSON.stringify({filters,stationCount:beforeMap.count,
-       selection:{lat:expectedStation.lat,lon:expectedStation.lon},locales:['en','de','en'],status:'PASS'}));
+     console.log('R233A HF3 MEASURED FILTERS',JSON.stringify({filters,stationCount:beforeMap.count,
+       selection:{lat:expectedStation.lat,lon:expectedStation.lon},locales:['en','de','es','ru','en'],status:'PASS'}));
      await evidence(p,'geosphere-map-selection',width);
      // Return to the EPW route before testing automatic locale.
      await mode(p,'find','en');
