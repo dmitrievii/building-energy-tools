@@ -90,7 +90,10 @@ def dictionary_audit(network,raw):
             status="metadata_mismatch"
             sample_ok=(s.spec.timing=="snow_06utc" and
                        bool(re.search(r"morning|6\s*utc|06:00",description,re.I)))
-            if (resolution==s.spec.resolution and unit_key(row[unit])==s.spec.source_unit and
+            extrema_ok=(s.spec.statistic not in ("min","max") or
+                        (not re.search(r"mean|average",description,re.I) and
+                         (s.spec.resolution=="d" or bool(re.search(r"absolute|extreme",description,re.I)))))
+            if (resolution==s.spec.resolution and unit_key(row[unit])==s.spec.source_unit and extrema_ok and
                 (stat_matches(description,s.spec.statistic) or sample_ok) and
                 re.search(s.description_pattern,description,re.I)):
                 status="matched"
@@ -165,6 +168,8 @@ def monthly_anomalies(f,baseline_start=1991,baseline_end=2020):
     the selected homogeneous series, not misrepresented as official normals.
     """
     v=_series(f,"m")
+    if baseline_end>=pd.Timestamp.now(tz="UTC").year:
+        raise ValueError("Reference period must consist of completed years")
     if baseline_end-baseline_start!=29:
         raise ValueError("A complete 30-year reference period is required")
     expected=pd.date_range(f"{baseline_start}-01-01",f"{baseline_end}-12-01",freq="MS",tz="UTC")
@@ -172,6 +177,8 @@ def monthly_anomalies(f,baseline_start=1991,baseline_end=2020):
     if base.isna().any():
         raise ValueError("Incomplete monthly reference period")
     normals=base.groupby(base.index.month).mean()
+    current_month=pd.Timestamp.now(tz="UTC").normalize().replace(day=1)
+    v=v.loc[v.index<current_month]
     all_months=pd.date_range(v.index.min(),v.index.max(),freq="MS",tz="UTC")
     v=v.reindex(all_months)
     result=pd.DataFrame({"value":v,"baseline_mean":normals.reindex(v.index.month).to_numpy()},index=v.index)
