@@ -44,6 +44,37 @@ class MeasuredCatalogueTests(unittest.TestCase):
         self.assertRaises(ValueError,resolve_measured_station,at,"test-de:105",providers=registry)
         self.assertEqual(len(filter_measured_catalogue(combined,None,[],["Test DE"])),1)
 
+    def test_country_dataset_intersection_clear_and_selection_retention(self):
+        registry={**MEASURED_PROVIDERS,
+                  "test-de":MeasuredProvider("test-de","Test DE","DEU","test-de")}
+        combined=build_measured_catalogue({"geosphere":self.at,
+            "test-de":self.at.iloc[:1].assign(name="Test Berlin",latitude=52.5,longitude=13.4)},
+            providers=registry)
+        state={"selected":"geosphere:112"}
+        def apply(countries=(),datasets=()):
+            admitted=filter_measured_catalogue(combined,None,countries,datasets)
+            result=navigation_state(state,admitted,None,namespace="geosphere",
+                filter_identity=(tuple(countries),tuple(datasets)),id_column="station_group_id",
+                epoch_key="epoch",selection_key="selected")
+            return admitted,result[2]
+        admitted,selected=apply()
+        self.assertEqual(len(admitted),3)
+        self.assertEqual(selected,"geosphere:112")
+        admitted,selected=apply(["AUT"],["GeoSphere Austria"])
+        self.assertEqual(set(admitted.station_group_id),{"geosphere:105","geosphere:112"})
+        self.assertEqual(selected,"geosphere:112")
+        admitted,selected=apply()
+        self.assertEqual(len(admitted),3)
+        self.assertEqual(selected,"geosphere:112")
+        admitted,selected=apply(["AUT"],["Test DE"])
+        self.assertTrue(admitted.empty)
+        self.assertIsNone(selected)
+        self.assertNotIn("selected",state)
+        self.assertRaises(ValueError,resolve_measured_station,admitted,"geosphere:112")
+        admitted,selected=apply(["DEU"],["Test DE"])
+        self.assertEqual(selected,"test-de:105")
+        self.assertEqual(resolve_measured_station(admitted,selected,providers=registry),("test-de","105"))
+
     def test_city_navigation_does_not_filter_and_exact_id_is_native(self):
         catalogue=build_measured_catalogue({"geosphere":self.at})
         choice={"kind":"place","id":1,"latitude":47.1,"longitude":15.4}
