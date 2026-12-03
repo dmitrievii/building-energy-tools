@@ -64,6 +64,9 @@ class BoundClimateDataset:
 
     @property
     def reference_label_origin(self) -> str:
+        columns = self.dataset.data.attrs.get("provider_reference_label_columns", ())
+        if columns and all(column in self.dataset.data.columns for column in columns):
+            return "original provider reference labels retained in " + ", ".join(columns)
         raw_column = self.dataset.data.attrs.get("geosphere_raw_reference_label_column")
         if isinstance(raw_column, str) and raw_column in self.dataset.data.columns:
             return "original provider reference labels retained in " + raw_column
