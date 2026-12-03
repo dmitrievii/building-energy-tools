@@ -153,8 +153,15 @@ class ObservationRequest:
     variable_ids: tuple[str, ...]
     start_utc: datetime
     end_utc: datetime
+    quality_flag_ids: tuple[str, ...] = ()
 
     def __post_init__(self):
+        if not isinstance(self.quality_flag_ids, tuple):
+            raise ValueError("Immutable quality flag selection required")
+        for flag in self.quality_flag_ids:
+            _identifier(flag)
+        if len(set(self.quality_flag_ids)) != len(self.quality_flag_ids):
+            raise ValueError("Duplicate requested quality flag")
         if not isinstance(self.variable_ids, tuple) or not self.variable_ids:
             raise ValueError("Explicit nonempty immutable variable selection required")
         for value in self.variable_ids:
