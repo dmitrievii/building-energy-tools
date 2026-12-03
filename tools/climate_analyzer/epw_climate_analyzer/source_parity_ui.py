@@ -897,7 +897,7 @@ def _render_psychrometric_integrity_footer(
 
 
 def _render_canonical_analysis(legacy: Any, dataset: CanonicalClimateDataset) -> None:
-    if dataset.data.attrs.get("native_calendar_capability_only") is True:
+    if dataset.data.attrs.get("native_calendar_capability_only") is True or dataset.data.attrs.get("native_observation_capability_only") is True:
         from .native_calendar_ui import render_analysis
         return render_analysis(legacy,dataset)
     legacy._ensure_analysis_dependencies(include_solar=True, include_comparison=True)
