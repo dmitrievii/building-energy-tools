@@ -605,33 +605,73 @@ async function openFileOptions(p,key,l,{minimum=2,expected=null}={}){
 }
 
 async function chooseMeasuredFilter(p,key,l,value){
- // Unlike file variants these are multiselects. Resolve the exact keyed
- // host independently of transient input/popup children during reruns.
+ // HF3: the HF2 artifact (15718684893) contains live React Aria
+ // stMultiSelect controls, not BaseWeb. Use actual accessible native
+ // interactions, keeping BaseWeb only as an older-runtime fallback.
  const deadline=Date.now()+90000;
- const selected=()=>fileWidget(p,key,l).getByText(value,{exact:true});
+ const selected=()=>fileWidget(p,key,l).getByText(value,{exact:true}).filter({visible:true});
  const option=p.getByRole('option',{name:value,exact:true}).filter({visible:true});
+ const opened=()=>option.count().then(n=>n===1);
  let lastError;
  while(Date.now()<deadline){
    await fileIdle(p);
    const host=fileWidget(p,key,l);
    try{
-     if(await selected().count()===1&&await selected().isVisible())return;
      await host.waitFor({state:'visible',timeout:8000});
-     const control=host.locator('[data-baseweb="select"]').filter({visible:true});
-     const combo=host.locator('input[role="combobox"],[role="combobox"]').filter({visible:true}).first();
-     if(!await option.count()){
-       await control.first().scrollIntoViewIfNeeded({timeout:5000});
-       await control.first().click({timeout:5000});
+     if(await selected().count()===1){
+       await widgetContract(p,key,l,'measured-already-committed');
+       return;
      }
-     if(!await option.count()&&await combo.count()){
-       await combo.fill(value,{timeout:5000}).catch(()=>{});
-       await combo.press('ArrowDown',{timeout:5000}).catch(()=>{});
+     const combo=host.getByRole('combobox').filter({visible:true});
+     await combo.waitFor({state:'visible',timeout:8000});
+     assert.equal(await combo.count(),1,'Expected one native measured combobox');
+     await widgetContract(p,key,l,'measured-before-open');
+     const racButton=host.locator('button[aria-haspopup="listbox"]').filter({visible:true});
+     const baseweb=host.locator('[data-baseweb="select"]').filter({visible:true});
+     const actions=[
+       ['react-aria-button',async()=>{
+         if(await racButton.count()!==1)return false;
+         if(await racButton.getAttribute('aria-expanded')==='true')return false;
+         await racButton.click({timeout:5000});return true;
+       }],
+       ['keyboard-arrow-down',async()=>{
+         await combo.focus({timeout:5000});
+         await combo.press('ArrowDown',{timeout:5000});return true;
+       }],
+       ['native-input',async()=>{await combo.click({timeout:5000});return true;}],
+       ['legacy-baseweb',async()=>{
+         if(await baseweb.count()!==1)return false;
+         await baseweb.click({timeout:5000});return true;
+       }],
+       ['native-type',async()=>{await combo.fill(value,{timeout:5000});return true;}]
+     ];
+     let method='already-open';
+     for(const [name,action] of actions){
+       if(await opened())break;
+       try{
+         if(!await action())continue;
+         method=name;
+         await option.waitFor({state:'visible',timeout:2500});
+       }catch(e){
+         await widgetContract(p,key,l,'measured-'+name+'-not-open');
+       }
      }
-     await option.waitFor({state:'visible',timeout:5000});
+     // One option is valid for a single admitted provider. Never use an
+     // arbitrary first option, a synthetic DOM event, or direct state writes.
+     assert.equal(await option.count(),1,'Native measured option is not uniquely visible');
+     await widgetContract(p,key,l,'measured-'+method+'-open');
      await option.click({timeout:5000});
      await selected().waitFor({state:'visible',timeout:8000});
+     // React Aria exposes committed tags separately from search input.
+     // Require a visible tag, not merely a matching typed string.
+     const tags=host.getByTestId('stMultiSelectTagsContainer').filter({visible:true});
+     if(await tags.count()===1){
+       await tags.getByText(value,{exact:true}).filter({visible:true}).waitFor({state:'visible',timeout:8000});
+     }
      await fileIdle(p);
+     await selected().waitFor({state:'visible',timeout:8000});
      await widgetContract(p,key,l,'measured-committed');
+     console.log('R233A HF3 NATIVE FILTER',JSON.stringify({key,locale:l,value,method,status:'PASS'}));
      return;
    }catch(e){
      lastError=e;
@@ -721,14 +761,28 @@ async function evidence(p,label,width){
  await fs.writeFile(out+'/full-app.json',JSON.stringify(rows,null,2));
 }
 async function calendarResource(p,value){
- const host=p.locator('.st-key-geosphere_resource_id').filter({visible:true});
+ // Actual C-Q screenshot confirms this labelled control exists. Its
+ // generated key may be rewritten by runtime/localization wrappers.
+ const host=p.getByTestId('stSelectbox').filter({has:p.getByText('GeoSphere dataset',{exact:true})}).filter({visible:true});
  await fileIdle(p);await wait(p,host);
+ assert.equal(await host.count(),1,'Expected one labelled resource selector');
  const option=p.getByRole('option',{name:value,exact:true}).filter({visible:true});
- await host.locator('[data-baseweb="select"]').filter({visible:true}).click();
- await wait(p,option);await option.click();
- await fileIdle(p);
+ const combo=host.getByRole('combobox').filter({visible:true});
+ const actions=[
+   async()=>{const btn=host.locator('button[aria-haspopup="listbox"]').filter({visible:true});if(await btn.count()===1)await btn.click({timeout:5000});},
+   async()=>{if(await combo.count()===1){await combo.focus();await combo.press('ArrowDown');}},
+   async()=>{if(await combo.count()===1)await combo.click({timeout:5000});},
+   async()=>{const ctl=host.locator('[data-baseweb="select"]').filter({visible:true});if(await ctl.count()===1)await ctl.click({timeout:5000});}
+ ];
+ for(const action of actions){
+   if(await option.count()===1)break;
+   try{await action();await option.waitFor({state:'visible',timeout:3000});}catch{}
+ }
+ assert.equal(await option.count(),1,'Required native calendar resource not uniquely available');
+ await option.click();await fileIdle(p);
  await host.getByText(value,{exact:true}).waitFor({state:'visible',timeout:120000});
 }
+
 async function calendarBrowser(){
  const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900}});
  const p=await context.newPage();
@@ -751,6 +805,7 @@ async function calendarBrowser(){
      const first=p.locator('.st-key-r234c_'+resource+'_'+id+'_first').filter({visible:true});
      const last=p.locator('.st-key-r234c_'+resource+'_'+id+'_last').filter({visible:true});
      await wait(p,first);await wait(p,last);
+     assert.equal(await p.locator('.st-key-geosphere_start_date').filter({visible:true}).count(),0,'Legacy date control leaked into calendar route');
      assert.equal(await p.getByRole('button',{name:'Load measured GeoSphere interval',exact:true}).filter({visible:true}).count(),1);
      const before=await verifyHighlight(p,'geosphere',{providerId:id});
      await chooseMeasuredFilter(p,'_r233_measured_countries','en','AUT');
