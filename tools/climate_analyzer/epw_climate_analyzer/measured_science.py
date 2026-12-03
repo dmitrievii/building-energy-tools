@@ -1,0 +1,319 @@
+"""R2.35B: explicit physical quantities, native statistics and analysis admission.
+
+Normalization never implies equal observation windows or comparable statistics.
+Keep the active source frame authoritative. Field projections are ephemeral.
+"""
+from dataclasses import dataclass
+import os
+import numpy as np
+import pandas as pd
+from .climate_model import CANONICAL_VARIABLES
+from .canonical_hourly import canonical_hourly_analysis_frame
+from . import dwd as dw
+from . import dwd_calendar as kl
+from .dwd_provider import _canonical_unit
+from .meteoswiss_ui import normalize_field
+
+TOTAL="total_precipitation_depth_mm"
+PAGES=("Temperature","Humidity and Psychrometrics","Solar and Radiation","Sky and Daylight",
+       "Wind and Ventilation","Precipitation and Snow")
+BASE=("Climate File Source","Overview","Time Series and Overlay","Data Quality")
+RES={"t":"10min","h":"hourly","d":"daily","m":"monthly","y":"annual"}
+# Canonical physical identity is deliberately separate from statistical identity.
+GROUPS={
+ "dry_bulb_temperature_c":PAGES[0],"dry_bulb_temperature_min_c":PAGES[0],
+ "dry_bulb_temperature_max_c":PAGES[0],"air_temperature_0_05m_c":PAGES[0],
+ "air_temperature_0_05m_min_c":PAGES[0],
+ "mean_daily_temperature_max_c":PAGES[0],"mean_daily_temperature_min_c":PAGES[0],
+ "relative_humidity_pct":PAGES[1],"dew_point_temperature_c":PAGES[1],
+ "atmospheric_station_pressure_pa":PAGES[1],"vapour_pressure_pa":PAGES[1],
+ "global_horizontal_radiation_wh_m2":PAGES[2],
+ "diffuse_horizontal_radiation_wh_m2":PAGES[2],
+ "horizontal_infrared_radiation_intensity_wh_m2":PAGES[2],
+ "sunshine_duration_s":PAGES[3],"total_sky_cover_tenths":PAGES[3],
+ "wind_speed_m_s":PAGES[4],"wind_direction_deg":PAGES[4],
+ "wind_gust_speed_m_s":PAGES[4],"wind_force_beaufort":PAGES[4],
+ TOTAL:PAGES[5],"calendar_day_precipitation_mm":PAGES[5],
+ "maximum_daily_precipitation_mm":PAGES[5],"liquid_precipitation_depth_mm":PAGES[5],
+ "precipitation_duration_min":PAGES[5],"snow_depth_cm":PAGES[5],
+ "automatic_snow_depth_cm":PAGES[5],"manual_snow_depth_cm":PAGES[5],
+}
+for k in CANONICAL_VARIABLES:
+    if k.startswith("ground_temperature_"):GROUPS[k]=PAGES[0]
+
+@dataclass(frozen=True)
+class Field:
+    code:str
+    quantity:str
+    unit:str
+    statistic:str
+    resolution:str
+    reference:str
+    values:pd.Series
+    bounds:pd.DataFrame|None=None
+    evidence:str=""
+    def __post_init__(self):
+        if not self.values.index.is_unique or self.values.index.tz is None:
+            raise ValueError("Unique aware reference labels required")
+        if self.bounds is not None and not self.bounds.index.equals(self.values.index):
+            raise ValueError("Physical bounds must match source labels")
+
+# Exact DWD KL identity; means of daily extrema are NOT period extrema;
+# Beaufort scale remains Beaufort; total precipitation is not liquid-only.
+DWD_CAL={
+ "daily":{"TMK":"dry_bulb_temperature_c","TXK":"dry_bulb_temperature_max_c",
+          "TNK":"dry_bulb_temperature_min_c","TGK":"air_temperature_0_05m_min_c",
+          "UPM":"relative_humidity_pct","PM":"atmospheric_station_pressure_pa",
+          "VPM":"vapour_pressure_pa","FX":"wind_gust_speed_m_s","FM":"wind_speed_m_s",
+          "RSK":TOTAL,"SDK":"sunshine_duration_s","NM":"total_sky_cover_tenths","SHK_TAG":"snow_depth_cm"},
+ "monthly":{"MO_TT":"dry_bulb_temperature_c","MO_TX":"mean_daily_temperature_max_c",
+            "MO_TN":"mean_daily_temperature_min_c","MX_TX":"dry_bulb_temperature_max_c",
+            "MX_TN":"dry_bulb_temperature_min_c","MX_FX":"wind_gust_speed_m_s",
+            "MO_FK":"wind_force_beaufort","MO_N":"total_sky_cover_tenths",
+            "MO_SD_S":"sunshine_duration_s","MO_RR":TOTAL,"MX_RS":"maximum_daily_precipitation_mm"},
+ "annual":{"JA_TT":"dry_bulb_temperature_c","JA_TX":"mean_daily_temperature_max_c",
+           "JA_TN":"mean_daily_temperature_min_c","JA_MX_TX":"dry_bulb_temperature_max_c",
+           "JA_MX_TN":"dry_bulb_temperature_min_c","JA_MX_FX":"wind_gust_speed_m_s",
+           "JA_FK":"wind_force_beaufort","JA_N":"total_sky_cover_tenths",
+           "JA_SD_S":"sunshine_duration_s","JA_RR":TOTAL,"JA_MX_RS":"maximum_daily_precipitation_mm"}
+}
+UNITS={k:v.unit for k,v in CANONICAL_VARIABLES.items()}
+UNITS.update({TOTAL:"mm","calendar_day_precipitation_mm":"mm","maximum_daily_precipitation_mm":"mm",
+ "air_temperature_0_05m_c":"°C","air_temperature_0_05m_min_c":"°C","mean_daily_temperature_max_c":"°C",
+ "mean_daily_temperature_min_c":"°C","vapour_pressure_pa":"Pa","wind_force_beaufort":"Bft",
+ "automatic_snow_depth_cm":"cm","manual_snow_depth_cm":"cm"})
+# Source-exact descriptions recovered from official census artifact 15745351937.
+# These describe published values only; not cross-provider aggregation approval.
+AT_ROWS = """
+daily|tl_mittel|dry_bulb_temperature_c|°C|midrange_extrema|Lufttemperatur in 2m Höhe, Mittelwert berechnet aus (tlmax + tlmin)/2
+daily|tlmin|dry_bulb_temperature_min_c|°C|min|Lufttemperatur in 2m Höhe, Minimum der Zehnminutenwerte (tlmin) von 18:10 UTC Vortag - 18:00 UTC aktueller Tag
+daily|tlmax|dry_bulb_temperature_max_c|°C|max|Lufttemperatur in 2m Höhe, Maximum der Zehnminutenwerte (tlmax) von 18:10 UTC Vortag - 18:00 UTC aktueller Tag
+daily|rf_mittel|relative_humidity_pct|%|scheduled_sample_mean|Relative Feuchte, Tagesmittel aus den Beobachtungsterminen I,II,III (06,13,18 UTC)
+daily|vv_mittel|wind_speed_m_s|m/s|scheduled_sample_mean|Windgeschwindigkeit, Tagesmittel aus den Beobachtungsterminen I,II,III (06,13,18 UTC)
+daily|ffx|wind_gust_speed_m_s|m/s|max|Windgeschwindigkeit, Tagesmaximum aus den Stundenwerten 0-24 Uhr MOZ (23 Vortag - 23 Tag UTC)
+daily|cglo_j|global_horizontal_radiation_wh_m2|J/cm²|sum|Globalstrahlung, kalibrierte 24-Stundensumme aus den Stundenwerten 0-24 Uhr MOZ (23 Vortag - 23 Tag UTC)
+daily|so_h|sunshine_duration_s|h|sum|Sonnenscheindauer, Summe aus den Stundenwerten 0-24 Uhr MOZ (23 Vortag - 23 Tag UTC)
+daily|rr|total_precipitation_depth_mm|mm|sum|Niederschlag, 24-Stundensumme der Einminutenwerte von 06:01 UTC bis 06:00 UTC des Folgetags, -1=kein Niederschlag, 0=weniger als 1/10 mm
+daily|sh|automatic_snow_depth_cm|cm|sample|Gesamtschneehöhe, aus automatischer Schneepegelmessung, Offset korrigiert, zum Beobachtungstermin I (06 UTC), -1=kein Schnee
+daily|sh_manu|manual_snow_depth_cm|cm|sample|Gesamtschneehöhe, Handmessung zum Beobachtungstermin I (06 UTC), -1=kein Schnee
+monthly|tl_mittel|dry_bulb_temperature_c|°C|provider_mean|Lufttemperatur in 2m Höhe, Monats-Mittelwert aus Termin- und Extremwerten
+monthly|tlmin|dry_bulb_temperature_min_c|°C|min|Lufttemperatur in 2m Höhe, Monats-Minimum aus 24-Stunden-Minimalwerten
+monthly|tlmax|dry_bulb_temperature_max_c|°C|max|Lufttemperatur in 2m Höhe, Monats-Maximum aus 24-Stunden-Maximalwerten
+monthly|rf_mittel|relative_humidity_pct|%|mean_of_daily_means|Relativen Feuchte, Monats-Mittelwert aller Tagesmittel
+monthly|vv_mittel|wind_speed_m_s|m/s|mean_of_daily_means|Windgeschwindigkeit, Monats-Mittelwert aus 24-Stunden-Mittelwerten
+monthly|cglo_j|global_horizontal_radiation_wh_m2|J/cm²|sum|Globalstrahlung, Monatssumme aus Stundenwerten, kalibriert
+monthly|so_h|sunshine_duration_s|h|sum|Sonnenscheindauer, Monatssumme der Stundenwerte
+monthly|rr|total_precipitation_depth_mm|mm|sum|Niederschlag, Monatssumme aus 24-Stundensummen zum Terminwert I (6 UTC)
+annual|tl_mittel|dry_bulb_temperature_c|°C|provider_mean|Jahresmittelwert der 2m Lufttemperatur
+annual|tlmin|dry_bulb_temperature_min_c|°C|min|Absolutes Jahresminimum der 2m Lufttemperatur
+annual|tlmax|dry_bulb_temperature_max_c|°C|max|Absolutes Jahresmaximum der 2m Lufttemperatur
+annual|rf_mittel|relative_humidity_pct|%|provider_mean|Jahresmittelwert der relativen Feuchte
+annual|vv_mittel|wind_speed_m_s|m/s|provider_mean|Jahresmittelwert der Windgeschwindigkeit
+annual|so_h|sunshine_duration_s|h|sum|Jahressumme der Sonnenscheindauer
+annual|rr|total_precipitation_depth_mm|mm|sum|Jahressumme des Niederschlags
+annual|bewm_mittel|total_sky_cover_tenths|1/10|provider_mean|Jahresmittelwert der Bewölkung
+""".strip()
+AT_CAL={}
+for line in AT_ROWS.splitlines():
+    res,code,q,unit,stat,desc=line.split("|")
+    AT_CAL[res,code]=(q,unit,stat,desc)
+
+def _text(x):return " ".join(str(x).split()).casefold()
+def enabled():
+    return os.environ.get("IGE_R235_MEASURED")=="1" and os.environ.get("IGE_R235B_SCIENCE")=="1"
+
+def applicable(dataset):
+    a=dataset.data.attrs
+    return enabled() and (a.get("r233c3_native_only") is True or
+        a.get("native_observation_capability_only") is True or
+        a.get("native_calendar_capability_only") is True or
+        (a.get("r235_provider_binding",{}).get("provider")=="geosphere" and
+         a.get("canonical_native_resolution")=="monthly"))
+
+def _physical(values,q):
+    v=pd.to_numeric(values,errors="coerce").astype(float)
+    v=v.where(np.isfinite(v))
+    if q=="relative_humidity_pct":v=v.where(v.between(0,100))
+    elif q=="wind_direction_deg":v=v.where(v.between(0,360))
+    elif q=="total_sky_cover_tenths":v=v.where(v.between(0,10))
+    elif q=="atmospheric_station_pressure_pa":v=v.where(v.between(30000,120000))
+    elif q=="wind_force_beaufort":v=v.where(v.between(0,12))
+    elif q.endswith("_c"):v=v.where(v>-273.15)
+    else:v=v.where(v>=0)
+    return v
+
+def _convert(v,source,target):
+    factors={("hPa","Pa"):100.,("h","s"):3600.,("1/8","tenths"):1.25,
+             ("1/10","tenths"):1.,("J/cm²","Wh/m²"):10000./3600.}
+    if source==target:return v
+    if (source,target) not in factors:raise ValueError("Unqualified unit conversion")
+    return v*factors[source,target]
+
+def _unit(q):
+    return "tenths" if q=="total_sky_cover_tenths" else UNITS[q]
+
+def _field(code,q,stat,res,reference,v,*,bounds=None,evidence=""):
+    return Field(code,q,_unit(q),stat,res,reference,_physical(v,q),bounds,evidence)
+
+def _swiss(dataset):
+    f=dataset.data;a=f.attrs;out={};refused={}
+    for code in a["source_parameter_audit"]:
+        try:
+            norm=normalize_field(f,a["network"],code,a["source_parameter_audit"],a["inventory_windows"])
+            q=norm.attrs["quantity"]
+            if q=="total_precipitation_mm":q=TOTAL
+            if norm.attrs.get("native_only") or q not in GROUPS:
+                raise ValueError("Native statistic retained; no common physical diagram")
+            if norm.attrs["unit"]!=_unit(q):raise ValueError("Canonical unit mismatch")
+            res=RES[a["resolution"]];stat=norm.attrs["statistic"]
+            bounds=norm[["start","end","hours"]]
+            ref=norm.attrs.get("timing","provider_reference")
+            if stat=="energy_from_mean":stat="sum"
+            out[code]=_field(code,q,stat,res,ref,norm.value,bounds=bounds,
+               evidence="MeteoSwiss exact registry + inventory; "+a["network"]+" / "+a["series_kind"])
+        except (ValueError,KeyError) as exc:refused[code]=str(exc)
+    return out,refused
+
+def _dwd(dataset):
+    f=dataset.data;a=f.attrs;res=a["canonical_native_resolution"]
+    meta=a.get("native_parameter_metadata",{});out={};refused={}
+    fixed=res in ("10min","hourly")
+    mapping={}
+    if fixed:
+        minutes=10 if res=="10min" else 60
+        mapping={q:(product+":"+code,code) for product,spec in dw.products_for(minutes).items()
+                    for code,(q,_) in spec[2].items()}
+    for code,m in meta.items():
+        try:
+            if fixed:
+                q=code
+                native_id,field=mapping[q]
+                if m["long_name"]!=native_id or m["unit"]!=_canonical_unit(q):
+                    raise ValueError("DWD binding identity mismatch")
+                if q not in GROUPS:raise ValueError("No common quantity")
+                if q==TOTAL or q.endswith("_wh_m2") or q in ("sunshine_duration_s","precipitation_duration_min"):
+                    stat="sum"
+                elif q=="wind_gust_speed_m_s":stat="max"
+                elif q=="wind_direction_deg":stat="direction"
+                else:stat="provider_reference_value"
+                reference="DWD stored reference label; exact measurement windows not inferred"
+                if field in ("FG_LBERG","FD_LBERG","ATMO_LBERG"):
+                    reference="DWD ST approximate nearest-hour reference"
+                out[code]=_field(native_id,q,stat,res,reference,f[code],
+                                  evidence=m.get("description",""))
+            else:
+                q=DWD_CAL[res][code];spec=kl.FIELDS[res][code]
+                if m["unit"]!=spec.unit or m["statistic"]!=spec.statistic:
+                    raise ValueError("DWD KL metadata mismatch")
+                stat="mean_of_daily_extrema" if q.startswith("mean_daily_temperature_") else spec.statistic
+                out[code]=_field(code,q,stat,res,"Published KL calendar label; no measurement window",
+                    _convert(pd.to_numeric(f[code],errors="coerce"),spec.unit,_unit(q)),
+                    evidence=spec.description)
+        except (ValueError,KeyError) as exc:refused[code]=str(exc)
+    return out,refused
+
+def _at(dataset):
+    f=dataset.data;a=f.attrs;res=a["canonical_native_resolution"]
+    meta=a.get("geosphere_parameter_metadata",{});out={};refused={}
+    for code,m in meta.items():
+        try:
+            q,unit,stat,desc=AT_CAL[res,code]
+            if m["unit"]!=unit or _text(m["description"])!=_text(desc):
+                raise ValueError("Official GeoSphere description/unit changed")
+            v=pd.to_numeric(f[code],errors="coerce")
+            if res=="daily" and code in ("rr","sh","sh_manu"):
+                v=v.mask(v.eq(-1),0.)
+            out[code]=_field(code,q,stat,res,"Published calendar label; "+desc,
+               _convert(v,unit,_unit(q)),evidence="R2.34C-Q official census artifact 15745351937")
+        except (ValueError,KeyError) as exc:refused[code]=str(exc)
+    return out,refused
+
+def fields(dataset):
+    if dataset.data.attrs.get("r233c3_native_only"):return _swiss(dataset)
+    if dataset.climate_id.startswith("dwd:"):return _dwd(dataset)
+    if dataset.climate_id.startswith("geosphere:"):return _at(dataset)
+    return {},{}
+
+def pages(fields):
+    groups={GROUPS[f.quantity] for f in fields.values() if f.values.notna().any()}
+    return (*BASE,*[p for p in PAGES if p in groups])
+
+def exact_hourly(field):
+    """Reuse strict canonical reducer only for proven, grid-aligned intervals.
+
+    No sample-to-mean promotion, direction interpolation or calendar upsampling.
+    Source reference labels stay untouched; analysis index uses interval starts.
+    """
+    if field.resolution not in ("10min","hourly") or field.bounds is None:
+        raise ValueError("No qualified fixed physical interval")
+    if field.statistic not in ("mean","sum","min","max") or field.quantity not in CANONICAL_VARIABLES:
+        raise ValueError("No qualified canonical interval reduction")
+    b=field.bounds
+    minutes=10 if field.resolution=="10min" else 60
+    valid=field.values.notna()
+    if not valid.any():raise ValueError("No valid values")
+    if b.start.isna().any() or b.end.isna().any() or not (b.end-b.start).eq(pd.Timedelta(minutes=minutes)).all():
+        raise ValueError("Unknown or nonuniform physical interval")
+    idx=pd.DatetimeIndex(b.start)
+    if (idx.minute%minutes!=0).any() or idx.has_duplicates:
+        raise ValueError("Physical windows not aligned to canonical hour")
+    # Canonical aggregation semantics must match provider statistic.
+    if CANONICAL_VARIABLES[field.quantity].aggregation!=field.statistic:
+        raise ValueError("Statistic does not match canonical reduction")
+    frame=pd.DataFrame({field.quantity:field.values.to_numpy()},index=idx)
+    return canonical_hourly_analysis_frame(frame,source_interval_minutes=minutes)[field.quantity]
+
+def heatmap_matrix(field):
+    """Hourly native labels or fully qualified Swiss hour windows only."""
+    if field.resolution not in ("10min","hourly"):
+        raise ValueError("Calendar values cannot make a day-hour heat map")
+    if field.quantity=="wind_direction_deg":
+        raise ValueError("Direction requires a cyclic rather than scalar heat map")
+    if field.bounds is not None:
+        # Fixed interval statistics may become hourly only by exact reduction.
+        try:
+            v=exact_hourly(field)
+            mode="Qualified UTC interval start"
+        except ValueError:
+            if field.statistic!="sample":raise
+            v=field.values;mode="Native UTC observation samples"
+    else:
+        if "approximate" in field.reference.lower() or field.resolution!="hourly":
+            raise ValueError("Reference timing not qualified for hourly heat map")
+        v=field.values;mode="Provider hourly reference labels; not interval duration"
+    if not v.notna().any():raise ValueError("No complete numeric hour")
+    idx=pd.DatetimeIndex(v.index)
+    # Samples at 10-min cadence are not silently averaged into hourly cells.
+    if idx.floor("h").has_duplicates or (idx.minute!=0).any():
+        raise ValueError("Multiple or off-grid observations per hour")
+    table=pd.DataFrame({"value":v.to_numpy(),"date":idx.strftime("%Y-%m-%d"),"hour":idx.hour})
+    return table.pivot(index="date",columns="hour",values="value").reindex(columns=range(24)),mode
+
+def psychrometric_mean_state(fields):
+    """Derived psychrometric state of matching measured means; not mean humidity ratio."""
+    names=("dry_bulb_temperature_c","relative_humidity_pct","atmospheric_station_pressure_pa")
+    selected=[]
+    for q in names:
+        candidates=[f for f in fields.values() if f.quantity==q]
+        if len(candidates)!=1:raise ValueError("Missing or ambiguous measured temperature/RH/station pressure")
+        selected.append(candidates[0])
+    if len({f.resolution for f in selected})!=1 or any(f.statistic!="mean" for f in selected):
+        raise ValueError("Matching fixed interval means required")
+    if selected[0].resolution!="hourly" or any(f.bounds is None for f in selected):
+        raise ValueError("Psychrometric mean-state requires proven hourly windows")
+    if any(not f.values.index.equals(selected[0].values.index) or
+           not f.bounds.equals(selected[0].bounds) for f in selected):
+        raise ValueError("Physical observation windows differ")
+    # Require exact, grid-aligned physical bounds; no pressure fallback.
+    for f in selected:exact_hourly(f)
+    frame=pd.concat([f.values.rename(f.quantity) for f in selected],axis=1).dropna()
+    if frame.empty:raise ValueError("No coincident valid measured values")
+    from .psychrometrics import add_psychrometric_properties
+    return add_psychrometric_properties(frame,calculate_inverse=False)
+
+def report(fields,refused):
+    rows=[dict(code=f.code,quantity=f.quantity,unit=f.unit,statistic=f.statistic,resolution=f.resolution,
+        reference=f.reference,valid_records=int(f.values.notna().sum()),evidence=f.evidence,
+        admission="native physical diagram") for f in fields.values()]
+    rows.extend(dict(code=c,admission="native only",evidence=why) for c,why in refused.items())
+    return pd.DataFrame(rows)

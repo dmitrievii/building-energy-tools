@@ -883,12 +883,96 @@ async function swissBrowser(){
      minimum:Math.min(...valid),maximum:Math.max(...valid),status:'PASS'});
    await fs.writeFile(out+'/swiss-browser.json',JSON.stringify(results,null,2));
    await p.screenshot({path:out+'/swiss-native-loaded.png',fullPage:true});
+   await qualifyPhysicalDomain(p,'CHE',csv);
  }catch(e){
    await p.screenshot({path:out+'/swiss-failure.png',fullPage:true});
    await fs.writeFile(out+'/swiss-failure.json',JSON.stringify({error:String(e),body:(await p.locator('body').innerText()).slice(0,20000),popups:await p.getByRole('option').allTextContents()},null,2));
    throw e;
  }finally{await context.close();}
 }
+async function qualifyPhysicalDomain(p,country,sourceCsv=null){
+ if(process.env.IGE_R235B_SCIENCE!=='1')return;
+ const spec=country==='DEU'?{page:'Precipitation and Snow',code:'JA_RR',quantity:'total_precipitation_depth_mm'}:
+   country==='AUT'?{page:'Temperature',code:'tl_mittel',quantity:'dry_bulb_temperature_c'}:
+   {page:'Temperature',code:'tre200y0',quantity:'dry_bulb_temperature_c'};
+ const group=p.locator('.st-key-_r219_group_Climate button').filter({visible:true});
+ const page=p.locator('.st-key-_r220_page_'+spec.page.replaceAll(' ','_')+' button').filter({visible:true});
+ await wait(p,group);
+ if(!await page.isVisible()){
+   // Climate is the canonical shared parent. A collapsed group is not
+   // evidence that its children are inadmissible.
+   const before=await group.innerText();
+   assert.ok(before.includes('▸'),'Expected collapsed Climate navigation: '+before);
+   await group.click();await fileIdle(p);
+ }
+ await wait(p,page);assert.equal(await page.count(),1);
+ await page.click();await fileIdle(p);
+ const receipt=p.locator('.st-key-_r235b_science_receipt').filter({visible:true});
+ await wait(p,receipt);
+ const value=(await receipt.innerText()).trim();
+ assert.ok(value.includes(spec.code+' | '+spec.quantity+' | '),'Incorrect normalized source binding: '+value);
+ assert.ok(value.includes(' | annual | series'),'Incorrect native annual diagram route: '+value);
+ const plot=p.getByTestId('stPlotlyChart').filter({visible:true});
+ await wait(p,plot);
+ // Explicit negative admission at the parent level: merely hiding children
+ // in a collapsed Design group would not prove they are unavailable.
+ const nav=p.locator('.st-key-_r220_navigation_tree');
+ assert.equal(await nav.locator('.st-key-_r219_group_Design').count(),0,'Unqualified coarse Design group admitted');
+ for(const name of ['HVAC and Passive Design','Natural Ventilation','Shading analysis','Outdoor Thermal Comfort'])
+   assert.equal(await nav.locator('.st-key-_r220_page_'+name.replaceAll(' ','_')).count(),0,'Unqualified coarse physical page '+name);
+ let comparison=null;
+ if(sourceCsv!==null){
+   const button=p.getByRole('button',{name:'Normalized value',exact:true}).filter({visible:true});
+   await wait(p,button);
+   const pending=p.waitForEvent('download',{timeout:120000});
+   await button.click();
+   const file=await pending;
+   assert.equal(file.suggestedFilename(),'normalized_'+spec.code+'.csv');
+   const saved=out+'/r235b-normalized-'+country+'.csv';await file.saveAs(saved);
+   const normalizedCsv=await fs.readFile(saved,'utf8');
+   function annualValues(csv,column){
+     const rows=csv.replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/);
+     const header=rows.shift().split(',');
+     const j=header.indexOf(column);
+     assert.ok(j>=1,'Expected numeric field '+column);
+     const values=new Map();
+     for(const line of rows){
+       if(!line)continue;
+       const cells=line.split(',');
+       const key=cells[0];
+       assert.match(key,/^\d{4}-01-01[ T]00:00:00(?:\+00:00|Z)$/,'Native annual reference label changed');
+       assert.ok(!values.has(key),'Duplicate reference label');
+       const token=cells[j];
+       assert.ok(token!==undefined,'Missing CSV field');
+       const value=token.trim()===''?null:Number(token);
+       assert.ok(value===null||Number.isFinite(value),'Unexpected numeric value');
+       values.set(key,value);
+     }
+     return values;
+   }
+   const original=annualValues(sourceCsv,spec.code),normalized=annualValues(normalizedCsv,spec.quantity);
+   assert.deepEqual([...normalized.keys()],[...original.keys()],'Normalized reference labels differ');
+   let valid=0,rejected=0,maxAbs=0;
+   for(const [key,raw] of original){
+     const v=normalized.get(key);
+     if(raw===null){assert.equal(v,null);continue;}
+     // These three annual fields have no unit scaling. The existing Swiss
+     // inventory/physical validator may mask out-of-inventory values; do
+     // not silently treat an unexpected rejection as numerical equivalence.
+     if(v===null){rejected++;continue;}
+     valid++;
+     const diff=Math.abs(raw-v);maxAbs=Math.max(maxAbs,diff);
+     assert.ok(diff<=1e-10,'Native-to-normalized numeric mismatch '+key);
+   }
+   assert.ok(valid>0);
+   assert.equal(rejected,0,'Unexpected rejected numeric observations in representative source export');
+   comparison={records:original.size,valid,rejected,maxAbs,labelsIdentical:true};
+ }
+ await fs.writeFile(out+'/r235b-'+country+'.json',JSON.stringify({country,value,plot:true,canonicalPage:spec.page,
+   coarseHourlyPagesBlocked:true,comparison},null,2));
+ await p.screenshot({path:out+'/r235b-'+country+'-physical.png',fullPage:true});
+}
+
 async function integratedBrowser(country){
  const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900},acceptDownloads:true});
  const p=await context.newPage();const results=[];
@@ -964,6 +1048,7 @@ async function integratedBrowser(country){
    results.push({country,station:spec.id,annualExport:true,locales:['en','de','es','ru'],status:'PASS'});
    await fs.writeFile(out+'/r235-'+country+'.json',JSON.stringify(results,null,2));
    await p.screenshot({path:out+'/r235-'+country+'-loaded.png',fullPage:true});
+   await qualifyPhysicalDomain(p,country,csv);
  }catch(e){
    await p.screenshot({path:out+'/r235-'+country+'-failure.png',fullPage:true});
    await fs.writeFile(out+'/r235-'+country+'-failure.json',JSON.stringify({error:String(e),body:(await p.locator('body').innerText()).slice(0,20000),popups:await p.getByRole('option').allTextContents()},null,2));
@@ -1074,6 +1159,7 @@ async function continuityBrowser(){
    // Source switching/selection alone must not replace the active dataset.
    await p.locator('.st-key-'+previous.prefix+'_'+previous.collection+'_load button').click();
    await fileIdle(p);await wait(p,p.getByRole('button',{name:'Download native CSV',exact:true}));
+   await qualifyPhysicalDomain(p,'CHE');
    const source=p.locator('.st-key-_r219_nav_Climate_source_button button');
    await wait(p,source);await source.click();await fileIdle(p);
    const active=p.getByTestId('stAlert').filter({hasText:'Current climate:'}).filter({visible:true});

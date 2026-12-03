@@ -246,7 +246,9 @@ def render_analysis(st,dataset,render_source,nav_area=None):
     from .sidebar_layout import render_navigation
     import plotly.graph_objects as go
     state=st.session_state;label,_=labels(st);f=dataset.data
-    page=render_navigation(st,PAGES,nav_area)
+    from . import measured_science as science
+    physical,refused=science.fields(dataset) if science.applicable(dataset) else ({},{})
+    page=render_navigation(st,science.pages(physical) if science.applicable(dataset) else PAGES,nav_area)
     if page=="Climate File Source":
         render_source();return
     st.header(dataset.display_name)
@@ -256,6 +258,10 @@ def render_analysis(st,dataset,render_source,nav_area=None):
     st.caption(f"{n} · {sid} · {res} · {dataset.start.isoformat()} … {dataset.end.isoformat()}")
     st.download_button(label[5],f.to_csv(index_label="reference_timestamp_utc").encode("utf-8"),
         file_name=f"meteoswiss_{n}_{sid}_{res}.csv",mime="text/csv",key="r233c3_native_download")
+    if page in science.PAGES and science.applicable(dataset):
+        from .measured_science_ui import render_domain
+        render_domain(st,dataset,page,physical)
+        return
     if page in ("Overview","Data Quality"):
         st.subheader(label[11])
         st.dataframe(pd.DataFrame(f.attrs["diagnostics"]),hide_index=True,use_container_width=True)
@@ -265,6 +271,9 @@ def render_analysis(st,dataset,render_source,nav_area=None):
             st.subheader(label[14])
             st.dataframe(pd.DataFrame([{"Analysis":k,**v} for k,v in f.attrs["capabilities"].items()]),
                 hide_index=True,use_container_width=True)
+            if science.applicable(dataset):
+                from .measured_science_ui import render_report
+                render_report(st,physical,refused)
             return
     code=localized_selectbox(st,state,label[3],list(f.columns),key="r233c3_analysis_"+dataset.climate_id,
         format_func=lambda c:f"{c} [{audit[c]['unit']}]")

@@ -65,6 +65,7 @@ jobs:
         working-directory: tools/climate_analyzer
     env:
       IGE_R235_MEASURED: '1'
+      IGE_R235B_SCIENCE: '1'
       IGE_R235_BROWSER_COUNTRY: ${{ matrix.country }}
     steps:
       - uses: actions/checkout@v4

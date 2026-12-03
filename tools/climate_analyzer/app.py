@@ -6550,6 +6550,16 @@ def main() -> None:
             from epw_climate_analyzer import meteoswiss_ui
             meteoswiss_ui.render_analysis(st,active_canonical,render_climate_file_source,_r219_nav_area)
             return
+        from epw_climate_analyzer import measured_science
+        if measured_science.applicable(active_canonical):
+            # Direct native analysis route: avoid the legacy monthly wrapper
+            # and never pass calendar labels into canonical hourly physics.
+            from epw_climate_analyzer import native_calendar_ui
+            from types import SimpleNamespace
+            native_calendar_ui.render_analysis(SimpleNamespace(st=st,NAVIGATION_PAGES=NAVIGATION_PAGES,
+                NAVIGATION_KEY=NAVIGATION_KEY,_r219_nav_area=_r219_nav_area,
+                render_climate_file_source=render_climate_file_source),active_canonical)
+            return
         render_canonical_climate_analysis(active_canonical)
         return
 
