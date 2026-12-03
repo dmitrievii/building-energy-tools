@@ -65,6 +65,7 @@ def metadata_snapshot(fetch=fetch_bytes):
         frames[key] = frame
         evidence[key] = {"url": url, "sha256": digest, "stac_checksum": checksum,
                          "updated": asset.get("updated"), "columns": list(frame.columns),
+                         "source_headers": list(frame.attrs.get("source_csv_headers", ())),
                          "rows": len(frame),
                          "missing_by_column": {c: int(frame[c].isna().sum()) for c in frame},
                          "records": json.loads(frame.to_json(orient="records", force_ascii=False))}
@@ -139,7 +140,7 @@ def quality_context(asset, parameter_code):
             "official_per_value_quality": "not_established",
             "realtime_preliminary": asset.lifecycle=="now",
             "automatic_snow_not_official": parameter_code.startswith("htoaut"),
-            "extended_precipitation_review": asset.resolution in ("d","m") and parameter_code.startswith("rre"),
+            "extended_precipitation_review": asset.resolution in ("d","m") and parameter_code.startswith(("rre","rka")),
             "review_policy": "normally_five_days_not_certification"}
 
 
@@ -166,6 +167,7 @@ def probe_payload(asset, known_codes, fetch=fetch_bytes):
     return {"station":asset.station_id,"resolution":asset.resolution,"lifecycle":asset.lifecycle,
             "name":asset.name,"url":asset.href,"sha256":hashlib.sha256(data).hexdigest(),
             "records":len(frame),"first":str(frame.index.min()),"last":str(frame.index.max()),
+            "source_headers":list(raw.attrs.get("source_csv_headers", ())),
             "columns":columns}
 
 
@@ -216,6 +218,11 @@ def audit_live(directory, fetch=fetch_bytes):
             write("payload_probes.json",{"probes":probes,"errors":errors})
     expected={(r,l) for r,ls in LIFECYCLES.items() for l in ls}
     actual=set(combinations)
+    # The official HAI example links a single native monthly archive.
+    # A single monthly archive is an alternative to historical+recent,
+    # not proof that all stations or years are covered.
+    if ("m","single") in actual:
+        expected -= {("m","historical"),("m","recent")}
     unknown=[x for x in catalogue if x["unrecognized_csv"]]
     unknown_columns=sorted({c for p in probes for c,x in p["columns"].items() if not x["known_parameter"]})
     observed_flag_candidates=sorted({c for p in probes for c,x in p["columns"].items() if x["flag_name_candidate"]})
