@@ -81,6 +81,8 @@ class R232(unittest.TestCase):
             self.assertNotIn("station_catalog_persistent_map_layers(",text)
         shared=body("render_climate_catalogue_browser")
         self.assertIn('namespace=namespace, provider="onebuilding"',shared)
+        self.assertIn("render_station_catalogue_filters(",shared)
+        self.assertIn("render_station_catalogue_filters(",body("render_geosphere_source"))
         self.assertIn("station_catalog_persistent_map_layers(",shared)
         self.assertIn("on_download(result, source_text, selected)",shared)
         self.assertNotIn("head(10000)",shared)

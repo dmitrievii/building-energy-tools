@@ -62,7 +62,7 @@ def catalogue_identity(catalog, namespace):
         return namespace,len(catalog),str(catalog["catalog_sha256"].iloc[0])
     # Provider metadata can change while IDs remain identical. Include the
     # actual ordered fields used by matching and presentation.
-    columns=[c for c in ("station_id","name","country","region","state","latitude","longitude")
+    columns=[c for c in ("station_id","name","country","region","state","latitude","longitude","provider","dataset","station_group_id")
              if c in catalog]
     hashed=pd.util.hash_pandas_object(catalog[columns],index=False).to_numpy()
     return namespace,len(catalog),sha256(hashed.tobytes()).hexdigest()

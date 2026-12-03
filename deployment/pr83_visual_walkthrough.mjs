@@ -124,9 +124,9 @@ async function chooseSource(page) {
   while (performance.now() - started < 60000) {
     const frame = await appFrame(page, 'Climate Analyzer', 10000);
     for (const candidate of [
-      frame.getByRole('radio', { name: 'GeoSphere Austria', exact: true }).last(),
-      frame.getByText('GeoSphere Austria', { exact: true }).last(),
-      frame.locator('label').filter({ hasText: 'GeoSphere Austria' }).last(),
+      frame.getByRole('radio', { name: /^(Measured Climate|GeoSphere Austria)$/ }).last(),
+      frame.getByText(/^(Measured Climate|GeoSphere Austria)$/).last(),
+      frame.locator('label').filter({ hasText: /^(Measured Climate|GeoSphere Austria)$/ }).last(),
     ]) {
       if (!(await candidate.count().catch(() => 0))) continue;
       try {
@@ -134,7 +134,7 @@ async function chooseSource(page) {
         const type = await candidate.getAttribute('type').catch(() => null);
         if (tag === 'input' && type === 'radio') await candidate.check({ force: true, timeout: 5000 });
         else await candidate.click({ force: true, timeout: 5000 });
-        return await appFrame(page, 'GeoSphere Austria — measured historical station data', 15000);
+        return await appFrame(page, 'Find measured climate data', 15000);
       } catch {}
     }
     await sleep(300);

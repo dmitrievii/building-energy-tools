@@ -53,8 +53,16 @@ class ShellTests(unittest.TestCase):
             if group in sidebar_layout.EXPANDABLE:
                 for page in members:
                     self.assertEqual(page_label(page, "en"), sidebar_layout.short_label(page))
+        # The provider-specific internal source key stays stable for persisted
+        # sessions; the public English label is intentionally provider-neutral.
+        self.assertIn("GeoSphere Austria", SOURCE_MESSAGES)
+        self.assertEqual(SOURCE_MESSAGES["GeoSphere Austria"], "source.mode.geosphere")
         for mode in SOURCE_MESSAGES:
-            self.assertEqual(source_label(mode, "en"), mode)
+            expected = "Measured Climate" if mode == "GeoSphere Austria" else mode
+            self.assertEqual(source_label(mode, "en"), expected)
+        for lang in LANGUAGE_NAMES:
+            self.assertEqual(source_label("GeoSphere Austria", lang),
+                             tr("source.mode.geosphere", locale=lang))
         self.assertEqual(tr("report.sidebar_count", locale="en", count=1), "Report · 1 saved diagrams")
 
     def test_complete_canonical_navigation_mapping(self):

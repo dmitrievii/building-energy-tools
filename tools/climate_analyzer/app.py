@@ -1273,11 +1273,32 @@ def _r232_map_qualification(namespace):
             st.caption(str(st.session_state[key]))
 
 
+def render_station_catalogue_filters(catalog, *, namespace, provider, countries, datasets,
+                                     country_key, dataset_key):
+    """One search + Countries + Datasets row for EPW and measured catalogues."""
+    from epw_climate_analyzer.unified_climate_search import render_unified_search
+    from epw_climate_analyzer.i18n.widgets import localized_multiselect
+    state=st.session_state
+    col_filter1, col_filter2, col_filter3 = st.columns([2, 1, 1])
+    choice=render_unified_search(col_filter1,state,catalog,namespace=namespace,provider=provider,
+        heading=provider_text(state,"Search station, country, region, dataset or ID"))
+    selected_countries=localized_multiselect(col_filter2,state,provider_text(state,"Countries"),countries,key=country_key)
+    selected_datasets=localized_multiselect(col_filter3,state,provider_text(state,"Datasets"),datasets,key=dataset_key)
+    return choice,selected_countries,selected_datasets
+
+
 def render_geosphere_source() -> None:
-    """Render GeoSphere Austria historical station selection and bounded loading."""
+    """Measured catalogue browser; retain the qualified GeoSphere loader contract."""
     from epw_climate_analyzer.i18n.extended_surface import message as public_message
     _ensure_geosphere_dependencies()
-    st.subheader(provider_text(st.session_state, "GeoSphere Austria — measured historical station data"))
+    from epw_climate_analyzer.measured_catalogue import (
+        build_measured_catalogue, filter_measured_catalogue, resolve_measured_station,
+        publish_geosphere_admission, MEASURED_SELECTION_KEY,
+    )
+    from epw_climate_analyzer.i18n.ui import ui_text
+    publish_geosphere_admission(st.session_state, ())
+    st.subheader(ui_text(st.session_state,"source.measured_heading"))
+    st.caption(ui_text(st.session_state,"source.measured_scope"))
     st.caption(
         "Quality-checked `klima-v2-10min` observations are loaded directly from the official GeoSphere Austria Dataset API. "
         "Timestamps remain real UTC historical timestamps; the data are not converted to an EPW typical year."
@@ -1291,46 +1312,62 @@ def render_geosphere_source() -> None:
     from epw_climate_analyzer.source_parity_longterm_followup import render_hourly_dataset_context
     render_hourly_dataset_context(st)
 
-    from epw_climate_analyzer.unified_climate_search import render_unified_search, catalog_filter, navigation_state, reset_navigation
-    from epw_climate_analyzer.i18n.widgets import localized_multiselect
-    col_filter1, col_filter2 = st.columns([2, 1])
-    choice = render_unified_search(col_filter1, st.session_state, catalog, namespace="geosphere", country_code="AT",
-        heading=provider_text(st.session_state, "Search GeoSphere station"))
-    states = sorted(value for value in catalog["state"].dropna().astype(str).unique().tolist() if value.strip())
-    selected_states = localized_multiselect(col_filter2,st.session_state,
-        provider_text(st.session_state,"Federal states / regions"),states,key="geosphere_station_states")
-    filtered = catalog_filter(catalog, choice)
-    if selected_states:
-        filtered = filtered[filtered["state"].isin(selected_states)]
-    st.caption(provider_message(st.session_state,"visible_stations",visible=len(filtered),total=len(catalog)))
+    from epw_climate_analyzer.unified_climate_search import navigation_state, reset_navigation
+    from epw_climate_analyzer.i18n import get_locale
+    from epw_climate_analyzer.i18n.extended_surface import number
+    # Admit only the live, qualified provider. New providers must publish an
+    # independently qualified station catalogue and an explicit loader route.
+    station_by_id = {str(station.station_id): station for station in stations}
+    catalog = catalog.loc[catalog["station_id"].astype(str).isin(station_by_id)]
+    try:
+        measured = build_measured_catalogue({"geosphere":catalog})
+    except ValueError as exc:
+        st.error(provider_message(st.session_state,"metadata_failed",error=exc))
+        return
+    countries = sorted(measured["country"].unique().tolist())
+    datasets = sorted(measured["dataset"].unique().tolist())
+    choice, selected_countries, selected_datasets = render_station_catalogue_filters(
+        measured, namespace="geosphere", provider="measured", countries=countries, datasets=datasets,
+        country_key="_r233_measured_countries",dataset_key="_r233_measured_datasets")
+    filtered = filter_measured_catalogue(measured,choice,selected_countries,selected_datasets)
+    locale=get_locale(st.session_state)
+    with st.container(key="_r233_measured_admission"):
+        st.caption(public_message(st.session_state,"catalog_visible",visible=number(len(filtered),locale),total=number(len(measured),locale)))
+    publish_geosphere_admission(st.session_state,tuple(filtered.loc[filtered["provider"]=="geosphere","station_id"].astype(str)))
     if filtered.empty:
+        st.session_state.pop(MEASURED_SELECTION_KEY,None)
         st.session_state.pop("geosphere_selected_station_id",None)
         st.session_state.pop("_ige_r231_map_geosphere",None)
-        st.warning(provider_text(st.session_state, "No GeoSphere stations match the current filter."))
+        st.warning(ui_text(st.session_state,"source.measured_empty"))
         return
 
-    station_by_id = {station.station_id: station for station in stations}
-    option_ids = [str(value) for value in filtered["station_id"].tolist() if str(value) in station_by_id]
-    if not option_ids:
-        st.error(public_message(st.session_state,"geosphere_no_selectable"))
-        return
-
-    filter_identity = (tuple(sorted(selected_states)), choice["filter"] if choice and choice["kind"]=="filter" else "")
-    # Stable row indices are valid only for the current admitted map generation.
-    filtered = filtered.loc[filtered["station_id"].astype(str).isin(option_ids)]
-    default_center, initial_zoom, selected_id, _ = navigation_state(
+    from epw_climate_analyzer.unified_catalogue_index import catalogue_identity
+    filter_identity = (catalogue_identity(filtered,"measured"),tuple(sorted(selected_countries)),
+                       tuple(sorted(selected_datasets)), choice["filter"] if choice and choice["kind"]=="filter" else "")
+    # Preserve the selected native ID in a migrated session, but keep the
+    # multi-provider identity authoritative for navigation and map clicks.
+    if MEASURED_SELECTION_KEY not in st.session_state:
+        old=st.session_state.get("geosphere_selected_station_id")
+        if old is not None:
+            st.session_state[MEASURED_SELECTION_KEY]="geosphere:"+str(old)
+    default_center, initial_zoom, selected_group_id, _ = navigation_state(
         st.session_state, filtered, choice, namespace="geosphere", filter_identity=filter_identity,
-        id_column="station_id", epoch_key="geosphere_map_view_epoch", selection_key="geosphere_selected_station_id")
+        id_column="station_group_id", epoch_key="geosphere_map_view_epoch", selection_key=MEASURED_SELECTION_KEY)
+    selected_provider, selected_id = resolve_measured_station(filtered,selected_group_id)
+    if selected_provider!="geosphere":
+        # R2.33A admits only GeoSphere; refuse rather than misroute observations.
+        st.error(ui_text(st.session_state,"source.measured_provider_unavailable"))
+        return
+    st.session_state["geosphere_selected_station_id"]=selected_id
 
     # GeoSphere uses the same persistent clustered Leaflet engine as Find climate.
-    # Only the 530-provider-station table differs; pan/zoom remain browser-owned
+    # The normalized measured catalogue differs; pan/zoom remain browser-owned
     # and the map returns only an explicit station click to Streamlit.
     _ensure_map_dependencies()
     map_groups = filtered[[
-        "station_id", "name", "state", "latitude", "longitude", "elevation_m",
+        "station_id", "station_group_id", "name", "state", "latitude", "longitude", "elevation_m",
         "valid_from", "valid_to", "station_type", "is_active", "has_global_radiation", "has_sunshine",
     ]].copy()
-    map_groups["station_group_id"] = map_groups["station_id"].astype(str)
 
     # Keep the shared Leaflet engine, but enrich only the GeoSphere marker label.
     # Hover stays entirely client-side and therefore never triggers a metadata or
@@ -1358,7 +1395,7 @@ def render_geosphere_source() -> None:
                 reset_navigation(st.session_state, namespace="geosphere", epoch_key="geosphere_map_view_epoch")
                 st.rerun()
         with map_note_col:
-            st.caption(provider_text(st.session_state,"Clustered GeoSphere station map · click a station bubble to select it."))
+            st.caption(public_message(st.session_state,"catalog_map_note",zoom=str(int(st.session_state.get("geosphere_detail_zoom_threshold",9)))))
         with st.expander(provider_text(st.session_state, "Advanced map settings"), expanded=False):
             detail_zoom_threshold = st.slider(
                 provider_text(st.session_state, "Show individual stations from zoom level"),
@@ -1386,7 +1423,7 @@ def render_geosphere_source() -> None:
             center=default_center,
             zoom=initial_zoom,
             detail_zoom_threshold=int(st.session_state.get("geosphere_detail_zoom_threshold",9)),
-            selected_group_id=selected_id,
+            selected_group_id=selected_group_id,
         )
         st_folium(
             base_map,
@@ -1398,7 +1435,7 @@ def render_geosphere_source() -> None:
             on_change=lambda: commit_station_map_click(
                 st.session_state, map_groups, station_group_from_tooltip,
                 widget_key=map_view_epoch_widget_key, epoch_key="geosphere_map_view_epoch",
-                expected_epoch=map_view_epoch, selection_key="geosphere_selected_station_id"),
+                expected_epoch=map_view_epoch, selection_key=MEASURED_SELECTION_KEY),
         )
 
     station = station_by_id[selected_id]
@@ -1418,11 +1455,11 @@ def render_geosphere_source() -> None:
                 pd.DataFrame(
                     {
                         "Field": [
-                            "Station", "ID", "Region", "Latitude", "Longitude", "Elevation",
+                            "Station", "ID", "Country", "Provider", "Region", "Latitude", "Longitude", "Elevation",
                             "Station type", "Active", "Global radiation flag", "Sunshine flag", "Provider validity",
                         ],
                         "Value": [
-                            station.name, station.station_id, station.state,
+                            station.name, station.station_id, "AUT", "GeoSphere Austria", station.state,
                             f"{station.latitude:.5f}", f"{station.longitude:.5f}",
                             f"{station.elevation_m:.0f} m" if station.elevation_m is not None else "",
                             station.station_type or "unknown", yes_no_unknown(station.is_active),
@@ -1796,18 +1833,15 @@ def render_climate_catalogue_browser(catalog, *, namespace, on_download, action_
         st.error(m("catalog_empty"))
         return
 
-    from epw_climate_analyzer.unified_climate_search import render_unified_search, catalog_filter, navigation_state, reset_navigation
-    from epw_climate_analyzer.i18n.widgets import localized_multiselect
-    col_filter1, col_filter2, col_filter3 = st.columns([2, 1, 1])
-    choice = render_unified_search(col_filter1, state, catalog, namespace=namespace, provider="onebuilding",
-        heading=provider_text(state, "Search station, country, region, dataset or ID"))
-    search_text = choice["filter"] if choice and choice["kind"] == "filter" else ""
+    from epw_climate_analyzer.unified_climate_search import catalog_filter, navigation_state, reset_navigation
     catalog_version = str(catalog["catalog_version"].iloc[0])
     catalog_sha256 = str(catalog["catalog_sha256"].iloc[0])
     catalog_identity = f"{catalog_version}:{catalog_sha256}"
     countries, datasets = _cached_catalog_filter_options(catalog_identity, catalog)
-    selected_countries = localized_multiselect(col_filter2,state,provider_text(state,"Countries"),countries,key=keys["countries"])
-    selected_datasets = localized_multiselect(col_filter3,state,provider_text(state,"Datasets"),datasets,key=keys["datasets"])
+    choice, selected_countries, selected_datasets = render_station_catalogue_filters(
+        catalog, namespace=namespace, provider="onebuilding",countries=countries,datasets=datasets,
+        country_key=keys["countries"],dataset_key=keys["datasets"])
+    search_text = choice["filter"] if choice and choice["kind"] == "filter" else ""
     map_cache_key = _onebuilding_map_cache_key(catalog_identity, search_text, selected_countries, selected_datasets)
     uses_full_catalog_snapshot = not search_text.strip() and not selected_countries and not selected_datasets
     if uses_full_catalog_snapshot:

@@ -128,13 +128,15 @@ class R231(unittest.TestCase):
         for name in ("render_climate_catalogue_browser","render_geosphere_source"):
             node=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name==name)
             body=ast.get_source_segment(source,node)
-            self.assertIn("render_unified_search",body)
+            self.assertIn("render_station_catalogue_filters",body)
             self.assertIn("navigation_state",body)
             self.assertNotIn("nearest_candidates(",body)
             self.assertNotIn("show_nearest(",body)
             self.assertNotIn("Manual station selection",body)
             self.assertIn('returned_objects=["last_object_clicked_tooltip"]',body)
         self.assertIn("select_climate_file",source)
+        filters=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=="render_station_catalogue_filters")
+        self.assertIn("render_unified_search",ast.get_source_segment(source,filters))
 
     def test_country_aliases_in_offline_index(self):
         # The static ISO bridge and original country alias table are a
@@ -209,7 +211,7 @@ class R231(unittest.TestCase):
         self.assertIn('st.caption("ID: " + str(station.station_id))',source)
         self.assertIn('st.caption(station.name)',source)
         self.assertIn('with st.container(key="_r231_geosphere_station_metadata"):',source)
-        self.assertLess(source.index("render_hourly_dataset_context(st)"),source.index('namespace="geosphere", country_code="AT"'))
+        self.assertLess(source.index("render_hourly_dataset_context(st)"),source.index('measured, namespace="geosphere", provider="measured"'))
 
     def test_legacy_browser_selectors_are_not_used_on_map_routes(self):
         root=Path(__file__).resolve().parents[3]

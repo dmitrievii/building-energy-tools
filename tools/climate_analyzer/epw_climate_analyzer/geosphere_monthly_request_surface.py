@@ -95,6 +95,12 @@ def _filtered_station_ids(catalog: Any, stations: Any, st: Any) -> tuple[str, ..
     if not isinstance(catalog, pd.DataFrame) or catalog.empty or "station_id" not in catalog.columns:
         return ()
 
+    # The measured catalogue owns admission, including explicit empty results.
+    # Retain legacy fallback behavior for standalone pre-R2.33 callers.
+    from .measured_catalogue import GEOSPHERE_ADMISSION_KEY
+    if GEOSPHERE_ADMISSION_KEY in st.session_state:
+        known={str(item.station_id) for item in stations}
+        return tuple(v for v in st.session_state[GEOSPHERE_ADMISSION_KEY] if v in known)
     filtered = catalog.copy()
     search = str(st.session_state.get("geosphere_station_search", "") or "").strip()
     if search:

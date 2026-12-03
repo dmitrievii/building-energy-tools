@@ -426,6 +426,26 @@
     "fields": {},
     "status": "draft_review"
   },
+  "source.measured_heading": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source.measured_empty": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source.measured_provider_unavailable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source.measured_scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
   "source.mode.generate": {
     "kind": "text",
     "fields": {},

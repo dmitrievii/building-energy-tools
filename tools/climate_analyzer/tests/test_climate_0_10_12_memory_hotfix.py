@@ -86,7 +86,23 @@ class CommunityCloudMemoryHotfixTests(unittest.TestCase):
             "_cached_station_group_options(map_cache_key, 10000, station_groups_all)",
             app,
         )
-        self.assertIn("render_unified_search(col_filter1, state, catalog", app)
+        # R2.33A moved the unchanged compact search path into a shared helper.
+        # Verify the actual AST wiring, rather than whitespace or old placement.
+        tree = ast.parse(app)
+        helper = next(n for n in tree.body if isinstance(n, ast.FunctionDef)
+                      and n.name == "render_station_catalogue_filters")
+        calls = [n for n in ast.walk(helper) if isinstance(n, ast.Call)
+                 and isinstance(n.func, ast.Name) and n.func.id == "render_unified_search"]
+        self.assertEqual(len(calls), 1)
+        self.assertEqual([ast.unparse(a) for a in calls[0].args[:3]],
+                         ["col_filter1", "state", "catalog"])
+        epw_calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
+                     and isinstance(n.func, ast.Name)
+                     and n.func.id == "render_station_catalogue_filters"
+                     and any(k.arg == "provider" and isinstance(k.value, ast.Constant)
+                             and k.value.value == "onebuilding" for k in n.keywords)]
+        self.assertEqual(len(epw_calls), 1)
+        self.assertEqual(ast.unparse(epw_calls[0].args[0]), "catalog")
         self.assertIn("station_groups_all = _cached_grouped_station_catalog(map_cache_key, filtered_catalog)", app)
         self.assertIn(
             "return station_group_options_from_groups(_station_groups, limit=limit)",
