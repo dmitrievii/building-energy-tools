@@ -92,3 +92,24 @@ def test_numerical_equality_not_scientific_evidence():
     assert compare_native(r,29.,absolute_tolerance=0.,equivalence_evidence="synthetic fixture") ["status"]=="PASS"
     assert compare_native(r,28.,absolute_tolerance=0.1,equivalence_evidence="synthetic fixture")["status"]=="FAIL"
     with pytest.raises(ValueError): compare_native(r,29.,absolute_tolerance=-1.)
+
+
+def test_daily_precipitation_dry_code_diagnostic_preserves_source():
+    import pandas as pd
+    import pytest
+    from scripts.r234cq_census import records
+    from epw_climate_analyzer.temporal_contract import Resolution
+    data=pd.DataFrame({"rr":[-1.,0.,4.2,None]},
+                      index=pd.date_range("2024-01-01",periods=4,tz="UTC"))
+    original=data.copy(deep=True)
+    decoded=records(data,Resolution.DAILY,"rr",dry_day_code_verified=True)
+    assert [v for _,v in decoded]==[0.,0.,4.2,None]
+    pd.testing.assert_frame_equal(data,original,check_exact=True)
+    with pytest.raises(ValueError,match="Unreviewed negative precipitation"):
+        records(data,Resolution.DAILY,"rr")
+    with pytest.raises(ValueError,match="Unreviewed negative precipitation"):
+        records(data,Resolution.MONTHLY,"rr",dry_day_code_verified=True)
+    bad=data.copy()
+    bad.iloc[0,0]=-2.
+    with pytest.raises(ValueError,match="Unreviewed negative precipitation"):
+        records(bad,Resolution.DAILY,"rr",dry_day_code_verified=True)
