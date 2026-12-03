@@ -180,13 +180,13 @@ class GeoSphereAdapter:
             dataset = monthly.fetch_monthly_dataset(
                 station=station,start=start,end=end,metadata=meta,
                 provider_parameters=request.variable_ids,selected_flag_names=request.quality_flag_ids,
-                timeout_s=self._timeout_s,progress_callback=self._progress_callback)
+                timeout_s=self._timeout_s,progress_callback=self._progress_callback,strict_identity=True)
         else:
             # Same bounded transport, conversion builder and edge trimming as
             # the legacy path; explicit flag selection replaces session wrapper.
             frame,references = geo.fetch_station_provider_frame(
                 station_id=station.station_id,start=start,end=end,provider_parameters=query,
-                resource_id=resource,timeout_s=self._timeout_s,progress_callback=self._progress_callback)
+                resource_id=resource,timeout_s=self._timeout_s,progress_callback=self._progress_callback,strict_identity=True)
             dataset = geo.build_canonical_station_dataset(
                 station=station,provider_frame=frame,
                 mapping={native:mapping[native] for native in request.variable_ids},
