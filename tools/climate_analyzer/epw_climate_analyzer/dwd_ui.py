@@ -4,7 +4,8 @@ from __future__ import annotations
 import pandas as pd
 
 from .climate_model import CANONICAL_VARIABLES
-from .dwd import PRODUCTS, available_products, fetch_station_dataset
+from .dwd import products_for, available_products, available_resolutions, fetch_station_dataset
+from .i18n.widgets import localized_selectbox, localized_multiselect
 from .i18n import get_locale
 
 _LABELS = {
@@ -18,23 +19,41 @@ _LABELS = {
            "Измеряемые величины","Загрузить измеренные климатические данные","Нет доступных наблюдений","Нет выбранных величин","Неверный период"),
 }
 
+_RESOLUTION_LABELS = {
+    "en": ("Temporal resolution","10-minute observations","Hourly observations"),
+    "de": ("Zeitliche Auflösung","10-Minuten-Messwerte","Stündliche Messwerte"),
+    "es": ("Resolución temporal","Observaciones de 10 minutos","Observaciones horarias"),
+    "ru": ("Временное разрешение","10-минутные измерения","Часовые измерения"),
+}
+
 def render_dwd_station_details(st, station, archives):
     labels = _LABELS.get(get_locale(st.session_state), _LABELS["en"])
     st.markdown("#### " + labels[0])
     st.caption(str(station["name"])+" · DEU · Deutscher Wetterdienst (DWD)")
     st.caption("ID: "+str(station["station_id"]))
     st.caption(f'{station["latitude"]:.5f}, {station["longitude"]:.5f} · {station["elevation_m"]:.0f} m')
-    st.caption(labels[1]+" · 10 min · UTC · historical")
-    coverage = available_products(archives,str(station["station_id"]))
+    st.caption(labels[1]+" · UTC · historical")
+    station_id=str(station["station_id"])
+    resolutions=available_resolutions(archives,station_id)
     st.dataframe(pd.DataFrame([
-        {"Dataset": product, "From": min(a.start for a in files).date().isoformat(),
+        {"Resolution [min]": minutes, "Dataset": product, "From": min(a.start for a in files).date().isoformat(),
          "To": max(a.end for a in files).date().isoformat()}
-        for product,files in coverage.items()
+        for minutes in resolutions for product,files in available_products(archives,station_id,minutes).items()
     ]), hide_index=True)
 
 def render_dwd_controls(st, station, archives, activate):
     labels = _LABELS.get(get_locale(st.session_state), _LABELS["en"])
-    coverage = available_products(archives,str(station["station_id"]))
+    station_id=str(station["station_id"])
+    resolutions=available_resolutions(archives,station_id)
+    if not resolutions:
+        st.warning(labels[6])
+        return
+    res_labels=_RESOLUTION_LABELS.get(get_locale(st.session_state),_RESOLUTION_LABELS["en"])
+    res_map={10:res_labels[1],60:res_labels[2]}
+    minutes=localized_selectbox(st,st.session_state,res_labels[0],resolutions,
+        key="dwd_"+station_id+"_resolution",index=resolutions.index(60) if 60 in resolutions else 0,
+        format_func=res_map.get)
+    coverage = available_products(archives,station_id,minutes)
     if not coverage:
         st.warning(labels[6])
         return
@@ -42,7 +61,7 @@ def render_dwd_controls(st, station, archives, activate):
     earliest = min(a.start for a in all_files).date()
     latest = max(a.end for a in all_files).date()
     default_start = max(earliest,(pd.Timestamp(latest)-pd.Timedelta(days=30)).date())
-    key = "dwd_"+str(station["station_id"])
+    key = "dwd_"+station_id+"_"+str(minutes)
     c1,c2 = st.columns(2)
     start = c1.date_input(labels[2],default_start,min_value=earliest,max_value=latest,key=key+"_start")
     end = c2.date_input(labels[3],latest,min_value=earliest,max_value=latest,key=key+"_end")
@@ -50,18 +69,18 @@ def render_dwd_controls(st, station, archives, activate):
         st.error(labels[8])
         return
     st.markdown("#### "+labels[4])
-    fields = [v[0] for product in coverage for v in PRODUCTS[product][2].values()]
-    selected = st.multiselect(labels[4],fields,default=fields,
+    fields = list(dict.fromkeys(v[0] for product in coverage for v in products_for(minutes)[product][2].values()))
+    selected = localized_multiselect(st,st.session_state,labels[4],fields,default=fields,
         format_func=lambda x: CANONICAL_VARIABLES[x].description+" ("+CANONICAL_VARIABLES[x].unit+")",
         key=key+"_variables")
-    st.caption("DWD Climate Data Center · historical · 10 min · opendata.dwd.de")
+    st.caption(f"DWD Climate Data Center · historical · {minutes} min · opendata.dwd.de")
     if not selected:
         st.warning(labels[7])
         return
     if st.button(labels[5],type="primary",key=key+"_load"):
         try:
             dataset = fetch_station_dataset(station,archives,pd.Timestamp(start,tz="UTC"),
-                pd.Timestamp(end,tz="UTC")+pd.Timedelta(hours=23,minutes=50),selected)
+                pd.Timestamp(end,tz="UTC")+pd.Timedelta(days=1,minutes=-minutes),selected,minutes=minutes)
             activate(dataset)
             st.rerun()
         except Exception as exc:
