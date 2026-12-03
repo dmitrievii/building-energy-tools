@@ -30,8 +30,8 @@ class DWDContract(unittest.TestCase):
         a=archive("air_temperature","TU")
         self.assertTrue(a.url.startswith(BASE))
         self.assertEqual(a.station_id,"00044")
-        with self.assertRaises(ValueError):
-            parse_archive_index("air_temperature",'<a href="10minutenwerte_TU_00044_19900101_19991231_hist.zip">old</a>')
+        old=parse_archive_index("air_temperature",'<a href="10minutenwerte_TU_00044_19900101_19991231_hist.zip">old</a>')[0]
+        self.assertEqual(old.start,pd.Timestamp("1989-12-31T23:00:00Z"))
 
     def test_physical_conversions_and_missing_values(self):
         a=archive("air_temperature","TU")
@@ -48,6 +48,25 @@ class DWDContract(unittest.TestCase):
             ["global_horizontal_radiation_wh_m2","diffuse_horizontal_radiation_wh_m2"],start,end)
         self.assertAlmostEqual(f.iloc[0]["global_horizontal_radiation_wh_m2"],100)
         self.assertAlmostEqual(f.iloc[0]["diffuse_horizontal_radiation_wh_m2"],50)
+
+    def test_fixed_mez_in_summer_and_transition_gap(self):
+        a=parse_archive_index("air_temperature",'<a href="10minutenwerte_TU_00044_19990101_20001231_hist.zip">old</a>')[0]
+        data=zipped("STATIONS_ID;MESS_DATUM;TT_10;eor\n44;199907011200;12;eor\n44;199912312350;3;eor\n44;200001010000;4;eor\n")
+        f=parse_product_zip(a,data,["dry_bulb_temperature_c"],"1999-01-01","2000-01-02")
+        self.assertEqual(list(f.index),list(pd.to_datetime(["1999-07-01T11:00:00Z","1999-12-31T22:50:00Z","2000-01-01T00:00:00Z"],utc=True)))
+        self.assertEqual(len(f),3)  # Do not invent records in the transition gap.
+
+    def test_total_precipitation_not_liquid_and_indicator_preserved(self):
+        from epw_climate_analyzer.climate_model import aggregation_semantics_for
+        a=archive("precipitation","nieder")
+        fields=["total_precipitation_depth_mm","precipitation_duration_min"]
+        f=parse_product_zip(a,zipped("STATIONS_ID;MESS_DATUM;QN;RWS_10;RWS_DAU_10;RWS_IND_10;eor\n44;202401010010;3;1.2;8;1;eor\n44;202401010020;1;-999;-999;2;eor\n"),fields,"2024-01-01","2024-01-02")
+        self.assertEqual(f.iloc[0][fields[0]],1.2)
+        self.assertEqual(f.iloc[0][fields[1]],8)
+        self.assertTrue(pd.isna(f.iloc[1][fields[0]]))
+        self.assertEqual(f.iloc[1]["dwd_precipitation_indicator"],2)
+        self.assertNotIn("liquid_precipitation_depth_mm",f.columns)
+        self.assertEqual(aggregation_semantics_for(fields[0]),"sum")
 
     def test_mismatched_station_refused(self):
         a=archive("wind","wind")
@@ -71,12 +90,25 @@ class DWDContract(unittest.TestCase):
     def test_live_catalogue_and_archive(self):
         rows, archives=fetch_catalogue()
         self.assertGreater(len(rows),100)
-        candidates=[a for a in archives if a.product=="air_temperature" and a.station_id in set(rows.station_id)
-                    and a.start<=pd.Timestamp("2024-06-01",tz="UTC")<=a.end]
-        self.assertTrue(candidates)
-        a=candidates[0]
-        station=rows.loc[rows.station_id.eq(a.station_id)].iloc[0]
-        d=fetch_station_dataset(station,archives,"2024-06-01","2024-06-01T23:50:00",
-            ["dry_bulb_temperature_c","relative_humidity_pct","atmospheric_station_pressure_pa"])
-        self.assertGreater(d.data.dry_bulb_temperature_c.notna().sum(),0)
-        self.assertIn("opendata.dwd.de",d.provenance.source_reference)
+        from epw_climate_analyzer.dwd import PRODUCTS
+        stamp=pd.Timestamp("2024-06-01",tz="UTC")
+        ids=set(rows.station_id)
+        for product,(_,_,mapping) in PRODUCTS.items():
+            with self.subTest(product=product):
+                candidates=[a for a in archives if a.product==product and a.station_id in ids and a.start<=stamp<=a.end]
+                self.assertTrue(candidates)
+                # Independent archive gate per product; no need to have all sensors at one station.
+                fields=[next(iter(mapping.values()))[0]]
+                for a in candidates[:5]:
+                    station=rows.loc[rows.station_id.eq(a.station_id)].iloc[0]
+                    try:
+                        d=fetch_station_dataset(station,archives,stamp,stamp+pd.Timedelta(hours=23,minutes=50),fields)
+                    except ValueError as exc:
+                        if "No numeric DWD observations" not in str(exc):
+                            raise
+                        continue
+                    self.assertGreater(d.data[fields[0]].notna().sum(),0)
+                    self.assertIn("opendata.dwd.de",d.provenance.source_reference)
+                    break
+                else:
+                    self.fail("No valid archive observations in first five candidates")
