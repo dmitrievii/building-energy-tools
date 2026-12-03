@@ -527,7 +527,8 @@ const fileEvidence=[];
 const swissOnly=process.env.IGE_R233C3_BROWSER==='1';
 const r235Country=process.env.IGE_R235_BROWSER_COUNTRY||'';
 const continuityOnly=process.env.IGE_R235A_BROWSER==='1';
-const realRows=(swissOnly||r235Country||continuityOnly)?[]:JSON.parse(await fs.readFile(out+'/catalog-file-fixture.json','utf8'));
+const compareOnly=process.env.IGE_R235C_BROWSER==='1';
+const realRows=(swissOnly||r235Country||continuityOnly||compareOnly)?[]:JSON.parse(await fs.readFile(out+'/catalog-file-fixture.json','utf8'));
 function fileWidget(p,key,l){
  const exact=p.locator('.st-key-'+key+'__i18n_'+l);
  // Measured filter keys are direct locale-specific keys (unlike the
@@ -1178,8 +1179,107 @@ async function continuityBrowser(){
  }finally{await context.close();}
 }
 
+async function comparisonMeasuredBrowser(){
+ const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900},acceptDownloads:true});
+ const p=await context.newPage();const results=[];
+ const specs=[
+   {slot:'A',country:'AUT',dataset:'GeoSphere Austria',id:'105',station:'geosphere:105',prefix:'r235_at_105',collection:'klima-v2-1y',field:'tl_mittel [°C]',code:'tl_mittel'},
+   {slot:'B',country:'DEU',dataset:'DWD',id:'00044',station:'dwd:00044',prefix:'r234d_00044',collection:'cdc-annual-kl',field:'JA_TT [°C]',code:'JA_TT'},
+   {slot:'C',country:'CHE',dataset:'MeteoSwiss — SwissMetNet',id:'BER',station:'meteoswiss:smn:BER',prefix:'r233c3_smn_BER',collection:'y',field:'tre200y0 [°C]',code:'tre200y0'}
+ ];
+ const basket=p.locator('.st-key-_r235c_basket_receipt').filter({visible:true});
+ async function read(loc){await wait(p,loc);return JSON.parse((await loc.innerText()).trim());}
+ async function pickSlot(slot){
+   const widget=p.locator('.st-key-r235c_slot__i18n_en').filter({visible:true});
+   const radio=widget.getByText(slot,{exact:true}).filter({visible:true});
+   await wait(p,radio);await radio.click();await fileIdle(p);
+ }
+ async function selectNative(widget,name){
+   const opt=p.getByRole('option',{name,exact:true}).filter({visible:true});
+   const combo=widget.getByRole('combobox').filter({visible:true});
+   for(const action of [
+     async()=>{const b=widget.locator('button[aria-haspopup="listbox"]').filter({visible:true});if(await b.count()===1&&await b.getAttribute('aria-expanded')!=='true')await b.click({timeout:5000});},
+     async()=>{await combo.focus();await combo.press('ArrowDown');},
+     async()=>{await combo.click({timeout:5000});}
+   ]){if(await opt.count()===1)break;try{await action();await opt.waitFor({state:'visible',timeout:3500});}catch{}}
+   assert.equal(await opt.count(),1,'Native selection not uniquely available: '+name);await opt.click();await fileIdle(p);
+ }
+ try{
+   await p.goto(root);await locale(p,'en');await fileIdle(p);
+   const group=p.locator('.st-key-_r219_group_Explore button').filter({visible:true});
+   const page=p.locator('.st-key-_r220_page_Compare_Climates button').filter({visible:true});
+   await wait(p,group);if(!await page.isVisible()){await group.click();await fileIdle(p);}
+   await wait(p,page);await page.click();await fileIdle(p);
+   for(const spec of specs){
+     await pickSlot(spec.slot);
+     const ns='measured_compare_'+spec.slot;
+     await picker(p,ns,'en');
+     await chooseMeasuredFilter(p,ns+'_countries','en',spec.country);
+     await chooseMeasuredFilter(p,ns+'_datasets','en',spec.dataset);
+     const identity=p.locator('.st-key-_r235c_station_identity').filter({visible:true});
+     let clicked=false;const deadline=Date.now()+120000;
+     while(Date.now()<deadline){
+       const f=await picker(p,ns,'en');
+       if(clicked&&await identity.count()===1&&(await identity.innerText()).trim()===spec.station)break;
+       try{
+         const input=f.locator('#query');if(await input.inputValue()!==spec.id)await input.fill(spec.id,{timeout:5000});
+         await f.locator('main[data-query="'+spec.id+'"]').waitFor({state:'visible',timeout:8000});
+         const row=f.locator('#results button[data-kind="station"][data-provider-id="'+spec.id+'"][data-exact="true"]').filter({hasText:spec.dataset});
+         await row.waitFor({state:'visible',timeout:8000});assert.equal(await row.count(),1);
+         await row.click({timeout:5000});clicked=true;await fileIdle(p);
+       }catch(e){if(!/Timeout|detached/i.test(String(e)))throw e;}
+     }
+     assert.ok(clicked);assert.equal((await identity.innerText()).trim(),spec.station);
+     const prefix='r235c_'+spec.slot+'_'+spec.prefix;
+     const fields=p.locator('.st-key-'+prefix+'_'+spec.collection+'_variables__i18n_en').filter({visible:true});
+     if(!await fields.isVisible())await selectNative(p.locator('.st-key-'+prefix+'_resolution__i18n_en').filter({visible:true}),'Annual');
+     await wait(p,fields);
+     await chooseMeasuredFilter(p,prefix+'_'+spec.collection+'_variables','en',spec.field);
+     await p.locator('.st-key-'+prefix+'_'+spec.collection+'_load button').click();
+     await fileIdle(p);await p.waitForFunction(slot=>{
+       const el=document.querySelector('.st-key-_r235c_basket_receipt');
+       try{return !!JSON.parse(el.innerText)[slot];}catch{return false;}
+     },spec.slot,{timeout:120000});
+     const committed=await read(basket);
+     assert.equal(committed[spec.slot].station,spec.station);
+     assert.deepEqual(committed[spec.slot].fields,[spec.code]);
+     results.push({stage:'loaded',slot:spec.slot,basket:committed});
+     await fs.writeFile(out+'/r235c-comparison.json',JSON.stringify(results,null,2));
+   }
+   const result=p.locator('.st-key-_r235c_result_receipt').filter({visible:true});
+   const receipt=await read(result);
+   assert.deepEqual(receipt.quantity,['dry_bulb_temperature_c','°C','annual']);
+   assert.deepEqual(receipt.slots,['A','B','C']);assert.ok(receipt.joint_valid>0);assert.equal(receipt.exact,false);
+   await wait(p,p.getByTestId('stPlotlyChart').filter({visible:true}));
+   const download=p.locator('.st-key-r235c_download button').filter({visible:true});
+   const pending=p.waitForEvent('download',{timeout:120000});await download.click();
+   const file=await pending;assert.equal(file.suggestedFilename(),'measured_climate_comparison.csv');
+   const saved=out+'/r235c-comparison.csv';await file.saveAs(saved);
+   const csv=await fs.readFile(saved,'utf8');
+   assert.ok(csv.includes('A__tl_mittel__dry_bulb_temperature_c')&&csv.includes('B__JA_TT__dry_bulb_temperature_c')&&csv.includes('C__tre200y0__dry_bulb_temperature_c'));
+   const rows=csv.trimEnd().split(/\r?\n/);assert.equal(rows.length-1,receipt.common_labels);
+   const initial=await read(basket);
+   await pickSlot('A');
+   assert.equal((await p.locator('.st-key-_r235c_station_identity').innerText()).trim(),specs[0].station);
+   await wait(p,p.locator('.st-key-r235c_A_r235_at_105_klima-v2-1y_variables__i18n_en').getByText(specs[0].field,{exact:true}));
+   assert.deepEqual(await read(basket),initial);
+   for(const language of ['de','es','ru','en']){
+     await setLocale(p,language);await picker(p,'measured_compare_A',language);await fileIdle(p);
+     assert.deepEqual(await read(basket),initial);assert.deepEqual(await read(result),receipt);
+   }
+   results.push({stage:'comparison',receipt,slotRestored:true,locales:['en','de','es','ru'],exportRows:rows.length-1,status:'PASS'});
+   await fs.writeFile(out+'/r235c-comparison.json',JSON.stringify(results,null,2));
+   await p.screenshot({path:out+'/r235c-comparison.png',fullPage:true});
+ }catch(e){
+   await fs.writeFile(out+'/r235c-comparison.json',JSON.stringify(results,null,2));
+   await fs.writeFile(out+'/r235c-failure.json',JSON.stringify({error:String(e),body:(await p.locator('body').innerText()).slice(0,20000),popups:await p.getByRole('option').allTextContents()},null,2));
+   await p.screenshot({path:out+'/r235c-failure.png',fullPage:true});throw e;
+ }finally{await context.close();}
+}
+
 try{
- if(continuityOnly){await continuityBrowser();}
+ if(compareOnly){await comparisonMeasuredBrowser();}
+ else if(continuityOnly){await continuityBrowser();}
  else if(r235Country==='CHE'||swissOnly){await swissBrowser();}
  else if(r235Country){await integratedBrowser(r235Country);}
  else {

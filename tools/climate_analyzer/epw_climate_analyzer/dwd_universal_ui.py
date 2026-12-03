@@ -87,7 +87,7 @@ def _resolve_dates(key,first,last):
         start,stop=pd.Timestamp(a,tz="UTC"),pd.Timestamp(b,tz="UTC")
     return start,stop
 
-def render_controls(st,adapter,station_id,activate):
+def render_controls(st,adapter,station_id,activate,*,widget_prefix=""):
     state=st.session_state
     locale=get_locale(state)
     labels=_LABELS.get(locale,_LABELS["en"])
@@ -96,7 +96,7 @@ def render_controls(st,adapter,station_id,activate):
     if not keys:
         st.warning("No DWD collection available.")
         return
-    key=localized_selectbox(st,state,labels[0],keys,key="r234d_"+station_id+"_resolution",
+    key=localized_selectbox(st,state,labels[0],keys,key=widget_prefix+"r234d_"+station_id+"_resolution",
         index=keys.index(COLLECTIONS[1]) if COLLECTIONS[1] in keys else 0,format_func=names.get)
     station=StationKey(key,station_id)
     coverage=adapter.coverage(station)
@@ -104,7 +104,7 @@ def render_controls(st,adapter,station_id,activate):
     low=min(c.start_utc.date() for c in spans)
     high=max((pd.Timestamp(c.end_utc)-pd.Timedelta(seconds=1)).date() for c in spans)
     default_start=max(low,(pd.Timestamp(high)-pd.DateOffset(years=30 if key.resolution==Resolution.ANNUAL else 1)).date())
-    prefix="r234d_"+station_id+"_"+key.collection
+    prefix=widget_prefix+"r234d_"+station_id+"_"+key.collection
     st.caption(labels[5])
     st.caption(labels[6])
     st.caption(key.collection+" · "+low.isoformat()+" … "+high.isoformat())

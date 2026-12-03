@@ -1298,6 +1298,30 @@ def render_station_catalogue_filters(catalog, *, namespace, provider, countries,
     return choice,selected_countries,selected_datasets
 
 
+
+def _r235c_map(snapshot_id,identity,filtered,namespace,selection_key,epoch_key,selected,center,zoom):
+    _ensure_map_dependencies()
+    from epw_climate_analyzer.measured_session import map_projection
+    from epw_climate_analyzer.station_highlight import commit_station_map_click
+    from epw_climate_analyzer.unified_climate_search import reset_navigation
+    groups,payload=map_projection((snapshot_id,identity),filtered)
+    if st.button(provider_text(st.session_state,"Reset map"),key=namespace+"_reset"):
+        reset_navigation(st.session_state,namespace=namespace,epoch_key=epoch_key)
+        st.rerun()
+    epoch=int(st.session_state.get(epoch_key,0))
+    widget_key=namespace+"_map_"+str(epoch)
+    base,marker=station_catalog_persistent_map_layers(groups,marker_payload=payload,
+        center=center,zoom=zoom,detail_zoom_threshold=9,selected_group_id=selected)
+    st_folium(base,feature_group_to_add=marker,height=430,use_container_width=True,
+        returned_objects=["last_object_clicked_tooltip"],key=widget_key,
+        on_change=lambda:commit_station_map_click(st.session_state,groups,station_group_from_tooltip,
+            widget_key=widget_key,epoch_key=epoch_key,expected_epoch=epoch,selection_key=selection_key))
+
+def _r235c_render(active):
+    from epw_climate_analyzer import measured_comparison_ui as compare_ui
+    compare_ui.render(st,active,lambda slot,accept:compare_ui.editor(st,slot,accept,
+        render_station_catalogue_filters,_r235c_map))
+
 def render_geosphere_source() -> None:
     """Measured catalogue browser; retain the qualified GeoSphere loader contract."""
     from epw_climate_analyzer.i18n.extended_surface import message as public_message
@@ -6534,6 +6558,32 @@ def main() -> None:
         st.success(ui_text(st.session_state, "common.reset_notice"))
     active_file = get_active_climate_file()
     active_canonical = get_active_canonical_climate()
+
+    from epw_climate_analyzer import measured_comparison as measured_compare
+    if measured_compare.enabled():
+        state=st.session_state
+        if active_file is None and active_canonical is None:
+            allowed=("Climate File Source","Compare Climates")
+            if state.get(NAVIGATION_KEY) not in allowed:state[NAVIGATION_KEY]="Climate File Source"
+            if state.get(NAVIGATION_KEY)!="Compare Climates":
+                _sidebar_layout.render_navigation(st,allowed,_r219_nav_area)
+            else:state["_r219_available_pages"]=allowed
+        if state.get(NAVIGATION_KEY)=="Compare Climates":
+            # Native measured data never enter the legacy typical-year
+            # conversion path. EPW comparison is still independently available.
+            if active_file is not None:
+                from epw_climate_analyzer.measured_comparison_ui import labels
+                from epw_climate_analyzer.i18n.widgets import localized_radio
+                l=labels(state)
+                mode=localized_radio(st,state,l[0],["epw","measured"],key="r235c_mode",
+                    horizontal=True,format_func=lambda x:l[1] if x=="measured" else l[2])
+            else:mode="measured"
+            if mode=="measured":
+                allowed=state.get("_r219_available_pages",NAVIGATION_PAGES)
+                if "Compare Climates" not in allowed:allowed=(*allowed,"Compare Climates")
+                _sidebar_layout.render_navigation(st,allowed,_r219_nav_area)
+                _r235c_render(active_canonical)
+                return
 
     if active_file is None and active_canonical is None:
         _r219_climate_area.caption(ui_text(st.session_state, "source.no_active"))

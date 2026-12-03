@@ -202,16 +202,16 @@ def render_details(st,bundle,row):
     st.caption(label[15]+": "+", ".join(res_names[r] for r in row.native_resolutions))
     st.caption(n.series_kind+" · "+n.calendar)
 
-def render_controls(st,bundle,row,activate):
+def render_controls(st,bundle,row,activate,*,widget_prefix=""):
     n=NETWORKS[bundle["network"]];sid=str(row.station_id)
     _,_,resolutions,windows=station_context(bundle,sid)
-    label,res_names=labels(st);state=st.session_state;key=prefix(n.key,sid)
+    label,res_names=labels(st);state=st.session_state;key=widget_prefix+prefix(n.key,sid)
     if not resolutions:
         st.warning(label[13]);return
     res=localized_selectbox(st,state,label[0],resolutions,key=key+"_resolution",
         index=resolutions.index("h") if "h" in resolutions else 0,format_func=res_names.get)
     variables=variables_for(bundle,windows,res)
-    with st.container(key="_r233c3_selected_resolution"):
+    with st.container(key=widget_prefix+"_r233c3_selected_resolution"):
         st.caption(n.dataset_key+":"+sid+":"+res)
     if not variables:
         st.warning(label[13]);return

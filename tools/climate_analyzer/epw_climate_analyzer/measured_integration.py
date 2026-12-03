@@ -150,14 +150,14 @@ def render_at_details(st,row):
     st.caption(f"{row.latitude:.5f}, {row.longitude:.5f}")
     st.caption(", ".join(calendar_ui.label(st.session_state,r) for r in row.available_resolutions))
 
-def render_at_controls(st,adapter,row,activate):
+def render_at_controls(st,adapter,row,activate,*,widget_prefix=""):
     state=st.session_state;sid=str(row.station_id);keys=at_keys(adapter,sid)
     label,_=swiss.labels(st)
     if not keys:st.warning(label[13]);return
-    key=localized_selectbox(st,state,label[0],keys,key="r235_at_"+sid+"_resolution",
+    key=localized_selectbox(st,state,label[0],keys,key=widget_prefix+"r235_at_"+sid+"_resolution",
         index=next((i for i,k in enumerate(keys) if k.resolution==Resolution.HOURLY),0),
         format_func=lambda k:calendar_ui.label(state,k.resolution.value))
-    with st.container(key="_r235_at_resource"):
+    with st.container(key=widget_prefix+"_r235_at_resource"):
         st.caption(key.collection)
     station=StationKey(key,sid);actual=adapter._station(station)
     params=geo.parse_parameters(adapter.metadata(key));variables=at_variables(adapter,station)
@@ -174,7 +174,7 @@ def render_at_controls(st,adapter,row,activate):
         if high<low:st.warning(label[13]);return
         default_end=high
         default_start=max(low,(pd.Timestamp(high)-pd.DateOffset(years=1)).date())
-    prefix="r235_at_"+sid+"_"+key.collection
+    prefix=widget_prefix+"r235_at_"+sid+"_"+key.collection
     st.caption(label[6]);st.caption(label[12])
     from .measured_session import date_control,request_receipt
     a,b=st.columns(2)

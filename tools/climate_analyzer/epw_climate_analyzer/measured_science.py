@@ -236,7 +236,8 @@ def fields(dataset):
 
 def pages(fields):
     groups={GROUPS[f.quantity] for f in fields.values() if f.values.notna().any()}
-    return (*BASE,*[p for p in PAGES if p in groups])
+    from .measured_comparison import enabled as compare_enabled
+    return (*BASE,*[p for p in PAGES if p in groups],*(("Compare Climates",) if compare_enabled() else ()))
 
 def exact_hourly(field):
     """Reuse strict canonical reducer only for proven, grid-aligned intervals.
