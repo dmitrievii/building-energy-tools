@@ -73,3 +73,47 @@ and complete full legacy regression plus actual UI load/export checks.
 
 Do not change PR #169, PR #170, or the R2.34B-Q parent branch in this stage.
 No merge/deployment. R2.33B failed workflows require separate reconciliation.
+
+
+## HF1 consolidation (2026-12-03)
+
+The canonical continuation is climate-analyzer-r234c-calendar-native. The
+parallel qualification branch 65b0ac9 is preserved as an evidence reference,
+not deleted or merged into main. Imported its calendar conservation and semantics
+modules, strict nonnumeric-source-token rejection and associated tests. Its
+census diagnostic is integrated into the single native-calendar workflow. The
+shared r229 browser mode carries forward resource transitions, native forms,
+map/filter/locale assertions and the HF3 measured-filter React Aria helper;
+the duplicate standalone browser workflow is not copied.
+
+B-Q HF1 adapter, runtime bridge and tests imported byte-for-byte from b0cb558.
+B-Q HF1 qualification run 47131064238 confirmed 39/39 fixture cases under 3.14
+and successful 3.12 job; all three live temperature tests failed for empty
+numeric coverage of the selected stations. This is separate from the corrected
+parameter-order defect. Those live tests and full regression still require
+separate recovery. No claim of B-Q live parity is made.
+
+Corrected native calendar fixture request construction using named arguments,
+preserving the immutable request contract. Live Daily/Annual test now checks
+station 105 and native rr field, which the prior live census actually fetched.
+Prior browser screenshot in artifact 15719294037 confirms visible GeoSphere
+dataset selector, but old generated DOM-key locators timed out. New browser
+uses the unique labelled selectbox and real native interactions, retaining map
+and source identity requirements. Browser recovery remains unverified.
+
+Live census artifact 15720709839, run 47103351798, Wien Hohe Warte station 105,
+2024: daily 366 records, monthly 12, annual 1. Official metadata contains
+130/420/212 fields (including flags), 1116/1145/1141 station entries respectively.
+Independent inspection of retained CSV found 167 daily rr=-1 records.
+The official daily parameter description explicitly identifies -1 as no
+precipitation, and 0 as less than 0.1 mm. Raw sum 662.4 mm; diagnostic sum
+after decoding only that documented dry-day code 829.4 mm; monthly total and
+annual native value 829 mm. Residual 0.4 mm is compatible with rounding but
+does not establish equivalence of physical windows or quality policies.
+Only the research reduction decodes the code, conditional on live metadata
+confirmation; native CSV, source values and quality flags remain unchanged.
+Unknown negative codes refuse aggregation. No automatic scientific mapping
+is admitted. New regression verifies raw preservation and code rejection.
+
+No changes to DWD branch, PR #169, main, or B-Q HF1 branch. New qualification
+requires actual CI execution; no new PASS status asserted before evidence.
