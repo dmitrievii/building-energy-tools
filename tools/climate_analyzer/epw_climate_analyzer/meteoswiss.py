@@ -223,7 +223,7 @@ def parse_observations(data, station_id, resolution, *, station_id_parser=_stati
     # Keep any categorical or provider quality values as original strings.
     # Numeric-looking quality flags remain strings, preserving leading zeros.
     for col in frame:
-        if re.search(r"flag|quality|status|qualit|(?:^|_)qn(?:_|$)", col, re.I):
+        if col=="wcc006s0" or re.search(r"flag|quality|status|qualit|(?:^|_)qn(?:_|$)", col, re.I):
             continue
         numeric = pd.to_numeric(frame[col], errors="coerce")
         if (numeric.notna() | frame[col].isna()).all():

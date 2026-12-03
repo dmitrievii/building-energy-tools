@@ -1,7 +1,7 @@
 """HF1 official source schemas: exact native statistics, no generic admission."""
 import pandas as pd
 import pytest
-from epw_climate_analyzer.meteoswiss import parse_stations
+from epw_climate_analyzer.meteoswiss import parse_stations, parse_observations
 from epw_climate_analyzer.meteoswiss_networks import NETWORKS, network_station_id, item_assets, load_network_asset
 from epw_climate_analyzer.meteoswiss_native_statistics import NATIVE_REGISTRY
 from epw_climate_analyzer.meteoswiss_registry import reconcile_dictionary, normalize_parameter
@@ -69,3 +69,8 @@ def test_extended_network_station_identity():
     assert f.attrs["station_id"]=="AGATT" and f.iloc[0,0]==5
     with pytest.raises(ValueError,match="identity"):
         load_network_asset(n,a,lambda _:b"station_abbr;reference_timestamp;rka150d0\nATT;01.01.2024 00:00;5\n")
+
+
+def test_foehn_code_original_csv_token():
+    f=parse_observations(b"station_abbr;reference_timestamp;wcc006s0\nBER;01.01.2024 00:00;01\n","BER","t")
+    assert f.wcc006s0.iloc[0]=="01"
