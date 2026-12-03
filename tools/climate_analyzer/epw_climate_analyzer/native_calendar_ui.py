@@ -178,7 +178,9 @@ def coverage_table(dataset):
     data=dataset.data
     resolution=data.attrs["canonical_native_resolution"]
     start=pd.Timestamp(data.attrs["canonical_requested_start"])
-    stop=pd.Timestamp(data.attrs["canonical_requested_end_exclusive"])
+    if resolution=="monthly":start=start.normalize().replace(day=1)
+    stop=pd.Timestamp(data.attrs["canonical_requested_end_exclusive"]) if "canonical_requested_end_exclusive" in data.attrs else (
+        pd.Timestamp(data.attrs["canonical_requested_end"]).normalize().replace(day=1)+pd.offsets.MonthBegin(1))
     if resolution=="annual":
         expected=stop.year-start.year
     elif resolution=="monthly":
@@ -208,7 +210,10 @@ def render_analysis(legacy,dataset):
     state=st.session_state
     text=lambda k:label(state,k)
     from . import sidebar_layout as layout
-    pages=tuple(p for p in legacy.NAVIGATION_PAGES if p in PAGES)
+    from . import measured_science as science
+    physical,refused=science.fields(dataset) if science.applicable(dataset) else ({},{})
+    permitted=science.pages(physical) if science.applicable(dataset) else PAGES
+    pages=tuple(p for p in legacy.NAVIGATION_PAGES if p in permitted)
     if state.get(legacy.NAVIGATION_KEY) not in pages:
         state[legacy.NAVIGATION_KEY]="Overview"
     page=layout.render_navigation(st,pages,getattr(legacy,"_r219_nav_area",None))
@@ -220,7 +225,10 @@ def render_analysis(legacy,dataset):
         st.caption("DWD ST: approximate nearest-hour reference labels; not exact UTC-hour integrals.")
     st.caption(f"{dataset.location.city} · {dataset.provenance.dataset} · {text(dataset.data.attrs['canonical_native_resolution'])}")
     data=dataset.data
-    if page in ("Overview","Data Quality"):
+    if page in science.PAGES and science.applicable(dataset):
+        from .measured_science_ui import render_domain
+        render_domain(st,dataset,page,physical)
+    elif page in ("Overview","Data Quality"):
         table=coverage_table(dataset).rename(columns={
             "Variable":text("variable"),"Unit":text("unit"),"Numeric":text("native_count"),
             "Expected":text("expected"),"Coverage":text("fraction")})
@@ -229,6 +237,9 @@ def render_analysis(legacy,dataset):
         if page=="Data Quality":
             st.caption(dataset.provenance.source_reference)
             st.dataframe(data,use_container_width=True)
+            if science.applicable(dataset):
+                from .measured_science_ui import render_report
+                render_report(st,physical,refused)
     else:
         parameters=parameter_metadata(data)
         native=localized_selectbox(st,state,text("variable"),tuple(parameters),

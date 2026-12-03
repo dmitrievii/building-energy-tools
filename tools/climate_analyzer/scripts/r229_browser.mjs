@@ -882,12 +882,42 @@ async function swissBrowser(){
      minimum:Math.min(...valid),maximum:Math.max(...valid),status:'PASS'});
    await fs.writeFile(out+'/swiss-browser.json',JSON.stringify(results,null,2));
    await p.screenshot({path:out+'/swiss-native-loaded.png',fullPage:true});
+   await qualifyPhysicalDomain(p,'CHE');
  }catch(e){
    await p.screenshot({path:out+'/swiss-failure.png',fullPage:true});
    await fs.writeFile(out+'/swiss-failure.json',JSON.stringify({error:String(e),body:(await p.locator('body').innerText()).slice(0,20000),popups:await p.getByRole('option').allTextContents()},null,2));
    throw e;
  }finally{await context.close();}
 }
+async function qualifyPhysicalDomain(p,country){
+ if(process.env.IGE_R235B_SCIENCE!=='1')return;
+ const group=p.locator(country==='DEU'?'.st-key-_r219_group_Precipitation_and_Snow':'.st-key-_r219_group_Temperature');
+ // Existing navigation uses canonical page button IDs. Expand only if needed.
+ const pageName=country==='DEU'?'Precipitation and Snow':'Temperature';
+ const canonical=pageName.replaceAll(' ','_');
+ const exact=p.locator('[class*="st-key-_r220_page_"] button').filter({hasText:pageName});
+ const visible=p.getByRole('button',{name:pageName,exact:true}).filter({visible:true});
+ const groupButton=p.locator('[class*="st-key-_r219_group_"] button').filter({hasText:pageName});
+ if(await visible.count()!==1&&await groupButton.count()===1){await groupButton.click();await fileIdle(p);}
+ const direct=p.getByRole('button',{name:pageName,exact:true}).filter({visible:true});
+ if(await direct.count()===1)await direct.click();
+ else if(await exact.count()===1)await exact.click();
+ else{
+   const buttons=await p.locator('[class*="st-key-_r219_nav_"] button,[class*="st-key-_r220_page_"] button,[class*="st-key-_r219_group_"] button').allTextContents();
+   throw Error('Physical page not admitted: '+pageName+' / '+JSON.stringify(buttons));
+ }
+ await fileIdle(p);
+ const receipt=p.locator('.st-key-_r235b_science_receipt').filter({visible:true});await wait(p,receipt);
+ const value=(await receipt.innerText()).trim();
+ assert.ok(value.includes(country==='DEU'?'JA_RR | total_precipitation_depth_mm':country==='AUT'?'tl_mittel | dry_bulb_temperature_c':'tre200y0 | dry_bulb_temperature_c'));
+ assert.ok(value.includes('annual')&&value.includes('series'));
+ await wait(p,p.getByTestId('stPlotlyChart').filter({visible:true}));
+ const nav=p.locator('.st-key-_r220_navigation_tree');
+ for(const name of ['HVAC and Passive Design','Natural Ventilation','Shading analysis','Outdoor Thermal Comfort'])
+   assert.equal(await nav.getByText(name,{exact:true}).count(),0,'Unqualified coarse physical page '+name);
+ await fs.writeFile(out+'/r235b-'+country+'.json',JSON.stringify({country,value,plot:true,coarseHourlyPagesBlocked:true},null,2));
+}
+
 async function integratedBrowser(country){
  const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900},acceptDownloads:true});
  const p=await context.newPage();const results=[];
@@ -963,6 +993,7 @@ async function integratedBrowser(country){
    results.push({country,station:spec.id,annualExport:true,locales:['en','de','es','ru'],status:'PASS'});
    await fs.writeFile(out+'/r235-'+country+'.json',JSON.stringify(results,null,2));
    await p.screenshot({path:out+'/r235-'+country+'-loaded.png',fullPage:true});
+   await qualifyPhysicalDomain(p,country);
  }catch(e){
    await p.screenshot({path:out+'/r235-'+country+'-failure.png',fullPage:true});
    await fs.writeFile(out+'/r235-'+country+'-failure.json',JSON.stringify({error:String(e),body:(await p.locator('body').innerText()).slice(0,20000),popups:await p.getByRole('option').allTextContents()},null,2));
