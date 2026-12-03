@@ -28,6 +28,9 @@ ENV = "IGE_R234C_NATIVE_CALENDAR"
 SPECS = {s.key.collection:s for s in (DAILY,ANNUAL)}
 PAGES = ("Climate File Source","Overview","Time Series and Overlay","Data Quality")
 _TEXT = {
+    "10min":("10 min","10 min","10 min","10 мин"),
+    "hourly":("Hourly","Stündlich","Horario","Часовые"),
+    "monthly":("Monthly","Monatlich","Mensual","Месячные"),
     "daily":("Daily","Täglich","Diario","Суточные"),
     "annual":("Annual","Jährlich","Anual","Годовые"),
     "request":("Native calendar observations","Native Kalenderdaten","Observaciones de calendario nativas","Исходные календарные наблюдения"),
@@ -166,17 +169,30 @@ def render_request(st,resource,station,metadata,activate):
         st.error(str(exc))
 
 
+def parameter_metadata(data):
+    return data.attrs.get("native_parameter_metadata",data.attrs.get("geosphere_parameter_metadata",{}))
+
+
 def coverage_table(dataset):
     """Count finite published values against selected UTC reference periods."""
     data=dataset.data
     resolution=data.attrs["canonical_native_resolution"]
     start=pd.Timestamp(data.attrs["canonical_requested_start"])
     stop=pd.Timestamp(data.attrs["canonical_requested_end_exclusive"])
-    expected=stop.year-start.year if resolution=="annual" else (stop-start).days
+    if resolution=="annual":
+        expected=stop.year-start.year
+    elif resolution=="monthly":
+        expected=(stop.year-start.year)*12+stop.month-start.month
+    elif resolution=="daily":
+        expected=(stop-start).days
+    elif resolution in ("10min","hourly"):
+        expected=int((stop-start)/pd.Timedelta(minutes=10 if resolution=="10min" else 60))
+    else:
+        raise ValueError("Unregistered native resolution")
     if expected<=0:
         raise ValueError("Invalid selected period count")
     rows=[]
-    for native,meta in data.attrs["geosphere_parameter_metadata"].items():
+    for native,meta in parameter_metadata(data).items():
         values=pd.to_numeric(data[native],errors="coerce").to_numpy(dtype=float,na_value=np.nan)
         valid=int(np.isfinite(values).sum())
         if valid>expected:
@@ -200,6 +216,8 @@ def render_analysis(legacy,dataset):
         legacy.render_climate_file_source()
         return
     st.caption(text("notice"))
+    if dataset.data.attrs.get("dwd_solar_reference_alignment") == "nearest_hour_approximate":
+        st.caption("DWD ST: approximate nearest-hour reference labels; not exact UTC-hour integrals.")
     st.caption(f"{dataset.location.city} · {dataset.provenance.dataset} · {text(dataset.data.attrs['canonical_native_resolution'])}")
     data=dataset.data
     if page in ("Overview","Data Quality"):
@@ -212,7 +230,7 @@ def render_analysis(legacy,dataset):
             st.caption(dataset.provenance.source_reference)
             st.dataframe(data,use_container_width=True)
     else:
-        parameters=data.attrs["geosphere_parameter_metadata"]
+        parameters=parameter_metadata(data)
         native=localized_selectbox(st,state,text("variable"),tuple(parameters),
             key=f"r234c_series_{dataset.climate_id}",
             format_func=lambda name: f"{parameters[name]['long_name'] or name} [{parameters[name]['unit']}]")
