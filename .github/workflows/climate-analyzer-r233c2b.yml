@@ -85,9 +85,9 @@ jobs:
               except Exception as exc:
                   errors.append({"station":station,"error":str(exc)})
                   write("probes.json",{"probes":probes,"errors":errors})
-          unmatched=[k for k,v in audit.items() if v["status"]!="matched"]
+          unmatched=[k for k,v in audit.items() if v["status"] not in ("matched","native_matched")]
           summary={"official_codes":len(audit),"candidate_codes":len(REGISTRY),
-                   "unmatched":unmatched,"missing_candidates":sorted(set(REGISTRY)-set(audit)),
+                   "unmatched":unmatched,"native_only_codes":[k for k,v in audit.items() if v["status"]=="native_matched"],"missing_candidates":sorted(set(REGISTRY)-set(audit)),
                    "payload_probe_count":len(probes),"errors":errors}
           write("summary.json",summary)
           print(json.dumps(summary,indent=2))

@@ -91,6 +91,8 @@ def calendar_aggregate(series, target, *, min_coverage=1., day_offset_hours=0):
     Report physical duration coverage; default suppresses incomplete buckets.
     Snapshot means and direction require separate sample/vector policies.
     """
+    if series.attrs.get("native_only"):
+        raise ValueError("Published native statistic is not qualified for reaggregation")
     if not 0<min_coverage<=1 or day_offset_hours not in (0,6):
         raise ValueError("Invalid coverage or calendar offset")
     r,stat=series.attrs.get("resolution"),series.attrs.get("statistic")

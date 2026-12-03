@@ -97,7 +97,7 @@ class HF1SourceTests(unittest.TestCase):
             contents[url]=body.replace(b"\\n",b"\n")
         contents[n.endpoint]=json.dumps({"id":n.collection,"assets":assets}).encode()
         receipts={}
-        with self.assertRaisesRegex(ValueError,"Invalid SwissMetNet station identifier"):
+        with self.assertRaisesRegex(ValueError,"Invalid automatic precipitation station identifier"):
             collection_metadata(n,fetch=contents.__getitem__,evidence_callback=receipts.__setitem__)
         self.assertEqual(set(receipts),{"stations","parameters","datainventory"})
         self.assertEqual(receipts["stations"]["records"][0]["station_abbr"],"ABCD")

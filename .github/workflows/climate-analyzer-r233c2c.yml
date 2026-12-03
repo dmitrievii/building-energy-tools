@@ -86,7 +86,7 @@ jobs:
                       windows=inventory_windows(frames["datainventory"],station)
                       mapped={}; refused={}
                       for code in f:
-                          if audit.get(code,{}).get("status")!="matched": continue
+                          if audit.get(code,{}).get("status") not in ("matched","native_matched"): continue
                           try:
                               norm=normalize_network_parameter(f,code,audit,windows)
                               mapped[code]=int(norm.value.count())
@@ -95,15 +95,15 @@ jobs:
                           "first":str(f.index.min()),"last":str(f.index.max()),"rows":len(f),
                           "columns":list(f),"nonmissing":f.count().to_dict(),"mapped":mapped,"refused":refused,
                           "unknown_columns":sorted(set(f.columns)-set(audit))})
-                      if n.key!="tot" and not any(mapped.values()):
+                      if not any(mapped.values()):
                           errors.append({"asset":a.name,"error":"no matched valid scientific values"})
                   except Exception as exc: errors.append({"asset":a.name,"error":str(exc)})
                   write("probes.json",{"probes":probes,"errors":errors})
-          unmatched=[k for k,v in audit.items() if v["status"]!="matched"]
+          unmatched=[k for k,v in audit.items() if v["status"] not in ("matched","native_matched")]
           rejected=[{"station":s,"names":r} for s,_,r in items if r]
           summary={"network":n.key,"metadata_stations":len(frames["normalized_stations"]),
               "catalogue_stations":len(catalog),"stac_items":len(items),"assets":len(assets),
-              "unmatched_parameters":unmatched,"rejected_assets":rejected,"errors":errors,
+              "unmatched_parameters":unmatched,"native_only_codes":[k for k,v in audit.items() if v["status"]=="native_matched"],"rejected_assets":rejected,"errors":errors,
               "unknown_payload_columns":sorted({c for p in probes for c in p["unknown_columns"]}),
               "probe_count":len(probes),"payload_scope":"up to two stations per resolution; not exhaustive"}
           write("summary.json",summary)

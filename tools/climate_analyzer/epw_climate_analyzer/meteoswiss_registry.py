@@ -11,6 +11,7 @@ import pandas as pd
 
 from .meteoswiss_audit import native_bounds
 from .meteoswiss_physics import _column, inventory_windows, parameter_dictionary
+from .meteoswiss_native_statistics import native_spec, native_metadata_matches, normalize_native
 
 @dataclass(frozen=True)
 class Parameter:
@@ -103,7 +104,7 @@ def timing_matches(text, spec):
     if spec.timing != "calendar_day_precipitation":
         return True
     desc = str(text).lower().replace(" ", "")
-    return "utc" in desc and "00:00" in desc and ("24:00" in desc or desc.count("00:00") >= 2)
+    return ("utc" in desc and "00:00" in desc and ("24:00" in desc or desc.count("00:00") >= 2)) or "0utc-0utc" in desc
 
 
 def reconcile_dictionary(raw):
@@ -129,6 +130,9 @@ def reconcile_dictionary(raw):
             state="metadata_mismatch"
             if r==spec.resolution and unit_key(row[unit])==spec.source_unit and stat_matches(row[desc],spec.statistic) and timing_matches(row[desc],spec):
                 state="matched"
+        published=native_spec("smn",code)
+        if published is not None:
+            state="native_matched" if native_metadata_matches(published,r,row[unit],row[desc]) else "metadata_mismatch"
         result[code]={"status":state,"resolution":r,"unit":str(row[unit]),"description":str(row[desc]),
                       "metadata":{str(k):None if pd.isna(v) else str(v) for k,v in row.items()}}
     return result
@@ -158,6 +162,8 @@ def normalize_parameter(raw, code, registry_audit, windows):
     Inventory dates are inclusive reference bounds; exact end timestamps
     remain inclusive, without assuming midnight signifies a whole day.
     """
+    if registry_audit.get(code,{}).get("status")=="native_matched":
+        return normalize_native(raw,"smn",code,registry_audit,windows)
     if code not in REGISTRY or registry_audit.get(code,{}).get("status")!="matched":
         raise ValueError("Parameter not reconciled against official metadata")
     s=REGISTRY[code]
@@ -197,13 +203,13 @@ def normalize_all(raw, audit, windows):
     """Every source column is accounted for, including nonphysical flags."""
     accepted,report={},{}
     for c in raw.columns:
-        if c not in REGISTRY or audit.get(c,{}).get("status")!="matched":
+        if audit.get(c,{}).get("status") not in ("matched","native_matched"):
             report[c]={"status":"unmapped_or_unreconciled"}
             continue
         try:
             values=normalize_parameter(raw,c,audit,windows)
             accepted[c]=values
-            report[c]={"status":"mapped" if values.value.notna().any() else "no_valid_values",
+            report[c]={"status":("native_mapped" if values.attrs.get("native_only") else "mapped") if values.value.notna().any() else "no_valid_values",
                        "valid":int(values.value.count()),"quantity":values.attrs["quantity"]}
         except ValueError as exc:
             report[c]={"status":"refused","reason":str(exc)}

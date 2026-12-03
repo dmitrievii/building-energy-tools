@@ -13,6 +13,7 @@ import pandas as pd
 from .meteoswiss_networks import NETWORKS
 from .meteoswiss_registry import REGISTRY, unit_key, stat_matches, bounds_for, Parameter, timing_matches
 from .meteoswiss_physics import _column, inventory_windows
+from .meteoswiss_native_statistics import native_spec, native_metadata_matches, normalize_native
 
 @dataclass(frozen=True)
 class NetworkParameter:
@@ -97,6 +98,9 @@ def dictionary_audit(network,raw):
                 (stat_matches(description,s.spec.statistic) or sample_ok) and
                 re.search(s.description_pattern,description,re.I) and timing_matches(description,s.spec)):
                 status="matched"
+        published=native_spec(network,k)
+        if published is not None:
+            status="native_matched" if native_metadata_matches(published,resolution,row[unit],description) else "metadata_mismatch"
         result[k]={"status":status,"resolution":resolution,"unit":str(row[unit]),
                    "description":description,
                    "metadata":{str(c):None if pd.isna(v) else str(v) for c,v in row.items()}}
@@ -104,6 +108,10 @@ def dictionary_audit(network,raw):
 
 def normalize_network_parameter(raw,code,audit,windows):
     network=raw.attrs.get("network")
+    if network in NETWORKS and audit.get(code,{}).get("status")=="native_matched":
+        if raw.attrs.get("series_kind")!=NETWORKS[network].series_kind:
+            raise ValueError("Wrong network series kind")
+        return normalize_native(raw,network,code,audit,windows)
     if network not in NETWORKS or audit.get(code,{}).get("status")!="matched":
         raise ValueError("Unreconciled network parameter")
     p=NETWORK_PARAMETERS[network].get(code)

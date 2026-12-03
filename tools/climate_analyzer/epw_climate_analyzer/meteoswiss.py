@@ -99,7 +99,7 @@ def normalize_csv_headers(header):
     return cleaned
 
 
-def parse_stations(data):
+def parse_stations(data,*,station_id_parser=_station_id):
     raw = read_csv(data)
     names = {"station_abbr": "station_id", "station_name": "name",
              "station_canton": "region", "station_height_masl": "elevation_m",
@@ -108,7 +108,7 @@ def parse_stations(data):
     if not set(names).issubset(raw.columns):
         raise ValueError("SwissMetNet station metadata schema changed")
     frame = raw.rename(columns=names).copy()
-    frame["station_id"] = frame["station_id"].map(_station_id)
+    frame["station_id"] = frame["station_id"].map(station_id_parser)
     for col in ("latitude", "longitude", "elevation_m"):
         frame[col] = pd.to_numeric(frame[col], errors="coerce")
     valid = (frame["latitude"].between(-90, 90) &
@@ -195,9 +195,9 @@ def discover_assets(station_id, fetch=fetch_bytes, *, include_now=False):
     raise ValueError("STAC page budget exhausted")
 
 
-def parse_observations(data, station_id, resolution):
+def parse_observations(data, station_id, resolution, *, station_id_parser=_station_id):
     """Read native values and preserve UTC reference timestamps and missingness."""
-    station = _station_id(station_id)
+    station = station_id_parser(station_id)
     if resolution not in RESOLUTIONS:
         raise ValueError("Unsupported native observation resolution")
     raw = read_csv(data)

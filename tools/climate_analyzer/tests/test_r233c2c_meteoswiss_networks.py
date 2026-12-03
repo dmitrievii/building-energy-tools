@@ -90,7 +90,7 @@ class NetworksTests(unittest.TestCase):
     def test_deviation_not_absolute_temperature(self):
         raw=pd.DataFrame([("th9120mv","m","°C","deviation of homogeneous monthly mean")],
             columns=["parameter","granularity","unit","description"])
-        self.assertEqual(dictionary_audit("nbcn",raw)["th9120mv"]["status"],"unmapped")
+        self.assertEqual(dictionary_audit("nbcn",raw)["th9120mv"]["status"],"metadata_mismatch")
 
 if __name__=="__main__":
     unittest.main()

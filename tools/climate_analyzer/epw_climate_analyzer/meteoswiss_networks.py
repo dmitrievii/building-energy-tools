@@ -44,6 +44,17 @@ NETWORKS={x.key:x for x in (
     Network("tot","ogd-tot","Totaliser Precipitation",("y",),"totaliser","hydrological_year"),
 )}
 
+def network_station_id(network,value):
+    """The actual automatic precipitation metadata has 3- and 5-character IDs.
+    Never truncate, strip a prefix, or broaden another network's identity.
+    """
+    if network.key=="smn-precip":
+        value=str(value).strip().upper()
+        if not re.fullmatch(r"(?:[A-Z0-9]{3}|[A-Z]{5})",value):
+            raise ValueError(f"Invalid automatic precipitation station identifier: {value!r}")
+        return value
+    return _station_id(value)
+
 def official(network,url):
     p=urlparse(url)
     api="/api/stac/v1/collections/"+network.collection
@@ -96,7 +107,7 @@ def collection_metadata(network,fetch=None,*,evidence_callback=None):
         # Preserve evidence for every role before validating station IDs.
         if role=="stations":
             station_data=data
-    frames["normalized_stations"]=parse_stations(station_data)
+    frames["normalized_stations"]=parse_stations(station_data,station_id_parser=lambda value:network_station_id(network,value))
     return frames,evidence
 
 @dataclass(frozen=True)
@@ -109,10 +120,10 @@ class NetworkAsset:
     href: str
 
 def item_assets(network,item,*,include_now=False):
-    station=_station_id(item["id"])
+    station=network_station_id(network,item["id"])
     if item.get("collection")!=network.collection:
         raise ValueError("STAC item collection mismatch")
-    pattern=re.compile(re.escape(network.slug)+r"[_-]"+station.lower()+
+    pattern=re.compile(re.escape(network.slug)+r"[_-]"+re.escape(station.lower())+
         r"_(t|h|d|m|y)(?:_(historical(?:_[0-9]{4}-[0-9]{4})?|recent|now))?\.csv")
     found=[]; rejected=[]
     for name,obj in item.get("assets",{}).items():
@@ -143,7 +154,7 @@ def enumerate_network(network,fetch=None,*,include_now=False):
         if not isinstance(page.get("features"),list):
             raise ValueError("Missing STAC features")
         for item in page["features"]:
-            station=_station_id(item["id"])
+            station=network_station_id(network,item["id"])
             if station in ids:
                 raise ValueError("Duplicate STAC station")
             ids.add(station)
@@ -182,6 +193,8 @@ def network_catalogue(network,stations,items):
 def load_network_asset(network,asset,fetch=None):
     if asset.network!=network.key or asset.resolution not in network.resolutions:
         raise ValueError("Archive network or resolution mismatch")
+    if network_station_id(network,asset.station_id)!=asset.station_id:
+        raise ValueError("Noncanonical archive station identity")
     data=_get(network,asset.href,fetch)
     if network.calendar=="hydrological_year":
         # Annual label convention must be verified before assigning Oct-Sep bounds.
@@ -198,7 +211,7 @@ def load_network_asset(network,asset,fetch=None):
         f.index=idx.rename("reference_timestamp_utc")
         f=f.sort_index()
     else:
-        f=parse_observations(data,asset.station_id,asset.resolution)
+        f=parse_observations(data,asset.station_id,asset.resolution,station_id_parser=lambda value:network_station_id(network,value))
     f.attrs.update(provider="meteoswiss",network=network.key,series_kind=network.series_kind,
                    station_id=asset.station_id,resolution=asset.resolution,
                    calendar=network.calendar,source_reference=asset.href,archive_lifecycle=asset.lifecycle,
@@ -207,7 +220,7 @@ def load_network_asset(network,asset,fetch=None):
     return f
 
 def load_network_period(network,assets,station,resolution,start,end,*,fetch=None,max_assets=24,include_now=False):
-    station=_station_id(station)
+    station=network_station_id(network,station)
     lo,hi=pd.Timestamp(start),pd.Timestamp(end)
     if lo.tz is None or hi.tz is None or hi<lo or resolution not in network.resolutions:
         raise ValueError("Invalid UTC reference bounds/resolution")
