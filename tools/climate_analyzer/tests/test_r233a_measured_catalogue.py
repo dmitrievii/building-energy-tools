@@ -104,7 +104,7 @@ class MeasuredCatalogueTests(unittest.TestCase):
             self.assertIn("render_station_catalogue_filters(",ast.get_source_segment(source,nodes[name]))
             self.assertIn("station_catalog_persistent_map_layers(",ast.get_source_segment(source,nodes[name]))
         body=ast.get_source_segment(source,nodes["render_geosphere_source"])
-        self.assertIn("resolve_measured_station(filtered,selected_group_id)",body)
+        self.assertIn("resolve_measured_station(filtered,selected_group_id,providers=providers)",body)
         self.assertNotIn('country_code="AT"',body)
         self.assertIn('st.session_state["geosphere_selected_station_id"]=selected_id',body)
 
