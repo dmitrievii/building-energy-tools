@@ -774,8 +774,24 @@ def _render_geosphere_resource_selector(legacy: Any, original: Callable) -> None
     legacy.plan_geosphere_queries = lambda station_id, start, end, parameters: plan_data_queries(station_id, start, end, parameters, resource_id=selected)
 
     def fetch_for_resource(**kwargs: Any) -> CanonicalClimateDataset:
-        dataset = fetch_station_dataset(resource_id=selected, **kwargs)
-        mapping = supported_parameter_mapping(kwargs.get("metadata") or _cached_geosphere_resource_bundle(selected)[0], resource_id=selected)
+        # Keep a single explicit admission switch at the existing request
+        # execution boundary; the original path is unchanged by default.
+        import os
+        if os.environ.get("IGE_R234B_UNIVERSAL_GEOSPHERE") == "1":
+            from .geosphere_universal_runtime import load_candidate
+            metadata = kwargs.get("metadata") or _cached_geosphere_resource_bundle(selected)[0]
+            mapping = supported_parameter_mapping(metadata, resource_id=selected)
+            candidate_kwargs = dict(kwargs)
+            candidate_kwargs["metadata"] = metadata
+            dataset = load_candidate(
+                resource_id=selected, supported_mapping=mapping,
+                query_selector=lambda physical: provider_parameters_with_quality_flags(
+                    metadata, physical, resource_id=selected),
+                **candidate_kwargs,
+            )
+        else:
+            dataset = fetch_station_dataset(resource_id=selected, **kwargs)
+            mapping = supported_parameter_mapping(kwargs.get("metadata") or _cached_geosphere_resource_bundle(selected)[0], resource_id=selected)
         dataset.data.attrs[PROVIDER_TO_CANONICAL_ATTR] = {name: field.canonical_name for name, field in mapping.items()}
         return dataset
 
