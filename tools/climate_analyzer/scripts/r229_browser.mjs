@@ -760,27 +760,56 @@ async function evidence(p,label,width){
  rows.push({width,label,status:'PASS'});
  await fs.writeFile(out+'/full-app.json',JSON.stringify(rows,null,2));
 }
-async function calendarResource(p,value){
- // Actual C-Q screenshot confirms this labelled control exists. Its
- // generated key may be rewritten by runtime/localization wrappers.
- const host=p.getByTestId('stSelectbox').filter({has:p.getByText('GeoSphere dataset',{exact:true})}).filter({visible:true});
- await fileIdle(p);await wait(p,host);
- assert.equal(await host.count(),1,'Expected one labelled resource selector');
+async function calendarResource(p,resource,value){
+ const key='geosphere_resource_id';
+ const host=p.locator('.st-key-'+key+'__i18n_en').filter({visible:true});
+ const receipt=p.locator('.st-key-_r234c_selected_resource').filter({visible:true});
+ await fileIdle(p);await wait(p,host);await wait(p,receipt);
+ if((await receipt.innerText()).trim()===resource)return;
  const option=p.getByRole('option',{name:value,exact:true}).filter({visible:true});
  const combo=host.getByRole('combobox').filter({visible:true});
+ const evidence=[];
+ async function record(stage){
+   evidence.push({stage,host:await host.evaluate(e=>e.outerHTML.slice(0,20000)),
+     options:await p.getByRole('option').allTextContents(),
+     popups:await p.locator('[role="listbox"],[data-testid="stSelectboxVirtualDropdown"]').evaluateAll(es=>es.map(e=>e.outerHTML.slice(0,12000)))});
+   await fs.writeFile(out+'/calendar-resource-contract.json',JSON.stringify(evidence,null,2));
+ }
+ await record('before-open');
  const actions=[
-   async()=>{const btn=host.locator('button[aria-haspopup="listbox"]').filter({visible:true});if(await btn.count()===1)await btn.click({timeout:5000});},
+   async()=>{const btn=host.locator('button[aria-haspopup="listbox"]').filter({visible:true});if(await btn.count()===1&&await btn.getAttribute('aria-expanded')!=='true')await btn.click({timeout:5000});},
    async()=>{if(await combo.count()===1){await combo.focus();await combo.press('ArrowDown');}},
    async()=>{if(await combo.count()===1)await combo.click({timeout:5000});},
-   async()=>{const ctl=host.locator('[data-baseweb="select"]').filter({visible:true});if(await ctl.count()===1)await ctl.click({timeout:5000});}
+   async()=>{const ctl=host.locator('[data-baseweb="select"]').filter({visible:true});if(await ctl.count()===1)await ctl.click({timeout:5000});},
+   async()=>{if(await combo.count()===1)await combo.fill(value,{timeout:5000});}
  ];
- for(const action of actions){
+ for(let k=0;k<actions.length;k++){
    if(await option.count()===1)break;
-   try{await action();await option.waitFor({state:'visible',timeout:3000});}catch{}
+   try{await actions[k]();await option.waitFor({state:'visible',timeout:3500});}catch{}
+   await record('open-'+k);
  }
- assert.equal(await option.count(),1,'Required native calendar resource not uniquely available');
+ assert.equal(await option.count(),1,'Required native calendar resource not uniquely available: '+resource);
  await option.click();await fileIdle(p);
- await host.getByText(value,{exact:true}).waitFor({state:'visible',timeout:120000});
+ await wait(p,receipt.getByText(resource,{exact:true}));
+ await record('committed');
+}
+
+async function calendarStation(p,id){
+ const receipt=p.locator('.st-key-_r231_geosphere_station_receipt').filter({visible:true});
+ const deadline=Date.now()+120000;
+ while(Date.now()<deadline){
+   const f=await picker(p,'geosphere','en');
+   if(await receipt.count()===1&&(await receipt.innerText()).trim()==='ID: '+id)return receipt;
+   try{
+     if(await f.locator('#query').inputValue()!==id)await f.locator('#query').fill(id,{timeout:5000});
+     if(await f.locator('main').getAttribute('data-query')!==id){await p.waitForTimeout(200);continue;}
+     const row=f.locator('#results button[data-provider-id="'+id+'"][data-exact="true"]');
+     await row.waitFor({state:'visible',timeout:5000});
+     assert.equal(await row.count(),1,'Native station identity not unique');
+     await row.click({timeout:5000});await fileIdle(p);
+   }catch(e){if(!/detached|timeout/i.test(String(e)))throw e;}
+ }
+ throw Error('Native calendar station did not commit: '+id);
 }
 
 async function calendarBrowser(){
@@ -791,14 +820,13 @@ async function calendarBrowser(){
    await p.goto(root);await locale(p,'en');await mode(p,'geosphere','en');
    await picker(p,'geosphere','en');
    for(const [resource,display] of [['klima-v2-1d','GeoSphere — Daily'],['klima-v2-1y','GeoSphere — Annual']]){
-     await calendarResource(p,display);
+     await calendarResource(p,resource,display);
      await picker(p,'geosphere','en');
-     await choose(p,'geosphere','en','Wien',2761369);
-     await checkUnified(p,'en','geosphere',2761369);
-     const receipt=p.locator('.st-key-_r231_geosphere_station_receipt').filter({visible:true});
+     const id='105';
+     const receipt=await calendarStation(p,id);
+     await checkUnified(p,'en','geosphere');
      await wait(p,receipt);await fileIdle(p);
-     const id=(await receipt.innerText()).trim().match(/ID:\s*(\S+)/)?.[1];
-     assert.ok(id,'No selected native station receipt');
+     assert.equal((await receipt.innerText()).trim(),'ID: '+id);
      const expectedForm=p.locator('.st-key-r234c_'+resource+'_'+id+'_request').filter({visible:true});
      const editor=p.locator('.st-key-r234c_'+resource+'_'+id+'_fields').filter({visible:true});
      await wait(p,editor);
@@ -816,6 +844,7 @@ async function calendarBrowser(){
      for(const language of ['de','es','ru','en']){
        await setLocale(p,language);await picker(p,'geosphere',language);
        await wait(p,editor);await fileIdle(p);
+       await wait(p,p.locator('.st-key-_r234c_selected_resource').getByText(resource,{exact:true}));
        assert.equal((await receipt.innerText()).trim(),'ID: '+id);
        await verifyHighlight(p,'geosphere',{providerId:id});
      }

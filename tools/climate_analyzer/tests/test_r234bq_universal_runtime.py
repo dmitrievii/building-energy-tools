@@ -160,52 +160,108 @@ def test_real_transport_parser_and_runtime_parity(resource_registry,resource):
         assert transport.call_count == 1
 
 
-@pytest.mark.skipif(os.environ.get("IGE_R234B_LIVE") != "1",reason="Explicit live qualification only")
-@pytest.mark.parametrize("resource",[k.collection for k in COLLECTIONS])
-def test_live_same_payload_numerical_parity(resource_registry,resource):
-    # A small deterministic sample, not a census or proof of historical coverage.
-    meta=geo.fetch_metadata(resource_id=resource)
+# Empty measurement coverage is the only allowed reason to advance to a
+# second station; transport, identity, schema, and numerical failures remain fatal.
+_EMPTY_LIVE_MESSAGES = frozenset({
+    "GeoSphere returned no numeric observations for the selected measured variables in the requested interval.",
+    "GeoSphere returned no numeric monthly observations for the selected physical parameters.",
+    "GeoSphere returned no timestamps for the selected interval.",
+})
+
+def _empty_live_failure(exc):
+    return isinstance(exc, ValueError) and str(exc) in _EMPTY_LIVE_MESSAGES
+
+def _live_candidates(stations,start,end,limit=16):
     candidates=[]
-    for station in geo.parse_stations(meta):
-        if not any(name in station.name.casefold() for name in ("graz","wien","vienna")):
+    for station in stations:
+        if str(station.station_id)!="105" and not any(
+                n in station.name.casefold() for n in ("graz","wien","vienna")):
             continue
         first=pd.to_datetime(station.valid_from,utc=True,errors="coerce")
         last=pd.to_datetime(station.valid_to,utc=True,errors="coerce")
-        if pd.notna(first) and first>pd.Timestamp("2024-01-01T00:00:00Z"):
+        if pd.notna(first) and first>start:
             continue
-        if pd.notna(last) and last<pd.Timestamp("2024-07-01T00:00:00Z"):
+        if pd.notna(last) and last.normalize()<end.normalize():
             continue
         candidates.append(station)
-    assert candidates,"No eligible Vienna/Graz station in live metadata"
-    station=sorted(candidates,key=lambda s:(s.is_active is not True,s.name,s.station_id))[0]
+    return sorted(candidates,key=lambda s:(str(s.station_id)!="105",
+        s.is_active is not True,s.name,s.station_id))[:limit]
+
+def test_live_selection_only_advances_for_explicit_empty_observations():
+    for message in _EMPTY_LIVE_MESSAGES:
+        assert _empty_live_failure(ValueError(message))
+    for exc in (ValueError("strict response identity mismatch"),
+                ValueError("Malformed response"),RuntimeError("network timeout"),
+                ValueError("No numeric monthly observations")):
+        assert not _empty_live_failure(exc)
+
+def test_live_candidate_order_and_metadata_bounds():
+    from types import SimpleNamespace
+    def station(sid,name,first,last,active=True):
+        return SimpleNamespace(station_id=sid,name=name,valid_from=first,
+                               valid_to=last,is_active=active)
+    stations=[station("9","Graz","2020-01-01","2024-12-31"),
+              station("105","Wien Hohe Warte","1900-01-01","2025-01-01"),
+              station("8","Wien","2024-06-02","2025-01-01"),
+              station("7","Graz","2020-01-01","2024-05-31")]
+    assert [s.station_id for s in _live_candidates(stations,
+        pd.Timestamp("2024-06-01T00:00Z"),pd.Timestamp("2024-06-01T23:59Z"))]==["105","9"]
+
+@pytest.mark.skipif(os.environ.get("IGE_R234B_LIVE") != "1",reason="Explicit live qualification only")
+@pytest.mark.parametrize("resource",[k.collection for k in COLLECTIONS])
+def test_live_same_payload_numerical_parity(resource_registry,resource):
+    meta=geo.fetch_metadata(resource_id=resource)
     is_monthly=resource==monthly.MONTHLY_RESOURCE_ID
     start=pd.Timestamp("2024-06-01T00:00:00Z")
     end=pd.Timestamp("2024-06-30T23:59:00Z" if is_monthly else "2024-06-01T23:59:00Z")
+    candidates=_live_candidates(geo.parse_stations(meta),start,end)
+    assert candidates,"No eligible Vienna/Graz station in live metadata"
     variables=("tl_mittel",) if is_monthly else ("dry_bulb_temperature_c",)
     mapping,select,flags=binding_inputs(resource,meta,variables)
-    captured=[]
-    queries=[]
+    attempts=[]
     real_get=geo._bounded_get_json
-    def record(url,**kwargs):
-        data=real_get(url,**kwargs)
-        captured.append(data)
-        queries.append(kwargs.get("params"))
-        return data
-    with patch.object(geo,"_bounded_get_json",side_effect=record):
-        candidate=load_candidate(resource_id=resource,station=station,start=start,end=end,
-                                 metadata=meta,canonical_variables=variables,
-                                 supported_mapping=mapping,query_selector=select)
-    with patch.object(geo,"_bounded_get_json",side_effect=list(captured)) as replay:
-        legacy=compare_legacy(resource,station,meta,start,end,variables,flags)
-        assert [c.kwargs["params"] for c in replay.call_args_list] == queries
-    assert_parity(candidate,legacy)
-    column=candidate.data.attrs[RECEIPT_ATTR]["fields"][0]["output_column"]
-    assert pd.to_numeric(candidate.data[column],errors="coerce").notna().any()
-    print("R234B LIVE RECEIPT",json.dumps({
-        "resource":resource,"station":station.station_id,"records":len(candidate.data),
-        "decoded_payload_sha256":[hashlib.sha256(json.dumps(p,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
-                                  for p in captured],"source":candidate.provenance.source_reference,
-        "parity":"PASS"},ensure_ascii=False))
+    for station in candidates:
+        captured=[]
+        queries=[]
+        def record(url,**kwargs):
+            data=real_get(url,**kwargs)
+            captured.append(data)
+            queries.append(kwargs.get("params"))
+            return data
+        empty=None
+        with patch.object(geo,"_bounded_get_json",side_effect=record):
+            try:
+                candidate=load_candidate(resource_id=resource,station=station,start=start,end=end,
+                                         metadata=meta,canonical_variables=variables,
+                                         supported_mapping=mapping,query_selector=select)
+            except ValueError as exc:
+                if not _empty_live_failure(exc):
+                    raise
+                empty=str(exc)
+        assert captured,"Live probe did not receive any official payload"
+        receipt={"resource":resource,"station":station.station_id,"queries":queries,
+                 "decoded_payload_sha256":[hashlib.sha256(json.dumps(p,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+                                           for p in captured]}
+        with patch.object(geo,"_bounded_get_json",side_effect=list(captured)) as replay:
+            if empty is not None:
+                # A candidate-only failure must never be treated as no coverage.
+                with pytest.raises(ValueError) as rejected:
+                    compare_legacy(resource,station,meta,start,end,variables,flags)
+                assert str(rejected.value)==empty
+                assert [c.kwargs["params"] for c in replay.call_args_list] == queries
+                attempts.append({**receipt,"status":"EMPTY_BOTH","reason":empty})
+                print("R234B LIVE PROBE",json.dumps(attempts[-1],ensure_ascii=False))
+                continue
+            legacy=compare_legacy(resource,station,meta,start,end,variables,flags)
+            assert [c.kwargs["params"] for c in replay.call_args_list] == queries
+        assert_parity(candidate,legacy)
+        column=candidate.data.attrs[RECEIPT_ATTR]["fields"][0]["output_column"]
+        assert pd.to_numeric(candidate.data[column],errors="coerce").notna().any()
+        print("R234B LIVE RECEIPT",json.dumps({**receipt,"records":len(candidate.data),
+              "source":candidate.provenance.source_reference,"parity":"PASS",
+              "previous_empty_attempts":len(attempts)},ensure_ascii=False))
+        return
+    pytest.fail("No finite observations in bounded live sample: "+json.dumps(attempts,ensure_ascii=False))
 
 
 @pytest.mark.parametrize("resource",[k.collection for k in COLLECTIONS])

@@ -756,17 +756,21 @@ def _render_geosphere_resource_selector(legacy: Any, original: Callable) -> None
     preferred_index = next(
         (index for index, item in enumerate(specs) if item.resource_id == preferred_id), 0
     )
-    selected = st.selectbox(
-        provider_text(st.session_state,"GeoSphere dataset"),
-        resource_ids,
-        index=preferred_index,
-        format_func=lambda resource_id: (calendar_ui.resource_label(st.session_state,resource_id)
-            if resource_id in calendar_options else provider_text(st.session_state,resource_spec(resource_id).label)),
-        key=_GEOSPHERE_RESOURCE_KEY,
-        help=(
-            provider_text(st.session_state,"10-minute data are best for recent event/detail analysis. The 1-hour resource provides the long-term historical series and enters the same canonical hourly engine without resampling.")
-        ),
-    )
+    label = provider_text(st.session_state,"GeoSphere dataset")
+    formatter = lambda resource_id: (calendar_ui.resource_label(st.session_state,resource_id)
+        if resource_id in calendar_options else provider_text(st.session_state,resource_spec(resource_id).label))
+    help_text = provider_text(st.session_state,
+        "10-minute data are best for recent event/detail analysis. The 1-hour resource provides the long-term historical series and enters the same canonical hourly engine without resampling.")
+    if calendar_options:
+        # Keep the canonical key authoritative across language-specific native
+        # widget recreation. Older source wrappers read this same key.
+        selected = localized_selectbox(st,st.session_state,label,resource_ids,
+            index=preferred_index,format_func=formatter,key=_GEOSPHERE_RESOURCE_KEY,help=help_text)
+        with st.container(key="_r234c_selected_resource"):
+            st.caption(selected)
+    else:
+        selected = st.selectbox(label,resource_ids,index=preferred_index,
+            format_func=formatter,key=_GEOSPHERE_RESOURCE_KEY,help=help_text)
     if selected in calendar_options:
         calendar_spec = calendar_ui.SPECS[selected]
         st.caption(f"{selected} · {calendar_ui.resource_label(st.session_state,selected)} · {calendar_spec.doi}")

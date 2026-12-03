@@ -147,8 +147,13 @@ def test_shared_selector_candidate_and_analysis_route(adapter,spec,monkeypatch):
     def selectbox(label,options,**kwargs):
         assert spec.key.collection in options
         assert len(options)==5
+        assert kwargs["key"].startswith("geosphere_resource_id__i18n_")
+        assert options[kwargs["index"]]==spec.key.collection
         return spec.key.collection
-    fake=SimpleNamespace(session_state={},selectbox=selectbox,caption=lambda *a,**k:None)
+    from contextlib import nullcontext
+    fake=SimpleNamespace(session_state={"geosphere_resource_id":spec.key.collection},
+                         selectbox=selectbox,caption=lambda *a,**k:None,
+                         container=lambda **kwargs:nullcontext())
     legacy=SimpleNamespace(st=fake,_ensure_geosphere_dependencies=lambda:None)
     monkeypatch.setattr(parity,"st",fake)
     monkeypatch.setattr(parity,"provider_text",lambda state,value:value)
