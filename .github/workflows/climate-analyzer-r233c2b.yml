@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install pandas numpy pytest
+      - run: python -m pip install -r requirements.txt pytest
       - run: python -m pytest -q tests/test_r233c1_meteoswiss.py tests/test_r233c2_meteoswiss_physics.py tests/test_r233c2a_meteoswiss_audit.py tests/test_r233c2b_meteoswiss_scientific.py
   official-registry:
     runs-on: ubuntu-latest
@@ -37,7 +37,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install pandas numpy
+      - run: python -m pip install -r requirements.txt
       - name: Official dictionary and inventory reconciliation
         run: |
           python - <<'PY'
