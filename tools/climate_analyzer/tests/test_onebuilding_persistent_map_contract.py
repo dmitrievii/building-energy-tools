@@ -53,3 +53,19 @@ def test_selected_station_climates_are_cached_by_map_identity() -> None:
     source = APP_PATH.read_text(encoding="utf-8")
     assert "def _cached_catalog_rows_for_station_group(" in source
     assert "selected_climates = _cached_catalog_rows_for_station_group(" in source
+
+
+def test_world_catalogue_is_static_and_only_selected_overlay_dynamic() -> None:
+    layer = _function_source("station_catalog_persistent_map_layers")
+    assert "feature_group.add_to(fmap)" in layer
+    assert 'folium.map.CustomPane("igeSelectedStation"' in layer
+    assert "return fmap, highlight_group" in layer
+    assert 'fill_color="#f59e0b"' in layer
+    assert "interactive=False" in layer
+    assert "selected_station_highlight(station_groups, selected_group_id)" in layer
+    for route in ("render_climate_catalogue_browser","render_geosphere_source"):
+        source=_function_source(route)
+        assert "selected_group_id=selected" in source
+        assert "on_change=lambda: commit_station_map_click(" in source
+        assert "feature_group_to_add=marker_group" in source
+        assert "selected_marker_payload(" not in source

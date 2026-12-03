@@ -84,7 +84,14 @@ class GeoSphere062UiContractTests(unittest.TestCase):
         self.assertIn("station_catalog_persistent_map_layers(", self.source)
         self.assertIn("marker_payload=marker_payload", self.source)
         self.assertIn('returned_objects=["last_object_clicked_tooltip"]', self.source)
-        self.assertIn('key=f"geosphere_selectable_cluster_map_', self.source)
+        import ast
+        tree=ast.parse(self.source)
+        route=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=="render_geosphere_source")
+        body=ast.get_source_segment(self.source,route)
+        self.assertIn('map_view_epoch_widget_key = f"geosphere_selectable_cluster_map_{map_view_epoch}"',body)
+        self.assertIn('key=map_view_epoch_widget_key',body)
+        self.assertIn('widget_key=map_view_epoch_widget_key, epoch_key="geosphere_map_view_epoch"',body)
+        self.assertIn("on_change=lambda: commit_station_map_click(",body)
         self.assertIn('tiles="OpenStreetMap"', self.source)
 
     def test_precipitation_ui_keeps_source_occurrence_and_duration_semantically_separate(self) -> None:
