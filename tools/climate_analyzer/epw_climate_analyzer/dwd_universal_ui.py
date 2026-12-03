@@ -47,12 +47,12 @@ def browser_catalogue():
         frames.append(rows)
         for sid in rows.station_id.astype(str):
             availability.setdefault(sid,[]).append(collection.resolution.value)
-    catalog=pd.concat(frames,ignore_index=True).sort_values("metadata_end").drop_duplicates("station_id",keep="last").copy()
+    combined=pd.concat(frames,ignore_index=True)
+    envelope=combined.groupby("station_id").agg(valid_from=("valid_from","min"),valid_to=("valid_to","max"))
+    catalog=combined.sort_values("metadata_end").drop_duplicates("station_id",keep="last").copy()
     catalog["available_resolutions"]=catalog.station_id.map(lambda sid:tuple(availability[str(sid)]))
-    for sid,group in pd.concat(frames,ignore_index=True).groupby("station_id"):
-        mask=catalog.station_id==sid
-        catalog.loc[mask,"valid_from"]=group.valid_from.min()
-        catalog.loc[mask,"valid_to"]=group.valid_to.max()
+    catalog["valid_from"]=catalog.station_id.map(envelope["valid_from"])
+    catalog["valid_to"]=catalog.station_id.map(envelope["valid_to"])
     adapter=DWDProviderAdapter(catalogue_loader=bundles.__getitem__)
     for key in bundles:
         adapter.bundle(key)
