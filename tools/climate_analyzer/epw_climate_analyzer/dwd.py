@@ -16,6 +16,8 @@ from zipfile import ZipFile
 import pandas as pd
 import requests
 
+from .dwd_time import read_time_spans, qualify_hourly_clock
+
 from .climate_model import (
     CANONICAL_VARIABLES, CanonicalClimateDataset, ClimateLocation,
     ClimateTemporalMetadata, ClimateProvenance,
@@ -80,6 +82,17 @@ HOURLY_PRODUCTS = {
     "extreme_wind": ("FX", "FX", {
         "FX_911": ("wind_gust_speed_m_s", 1.0),
     }),
+    "solar": ("ST", "ST", {
+        "FG_LBERG": ("global_horizontal_radiation_wh_m2", 10000.0 / 3600.0),
+        "FD_LBERG": ("diffuse_horizontal_radiation_wh_m2", 10000.0 / 3600.0),
+        "ATMO_LBERG": ("horizontal_infrared_radiation_intensity_wh_m2", 10000.0 / 3600.0),
+    }),
+    "soil_temperature": ("EB", "EB", {
+        "V_TE010": ("ground_temperature_0_10m_c", 1.0),
+        "V_TE020": ("ground_temperature_0_20m_c", 1.0),
+        "V_TE050": ("ground_temperature_0_50m_c", 1.0),
+        "V_TE100": ("ground_temperature_1_00m_c", 1.0),
+    }),
 }
 def products_for(minutes):
     if minutes == 10:
@@ -107,13 +120,31 @@ class _Links(HTMLParser):
             if href:
                 self.links.append(href)
 
-def parse_archive_index(product, html, minutes=10):
+def parse_archive_index(product, html, minutes=10, metadata=None):
     code = products_for(minutes)[product][0]
     base = BASE if minutes == 10 else HOURLY_BASE
     parser = _Links()
     parser.feed(html)
     pattern = re.compile(("10minutenwerte_" if minutes == 10 else "stundenwerte_") + re.escape(code) + r"_(\d{5})_(\d{8})_(\d{8})_hist\.zip")
     out = {}
+    if minutes == 60 and product == "solar":
+        if metadata is None:
+            raise ValueError("DWD hourly solar requires station metadata")
+        pattern = re.compile(r"stundenwerte_ST_(\d{5})_row\.zip")
+        by_id=metadata.set_index("station_id")
+        for href in parser.links:
+            match=pattern.fullmatch(href)
+            if not match or match[1] not in by_id.index:
+                continue
+            row=by_id.loc[match[1]]
+            begin=pd.to_datetime(row["metadata_start"],format="%Y%m%d",utc=True)
+            end=pd.to_datetime(row["metadata_end"],format="%Y%m%d",utc=True)
+            if end>=begin:
+                item=Archive(product,match[1],begin,end,base+"solar/"+href,60)
+                out[item.url]=item
+        if not out:
+            raise ValueError("No DWD hourly solar station archives")
+        return tuple(sorted(out.values(),key=lambda a:a.station_id))
     for href in parser.links:
         match = pattern.fullmatch(href)
         if not match:
@@ -130,10 +161,7 @@ def parse_archive_index(product, html, minutes=10):
                 start -= pd.Timedelta(hours=1)
             if finish < MIN_UTC:
                 finish -= pd.Timedelta(hours=1)
-        else:
-            if finish < HOURLY_MIN_UTC:
-                continue
-            start = max(start, HOURLY_MIN_UTC)
+        # Hourly bounds describe published archives, not UTC-qualified coverage.
         item = Archive(product, station, start, finish, base + product + "/historical/" + href, minutes)
         out[item.url] = item
     if not out:
@@ -178,10 +206,10 @@ def fetch_catalogue(get=_get, minutes=10):
     """Return real station metadata joined to the actual downloadable archives."""
     frames, archives = [], []
     for product, (_, suffix, _) in products_for(minutes).items():
-        directory = (BASE if minutes == 10 else HOURLY_BASE) + product + "/historical/"
-        files = parse_archive_index(product, get(directory).decode("utf-8"), minutes)
+        directory = (BASE if minutes == 10 else HOURLY_BASE) + product + ("/" if minutes == 60 and product == "solar" else "/historical/")
         name = "zehn_min_" + suffix + "_Beschreibung_Stationen.txt" if minutes == 10 else suffix + "_Stundenwerte_Beschreibung_Stationen.txt"
         metadata = parse_station_metadata(get(directory + name))
+        files = parse_archive_index(product, get(directory).decode("utf-8"), minutes,metadata)
         ids = {a.station_id for a in files}
         frames.append(metadata.loc[metadata.station_id.isin(ids)])
         archives.extend(files)
@@ -234,6 +262,7 @@ def parse_product_zip(archive, payload, selected, start, end):
         members = [m for m in z.infolist() if m.filename.lower().startswith("produkt_") and m.filename.lower().endswith(".txt")]
         if len(members) != 1 or members[0].file_size > MAX_PRODUCT:
             raise ValueError("Unexpected or oversized DWD product file")
+        spans=read_time_spans(z,archive.station_id) if archive.minutes==60 else ()
         with z.open(members[0]) as source:
             raw = pd.read_csv(source, sep=";", dtype=str, encoding="latin-1")
     raw.columns = raw.columns.str.strip()
@@ -242,19 +271,21 @@ def parse_product_zip(archive, payload, selected, start, end):
     ids = raw["STATIONS_ID"].str.strip().str.zfill(5)
     if not ids.eq(archive.station_id).all():
         raise ValueError("DWD archive station identity mismatch")
+    solar_hourly=archive.minutes==60 and archive.product=="solar"
     fmt = "%Y%m%d%H%M" if archive.minutes == 10 else "%Y%m%d%H"
-    stamps = pd.to_datetime(raw["MESS_DATUM"].str.strip(), format=fmt, utc=True, errors="raise")
-    if (stamps.dt.minute % archive.minutes != 0).any():
-        raise ValueError("Unsupported DWD timestamp convention")
+    source_stamp=raw["MESS_DATUM"].str.strip()
+    if solar_hourly:
+        # DWD ST has minute-resolved reference labels. No silent rounding.
+        stamps=pd.to_datetime(source_stamp.str.replace(":","",regex=False),format="%Y%m%d%H%M",utc=True,errors="raise")
+    else:
+        stamps = pd.to_datetime(source_stamp, format=fmt, utc=True, errors="raise")
+        if (stamps.dt.minute % archive.minutes != 0).any():
+            raise ValueError("Unsupported DWD timestamp convention")
+    if archive.minutes==60:
+        return _parse_hourly_fields(archive,raw,stamps,selected,spans,start,end)
     if archive.minutes == 10:
         # DWD MEZ is fixed UTC+1, including summer; never Europe/Berlin DST.
         stamps = stamps.where(stamps >= MIN_UTC, stamps - pd.Timedelta(hours=1))
-    else:
-        # Historic hourly products require station-specific time-zone metadata.
-        # Do not silently interpret unqualified old records as UTC.
-        keep = stamps >= HOURLY_MIN_UTC
-        raw = raw.loc[keep].copy()
-        stamps = stamps.loc[keep]
     raw.index = pd.DatetimeIndex(stamps)
     raw = raw.loc[(raw.index >= _utc(start)) & (raw.index <= _utc(end))]
     if raw.index.has_duplicates:
@@ -277,12 +308,53 @@ def parse_product_zip(archive, payload, selected, start, end):
             frame["quality_flag__dwd_" + archive.product + "_" + field] = values.mask(values.eq(-999))
     return frame.sort_index()
 
+def _parse_hourly_fields(archive,raw,stamps,selected,spans,start,end):
+    """Align only admitted UTC reference labels; preserve solar offset labels.
+
+    Off-grid ST labels are intentionally excluded from the regular hourly
+    canonical frame until interval alignment has independent qualification.
+    They must not be rounded, interpolated or silently duplicated.
+    """
+    frames=[]
+    for field,(canonical,factor) in HOURLY_PRODUCTS[archive.product][2].items():
+        if canonical not in selected:
+            continue
+        if field not in raw:
+            raise ValueError("DWD field missing: "+field)
+        times,admitted,zone=qualify_hourly_clock(stamps,field,spans,HOURLY_MIN_UTC)
+        values=pd.to_numeric(raw[field].str.strip(),errors="raise")
+        valid=admitted & times.ge(_utc(start)) & times.le(_utc(end))
+        offgrid=valid & times.dt.minute.ne(0) & values.notna() & values.ne(-999)
+        if offgrid.any():
+            raise ValueError("DWD off-grid hourly reference labels require interval alignment qualification")
+        valid &= times.dt.minute.eq(0)
+        rows=raw.loc[valid]
+        frame=pd.DataFrame(index=pd.DatetimeIndex(times.loc[valid]))
+        if frame.index.has_duplicates:
+            raise ValueError("Duplicate DWD normalized timestamps")
+        frame[canonical]=(values.loc[valid].mask(values.loc[valid].eq(-999))*factor).to_numpy()
+        prefix="dwd_"+archive.product+"_"+field
+        frame["dwd_reference_zone__"+prefix]=zone.loc[valid].to_numpy()
+        for q in rows.columns:
+            if re.fullmatch(r"QN(?:_\d+)?",q):
+                flags=pd.to_numeric(rows[q].str.strip(),errors="raise")
+                frame["quality_flag__"+prefix+"_"+q]=flags.mask(flags.eq(-999)).to_numpy()
+        if archive.product=="solar":
+            for col in ("MESS_DATUM","MESS_DATUM_WOZ","ZENIT","SD_LBERG"):
+                if col in rows:
+                    frame["dwd_native__"+field+"_"+col]=rows[col].str.strip().to_numpy()
+        if archive.product=="precipitation" and "RS_IND" in rows:
+            v=pd.to_numeric(rows["RS_IND"].str.strip(),errors="raise")
+            frame["dwd_precipitation_indicator"]=v.mask(v.eq(-999)).to_numpy()
+        frames.append(frame)
+    if not frames:
+        return pd.DataFrame()
+    return pd.concat(frames,axis=1).sort_index()
+
 def fetch_station_dataset(station, archives, start, end, canonical_variables, get=_get, minutes=10):
     start, end = _utc(start), _utc(end)
     if end < start:
         raise ValueError("DWD end date precedes start date")
-    if minutes == 60 and start < HOURLY_MIN_UTC:
-        raise ValueError("DWD hourly candidate requires dates from 2010 onward")
     specs = products_for(minutes)
     station_id = str(station["station_id"])
     requested = set(canonical_variables)
@@ -314,6 +386,8 @@ def fetch_station_dataset(station, archives, start, end, canonical_variables, ge
     if not frames:
         raise ValueError("No DWD observations for selected interval")
     data = pd.concat(frames, axis=1).sort_index()
+    if data.columns.has_duplicates:
+        raise ValueError("Duplicate DWD canonical variables across products")
     if any(c not in data or not data[c].notna().any() for c in requested):
         raise ValueError("No numeric DWD observations for one or more requested variables")
     data.attrs.update(canonical_analysis_timezone_name="Europe/Berlin",
@@ -332,9 +406,10 @@ def fetch_station_dataset(station, archives, start, end, canonical_variables, ge
         provenance=ClimateProvenance("Deutscher Wetterdienst (DWD)",f"CDC historical {minutes}-minute observations",
             "DWD CDC ZIP / semicolon text","DWD station "+station_id,"\n".join(references),station_id,
             datetime.now(timezone.utc).isoformat(),
-            ("Official historical archives only; raw quality levels preserved. CC BY 4.0; Deutscher Wetterdienst.",
-             ("10-minute historical timestamp conversion: pre-2000 fixed MEZ; subsequent UTC." if minutes == 10 else "Hourly candidate restricted to 2010 onward; earlier product-specific time regimes not admitted."),
+            ("Official historical and quality-checked ST row archives; raw quality levels preserved. CC BY 4.0; Deutscher Wetterdienst.",
+             ("10-minute historical timestamp conversion: pre-2000 fixed MEZ; subsequent UTC." if minutes == 10 else "Hourly station/parameter time spans consulted; explicit UTC and explicitly MEZ-encoded timestamps admitted; unresolved older/WOZ records omitted. Unknown modern clock remains a candidate assumption."),
              "Precipitation is total water-equivalent depth, not liquid-only; instrument-dependent delay retained.",
-             ("Solar interval energy converted from J/cm² to Wh/m²." if minutes == 10 else "Native hourly products; no 10-minute resampling or substitution."),
+             "Solar interval energy converted from J/cm² to Wh/m²; native ST reference labels retained without rounding.",
+             "Native resolution retained; no ten-minute substitution.",
              "Missing values remain missing; station coordinates reflect catalogue metadata, not historic relocation history.")),
     )
