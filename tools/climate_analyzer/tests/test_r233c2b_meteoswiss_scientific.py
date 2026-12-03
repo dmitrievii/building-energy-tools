@@ -21,8 +21,8 @@ def dataset(code, resolution, dates, values, unit, desc):
 class ScientificTests(unittest.TestCase):
     def test_exact_registry_coverage(self):
         counts={r:sum(s.resolution==r for s in REGISTRY.values()) for r in "thdmy"}
-        self.assertEqual(counts,{"t":24,"h":22,"d":23,"m":19,"y":19})
-        self.assertEqual(len(REGISTRY),107)
+        self.assertEqual(counts,{"t":24,"h":22,"d":24,"m":19,"y":19})
+        self.assertEqual(len(REGISTRY),108)
         self.assertNotIn("tre005hx",REGISTRY)
         self.assertNotIn("ods000m0",REGISTRY)
 
