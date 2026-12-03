@@ -74,6 +74,7 @@ for r in "thdmy":
     if r in "thd":
         _add("htoaut"+("s0" if r=="t" else "hs" if r=="h" else "d0"),r,"automatic_snow_depth_cm","cm","cm","sample",
              timing="snow_06utc" if r=="d" else "sample",low=0)
+_add("rka150d0","d","calendar_day_precipitation_mm","mm","mm","sum",timing="calendar_day_precipitation",low=0)
 _add("erefaod0","d","fao_reference_evaporation_mm","mm","mm","sum",low=0)
 _add("fu3010z0","t","wind_speed_m_s","km/h","m/s","mean",scale=1/3.6,low=0,height=10.)
 _add("fu3010z1","t","wind_gust_speed_m_s","km/h","m/s","max",scale=1/3.6,low=0,height=10.)
@@ -96,6 +97,15 @@ def stat_matches(text, stat):
                 "min":r"\b(minimum|min)\b","max":r"\b(maximum|max)\b"}
     return bool(re.search(patterns[stat],str(text),re.I))
 
+def timing_matches(text, spec):
+    # The UTC calendar-day variant is independently documented; require
+    # explicit confirmation from the observation dictionary, not forecast data.
+    if spec.timing != "calendar_day_precipitation":
+        return True
+    desc = str(text).lower().replace(" ", "")
+    return "utc" in desc and "00:00" in desc and ("24:00" in desc or desc.count("00:00") >= 2)
+
+
 def reconcile_dictionary(raw):
     """Retain every official dictionary row and report unresolved codes."""
     key=_column(raw,("parameter_shortname","parameter_id","parameter","parameter_code","parameter_abbr"))
@@ -117,7 +127,7 @@ def reconcile_dictionary(raw):
         state="unmapped"
         if spec is not None:
             state="metadata_mismatch"
-            if r==spec.resolution and unit_key(row[unit])==spec.source_unit and stat_matches(row[desc],spec.statistic):
+            if r==spec.resolution and unit_key(row[unit])==spec.source_unit and stat_matches(row[desc],spec.statistic) and timing_matches(row[desc],spec):
                 state="matched"
         result[code]={"status":state,"resolution":r,"unit":str(row[unit]),"description":str(row[desc]),
                       "metadata":{str(k):None if pd.isna(v) else str(v) for k,v in row.items()}}
