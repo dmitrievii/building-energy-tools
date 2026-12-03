@@ -135,7 +135,17 @@ async function liveMap(p,expected=null){
          map.eachLayer(x=>{if(typeof x.getAllChildMarkers==='function'||(typeof x.getLayers==='function'&&typeof x.getVisibleParent==='function'))groups.push(x);});
          const cluster=groups.find(g=>typeof g.getLayers==='function');
          if(!cluster)return null;
-         return {zoom:map.getZoom(),center:map.getCenter(),count:cluster.getLayers().length,animating:!!map._animatingZoom||!!map._panAnim?._inProgress};
+         const highlights=[];
+         map.eachLayer(x=>{
+           if(x.options?.className==='ige-selected-station'){
+             const point=x.getLatLng(),pane=map.getPane(x.options.pane);
+             highlights.push({index:x.options.igeStationIndex,lat:point.lat,lon:point.lng,
+               fill:x.options.fillColor,radius:x.getRadius(),interactive:x.options.interactive,
+               pane:x.options.pane,pointerEvents:pane?.style.pointerEvents});
+           }
+         });
+         return {zoom:map.getZoom(),center:map.getCenter(),count:cluster.getLayers().length,
+           highlights,clusterStamp:L.stamp(cluster),animating:!!map._animatingZoom||!!map._panAnim?._inProgress};
        });
        if(data&&data.count>7&&!data.animating&&(!expected||expected(data)))return {f,...data};
      }catch{}
@@ -143,6 +153,34 @@ async function liveMap(p,expected=null){
    await p.waitForTimeout(300);
  }
  throw Error('Global clustered map did not become ready');
+}
+async function verifyHighlight(p,namespace,expected=null){
+ await fileIdle(p);
+ const m=await liveMap(p,data=>data.highlights.length===1&&(!expected||expected.lat===undefined||
+   (Math.abs(data.highlights[0].lat-expected.lat)<.0002&&Math.abs(data.highlights[0].lon-expected.lon)<.0002)));
+ const h=m.highlights[0];
+ assert.equal(h.fill,'#f59e0b','Selected station must be yellow');
+ assert.equal(h.radius,10);
+ assert.equal(h.interactive,false);
+ assert.equal(h.pane,'igeSelectedStation');
+ assert.equal(h.pointerEvents,'none');
+ const base=await m.f.evaluate(index=>{
+   const map=window.map;
+   const groups=[];map.eachLayer(x=>{if(typeof x.getVisibleParent==='function'&&typeof x.getLayers==='function')groups.push(x);});
+   const markers=groups[0].getLayers();
+   const selected=markers.find(x=>x.getTooltip()?.getContent().startsWith('station_idx='+index+' | '));
+   return {allPurple:markers.every(x=>x.options.fillColor==='#7c3aed'),
+     tooltip:selected?.getTooltip()?.getContent(),lat:selected?.getLatLng().lat,lon:selected?.getLatLng().lng,
+     dynamicGroups:(window.feature_group||[]).map(g=>g.getLayers().length)};
+ },h.index);
+ assert.ok(base.allPurple,'Base cluster styling was modified');
+ assert.ok(base.tooltip,'Highlight is not an admitted base station');
+ assert.ok(Math.abs(base.lat-h.lat)<.0002&&Math.abs(base.lon-h.lon)<.0002,'Highlight coordinates do not match base station');
+ assert.deepEqual(base.dynamicGroups,[1],'Only one marker may be in the dynamic feature group');
+ if(expected?.tooltip)assert.equal(base.tooltip,expected.tooltip,'Clicked station does not own highlight');
+ if(expected?.providerId)assert.ok(base.tooltip.includes('· ID '+expected.providerId+' ·'),'GeoSphere highlight identity mismatch');
+ if(expected?.name)assert.ok(base.tooltip.split(' | ')[1].startsWith(expected.name+' — '),'EPW highlight name mismatch');
+ return {...m,highlight:h,tooltip:base.tooltip};
 }
 async function verifyWorldMap(p,namespace,lat,lon){
  await fileIdle(p);
@@ -152,6 +190,12 @@ async function verifyWorldMap(p,namespace,lat,lon){
  assert.ok(m.zoom>=9);
  if(namespace!=='geosphere')assert.equal(m.count,26107);
  else assert.ok(m.count>100,'GeoSphere map was restricted: '+m.count);
+ const selectedReceipt=namespace==='geosphere'?p.locator('.st-key-_r231_geosphere_station_receipt'):
+   fileReceipt(p,namespace==='comparison'?'_r229_comparison_file':'station_climate_choice_file');
+ const selectedId=(await selectedReceipt.innerText()).trim().replace(/^ID:\s*/,'');
+ const selectedRow=realRows.find(x=>x.station_id===selectedId);
+ const initial=await verifyHighlight(p,namespace,namespace==='geosphere'?{providerId:selectedId}:
+   selectedRow?{lat:selectedRow.latitude,lon:selectedRow.longitude,name:selectedRow.name}:null);
  // Ordinary user zooms must not change the admitted marker layer.
  const z=m.zoom;
  await m.f.locator('.leaflet-control-zoom-out').click();
@@ -198,19 +242,32 @@ async function verifyWorldMap(p,namespace,lat,lon){
      await p.waitForTimeout(500);
    }
  }
- const candidate=await after.f.evaluate((target)=>{
+ const candidate=await after.f.evaluate(({target,selectedTooltip})=>{
    const map=Object.keys(window).filter(k=>k==='map'||k==='map_div'||k.startsWith('map_')).map(k=>window[k]).find(x=>x instanceof L.Map);
    const layers=[];map.eachLayer(x=>{if(typeof x.getVisibleParent==='function'&&typeof x.getLayers==='function')layers.push(x);});
    const markers=layers[0].getLayers().map(x=>({point:map.latLngToContainerPoint(x.getLatLng()),tooltip:x.getTooltip()?.getContent(),lat:x.getLatLng().lat,lon:x.getLatLng().lng}));
    const size=map.getSize();
-   const visible=markers.filter(x=>x.point.x>30&&x.point.y>30&&x.point.x<size.x-30&&x.point.y<size.y-30);
+   const visible=markers.filter(x=>x.tooltip!==selectedTooltip&&x.point.x>30&&x.point.y>30&&x.point.x<size.x-30&&x.point.y<size.y-30);
    // Pick an isolated marker away from the city center for a reliable canvas hit.
    if(target)return visible.find(x=>x.tooltip===target.tooltip)||null;
    const candidates=visible.filter(x=>x.tooltip&&visible.every(y=>x===y||x.point.distanceTo(y.point)>15));
    candidates.sort((a,b)=>Math.hypot(b.point.x-size.x/2,b.point.y-size.y/2)-Math.hypot(a.point.x-size.x/2,a.point.y-size.y/2));
    return candidates[0]||null;
- },distant);
+ },{target:distant,selectedTooltip:initial.tooltip});
  assert.ok(candidate,'No isolated visible station marker available');
+ const beforeClick=await verifyHighlight(p,namespace,initial.highlight);
+ await beforeClick.f.evaluate(()=>{
+   const map=window.map;
+   map.eachLayer(x=>{if(typeof x.getVisibleParent==='function'&&typeof x.getLayers==='function')window.__r232HF2BaseCluster=x;});
+   window.__r232HF2BaseMarker=window.__r232HF2BaseCluster.getLayers()[0];
+   window.__r232HF2RenderSizes=[];
+   window.addEventListener('message',e=>{
+     if(e.source!==window.parent||e.data?.type!=='streamlit:render')return;
+     const args=e.data.args||{};
+     window.__r232HF2RenderSizes.push({baseScriptBytes:new TextEncoder().encode(args.script||'').length,
+       dynamicScriptBytes:new TextEncoder().encode(args.feature_group||'').length});
+   });
+ });
  const canvas=after.f.locator('.leaflet-container').first();
  await canvas.hover({position:{x:candidate.point.x,y:candidate.point.y},timeout:30000});
  await after.f.locator('.leaflet-tooltip').filter({hasText:candidate.tooltip.split(' | ')[0]+' |'}).waitFor({timeout:15000});
@@ -237,13 +294,29 @@ async function verifyWorldMap(p,namespace,lat,lon){
  assert.ok(expectedIds.some(id=>selected==='ID: '+id),'Marker selected a different provider identity: '+selected+' expected '+expectedIds.join(','));
  await fileIdle(p);
  assert.equal((await receipt.innerText()).trim(),selected,'Selection changed after settling');
- const settled=await liveMap(p,data=>data.count===m.count&&data.zoom===z);
+ const settled=await verifyHighlight(p,namespace,candidate);
+ assert.equal(settled.count,m.count);
+ assert.equal(settled.zoom,z);
+ assert.equal(settled.f,beforeClick.f,'Station click remounted map');
+ assert.equal(settled.clusterStamp,beforeClick.clusterStamp,'Station click recreated cluster');
+ const update=await settled.f.evaluate(()=>{
+   const groups=[];window.map.eachLayer(x=>{if(typeof x.getVisibleParent==='function'&&typeof x.getLayers==='function')groups.push(x);});
+   return {sameCluster:groups[0]===window.__r232HF2BaseCluster,
+     sameBaseMarker:groups[0].getLayers()[0]===window.__r232HF2BaseMarker,renders:window.__r232HF2RenderSizes};
+ });
+ assert.ok(update.sameCluster&&update.sameBaseMarker,'Global marker object identity changed');
+ assert.ok(update.renders.length&&update.renders.every(x=>x.dynamicScriptBytes>0&&x.dynamicScriptBytes<4096),'Dynamic marker update is not constant-sized');
  assert.ok(Math.abs(settled.center.lat-candidate.lat)<2&&Math.abs(settled.center.lng-candidate.lon)<2,'Map unexpectedly jumped away after selection');
+ assert.notEqual(settled.highlight.index,initial.highlight.index,'Previous station remains highlighted');
+ const highlightEvidence={namespace,phase:'selected-highlight-click',selected,previousIndex:initial.highlight.index,
+   selectedIndex:settled.highlight.index,baseCount:m.count,...update,status:'PASS'};
+ console.log('R232 HF2 HIGHLIGHT '+JSON.stringify(highlightEvidence));
+ rowsEvidence.push(highlightEvidence);
  rowsEvidence.push({namespace,count:m.count,center:m.center,zoom:z,unrestrictedZoom:true,markerClick:true,selected,distanceKm:distant?.distance??null,status:'PASS'});
  await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
 }
 async function verifyMapReset(p,namespace){
- const before=await liveMap(p);
+ const before=await verifyHighlight(p,namespace);
  const receipt=namespace!=='geosphere'?fileReceipt(p,namespace==='comparison'?'_r229_comparison_file':'station_climate_choice_file'):
    p.locator('.st-key-_r231_geosphere_station_receipt');
  const selected=(await receipt.innerText()).trim();
@@ -251,8 +324,9 @@ async function verifyMapReset(p,namespace){
  const label=namespace!=='geosphere'?'Reset map view to filtered stations':'Reset map';
  await p.getByRole('button',{name:label,exact:true}).filter({visible:true}).click();
  const expectedZoom=namespace!=='geosphere'?2:7;
- const after=await liveMap(p,data=>data.zoom===expectedZoom&&data.count===before.count);
- await fileIdle(p);
+ await liveMap(p,data=>data.zoom===expectedZoom&&data.count===before.count);
+ const after=await verifyHighlight(p,namespace,before.highlight);
+ assert.equal(after.highlight.index,before.highlight.index,'Reset changed highlighted station');
  assert.equal(after?.zoom,expectedZoom,'Reset did not restore catalogue overview');
  assert.equal(after?.count,before.count,'Reset changed the admitted stations');
  assert.equal((await receipt.innerText()).trim(),selected,'Reset changed the selected provider station/file');
@@ -297,6 +371,8 @@ async function verifyDraftIsolation(p,namespace,queries){
   assert.equal(after.count,m.count);
   assert.equal(after.zoom,m.zoom);
   assert.deepEqual(after.center,m.center);
+  assert.deepEqual(after.highlights,m.highlights,'Draft query changed selected highlight');
+  assert.equal(after.clusterStamp,m.clusterStamp,'Draft query recreated base cluster');
   const renderMessages=await mapFrame.evaluate(()=>window.__r232MapRenders);
   assert.equal(renderMessages,0,'Draft query retransmitted map render messages');
   assert.ok(timings.slice(-queries.length).every(t=>t.cacheHit),'Repeated queries did not use result cache');
@@ -374,6 +450,7 @@ async function chooseExactFile(p,ns,key,l,row){
  const current=await picker(p,ns,l);
  await current.locator('#results').waitFor({state:'hidden',timeout:90000});
  await wait(p,fileReceipt(p,key).getByText('ID: '+row.station_id,{exact:true}));
+ await verifyHighlight(p,ns,{lat:row.latitude,lon:row.longitude,name:row.name});
  await fileIdle(p);
 }
 
@@ -511,6 +588,9 @@ async function rememberFile(p,ns,key,selection){
    }
    await picker(p,ns,l);
    await assertFile(p,key,l,selection);
+   const row=realRows.find(x=>x.station_id===selection.id);
+   assert.ok(row,'Missing independent station fixture');
+   await verifyHighlight(p,ns,{lat:row.latitude,lon:row.longitude,name:row.name});
    await saveFileEvidence({namespace:ns,phase:'locale-persistence',locale:l,id:selection.id,status:'PASS'});
  }
 }

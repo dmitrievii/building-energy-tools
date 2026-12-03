@@ -1028,14 +1028,15 @@ def station_catalog_persistent_map_layers(
     center: list[float] | None = None,
     zoom: int = 2,
     detail_zoom_threshold: int = 8,
+    selected_group_id: str | None = None,
 ) -> tuple[folium.Map, folium.FeatureGroup]:
-    """Build a lightweight base map plus a dynamically managed marker layer.
+    """Build the base catalogue and a constant-size selected-station overlay.
 
-    ``streamlit-folium`` keeps the mounted Leaflet map alive when marker data are
-    supplied via ``feature_group_to_add``.  The feature-group string is compared
-    in the browser, so an unchanged station layer is not recreated after a
-    station click.  A fresh Python Folium base object is still used on every
-    rerun to avoid mutable-JS identifier reuse.
+    R2.32 HF2: the ordinary purple cluster is part of the stable base script.
+    Only the yellow marker is supplied through feature_group_to_add. The
+    pinned streamlit-folium frontend replaces dynamic groups as a unit, so
+    the large catalogue must never be in the changing selection group.
+    The legacy five-field, limited geographic payload remains supported.
     """
     center_lat = float(station_groups["latitude"].mean()) if center is None and not station_groups.empty else (center[0] if center else 20.0)
     center_lon = float(station_groups["longitude"].mean()) if center is None and not station_groups.empty else (center[1] if center else 0.0)
@@ -1081,7 +1082,27 @@ def station_catalog_persistent_map_layers(
             showCoverageOnHover=False,
             chunkedLoading=True,
         ).add_to(feature_group)
-    return fmap, feature_group
+    if local_candidates:
+        return fmap, feature_group
+
+    # A stable base layer is never removed when the dynamic overlay changes.
+    feature_group.add_to(fmap)
+    folium.map.CustomPane("igeSelectedStation", z_index=625, pointer_events=False).add_to(fmap)
+    highlight_group = folium.FeatureGroup(name="Selected climate station", overlay=True, control=False)
+    from epw_climate_analyzer.station_highlight import selected_station_highlight
+    highlight = selected_station_highlight(station_groups, selected_group_id) if data else None
+    if highlight is not None:
+        marker = folium.CircleMarker(
+            location=highlight["coordinates"], radius=10, color="#111827",
+            weight=3, fill=True, fill_color="#f59e0b", fill_opacity=0.95,
+        )
+        # The overlay is decorative; normal cluster markers still own all
+        # hover/click events. Explicit options survive Folium path filtering.
+        marker.options.update(pane="igeSelectedStation", interactive=False,
+                              bubblingMouseEvents=False, className="ige-selected-station",
+                              igeStationIndex=highlight["index"])
+        marker.add_to(highlight_group)
+    return fmap, highlight_group
 
 
 def station_catalog_fast_selectable_map(
@@ -1352,6 +1373,9 @@ def render_geosphere_source() -> None:
             st.session_state["geosphere_detail_zoom_threshold"] = detail_zoom_threshold
 
         marker_payload = station_marker_payload(map_groups)
+        from epw_climate_analyzer.station_highlight import commit_station_map_click
+        map_view_epoch = int(st.session_state.get("geosphere_map_view_epoch", 0))
+        map_view_epoch_widget_key = f"geosphere_selectable_cluster_map_{map_view_epoch}"
         _r232_map_qualification("geosphere")
         base_map, marker_group = station_catalog_persistent_map_layers(
             map_groups,
@@ -1361,24 +1385,20 @@ def render_geosphere_source() -> None:
             center=default_center,
             zoom=initial_zoom,
             detail_zoom_threshold=int(st.session_state.get("geosphere_detail_zoom_threshold",9)),
+            selected_group_id=selected_id,
         )
-        map_state = st_folium(
+        st_folium(
             base_map,
             feature_group_to_add=marker_group,
             height=560,
             use_container_width=True,
             returned_objects=["last_object_clicked_tooltip"],
-            key=f"geosphere_selectable_cluster_map_{int(st.session_state.get('geosphere_map_view_epoch', 0))}",
+            key=map_view_epoch_widget_key,
+            on_change=lambda: commit_station_map_click(
+                st.session_state, map_groups, station_group_from_tooltip,
+                widget_key=map_view_epoch_widget_key, epoch_key="geosphere_map_view_epoch",
+                expected_epoch=map_view_epoch, selection_key="geosphere_selected_station_id"),
         )
-
-    clicked_station = None
-    if isinstance(map_state, dict):
-        clicked_station = station_group_from_tooltip(map_groups, map_state.get("last_object_clicked_tooltip"))
-    if clicked_station is not None:
-        clicked_id = str(clicked_station["station_group_id"])
-        if clicked_id in option_ids and clicked_id != selected_id:
-            selected_id = clicked_id
-            st.session_state["geosphere_selected_station_id"] = selected_id
 
     station = station_by_id[selected_id]
     with right:
@@ -1878,7 +1898,10 @@ def render_climate_catalogue_browser(catalog, *, namespace, on_download, action_
         st.caption(
             m("catalog_map_note",zoom=str(int(state.get(zoom_key,8))))
         )
-        marker_payload = _cached_station_marker_payload(map_cache_key, station_groups_for_map)
+        marker_payload = _cached_station_marker_payload(map_cache_key, station_groups_for_map) if not station_groups_for_map.empty else []
+        from epw_climate_analyzer.station_highlight import commit_station_map_click
+        map_view_epoch = int(state.get(map_view_epoch_key,0))
+        map_view_epoch_widget_key = f"{keys['map_prefix']}{map_view_epoch}"
         _r232_map_qualification(namespace)
         base_map, marker_group = station_catalog_persistent_map_layers(
             station_groups_for_map,
@@ -1888,22 +1911,20 @@ def render_climate_catalogue_browser(catalog, *, namespace, on_download, action_
             center=default_center,
             zoom=initial_zoom,
             detail_zoom_threshold=int(state.get(zoom_key,8)),
+            selected_group_id=selected_group_id,
         )
-        map_state = st_folium(
+        st_folium(
             base_map,
             feature_group_to_add=marker_group,
             height=620,
             use_container_width=True,
             returned_objects=["last_object_clicked_tooltip"],
-            key=f"{keys['map_prefix']}{int(state.get(map_view_epoch_key,0))}",
+            key=map_view_epoch_widget_key,
+            on_change=lambda: commit_station_map_click(
+                state, station_groups_for_map, station_group_from_tooltip,
+                widget_key=map_view_epoch_widget_key, epoch_key=map_view_epoch_key,
+                expected_epoch=map_view_epoch, selection_key=group_key),
         )
-
-    clicked_group = None
-    if isinstance(map_state, dict):
-        clicked_group = station_group_from_tooltip(station_groups_for_map, map_state.get("last_object_clicked_tooltip"))
-    if clicked_group is not None and str(clicked_group["station_group_id"]) != selected_group_id:
-        selected_group_id = str(clicked_group["station_group_id"])
-        state[group_key] = selected_group_id
 
     selected_group_matches = station_groups_all[station_groups_all["station_group_id"].astype(str) == str(selected_group_id)]
     selected_group = selected_group_matches.iloc[0] if not selected_group_matches.empty else station_groups_all.iloc[0]
