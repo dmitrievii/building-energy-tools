@@ -34,8 +34,9 @@ def adapter():
         geo.GEOSPHERE_RESOURCES.update(saved)
 
 def request(spec,start,end,variables=("tl_mittel","rr"),flags=("tl_mittel_flag",)):
-    return ObservationRequest(StationKey(spec.key,"105"),datetime.fromisoformat(start).replace(tzinfo=UTC),
-        datetime.fromisoformat(end).replace(tzinfo=UTC),variables,flags)
+    return ObservationRequest(station=StationKey(spec.key,"105"),variable_ids=variables,
+        start_utc=datetime.fromisoformat(start).replace(tzinfo=UTC),
+        end_utc=datetime.fromisoformat(end).replace(tzinfo=UTC),quality_flag_ids=flags)
 
 def test_all_five_resources_are_registered_not_admitted(adapter):
     registry=ProviderRegistry()
@@ -129,10 +130,10 @@ def test_live_native_archive(spec):
     stations=adapter.stations(spec.key)
     assert any(s.key==station_key for s in stations),"Wien Hohe Warte native ID not present"
     variables={v.native_id:v for v in adapter.variables(station_key)}
-    assert "tl_mittel" in variables,"Live temperature parameter identity not confirmed"
-    req=request(spec,"2024-01-01","2025-01-01",("tl_mittel",),())
+    assert "rr" in variables,"Live precipitation parameter identity not confirmed"
+    req=request(spec,"2024-01-01","2025-01-01",("rr",),())
     bound=adapter.fetch_bound(req)
-    assert bound.dataset.data["tl_mittel"].notna().any()
+    assert bound.dataset.data["rr"].notna().any()
     assert len(bound.dataset.data)<=adapter.estimate_records(req)
     print("R234C LIVE",spec.key.collection,bound.dataset.provenance.source_reference,
           len(bound.dataset.data),coverage_table(bound.dataset).to_dict("records"))
@@ -161,3 +162,31 @@ def test_shared_selector_candidate_and_analysis_route(adapter,spec,monkeypatch):
     data.attrs["native_calendar_capability_only"]=True
     parity._render_canonical_analysis(legacy,SimpleNamespace(data=data))
     assert calls[-1]=="native-analysis"
+
+
+def test_nonnumeric_native_tokens_fail_closed(adapter):
+    req=request(DAILY,"2024-02-27","2024-02-28",("tl_mittel",),())
+    with patch.object(geo,"_bounded_get_json",return_value=response("105",
+                        ["2024-02-27T00:00+00:00"],{"tl_mittel":["unqualified"]})):
+        with pytest.raises(ValueError,match="nonnumeric source tokens"):
+            adapter.fetch_bound(req)
+
+
+def test_native_census_does_not_infer_annual_semantics():
+    from epw_climate_analyzer.calendar_semantics import census
+    raw=meta()
+    raw["parameters"].extend([
+        {"name":"cglo_j","unit":"J/cm²"},{"name":"zeitx","unit":"hhmm"},
+        {"name":"gew","unit":"bool"},{"name":"tlmax","unit":"unknown"}])
+    params=geo.parse_parameters(raw)
+    daily={r["native_id"]:r for r in census(DAILY.key.collection,params)}
+    annual={r["native_id"]:r for r in census(ANNUAL.key.collection,params)}
+    assert daily["rr"]["candidate_operator"]=="sum"
+    assert daily["cglo_j"]["candidate_operator"]=="sum"
+    assert daily["zeitx"]["candidate_operator"] is None
+    assert daily["gew"]["candidate_operator"]=="count_true"
+    assert daily["tlmax"]["candidate_operator"] is None
+    assert daily["tl_mittel_flag"]["kind"]=="quality_flag"
+    assert daily["tl_mittel"]["quality_flag"]=="tl_mittel_flag"
+    assert all(r["candidate_operator"] is None for r in annual.values())
+    assert not any(r["scientific_admission"] for r in (*daily.values(),*annual.values()))
