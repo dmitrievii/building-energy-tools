@@ -107,7 +107,7 @@ class DWDContract(unittest.TestCase):
         archives=[sub,hourly,pressure]
         self.assertEqual(available_resolutions(archives,"00044"),(10,60))
         self.assertEqual(available_products(archives,"00044",10),{"air_temperature":(sub,)})
-        self.assertEqual(hourly.start,pd.Timestamp("2010-01-01",tz="UTC"))
+        self.assertEqual(hourly.start,pd.Timestamp("1999-01-01",tz="UTC"))
         station=dict(station_id="00044",name="Test",latitude=52.1,longitude=9.2,elevation_m=40,state="Test")
         payloads={
             hourly.url:zipped("STATIONS_ID;MESS_DATUM;QN_9;TT_TU;RF_TU;eor\n44;2024010100;10;12;70;eor\n44;2024010101;10;13;71;eor\n"),
@@ -122,8 +122,32 @@ class DWDContract(unittest.TestCase):
         self.assertEqual(d.data.dry_bulb_temperature_c.tolist(),[12,13])
         self.assertNotIn(sub.url,d.provenance.source_reference)
         self.assertTrue(d.climate_id.startswith("dwd:60min:"))
-        with self.assertRaisesRegex(ValueError,"2010"):
-            fetch_station_dataset(station,archives,"2009-01-01","2009-01-02",["dry_bulb_temperature_c"],minutes=60)
+        with self.assertRaisesRegex(ValueError,"No numeric DWD observations"):
+            fetch_station_dataset(station,archives,"2009-01-01","2009-01-02",["dry_bulb_temperature_c"],get=payloads.__getitem__,minutes=60)
+
+    def test_hourly_solar_row_archive_and_conservation(self):
+        metadata=pd.DataFrame([dict(station_id="00044",metadata_start="19900101",metadata_end="20251231")])
+        a=parse_archive_index("solar",'<a href="stundenwerte_ST_00044_row.zip">solar</a>',60,metadata)[0]
+        self.assertTrue(a.url.endswith("/solar/stundenwerte_ST_00044_row.zip"))
+        fields=["global_horizontal_radiation_wh_m2","diffuse_horizontal_radiation_wh_m2","horizontal_infrared_radiation_intensity_wh_m2"]
+        body="STATIONS_ID;MESS_DATUM;QN_592;FG_LBERG;FD_LBERG;ATMO_LBERG;SD_LBERG;ZENIT;MESS_DATUM_WOZ;eor\n44;2024010112:00;10;36;18;72;30;55;2024010112:31;eor\n"
+        frame=parse_product_zip(a,zipped(body),fields,"2024-01-01","2024-01-02")
+        self.assertAlmostEqual(frame.iloc[0][fields[0]],100)
+        self.assertAlmostEqual(frame.iloc[0][fields[1]],50)
+        self.assertAlmostEqual(frame.iloc[0][fields[2]],200)
+        self.assertEqual(frame.iloc[0]["dwd_native__FG_LBERG_MESS_DATUM_WOZ"],"2024010112:31")
+        with self.assertRaisesRegex(ValueError,"off-grid"):
+            parse_product_zip(a,zipped(body.replace("2024010112:00","2024010112:10")),fields,"2024-01-01","2024-01-02")
+
+    def test_station_parameter_time_regimes(self):
+        a=parse_archive_index("air_temperature",'<a href="stundenwerte_TU_00044_19900101_20251231_hist.zip">hourly</a>',60)[0]
+        stream=io.BytesIO()
+        with ZipFile(stream,"w") as z:
+            z.writestr("produkt_test.txt","STATIONS_ID;MESS_DATUM;TT_TU;eor\n44;1999070112;12;eor\n44;2001070112;13;eor\n44;2003070112;14;eor\n44;2005070112;15;eor\n")
+            z.writestr("Metadaten_Parameter_tu_stunde_00044.txt","44;19990101;19991231;Test;TT_TU;Temperatur;C;Archive;Zeitstempel in MEZ\n44;20010101;20011231;Test;TT_TU;Temperatur;C;Archive;Stundenwerte in UTC\n44;20030101;20031231;Test;TT_TU;Temperatur;C;Archive;Stundenwerte in WOZ\n44;20050101;20051231;Test;TT_TU;Temperatur;C;Archive;Stundenwerte in MEZ\n")
+        frame=parse_product_zip(a,stream.getvalue(),["dry_bulb_temperature_c"],"1999-01-01","2006-01-01")
+        self.assertEqual(list(frame.index),list(pd.to_datetime(["1999-07-01T11:00:00Z","2001-07-01T12:00:00Z"],utc=True)))
+        self.assertEqual(frame.dry_bulb_temperature_c.tolist(),[12,13])
 
     def test_native_hourly_sunshine_and_gust(self):
         sun=parse_archive_index("sun",'<a href="stundenwerte_SD_00044_20100101_20251231_hist.zip">sun</a>',60)[0]
