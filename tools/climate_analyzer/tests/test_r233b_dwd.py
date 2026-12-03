@@ -99,6 +99,71 @@ class DWDContract(unittest.TestCase):
         self.assertEqual(str(d.data.index.tz),"UTC")
         self.assertEqual(d.data.dry_bulb_temperature_c.tolist(),[10,11])
 
+    def test_native_hourly_resolution_and_pressure_identity(self):
+        from epw_climate_analyzer.dwd import available_resolutions, available_products
+        sub=archive("air_temperature","TU")
+        hourly=parse_archive_index("air_temperature",'<a href="stundenwerte_TU_00044_19990101_20251231_hist.zip">hourly</a>',60)[0]
+        pressure=parse_archive_index("pressure",'<a href="stundenwerte_P0_00044_20100101_20251231_hist.zip">pressure</a>',60)[0]
+        archives=[sub,hourly,pressure]
+        self.assertEqual(available_resolutions(archives,"00044"),(10,60))
+        self.assertEqual(available_products(archives,"00044",10),{"air_temperature":(sub,)})
+        self.assertEqual(hourly.start,pd.Timestamp("2010-01-01",tz="UTC"))
+        station=dict(station_id="00044",name="Test",latitude=52.1,longitude=9.2,elevation_m=40,state="Test")
+        payloads={
+            hourly.url:zipped("STATIONS_ID;MESS_DATUM;QN_9;TT_TU;RF_TU;eor\n44;2024010100;10;12;70;eor\n44;2024010101;10;13;71;eor\n"),
+            pressure.url:zipped("STATIONS_ID;MESS_DATUM;QN_8;P;P0;eor\n44;2024010100;10;1012;990;eor\n44;2024010101;10;1013;991;eor\n"),
+        }
+        d=fetch_station_dataset(station,archives,"2024-01-01","2024-01-01T01:00",
+            ["dry_bulb_temperature_c","relative_humidity_pct","atmospheric_station_pressure_pa"],
+            get=payloads.__getitem__,minutes=60)
+        self.assertEqual(d.temporal.native_interval_minutes,60)
+        self.assertEqual(len(d.data),2)
+        self.assertEqual(d.data.atmospheric_station_pressure_pa.tolist(),[99000,99100])
+        self.assertEqual(d.data.dry_bulb_temperature_c.tolist(),[12,13])
+        self.assertNotIn(sub.url,d.provenance.source_reference)
+        self.assertTrue(d.climate_id.startswith("dwd:60min:"))
+        with self.assertRaisesRegex(ValueError,"2010"):
+            fetch_station_dataset(station,archives,"2009-01-01","2009-01-02",["dry_bulb_temperature_c"],minutes=60)
+
+    def test_native_hourly_sunshine_and_gust(self):
+        sun=parse_archive_index("sun",'<a href="stundenwerte_SD_00044_20100101_20251231_hist.zip">sun</a>',60)[0]
+        f=parse_product_zip(sun,zipped("STATIONS_ID;MESS_DATUM;QN_7;SD_SO;eor\n44;2024010100;10;45;eor\n44;2024010101;10;-999;eor\n"),
+            ["sunshine_duration_s"],"2024-01-01","2024-01-02")
+        self.assertEqual(f.iloc[0].sunshine_duration_s,2700)
+        self.assertTrue(pd.isna(f.iloc[1].sunshine_duration_s))
+        gust=parse_archive_index("extreme_wind",'<a href="stundenwerte_FX_00044_20100101_20251231_hist.zip">gust</a>',60)[0]
+        g=parse_product_zip(gust,zipped("STATIONS_ID;MESS_DATUM;QN_8;FX_911;eor\n44;2024010100;10;15;eor\n"),
+            ["wind_gust_speed_m_s"],"2024-01-01","2024-01-02")
+        self.assertEqual(g.iloc[0].wind_gust_speed_m_s,15)
+
+    @unittest.skipUnless(os.environ.get("IGE_DWD_LIVE_TEST")=="1","Explicit official live archive gate")
+    def test_live_hourly_catalogue_and_archive(self):
+        from epw_climate_analyzer.dwd import HOURLY_PRODUCTS
+        rows,archives=fetch_catalogue(minutes=60)
+        self.assertGreater(len(rows),100)
+        ids=set(rows.station_id)
+        stamp=pd.Timestamp("2024-06-01",tz="UTC")
+        for product,(_,_,mapping) in HOURLY_PRODUCTS.items():
+            with self.subTest(product=product):
+                candidates=[a for a in archives if a.product==product and a.station_id in ids and a.start<=stamp<=a.end]
+                self.assertTrue(candidates)
+                for a in candidates[:5]:
+                    station=rows.loc[rows.station_id.eq(a.station_id)].iloc[0]
+                    try:
+                        d=fetch_station_dataset(station,archives,stamp,stamp+pd.Timedelta(hours=23),
+                            [v[0] for v in mapping.values()],minutes=60)
+                    except ValueError as exc:
+                        if "No numeric DWD observations" not in str(exc):
+                            raise
+                        continue
+                    self.assertEqual(d.temporal.native_interval_minutes,60)
+                    self.assertLessEqual(len(d.data),24)
+                    self.assertTrue(d.data.index.minute.eq(0).all() if hasattr(d.data.index.minute,"eq") else (d.data.index.minute==0).all())
+                    self.assertIn("/hourly/",d.provenance.source_reference)
+                    break
+                else:
+                    self.fail("No valid hourly archive observations in first five candidates")
+
     @unittest.skipUnless(os.environ.get("IGE_DWD_LIVE_TEST")=="1","Explicit official live archive gate")
     def test_live_catalogue_and_archive(self):
         rows, archives=fetch_catalogue()
