@@ -51,7 +51,7 @@ class SwissMetNetTests(unittest.TestCase):
         item = {"id": "ber", "collection": COLLECTION,
                 "assets": {n: {"href": f"{DATA}/ber/{n}"} for n in names}}
         assets = discover_assets("BER", lambda url: json.dumps(item).encode())
-        self.assertEqual({a.name for a in assets}, set(names[:3]))
+        self.assertEqual({a.name for a in assets}, set(names[:4]))
         with self.assertRaises(ValueError):
             assets_from_item(item, "LUG")
         item["assets"][names[0]]["href"] = "https://example.org/" + names[0]
