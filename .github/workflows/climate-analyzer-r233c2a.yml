@@ -2,6 +2,12 @@ name: Climate Analyzer R2.33C2A full MeteoSwiss source audit
 on:
   push:
     branches: [climate-analyzer-r233c-q0-evidence]
+    paths:
+      - 'tools/climate_analyzer/epw_climate_analyzer/meteoswiss*.py'
+      - '!tools/climate_analyzer/epw_climate_analyzer/meteoswiss_ui.py'
+      - 'tools/climate_analyzer/tests/test_r233c[12]*.py'
+      - 'tools/climate_analyzer/tests/test_r233c_q*.py'
+      - '.github/workflows/climate-analyzer-r233c2*.yml'
   pull_request:
     paths:
       - 'tools/climate_analyzer/epw_climate_analyzer/meteoswiss*.py'

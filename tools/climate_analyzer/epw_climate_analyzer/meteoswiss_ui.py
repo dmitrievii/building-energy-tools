@@ -4,7 +4,6 @@ Official archives, native labels, field-specific scientific operators. One
 active canonical dataset owns the source frame. No hourly reconstruction,
 fabricated physical interval, or generic EPW page admission.
 """
-from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import pandas as pd
@@ -37,6 +36,15 @@ RES_LABELS={"en":("10 min","Hourly","Daily","Monthly","Annual"),
 def labels(st):
     locale=str(get_locale(st.session_state)).split("-")[0]
     return LABELS.get(locale,LABELS["en"]),dict(zip(RESOLUTIONS,RES_LABELS.get(locale,RES_LABELS["en"])))
+
+def shared_scope(st):
+    locale=str(get_locale(st.session_state)).split("-")[0]
+    return {
+        "en":"Official GeoSphere Austria and MeteoSwiss station observations. Native resolutions and source identity are preserved.",
+        "de":"Offizielle Stationsmessungen von GeoSphere Austria und MeteoSwiss. Native Auflösung und Quellenidentität bleiben erhalten.",
+        "es":"Observaciones oficiales de GeoSphere Austria y MeteoSwiss. Se conservan las resoluciones nativas y la identidad de origen.",
+        "ru":"Официальные наблюдения GeoSphere Austria и MeteoSwiss. Сохраняются исходное разрешение и идентичность источника."
+    }.get(locale,"Official GeoSphere Austria and MeteoSwiss station observations.")
 
 def provider_specs():
     return {n.dataset_key:MeasuredProvider(n.dataset_key,"MeteoSwiss — "+n.label,"CHE",n.dataset_key)

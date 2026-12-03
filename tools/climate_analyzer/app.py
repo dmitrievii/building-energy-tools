@@ -1274,16 +1274,22 @@ def _r232_map_qualification(namespace):
 
 
 def render_station_catalogue_filters(catalog, *, namespace, provider, countries, datasets,
-                                     country_key, dataset_key):
+                                     country_key, dataset_key, search_admitted_only=False):
     """One search + Countries + Datasets row for EPW and measured catalogues."""
     from epw_climate_analyzer.unified_climate_search import render_unified_search
     from epw_climate_analyzer.i18n.widgets import localized_multiselect
     state=st.session_state
     col_filter1, col_filter2, col_filter3 = st.columns([2, 1, 1])
-    choice=render_unified_search(col_filter1,state,catalog,namespace=namespace,provider=provider,
-        heading=provider_text(state,"Search station, country, region, dataset or ID"))
+    if not search_admitted_only:
+        choice=render_unified_search(col_filter1,state,catalog,namespace=namespace,provider=provider,
+            heading=provider_text(state,"Search station, country, region, dataset or ID"))
     selected_countries=localized_multiselect(col_filter2,state,provider_text(state,"Countries"),countries,key=country_key)
     selected_datasets=localized_multiselect(col_filter3,state,provider_text(state,"Datasets"),datasets,key=dataset_key)
+    if search_admitted_only:
+        from epw_climate_analyzer.measured_catalogue import filter_measured_catalogue
+        searchable=filter_measured_catalogue(catalog,None,selected_countries,selected_datasets)
+        choice=render_unified_search(col_filter1,state,searchable,namespace=namespace,provider=provider,
+            heading=provider_text(state,"Search station, country, region, dataset or ID"))
     return choice,selected_countries,selected_datasets
 
 
@@ -1298,9 +1304,17 @@ def render_geosphere_source() -> None:
     from epw_climate_analyzer.i18n.ui import ui_text
     publish_geosphere_admission(st.session_state, ())
     st.subheader(ui_text(st.session_state,"source.measured_heading"))
-    st.caption(ui_text(st.session_state,"source.measured_scope"))
     import os
     swiss_enabled=os.environ.get("IGE_R233C3_METEOSWISS")=="1"
+    if swiss_enabled:
+        from epw_climate_analyzer import meteoswiss_ui as swiss
+        st.caption(swiss.shared_scope(st))
+    else:
+        st.caption(ui_text(st.session_state,"source.measured_scope"))
+        st.caption(
+            "Quality-checked `klima-v2-10min` observations are loaded directly from the official GeoSphere Austria Dataset API. "
+            "Timestamps remain real UTC historical timestamps; the data are not converted to an EPW typical year."
+        )
     providers=None
     catalogues={}
     swiss_bundles={}
@@ -1325,10 +1339,8 @@ def render_geosphere_source() -> None:
         with st.container(key="_r233c3_network_admission"):
             st.caption(" · ".join(f"{key}: {len(catalogues[key])}" for key in swiss_catalogues))
     else:
-        st.caption(
-            "Quality-checked `klima-v2-10min` observations are loaded directly from the official GeoSphere Austria Dataset API. "
-            "Timestamps remain real UTC historical timestamps; the data are not converted to an EPW typical year."
-        )
+        from epw_climate_analyzer.source_parity_longterm_followup import render_hourly_dataset_context
+        render_hourly_dataset_context(st)
 
     from epw_climate_analyzer.unified_climate_search import navigation_state, reset_navigation
     from epw_climate_analyzer.i18n import get_locale
@@ -1345,7 +1357,8 @@ def render_geosphere_source() -> None:
     datasets = sorted(measured["dataset"].unique().tolist())
     choice, selected_countries, selected_datasets = render_station_catalogue_filters(
         measured, namespace="geosphere", provider="measured", countries=countries, datasets=datasets,
-        country_key="_r233_measured_countries",dataset_key="_r233_measured_datasets")
+        country_key="_r233_measured_countries",dataset_key="_r233_measured_datasets",
+        search_admitted_only=swiss_enabled)
     filtered = filter_measured_catalogue(measured,choice,selected_countries,selected_datasets)
     locale=get_locale(st.session_state)
     with st.container(key="_r233_measured_admission"):
@@ -1370,11 +1383,15 @@ def render_geosphere_source() -> None:
     default_center, initial_zoom, selected_group_id, _ = navigation_state(
         st.session_state, filtered, choice, namespace="geosphere", filter_identity=filter_identity,
         id_column="station_group_id", epoch_key="geosphere_map_view_epoch", selection_key=MEASURED_SELECTION_KEY)
-    selected_provider, selected_id = resolve_measured_station(filtered,selected_group_id,providers=providers)
+    if providers is None:
+        selected_provider, selected_id = resolve_measured_station(filtered,selected_group_id)
+    else:
+        selected_provider, selected_id = resolve_measured_station(filtered,selected_group_id,providers=providers)
     if selected_provider=="geosphere":
         st.session_state["geosphere_selected_station_id"]=selected_id
-        from epw_climate_analyzer.source_parity_longterm_followup import render_hourly_dataset_context
-        render_hourly_dataset_context(st)
+        if swiss_enabled:
+            from epw_climate_analyzer.source_parity_longterm_followup import render_hourly_dataset_context
+            render_hourly_dataset_context(st)
     elif not swiss_enabled or selected_provider not in swiss_bundles:
         st.error(ui_text(st.session_state,"source.measured_provider_unavailable"))
         return

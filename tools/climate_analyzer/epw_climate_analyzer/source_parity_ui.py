@@ -784,6 +784,10 @@ def _render_geosphere_resource_selector(legacy: Any, original: Callable) -> None
     original_caption = legacy.st.caption
     if selected != GEOSPHERE_RESOURCE_ID:
         def resource_caption(body: Any, *args: Any, **kwargs: Any):
+            # Do not let a legacy Austria resource caption wrapper rewrite
+            # Swiss source cadence (for example 10 min → 1 h).
+            if str(legacy.st.session_state.get("_r233_measured_station_key","")).startswith("meteoswiss:"):
+                return original_caption(body,*args,**kwargs)
             if isinstance(body, str):
                 body = body.replace("`klima-v2-10min`", f"`{selected}`")
                 body = body.replace("10-minute source data", "hourly source data")
