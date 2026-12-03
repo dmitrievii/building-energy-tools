@@ -23,12 +23,12 @@ def candidate_enabled():
 
 
 def load_candidate(*, resource_id, station, start, end, metadata,
-                   canonical_variables, supported_mapping, query_parameters,
+                   canonical_variables, supported_mapping, query_selector,
                    progress_callback=None, timeout_s=None):
     """Adapt the committed legacy request, with no automatic legacy fallback.
 
-    Only aligned fixed intervals and whole UTC calendar months are admitted.
-    Partial-month requests are not silently expanded to new physical periods.
+    Existing monthly API query dates are preserved exactly. The metadata
+    envelope describes selected calendar labels, not physical measurement bounds.
     """
     matches = tuple(key for key in COLLECTIONS if key.collection == resource_id)
     if len(matches) != 1:
@@ -45,6 +45,7 @@ def load_candidate(*, resource_id, station, start, end, metadata,
         physical = tuple(by_canonical[v].provider_name for v in canonical_variables)
     if not set(physical).issubset(supported_mapping):
         raise ValueError("Selected variable is not present in the admitted resource")
+    query_parameters = tuple(query_selector(physical))
     flags = tuple(name for name in query_parameters if name not in physical)
     if tuple(name for name in query_parameters if name in physical) != physical:
         raise ValueError("Committed provider query does not match the selected variables")
@@ -55,10 +56,12 @@ def load_candidate(*, resource_id, station, start, end, metadata,
     start, end = start.tz_convert("UTC"), end.tz_convert("UTC")
     # Existing UI supplies inclusive minute labels, not an exclusive boundary.
     stop = end + pd.Timedelta(minutes=1)
+    if start > end:
+        raise ValueError("Invalid inclusive request range")
+    original_range = (start, end)
     if key.resolution == Resolution.MONTHLY:
-        if start.day != 1 or start != start.normalize() or stop.day != 1 or stop != stop.normalize():
-            raise ValueError("Universal monthly qualification requires whole months: "
-                             "select the first day of the first month and the last day of the last month")
+        start = start.normalize().replace(day=1)
+        stop = end.normalize().replace(day=1) + pd.DateOffset(months=1)
 
     def supplied_metadata(*, resource_id, timeout_s):
         if resource_id != key.collection:
@@ -66,6 +69,8 @@ def load_candidate(*, resource_id, station, start, end, metadata,
         return metadata
 
     kwargs = {"metadata_loader": supplied_metadata, "progress_callback": progress_callback}
+    if key.resolution == Resolution.MONTHLY:
+        kwargs["legacy_monthly_range"] = original_range
     if timeout_s is not None:
         kwargs["timeout_s"] = timeout_s
     adapter = GeoSphereAdapter(**kwargs)
@@ -84,6 +89,8 @@ def load_candidate(*, resource_id, station, start, end, metadata,
         "resolution": key.resolution.value, "station_id": request.station.native_id,
         "request_start_utc": request.start_utc.isoformat(),
         "request_end_exclusive_utc": request.end_utc.isoformat(),
+        "legacy_requested_start": original_range[0].isoformat(),
+        "legacy_requested_end_inclusive": original_range[1].isoformat(),
         "calendar_label_timezone": bound.calendar_label_timezone,
         "reference_label_origin": bound.reference_label_origin,
         "measurement_bounds_known": bound.measurement_bounds_known,
