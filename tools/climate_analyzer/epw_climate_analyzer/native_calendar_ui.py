@@ -120,21 +120,23 @@ def render_request(st,resource,station,metadata,activate):
             start=pd.Timestamp(first,tz="UTC")
             stop=pd.Timestamp(last,tz="UTC")+pd.Timedelta(days=1)
         # One transactional selection table; flags are matched to selected fields.
-        rows=pd.DataFrame([{"Load":False,"Quality":False,"ID":name,
+        rows=pd.DataFrame([{"Selected":False,"Quality flag":False,"Provider":name,
                            "Variable":params[name].long_name or name,
                            "Unit":params[name].unit,"Description":params[name].description}
                           for name in physical])
         edited=st.data_editor(rows,hide_index=True,use_container_width=True,
-            disabled=["ID","Variable","Unit","Description"],key=prefix+"_fields",
-            column_config={"Load":st.column_config.CheckboxColumn(text("fields")),
-                           "Quality":st.column_config.CheckboxColumn(text("flags")),
+            disabled=["Provider","Variable","Unit","Description"],key=prefix+"_fields",
+            column_config={"Selected":st.column_config.CheckboxColumn(text("fields")),
+                           "Quality flag":st.column_config.CheckboxColumn(text("flags")),
                            "Variable":st.column_config.TextColumn(text("variable")),
                            "Unit":st.column_config.TextColumn(text("unit")),
                            "Description":st.column_config.TextColumn(text("description"))})
         submitted=st.form_submit_button(text("load"),type="primary")
     if not submitted:
         return
-    selected=tuple(edited.loc[edited["Load"].fillna(False).astype(bool),"ID"].astype(str))
+    from .geosphere_monthly_request_surface import _submitted_editor_payload
+    edited=_submitted_editor_payload(rows,edited,state.get(prefix+"_fields"))
+    selected=tuple(edited.loc[edited["Selected"].fillna(False).astype(bool),"Provider"].astype(str))
     if not selected:
         st.warning(text("none"))
         return
@@ -142,7 +144,7 @@ def render_request(st,resource,station,metadata,activate):
         st.error(text("order"))
         return
     flags=tuple(f"{name}_flag" for name in edited.loc[
-        edited["Load"].fillna(False).astype(bool)&edited["Quality"].fillna(False).astype(bool),"ID"]
+        edited["Selected"].fillna(False).astype(bool)&edited["Quality flag"].fillna(False).astype(bool),"Provider"]
         if f"{name}_flag" in params and params[f"{name}_flag"].unit.lower().strip()=="code")
     try:
         # Metadata is the exact resource response used by the shared browser.
@@ -215,7 +217,7 @@ def render_analysis(legacy,dataset):
             key=f"r234c_series_{dataset.climate_id}",
             format_func=lambda name: f"{parameters[name]['long_name'] or name} [{parameters[name]['unit']}]")
         meta=parameters[native]
-        fig=go.Figure(go.Scatter(x=data.index,y=data[native],mode="lines+markers",
+        fig=go.Figure(go.Scatter(x=data.index,y=data[native],mode="markers",
                                  connectgaps=False,name=native))
         fig.update_layout(yaxis_title=meta["unit"],title=meta["long_name"] or native)
         st.plotly_chart(fig,use_container_width=True)
