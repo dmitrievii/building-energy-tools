@@ -193,8 +193,11 @@ def capability(analysis, normalized, *, min_samples=1):
         if analysis=="facade_radiation" and f.attrs.get("resolution")=="h" and (f.index.year<2018).any():
             return False,"synop_geometry_not_qualified"
         choices[q]=f
-    if len({(f.attrs.get("station_id"),f.attrs.get("resolution"),f.attrs.get("provider")) for f in choices.values()})!=1:
-        return False,"mixed_station_provider_or_resolution"
+    identity_keys=("station_id","resolution","provider","network","series_kind","calendar")
+    if any(not f.attrs.get(k) for f in choices.values() for k in ("station_id","resolution","provider")):
+        return False,"missing_source_identity"
+    if len({tuple(f.attrs.get(k) for k in identity_keys) for f in choices.values()})!=1:
+        return False,"mixed_station_provider_resolution_or_network"
     common=None
     for f in choices.values():
         good=f.loc[np.isfinite(f.value)]
@@ -215,8 +218,11 @@ def wind_direction_statistics(direction, speed, *, calm_threshold_m_s=0.0, weigh
     if calm_threshold_m_s<0 or weighting not in ("duration","speed_duration"):
         raise ValueError("Invalid calm or direction weighting policy")
     for key in ("station_id","provider","resolution"):
+        if not direction.attrs.get(key) or not speed.attrs.get(key):
+            raise ValueError("Missing wind series identity")
+    for key in ("station_id","provider","resolution","network","series_kind","calendar"):
         if direction.attrs.get(key)!=speed.attrs.get(key):
-            raise ValueError("Wind series must share station, provider and resolution")
+            raise ValueError("Wind series must share station, provider, resolution and network")
     if direction.attrs.get("quantity")!="wind_direction_deg" or speed.attrs.get("quantity")!="wind_speed_m_s":
         raise ValueError("Wind direction and scalar speed required")
     if direction.attrs.get("statistic")!="direction" or speed.attrs.get("statistic")!="mean":
