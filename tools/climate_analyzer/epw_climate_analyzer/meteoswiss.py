@@ -74,8 +74,29 @@ def read_csv(data):
     for number, row in enumerate(reader, 2):
         if row and len(row) != len(header):
             raise ValueError(f"CSV row {number} has {len(row)} fields, expected {len(header)}")
-    return pd.read_csv(BytesIO(data), sep=";", encoding="cp1252",
-                       dtype="string", keep_default_na=False, na_values=[""])
+    # MeteoSwiss's official example documents single quotes in headers and
+    # historical REFERENCE_TS vs recent reference_timestamp. Only normalize
+    # these documented variants; reject any collision instead of guessing.
+    normalized = normalize_csv_headers(header)
+    frame = pd.read_csv(BytesIO(data), sep=";", encoding="cp1252",
+                        dtype="string", keep_default_na=False, na_values=[""],
+                        header=0, names=normalized)
+    frame.attrs["source_csv_headers"] = tuple(header)
+    return frame
+
+
+def normalize_csv_headers(header):
+    cleaned = []
+    for value in header:
+        name = value.strip().replace("'", "")
+        if name == "REFERENCE_TS":
+            name = "reference_timestamp"
+        if not name or not name.strip():
+            raise ValueError("Empty normalized CSV header")
+        cleaned.append(name)
+    if len(set(cleaned)) != len(cleaned):
+        raise ValueError("Ambiguous CSV headers after documented normalization")
+    return cleaned
 
 
 def parse_stations(data):
@@ -164,7 +185,7 @@ def discover_assets(station_id, fetch=fetch_bytes, *, include_now=False):
         page = json.loads(fetch(_official(url)))
         for item in page.get("features", []):
             if str(item.get("id", "")).upper() == station:
-                return assets_from_item(item, station)
+                return assets_from_item(item, station, include_now=include_now)
         next_urls = [x["href"] for x in page.get("links", []) if x.get("rel") == "next"]
         if not next_urls:
             raise ValueError("Station not found in official STAC catalogue")
@@ -210,6 +231,7 @@ def parse_observations(data, station_id, resolution):
     frame.index = idx.rename("reference_timestamp_utc")
     frame = frame.sort_index()
     frame.attrs.update(provider=PROVIDER, station_id=station, resolution=resolution,
+                       source_csv_headers=raw.attrs.get("source_csv_headers", ()),
                        attribution=ATTRIBUTION, timezone="UTC",
                        interval_semantics={"t":"interval_end", "h":"source_reference_pre2018_synop_or_interval_end",
                        "d":"parameter_specific_day_start", "m":"interval_start", "y":"interval_start"}[resolution])
