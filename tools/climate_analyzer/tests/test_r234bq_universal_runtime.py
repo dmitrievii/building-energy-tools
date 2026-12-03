@@ -118,7 +118,9 @@ def test_real_transport_parser_and_runtime_parity(resource_registry,resource):
     station=geo.parse_stations(meta)[0]
     is_monthly=resource==monthly.MONTHLY_RESOURCE_ID
     start=pd.Timestamp("2024-01-15T00:00:00Z" if is_monthly else "2024-01-01T00:00:00Z")
-    end=pd.Timestamp("2024-03-17T23:59:00Z" if is_monthly else "2024-01-01T23:59:00Z")
+    # Match the mature 10-min/hourly UI's inclusive end label, not a
+    # manufactured 23:59 boundary. Monthly has arbitrary date selection.
+    end=pd.Timestamp("2024-03-17T23:59:00Z" if is_monthly else "2024-01-01T23:50:00Z")
     if is_monthly:
         variables=("tl_mittel","rr")
         data=payload("00044",["2024-01-01T00:00:00Z","2024-02-01T00:00:00Z","2024-03-01T00:00:00Z"],
@@ -204,3 +206,52 @@ def test_live_same_payload_numerical_parity(resource_registry,resource):
         "decoded_payload_sha256":[hashlib.sha256(json.dumps(p,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
                                   for p in captured],"source":candidate.provenance.source_reference,
         "parity":"PASS"},ensure_ascii=False))
+
+
+@pytest.mark.parametrize("resource",[k.collection for k in COLLECTIONS])
+def test_existing_selector_fetch_boundary_switch(resource_registry,resource,monkeypatch):
+    from types import SimpleNamespace
+    from epw_climate_analyzer import source_parity_ui as parity
+    from epw_climate_analyzer import geosphere_universal_runtime as runtime
+    from epw_climate_analyzer.quality_policy import PROVIDER_TO_CANONICAL_ATTR
+
+    fake=SimpleNamespace(session_state={},selectbox=lambda *a,**k:resource,
+                         caption=lambda *a,**k:None)
+    legacy=SimpleNamespace(st=fake,_ensure_geosphere_dependencies=lambda:None)
+    meta=metadata(resource)
+    mapping,select,flags=binding_inputs(
+        resource,meta,("tl_mittel",) if resource==monthly.MONTHLY_RESOURCE_ID else
+        ("dry_bulb_temperature_c",))
+    variables=("tl_mittel",) if resource==monthly.MONTHLY_RESOURCE_ID else ("dry_bulb_temperature_c",)
+    station=geo.parse_stations(meta)[0]
+    kwargs=dict(station=station,start=pd.Timestamp("2024-01-01T00:00:00Z"),
+                end=pd.Timestamp("2024-01-31T23:59:00Z"),metadata=meta,
+                canonical_variables=variables)
+    monkeypatch.setattr(parity,"st",fake)
+    monkeypatch.setattr(parity,"provider_text",lambda state,value:value)
+    monkeypatch.setattr(parity,"extended_message",lambda *a,**k:"resource")
+    monkeypatch.setattr(parity,"supported_parameter_mapping",lambda *a,**k:mapping)
+    monkeypatch.setattr(parity,"provider_parameters_with_quality_flags",lambda meta,names,**k:select(names))
+    old=SimpleNamespace(data=pd.DataFrame({"value":[1.]}))
+    new=SimpleNamespace(data=pd.DataFrame({"value":[2.]}))
+    captured=[]
+    def original():
+        captured.append(legacy.fetch_geosphere_station_dataset(**kwargs))
+    with patch.object(parity,"fetch_station_dataset",return_value=old) as old_fetch, \
+         patch.object(runtime,"load_candidate",return_value=new) as candidate_fetch:
+        monkeypatch.delenv(CANDIDATE_ENV,raising=False)
+        parity._render_geosphere_resource_selector(legacy,original)
+        assert captured[-1] is old
+        assert old_fetch.call_count == 1
+        candidate_fetch.assert_not_called()
+        monkeypatch.setenv(CANDIDATE_ENV,"1")
+        parity._render_geosphere_resource_selector(legacy,original)
+        assert captured[-1] is new
+        assert new.data.attrs[PROVIDER_TO_CANONICAL_ATTR] == {n:f.canonical_name for n,f in mapping.items()}
+        assert candidate_fetch.call_args.kwargs["resource_id"] == resource
+        assert old_fetch.call_count == 1
+        candidate_fetch.side_effect=ValueError("strict response identity mismatch")
+        with pytest.raises(ValueError,match="strict response identity"):
+            parity._render_geosphere_resource_selector(legacy,original)
+        assert old_fetch.call_count == 1
+        assert captured[-1] is new
