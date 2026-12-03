@@ -559,11 +559,12 @@ async function widgetContract(p,key,l,stage){
  popupEvidence.push({key,locale:l,stage,...data});
  await fs.writeFile(out+'/native-dropdown-contract.json',JSON.stringify(popupEvidence,null,2));
 }
-async function openFileOptions(p,key,l){
+async function openFileOptions(p,key,l,{minimum=2,expected=null}={}){
  await fileIdle(p);
  const widget=fileWidget(p,key,l);
  const combo=widget.getByRole('combobox').filter({visible:true});
  const options=p.getByRole('option').filter({visible:true});
+ const ready=async()=>await options.count()>=minimum&&(!expected||await p.getByRole('option',{name:expected,exact:true}).filter({visible:true}).count()===1);
  // Require an actual open native popup, never set widget state from JS.
  // Use the entire BaseWeb visible control first (input focus alone may not
  // open it), then the accessible combobox and normal keyboard operation.
@@ -577,9 +578,9 @@ async function openFileOptions(p,key,l){
  await wait(p,combo);
  await widgetContract(p,key,l,'before-open');
  for(const [method,action] of actions){
-   if(await options.count()>=2)return options;
+   if(await ready())return options;
    await fileIdle(p);
-   if(await options.count()>=2)return options;
+   if(await ready())return options;
    try{if(!await action())continue;}catch(e){
      await widgetContract(p,key,l,method+'-action-error');
      continue;
@@ -587,7 +588,7 @@ async function openFileOptions(p,key,l){
    const deadline=Date.now()+5000;
    while(Date.now()<deadline){
      assert.equal(await p.getByTestId('stException').filter({visible:true}).count(),0);
-     if(await options.count()>=2){
+     if(await ready()){
        await widgetContract(p,key,l,method+'-open');
        return options;
      }
@@ -595,7 +596,7 @@ async function openFileOptions(p,key,l){
    }
    await widgetContract(p,key,l,method+'-no-options');
  }
- throw Error('Native climate dropdown did not expose at least two selectable options');
+ throw Error('Native climate dropdown did not expose required options: '+JSON.stringify({key,locale:l,minimum,expected}));
 }
 
 async function assertFile(p,key,l,selection){
@@ -734,16 +735,38 @@ try{
      await verifyWorldMap(p,'geosphere',48.2085,16.3721);
      await verifyMapReset(p,'geosphere');
      const beforeFilter=await admission.innerText();
-     for(const [key,value] of [['_r233_measured_countries','AUT'],['_r233_measured_datasets','GeoSphere Austria']]){
-       const combo=p.locator('.st-key-'+key+'__i18n_en [role="combobox"]');
-       await combo.click();
-       const option=p.getByRole('option',{name:value,exact:true}).filter({visible:true});
-       await option.click({timeout:30000});
+     const beforeMap=await liveMap(p,data=>data.count>100&&data.highlights.length===1);
+     const expectedStation=beforeMap.highlights[0];
+     const filters=[['_r233_measured_countries','AUT'],['_r233_measured_datasets','GeoSphere Austria']];
+     for(const [key,value] of filters){
+       // A multiselect may have exactly one option, unlike an EPW variant
+       // dropdown. Open the actual visible native control before selecting.
+       await openFileOptions(p,key,'en',{minimum:1,expected:value});
+       await p.getByRole('option',{name:value,exact:true}).filter({visible:true}).click({timeout:30000});
        await fileIdle(p);
+       const widget=fileWidget(p,key,'en');
+       await wait(p,widget.getByText(value,{exact:true}));
+       await widgetContract(p,key,'en','selected');
        assert.equal(await admission.innerText(),beforeFilter,'Single admitted provider filter changed station count');
-       const selected=await liveMap(p,data=>data.count>100&&data.highlights.length===1);
-       assert.ok(selected.highlights.length===1,'Measured filter lost selected station highlight');
+       const selected=await liveMap(p,data=>data.count===beforeMap.count&&data.highlights.length===1);
+       assert.ok(Math.abs(selected.highlights[0].lat-expectedStation.lat)<.0002&&
+         Math.abs(selected.highlights[0].lon-expectedStation.lon)<.0002,'Measured filter changed selected station');
+       await verifyHighlight(p,'geosphere',expectedStation);
      }
+     // The canonical filters must survive localized widget recreation.
+     for(const language of ['de','en']){
+       await setLocale(p,language);
+       await picker(p,'geosphere',language);
+       await fileIdle(p);
+       for(const [key,value] of filters){
+         await wait(p,fileWidget(p,key,language).getByText(value,{exact:true}));
+         await widgetContract(p,key,language,'locale-persistence');
+       }
+       await verifyHighlight(p,'geosphere',expectedStation);
+     }
+     assert.equal(await admission.innerText(),beforeFilter,'Locale change altered admitted station count');
+     console.log('R233A HF1 MEASURED FILTERS',JSON.stringify({filters,stationCount:beforeMap.count,
+       selection:{lat:expectedStation.lat,lon:expectedStation.lon},locales:['en','de','en'],status:'PASS'}));
      await evidence(p,'geosphere-map-selection',width);
      // Return to the EPW route before testing automatic locale.
      await mode(p,'find','en');
