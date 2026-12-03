@@ -27,3 +27,39 @@ jobs:
         env:
           IGE_DWD_LIVE_TEST: '1'
         run: python -m pytest -q tests/test_r233b_dwd.py -k live_catalogue_and_archive
+  multinational-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    env:
+      IGE_DWD_CANDIDATE: '1'
+      IGE_GEOGRAPHIC_CACHE_DIR: /tmp/r233b-geographic-cache
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: pip install -r requirements.txt
+      - run: npm install --no-save playwright-core@1.55.0
+      - run: node --check scripts/r233b_browser.mjs
+      - name: Real DWD and GeoSphere shared catalogue
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/r233b
+          cd ../..
+          STREAMLIT_SERVER_DISCONNECTED_SESSION_TTL=0 python tools/climate_analyzer/scripts/run_managed_climate.py --server.headless=true --server.port=8513 > tools/climate_analyzer/artifacts/r233b/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+          cd tools/climate_analyzer
+          node scripts/r233b_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r233b-multinational-browser-evidence
+          path: tools/climate_analyzer/artifacts/r233b/
