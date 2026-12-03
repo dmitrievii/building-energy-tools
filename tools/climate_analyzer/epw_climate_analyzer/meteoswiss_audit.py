@@ -232,3 +232,47 @@ def audit_live(directory, fetch=fetch_bytes):
         or inventory["unknown_inventory_stations"] or unknown_columns):
         raise ValueError("Unresolved source audit discrepancies; see evidence")
     return summary
+
+
+def load_native_reference_period(station, resolution, start, end, *, include_now=False,
+                                 fetch=fetch_bytes, max_assets=24):
+    """All five native resolutions. Select by UTC reference time, no resampling.
+
+    Lifecycle overlap is explicit: identical rows deduplicate, conflicts refuse.
+    A now request is opt-in and remains provisional in provenance.
+    """
+    from .meteoswiss import discover_assets, load_asset
+    from .meteoswiss_physics import merge_native
+    if resolution not in RESOLUTIONS or max_assets < 1:
+        raise ValueError("Invalid resolution or asset budget")
+    lo, hi = pd.Timestamp(start), pd.Timestamp(end)
+    if lo.tz is None or hi.tz is None or hi < lo:
+        raise ValueError("Ordered timezone-aware reference bounds required")
+    lo,hi = lo.tz_convert("UTC"),hi.tz_convert("UTC")
+    selected=[]
+    for a in discover_assets(station,fetch,include_now=include_now):
+        if a.resolution!=resolution:
+            continue
+        years=re.search(r"historical_(\d{4})-(\d{4})",a.name)
+        if years and (int(years[1])>hi.year or int(years[2])<lo.year):
+            continue
+        selected.append(a)
+    if not selected or len(selected)>max_assets:
+        raise ValueError("No matching archive or asset budget exceeded")
+    frames=[]
+    manifest=[]
+    for a in selected:
+        f=load_asset(a,fetch)
+        subset=f.loc[(f.index>=lo)&(f.index<=hi)].copy()
+        if not subset.empty:
+            frames.append(subset)
+            manifest.append({"url":a.href,"lifecycle":a.lifecycle,"rows":len(subset)})
+    if not frames:
+        raise ValueError("No native reference timestamps in request")
+    result=merge_native(frames)
+    result.attrs.pop("archive_lifecycle",None)
+    result.attrs["archive_manifest"]=manifest
+    result.attrs["contains_now"]=any(a["lifecycle"]=="now" for a in manifest)
+    result.attrs["requested_start_utc"]=str(lo)
+    result.attrs["requested_end_utc"]=str(hi)
+    return result
