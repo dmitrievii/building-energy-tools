@@ -68,8 +68,6 @@ def metadata_snapshot(fetch=fetch_bytes):
                          "rows": len(frame),
                          "missing_by_column": {c: int(frame[c].isna().sum()) for c in frame},
                          "records": json.loads(frame.to_json(orient="records", force_ascii=False))}
-        if key == "stations":
-            frames["normalized_stations"] = parse_stations(data)
     return frames, evidence
 
 
@@ -115,6 +113,8 @@ def native_bounds(index, resolution, *, daily_kind=None):
         raise ValueError("Unique UTC-aware timestamps required")
     idx = idx.tz_convert("UTC")
     if resolution == "t":
+        if (idx.minute % 10 != 0).any():
+            raise ValueError("Invalid ten-minute cadence")
         end, start = idx, idx-pd.Timedelta(minutes=10)
     elif resolution == "h":
         end = idx + pd.to_timedelta(np.where(idx.year < 2018,40,0),unit="min")
@@ -177,7 +177,8 @@ def audit_live(directory, fetch=fetch_bytes):
         (directory/name).write_text(json.dumps(obj,ensure_ascii=False,indent=2),encoding="utf-8")
     frames,evidence=metadata_snapshot(fetch)
     write("metadata.json",evidence)
-    stations=frames["normalized_stations"]
+    # Capture raw metadata evidence before attempting any schema interpretation.
+    stations=parse_stations(fetch(META["stations"]))
     catalogue=[]
     assets=[]
     for item in all_items(fetch):
@@ -188,7 +189,11 @@ def audit_live(directory, fetch=fetch_bytes):
                           "recognized":[a.__dict__ for a in found],
                           "unrecognized_csv":[k for k in item.get("assets",{}) if k.endswith(".csv") and k not in {a.name for a in found}]})
     write("stac_catalogue.json",catalogue)
-    inventory=parameter_audit(frames["parameters"],frames["datainventory"],stations)
+    try:
+        inventory=parameter_audit(frames["parameters"],frames["datainventory"],stations)
+    except Exception as exc:
+        write("parameter_schema_error.json",{"error":str(exc)})
+        raise
     write("parameter_audit.json",inventory)
     known={x["code"] for x in inventory["parameters"]}
     probes=[]
@@ -202,8 +207,7 @@ def audit_live(directory, fetch=fetch_bytes):
         for a in sorted(candidates,key=lambda x:x.name):
             by_station[a.station_id]=a
         chosen=[by_station[s] for s in ("BER","LUG","DAV") if s in by_station]
-        if not chosen:
-            chosen=[by_station[s] for s in sorted(by_station)[:3]]
+        chosen.extend(by_station[s] for s in sorted(by_station) if s not in {a.station_id for a in chosen} and len(chosen)<3)
         for a in chosen:
             try:
                 probes.append(probe_payload(a,known,fetch))
