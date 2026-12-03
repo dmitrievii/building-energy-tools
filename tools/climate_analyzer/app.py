@@ -592,7 +592,7 @@ def set_active_canonical_climate(dataset: object) -> None:
     from epw_climate_analyzer.memory_lifecycle import dataset_changed
     dataset_changed(st.session_state)
     from epw_climate_analyzer.engine_analysis import is_engine_dataset
-    queue_navigation(st.session_state, "Overview" if is_engine_dataset(dataset) else "Temperature")
+    queue_navigation(st.session_state, "Overview" if is_engine_dataset(dataset) or dataset.data.attrs.get("native_calendar_capability_only") is True else "Temperature")
 
 
 def get_active_climate_file() -> ClimateFilePayload | None:
@@ -1299,10 +1299,16 @@ def render_geosphere_source() -> None:
     publish_geosphere_admission(st.session_state, ())
     st.subheader(ui_text(st.session_state,"source.measured_heading"))
     st.caption(ui_text(st.session_state,"source.measured_scope"))
-    st.caption(
-        "Quality-checked `klima-v2-10min` observations are loaded directly from the official GeoSphere Austria Dataset API. "
-        "Timestamps remain real UTC historical timestamps; the data are not converted to an EPW typical year."
-    )
+    from epw_climate_analyzer import native_calendar_ui as calendar_ui
+    calendar_resource = st.session_state.get("geosphere_resource_id")
+    native_calendar = calendar_ui.enabled() and calendar_resource in calendar_ui.SPECS
+    if native_calendar:
+        st.caption(calendar_ui.label(st.session_state,"notice"))
+    else:
+        st.caption(
+            "Quality-checked `klima-v2-10min` observations are loaded directly from the official GeoSphere Austria Dataset API. "
+            "Timestamps remain real UTC historical timestamps; the data are not converted to an EPW typical year."
+        )
     try:
         metadata, supported, stations, catalog, capability_index, parameter_metadata = cached_geosphere_metadata_bundle()
     except Exception as exc:
@@ -1382,7 +1388,7 @@ def render_geosphere_source() -> None:
     map_groups["name"] = map_groups.apply(geosphere_hover_name, axis=1)
     map_groups["country"] = ""
     map_groups["region"] = map_groups["state"].fillna("").astype(str)
-    map_groups["dataset"] = "GeoSphere klima-v2-10min"
+    map_groups["dataset"] = f"GeoSphere {calendar_resource}" if native_calendar else "GeoSphere klima-v2-10min"
     map_groups["climate_count"] = 1
     map_groups = map_groups.reset_index(drop=True)
 
@@ -1498,6 +1504,9 @@ def render_geosphere_source() -> None:
             )
 
 
+    if native_calendar:
+        calendar_ui.render_request(st,calendar_resource,station,metadata,set_active_canonical_climate)
+        return
     if st.session_state.get("geosphere_resource_id") == "klima-v2-1h":
         from epw_climate_analyzer.station_year_ui import render_station_year
         render_station_year(st, station, metadata)
