@@ -1287,6 +1287,12 @@ def render_station_catalogue_filters(catalog, *, namespace, provider, countries,
     return choice,selected_countries,selected_datasets
 
 
+@bounded_cache(name="dwd_metadata",max_bytes=16*MIB,max_entries=1,ttl=GEOSPHERE_METADATA_CACHE_TTL_SECONDS)
+def _cached_dwd_catalogue():
+    from epw_climate_analyzer.dwd import fetch_catalogue
+    return fetch_catalogue()
+
+
 def render_geosphere_source() -> None:
     """Measured catalogue browser; retain the qualified GeoSphere loader contract."""
     from epw_climate_analyzer.i18n.extended_surface import message as public_message
@@ -1294,6 +1300,7 @@ def render_geosphere_source() -> None:
     from epw_climate_analyzer.measured_catalogue import (
         build_measured_catalogue, filter_measured_catalogue, resolve_measured_station,
         publish_geosphere_admission, MEASURED_SELECTION_KEY,
+        MEASURED_PROVIDERS, MeasuredProvider,
     )
     from epw_climate_analyzer.i18n.ui import ui_text
     publish_geosphere_admission(st.session_state, ())
@@ -1319,8 +1326,21 @@ def render_geosphere_source() -> None:
     # independently qualified station catalogue and an explicit loader route.
     station_by_id = {str(station.station_id): station for station in stations}
     catalog = catalog.loc[catalog["station_id"].astype(str).isin(station_by_id)]
+    catalogues = {"geosphere":catalog}
+    providers = dict(MEASURED_PROVIDERS)
+    dwd_archives = ()
+    # Candidate activation is deployment-owned, never a provider UI selector.
+    # Default production remains GeoSphere-only until the DWD live gate passes.
+    import os
+    if os.environ.get("IGE_DWD_CANDIDATE") == "1":
+        try:
+            dwd_catalog, dwd_archives = _cached_dwd_catalogue()
+            catalogues["dwd"] = dwd_catalog
+            providers["dwd"] = MeasuredProvider("dwd","DWD","DEU","dwd")
+        except Exception as exc:
+            st.warning("DWD CDC: " + str(exc))
     try:
-        measured = build_measured_catalogue({"geosphere":catalog})
+        measured = build_measured_catalogue(catalogues,providers=providers)
     except ValueError as exc:
         st.error(provider_message(st.session_state,"metadata_failed",error=exc))
         return
@@ -1353,12 +1373,15 @@ def render_geosphere_source() -> None:
     default_center, initial_zoom, selected_group_id, _ = navigation_state(
         st.session_state, filtered, choice, namespace="geosphere", filter_identity=filter_identity,
         id_column="station_group_id", epoch_key="geosphere_map_view_epoch", selection_key=MEASURED_SELECTION_KEY)
-    selected_provider, selected_id = resolve_measured_station(filtered,selected_group_id)
-    if selected_provider!="geosphere":
-        # R2.33A admits only GeoSphere; refuse rather than misroute observations.
+    selected_provider, selected_id = resolve_measured_station(filtered,selected_group_id,providers=providers)
+    if selected_provider=="geosphere":
+        st.session_state["geosphere_selected_station_id"]=selected_id
+    else:
+        st.session_state.pop("geosphere_selected_station_id",None)
+        publish_geosphere_admission(st.session_state,())
+    if selected_provider not in ("geosphere","dwd"):
         st.error(ui_text(st.session_state,"source.measured_provider_unavailable"))
         return
-    st.session_state["geosphere_selected_station_id"]=selected_id
 
     # GeoSphere uses the same persistent clustered Leaflet engine as Find climate.
     # The normalized measured catalogue differs; pan/zoom remain browser-owned
@@ -1367,6 +1390,7 @@ def render_geosphere_source() -> None:
     map_groups = filtered[[
         "station_id", "station_group_id", "name", "state", "latitude", "longitude", "elevation_m",
         "valid_from", "valid_to", "station_type", "is_active", "has_global_radiation", "has_sunshine",
+        "provider", "country", "dataset",
     ]].copy()
 
     # Keep the shared Leaflet engine, but enrich only the GeoSphere marker label.
@@ -1380,9 +1404,9 @@ def render_geosphere_source() -> None:
         return f"{row['name']} · ID {row['station_id']} · {elevation} · validity {valid_from} → {valid_to}"
 
     map_groups["name"] = map_groups.apply(geosphere_hover_name, axis=1)
-    map_groups["country"] = ""
+    map_groups["country"] = map_groups["country"].where(map_groups["provider"]!="geosphere","")
     map_groups["region"] = map_groups["state"].fillna("").astype(str)
-    map_groups["dataset"] = "GeoSphere klima-v2-10min"
+    map_groups["dataset"] = map_groups["dataset"].where(map_groups["provider"]!="geosphere","GeoSphere klima-v2-10min")
     map_groups["climate_count"] = 1
     map_groups = map_groups.reset_index(drop=True)
 
@@ -1437,6 +1461,14 @@ def render_geosphere_source() -> None:
                 widget_key=map_view_epoch_widget_key, epoch_key="geosphere_map_view_epoch",
                 expected_epoch=map_view_epoch, selection_key=MEASURED_SELECTION_KEY),
         )
+
+    if selected_provider == "dwd":
+        from epw_climate_analyzer.dwd_ui import render_dwd_station_details, render_dwd_controls
+        station_row = filtered.loc[filtered["station_group_id"].eq(selected_group_id)].iloc[0]
+        with right:
+            render_dwd_station_details(st,station_row,dwd_archives)
+        render_dwd_controls(st,station_row,dwd_archives,set_active_canonical_climate)
+        return
 
     station = station_by_id[selected_id]
     with right:
