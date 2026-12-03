@@ -136,3 +136,28 @@ def test_live_native_archive(spec):
     assert len(bound.dataset.data)<=adapter.estimate_records(req)
     print("R234C LIVE",spec.key.collection,bound.dataset.provenance.source_reference,
           len(bound.dataset.data),coverage_table(bound.dataset).to_dict("records"))
+
+
+@pytest.mark.parametrize("spec",[DAILY,ANNUAL])
+def test_shared_selector_candidate_and_analysis_route(adapter,spec,monkeypatch):
+    from types import SimpleNamespace
+    from epw_climate_analyzer import source_parity_ui as parity, native_calendar_ui as ui
+    calls=[]
+    def selectbox(label,options,**kwargs):
+        assert spec.key.collection in options
+        assert len(options)==5
+        return spec.key.collection
+    fake=SimpleNamespace(session_state={},selectbox=selectbox,caption=lambda *a,**k:None)
+    legacy=SimpleNamespace(st=fake,_ensure_geosphere_dependencies=lambda:None)
+    monkeypatch.setattr(parity,"st",fake)
+    monkeypatch.setattr(parity,"provider_text",lambda state,value:value)
+    monkeypatch.setattr(ui,"resource_label",lambda state,resource:resource)
+    monkeypatch.setenv(ui.ENV,"1")
+    monkeypatch.setattr(ui,"metadata_bundle",lambda resource:("metadata",resource))
+    parity._render_geosphere_resource_selector(legacy,lambda:calls.append(legacy.cached_geosphere_metadata_bundle()))
+    assert calls==[("metadata",spec.key.collection)]
+    monkeypatch.setattr(ui,"render_analysis",lambda legacy,dataset:calls.append("native-analysis"))
+    data=pd.DataFrame()
+    data.attrs["native_calendar_capability_only"]=True
+    parity._render_canonical_analysis(legacy,SimpleNamespace(data=data))
+    assert calls[-1]=="native-analysis"
