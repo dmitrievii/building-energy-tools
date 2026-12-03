@@ -66,3 +66,32 @@ def render_dwd_controls(st, station, archives, activate):
             st.rerun()
         except Exception as exc:
             st.error(str(exc))
+
+_TOTAL_LABELS = {
+    "en": ("Total precipitation (water equivalent)", "Recorded precipitation duration", "Reported timestamps; instrument-dependent delay is not corrected. Partial periods are observed totals, not complete estimates.", "Daily", "Monthly", "Annual", "Valid records"),
+    "de": ("Gesamtniederschlag (Wasseräquivalent)", "Gemessene Niederschlagsdauer", "Gemeldete Zeitstempel; geräteabhängige Verzögerung nicht korrigiert. Unvollständige Perioden enthalten nur beobachtete Summen.", "Täglich", "Monatlich", "Jährlich", "Gültige Messwerte"),
+    "es": ("Precipitación total (equivalente de agua)", "Duración de precipitación registrada", "Marcas temporales originales; no se corrige el retraso instrumental. Los periodos incompletos contienen solo sumas observadas.", "Diario", "Mensual", "Anual", "Registros válidos"),
+    "ru": ("Суммарные осадки (водный эквивалент)", "Измеренная продолжительность осадков", "Исходные временные метки; задержка прибора не корректируется. Неполные периоды содержат только наблюдаемые суммы.", "Суточные", "Месячные", "Годовые", "Действительные измерения"),
+}
+
+def total_precipitation_table(frame, column, period):
+    if column not in ("total_precipitation_depth_mm","precipitation_duration_min"):
+        raise ValueError("Unsupported DWD precipitation variable")
+    rule={"daily":"D","monthly":"MS","annual":"YS"}[period]
+    values=pd.to_numeric(frame[column],errors="coerce")
+    grouped=values.resample(rule)
+    return pd.DataFrame({"observed_sum":grouped.sum(min_count=1),"valid_records":grouped.count()})
+
+def render_total_precipitation(st, frame):
+    labels=_TOTAL_LABELS.get(get_locale(st.session_state),_TOTAL_LABELS["en"])
+    options={"total_precipitation_depth_mm":labels[0]+" [mm]"}
+    if "precipitation_duration_min" in frame and frame["precipitation_duration_min"].notna().any():
+        options["precipitation_duration_min"]=labels[1]+" [min]"
+    # Keep state canonical through the locale-independent option IDs.
+    col=st.selectbox(labels[0],list(options),format_func=options.get,key="dwd_total_precip_column")
+    period=st.selectbox("Period",["daily","monthly","annual"],index=1,
+        format_func=dict(zip(("daily","monthly","annual"),labels[3:6])).get,key="dwd_total_precip_period")
+    st.caption(labels[2])
+    table=total_precipitation_table(frame,col,period).rename(columns={"observed_sum":options[col],"valid_records":labels[6]})
+    st.bar_chart(table[[options[col]]])
+    st.dataframe(table,use_container_width=True)
