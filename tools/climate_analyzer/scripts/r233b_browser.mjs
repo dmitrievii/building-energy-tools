@@ -87,6 +87,25 @@ try{
       assert.deepEqual(await count(p),[filtered,total]);
       await p.getByRole('button',{name:'Load measured climate data',exact:true}).waitFor({timeout:60000});
       assert.equal(await p.locator('.st-key-_r231_geosphere_station_receipt').filter({visible:true}).count(),0);
+      // Official archive lists contain station 00433 in both resolutions.
+      // Select its native ID via the common catalogue, not session injection.
+      const picker=p.frameLocator('iframe[title*="geographic_autocomplete"]').locator('main[data-namespace="geosphere"]');
+      await picker.locator('#query').fill('00433',{timeout:120000});
+      await picker.locator('#results button[data-provider-id="00433"][data-exact="true"]').click({timeout:120000});
+      await idle(p);
+      const resolution='dwd_00433_resolution';
+      await widget(p,resolution).getByText('Hourly observations',{exact:true}).waitFor({timeout:120000});
+      await p.locator('.st-key-dwd_00433_60_start').waitFor({timeout:60000});
+      await mapState(p,filtered);
+      await chooseFilter(p,resolution,'10-minute observations');
+      await p.locator('.st-key-dwd_00433_10_start').waitFor({timeout:60000});
+      assert.deepEqual(await count(p),[filtered,total]);
+      await mapState(p,filtered);
+      await chooseFilter(p,resolution,'Hourly observations');
+      await p.locator('.st-key-dwd_00433_60_start').waitFor({timeout:60000});
+      assert.deepEqual(await count(p),[filtered,total]);
+      await mapState(p,filtered);
+
     }else{
       await chooseFilter(p,'_r233_measured_datasets','GeoSphere Austria');
       assert.deepEqual(await count(p),[filtered,total]);
