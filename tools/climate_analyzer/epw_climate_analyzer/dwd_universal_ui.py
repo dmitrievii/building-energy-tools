@@ -87,6 +87,29 @@ def _resolve_dates(key,first,last):
         start,stop=pd.Timestamp(a,tz="UTC"),pd.Timestamp(b,tz="UTC")
     return start,stop
 
+def load_dataset(adapter,key,station_id,selected,first,last):
+    """Reuse the bound native request path in the UI and live qualification."""
+    start,stop=_resolve_dates(key,first,last)
+    station=StationKey(key,station_id)
+    registry=ProviderRegistry()
+    registry.register(adapter)
+    registry.admit(key)
+    request=ObservationRequest(station=station,variable_ids=tuple(selected),
+        start_utc=start.to_pydatetime(),end_utc=stop.to_pydatetime())
+    bound=registry.fetch_bound(request)
+    dataset=bound.dataset
+    if key.resolution in FIXED:
+        dataset.data.attrs.update(native_observation_capability_only=True,
+            canonical_native_resolution=key.resolution.value,
+            canonical_requested_start=start.isoformat(),
+            canonical_requested_end_exclusive=stop.isoformat(),
+            native_parameter_metadata={field.output_column:{
+                "long_name":field.variable.native_id,
+                "unit":_canonical_unit(field.output_column),
+                "description":field.variable.semantics_reference}
+                for field in bound.fields})
+    return dataset
+
 def render_controls(st,adapter,station_id,activate,*,widget_prefix=""):
     state=st.session_state
     locale=get_locale(state)
@@ -127,26 +150,8 @@ def render_controls(st,adapter,station_id,activate,*,widget_prefix=""):
             st.warning(labels[7])
             return
         try:
-            registry=ProviderRegistry()
-            registry.register(adapter)
-            registry.admit(key)  # candidate only
-            request=ObservationRequest(station=station,variable_ids=tuple(selected),
-                start_utc=start.to_pydatetime(),end_utc=stop.to_pydatetime())
             with st.spinner(labels[4]):
-                bound=registry.fetch_bound(request)
-            dataset=bound.dataset
-            if key.resolution in FIXED:
-                # The earlier DWD physical page/palette and solar-clock gates
-                # are not admitted. Display unchanged numerical data only.
-                dataset.data.attrs.update(native_observation_capability_only=True,
-                    canonical_native_resolution=key.resolution.value,
-                    canonical_requested_start=start.isoformat(),
-                    canonical_requested_end_exclusive=stop.isoformat(),
-                    native_parameter_metadata={field.output_column:{
-                        "long_name":field.variable.native_id,
-                        "unit":_canonical_unit(field.output_column),
-                        "description":field.variable.semantics_reference}
-                        for field in bound.fields})
+                dataset=load_dataset(adapter,key,station_id,selected,first,last)
             activate(dataset)
             st.rerun()
         except Exception as exc:

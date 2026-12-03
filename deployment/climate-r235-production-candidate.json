@@ -1,0 +1,25 @@
+{
+  "stage": "R2.35-Q",
+  "base_commit": "a7d5b1c62632e8f357a59cae9133efe3fe877117",
+  "entrypoint": "tools/climate_analyzer/app.py",
+  "configuration": ".streamlit/config.toml",
+  "dependency_file": "tools/climate_analyzer/requirements.txt",
+  "deployment_contract": "deployment/streamlit-community-cloud.json",
+  "python_version": "3.12",
+  "compatibility_python": "3.14.10",
+  "environment": {
+    "IGE_R235_RELEASE_PROFILE": "1"
+  },
+  "required_effective_flags": [
+    "IGE_R235_MEASURED",
+    "IGE_R235B_SCIENCE",
+    "IGE_R235C_COMPARE"
+  ],
+  "test_cgroup_limit_bytes": 1610612736,
+  "comparison_budget_bytes": 50331648,
+  "public_metadata_budget_bytes": 100663296,
+  "publication_status": "BETA_CANDIDATE_NOT_YET_PUBLICATION_CLEARED",
+  "public_release_allowed": false,
+  "qualification_status": "PENDING",
+  "hosted_runtime_verified": false
+}

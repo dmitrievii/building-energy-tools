@@ -11,6 +11,12 @@ from uuid import uuid4
 
 
 import streamlit as st
+from epw_climate_analyzer.measured_release_profile import configure as _configure_measured_release
+try:
+    _configure_measured_release()
+except ValueError as _release_error:
+    st.error(str(_release_error))
+    st.stop()
 
 # A Cloud hot deploy may replace app.py and package source without restarting
 # the Python worker. Check the loaded build identity before any new API import.

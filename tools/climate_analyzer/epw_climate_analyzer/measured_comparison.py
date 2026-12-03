@@ -14,6 +14,8 @@ from .geosphere import resource_spec
 KEY="_r235c_measured_basket"
 SLOTS=("A","B","C")
 BUDGET=48*MIB
+DRAFTS='_r235q_comparison_draft_history'
+MAX_DRAFTS_PER_SLOT=8
 
 def enabled():
     return science.enabled() and os.environ.get("IGE_R235C_COMPARE")=="1"
@@ -75,6 +77,19 @@ def entry(dataset):
     station=provider+":"+str(dataset.location.station_id)
     return Entry(station,dataset.display_name,provider,dataset.provenance.dataset,
                  dataset.provenance.source_reference,fields,tuple(refused.items()))
+
+def visit_draft(state,slot,provider,station):
+    from .measured_session import request_prefix
+    if slot not in SLOTS:raise ValueError("Invalid comparison slot")
+    owner="r235c_"+slot+"_"+request_prefix(provider,station)
+    history=dict(state.get(DRAFTS,{}))
+    entries=[x for x in history.get(slot,()) if x!=owner]+[owner]
+    for expired in entries[:-MAX_DRAFTS_PER_SLOT]:
+        for key in list(state.keys()):
+            if isinstance(key,str) and key.startswith(expired+"_"):
+                state.pop(key,None)
+    history[slot]=tuple(entries[-MAX_DRAFTS_PER_SLOT:])
+    state[DRAFTS]=history
 
 def basket(state):
     return dict(state.get(KEY,{}))

@@ -528,6 +528,7 @@ const swissOnly=process.env.IGE_R233C3_BROWSER==='1';
 const r235Country=process.env.IGE_R235_BROWSER_COUNTRY||'';
 const continuityOnly=process.env.IGE_R235A_BROWSER==='1';
 const compareOnly=process.env.IGE_R235C_BROWSER==='1';
+const epwReleaseOnly=process.env.IGE_R235Q_EPW_BROWSER==='1';
 const realRows=(swissOnly||r235Country||continuityOnly||compareOnly)?[]:JSON.parse(await fs.readFile(out+'/catalog-file-fixture.json','utf8'));
 function fileWidget(p,key,l){
  const exact=p.locator('.st-key-'+key+'__i18n_'+l);
@@ -1267,6 +1268,34 @@ async function comparisonMeasuredBrowser(){
      await setLocale(p,language);await picker(p,'measured_compare_A',language);await fileIdle(p);
      assert.deepEqual(await read(basket),initial);assert.deepEqual(await read(result),receipt);
    }
+
+   if(process.env.IGE_R235Q_CLOUD_BROWSER==='1'){
+     const first=await read(p.locator('.st-key-_r235q_memory_plot').filter({visible:true}));
+     const cacheFirst=await read(p.locator('.st-key-_r235q_cache').filter({visible:true}));
+     assert.equal(first.protected,true);assert.ok(first.basket_bytes>0&&first.basket_bytes<=48*1024*1024);
+     assert.equal(first.memory.limit,1536*1024*1024,'Expected enforced test cgroup limit');
+     assert.ok(first.memory.used<first.memory.limit&&first.memory.process_rss>0);
+     assert.ok(cacheFirst.retained&&cacheFirst.estimated_bytes<=96*1024*1024);
+     const isolated=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900}});
+     try{
+       const p2=await isolated.newPage();await p2.goto(root);await locale(p2,'en');
+       const group=p2.locator('.st-key-_r219_group_Explore button');
+       const page=p2.locator('.st-key-_r220_page_Compare_Climates button');
+       await wait(p2,group);if(!await page.isVisible()){await group.click();await fileIdle(p2);}
+       await wait(p2,page);await page.click();await fileIdle(p2);
+       const b2=p2.locator('.st-key-_r235c_basket_receipt');await wait(p2,b2);
+       assert.deepEqual(JSON.parse((await b2.innerText()).trim()),{},'Comparison basket leaked across sessions');
+       const m2=p2.locator('.st-key-_r235q_memory_basket');await wait(p2,m2);
+       const second=JSON.parse((await m2.innerText()).trim());
+       const c2=p2.locator('.st-key-_r235q_cache');await wait(p2,c2);
+       const cacheSecond=JSON.parse((await c2.innerText()).trim());
+       assert.equal(cacheSecond.snapshot_id,cacheFirst.snapshot_id);
+       assert.ok(cacheSecond.hit);assert.equal(cacheSecond.builds,cacheFirst.builds);
+       assert.ok(second.memory.used<second.memory.limit);
+       assert.deepEqual(await read(basket),initial);
+       await fs.writeFile(out+'/r235q-cloud.json',JSON.stringify({first,second,cacheFirst,cacheSecond,sessionIsolation:true},null,2));
+     }finally{await isolated.close();}
+   }
    results.push({stage:'comparison',receipt,slotRestored:true,locales:['en','de','es','ru'],exportRows:rows.length-1,status:'PASS'});
    await fs.writeFile(out+'/r235c-comparison.json',JSON.stringify(results,null,2));
    await p.screenshot({path:out+'/r235c-comparison.png',fullPage:true});
@@ -1277,8 +1306,38 @@ async function comparisonMeasuredBrowser(){
  }finally{await context.close();}
 }
 
+async function epwReleaseBrowser(){
+ const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900}});
+ const p=await context.newPage();
+ try{
+   await p.goto(root);await locale(p,'en');await mode(p,'find','en');
+   await choose(p,'onebuilding','en','Wien',2761369);await checkUnified(p,'en','onebuilding',2761369);
+   const selected=await chooseFileVariant(p,'onebuilding','station_climate_choice_file','en');
+   await rememberFile(p,'onebuilding','station_climate_choice_file',selected);
+   await fileIdle(p);await p.locator('.st-key-onebuilding_download_epw button').click({timeout:90000});
+   const source=p.locator('.st-key-_r219_nav_Climate_source_button button');await wait(p,source);await source.click();await fileIdle(p);
+   const active=p.getByTestId('stAlert').filter({hasText:'Current climate:'}).filter({visible:true});
+   await wait(p,active);const name=(await active.innerText()).trim();
+   const group=p.locator('.st-key-_r219_group_Explore button');
+   const page=p.locator('.st-key-_r220_page_Compare_Climates button');
+   await wait(p,group);if(!await page.isVisible()){await group.click();await fileIdle(p);}
+   await wait(p,page);await page.click();await fileIdle(p);
+   const modeWidget=p.locator('.st-key-r235c_mode__i18n_en');
+   await wait(p,modeWidget);
+   const manage=p.getByRole('tab',{name:cats.en['compare.manage'],exact:true});await wait(p,manage);
+   const measured=modeWidget.getByText('Measured climate',{exact:true});await wait(p,measured);await measured.click();await fileIdle(p);
+   await picker(p,'measured_compare_A','en');
+   await wait(p,p.locator('.st-key-_r235c_basket_receipt'));
+   await source.click();await fileIdle(p);await wait(p,active);assert.equal((await active.innerText()).trim(),name);
+   await fs.writeFile(out+'/r235q-epw.json',JSON.stringify({name,selected,epwComparison:true,measuredComparison:true,activePreserved:true},null,2));
+   await p.screenshot({path:out+'/r235q-epw.png',fullPage:true});
+ }catch(e){await p.screenshot({path:out+'/r235q-epw-failure.png',fullPage:true});throw e;}
+ finally{await context.close();}
+}
+
 try{
- if(compareOnly){await comparisonMeasuredBrowser();}
+ if(epwReleaseOnly){await epwReleaseBrowser();}
+ else if(compareOnly){await comparisonMeasuredBrowser();}
  else if(continuityOnly){await continuityBrowser();}
  else if(r235Country==='CHE'||swissOnly){await swissBrowser();}
  else if(r235Country){await integratedBrowser(r235Country);}

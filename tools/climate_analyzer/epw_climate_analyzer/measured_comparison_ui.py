@@ -1,5 +1,6 @@
 """R2.35C: independent measured-source editor in existing Compare Climates."""
 import json
+import os
 import pandas as pd
 import plotly.graph_objects as go
 from . import measured_comparison as compare
@@ -16,6 +17,22 @@ TEXT={
 "es":("Comparar climas","Clima medido","Año típico / comparación existente","Editar espacio de comparación","Cargar observaciones en este espacio sin sustituir el clima activo.","Añadir clima medido activo","Eliminar","Se requieren al menos dos espacios cargados.","No hay magnitud física, unidad y resolución nativa comunes.","Magnitud / resolución común","Parámetro original","Etiquetas de referencia comunes","Frecuencia empírica de registros","Diferencias físicas exactas","Valores publicados por etiqueta común; no se presupone equivalencia de métodos ni intervalos. No se admiten diferencias ni clasificación.","Intervalos y método de origen cualificados; diferencias solo para registros válidos comunes.","No hay etiquetas de referencia coincidentes.","Cobertura y semántica","Descargar CSV alineado","Espacio de referencia","Vacío","Memoria de comparación","Selección de fuente","No hay observaciones válidas comunes.","No se reconstruyen ni interpolan datos.","Cobertura de etiquetas, no duración física."),
 "ru":("Сравнение климатов","Измеренный климат","Типовой год / существующее сравнение","Редактировать позицию сравнения","Загрузите наблюдения в эту позицию. Активный климат не изменяется.","Добавить активный измеренный климат","Удалить","Необходимо загрузить не менее двух позиций.","Нет общей физической величины, единицы и исходного разрешения.","Общая величина / разрешение","Исходный параметр","Общие опорные метки","Эмпирическая частота значений","Точные физические разности","Опубликованные значения по общим меткам; эквивалентность интервалов и методик не предполагается. Разности и ранжирование не допускаются.","Совпадающие квалифицированные интервалы и методика; разности только для совместно действительных записей.","Нет пересекающихся опорных меток.","Покрытие и семантика источников","Скачать согласованный CSV","Опорная позиция","Пусто","Память сравнения","Выбор источника","Нет совместно действительных наблюдений.","Данные не реконструируются и не интерполируются.","Покрытие меток, а не физическая длительность.")}
 def labels(state):return TEXT.get(get_locale(state),TEXT["en"])
+
+PROVENANCE={"en":"Source / methodology JSON","de":"Quellen- / Methodik-JSON",
+            "es":"JSON de fuentes y metodología","ru":"JSON источников и методики"}
+VIEW_LABEL={"en":"Chart type","de":"Diagrammtyp","es":"Tipo de gráfico","ru":"Тип диаграммы"}
+
+def qualification_memory(st,phase):
+    if os.environ.get("IGE_R235Q_CLOUD_BROWSER")!="1":return
+    from .memory_lifecycle import memory_snapshot,PROTECTED_KEYS
+    from .byte_cache import cache_inventory
+    with st.container(key="_r235q_memory_"+phase):
+        st.caption(json.dumps(dict(phase=phase,memory=memory_snapshot(),
+            basket_bytes=estimate_bytes(compare.basket(st.session_state)),
+            slots=list(compare.basket(st.session_state)),protected=compare.KEY in PROTECTED_KEYS,
+            caches=[x for x in cache_inventory() if x["name"]=="r235a_public_measured_catalogue"]),
+            sort_keys=True))
+
 
 def render(st,active,render_editor):
     state=st.session_state;l=labels(state)
@@ -40,6 +57,7 @@ def render(st,active,render_editor):
     st.caption(f"{l[21]}: {(size or 0)/MIB:.2f} / {compare.BUDGET/MIB:.0f} MiB")
     with st.container(key="_r235c_basket_receipt"):
         st.caption(json.dumps({k:{"station":e.station,"fields":[f.code for f in e.fields]} for k,e in records.items()},sort_keys=True))
+    qualification_memory(st,"basket")
     if len(records)<2:st.info(l[7]);return
     keys=compare.choices(records)
     if not keys:st.warning(l[8]);return
@@ -58,7 +76,7 @@ def render(st,active,render_editor):
     options=["labels"]
     if key[0]!="wind_direction_deg":options.append("frequency")
     if result["exact"]:options.append("difference")
-    view=localized_selectbox(st,state,l[9],options,key="r235c_view",
+    view=localized_selectbox(st,state,VIEW_LABEL.get(get_locale(state),VIEW_LABEL["en"]),options,key="r235c_view",
         format_func=dict(zip(("labels","frequency","difference"),l[11:14])).get)
     if result["common"].empty:st.warning(l[16]);return
     if result["joint"].empty:st.warning(l[23]);return
@@ -85,7 +103,7 @@ def render(st,active,render_editor):
     export.attrs.clear()
     st.download_button(l[18],export.to_csv(index_label="reference_label").encode("utf-8"),
        file_name="measured_climate_comparison.csv",mime="text/csv",key="r235c_download")
-    st.download_button("Source / methodology JSON",json.dumps({
+    st.download_button(PROVENANCE.get(get_locale(state),PROVENANCE["en"]),json.dumps({
        "alignment":"reference_label_intersection","physical_equivalence":result["exact"],
        "quantity":key,"sources":{k:dict(station=e.station,provider=e.provider,collection=e.collection,
         source_reference=e.source_reference,source_field=selected[k]) for k,e in records.items()},
@@ -94,11 +112,15 @@ def render(st,active,render_editor):
     with st.container(key="_r235c_result_receipt"):
         st.caption(json.dumps({"quantity":key,"slots":list(common),"common_labels":len(common),
             "joint_valid":len(result["joint"]),"exact":result["exact"],"view":view},sort_keys=True))
+    qualification_memory(st,"plot")
 
 def editor(st,slot,activate,render_filters,render_map):
     from . import measured_public_cache as cache,measured_integration as at,dwd_universal_ui as de,meteoswiss_ui as ch
     state=st.session_state;ns="measured_compare_"+slot
-    snapshot,_=cache.get_snapshot()
+    snapshot,cache_receipt=cache.get_snapshot()
+    if os.environ.get("IGE_R235Q_CLOUD_BROWSER")=="1":
+        with st.container(key="_r235q_cache"):
+            st.caption(json.dumps(cache_receipt,sort_keys=True))
     cats,providers,at_adapter,de_adapter,bundles,errors=cache.restore(snapshot)
     catalog=snapshot["measured"]
     for source,error in errors.items():st.warning(source+": "+error)
@@ -122,6 +144,7 @@ def editor(st,slot,activate,render_filters,render_map):
     # The same provider request controls, isolated from the active source and
     # every other slot by explicit widget namespaces.
     prefix="r235c_"+slot+"_"
+    compare.visit_draft(state,slot,provider,sid)
     if provider=="geosphere":at.render_at_controls(st,at_adapter,row,activate,widget_prefix=prefix)
     elif provider=="dwd":de.render_controls(st,de_adapter,sid,activate,widget_prefix=prefix)
     else:ch.render_controls(st,bundles[provider],row,activate,widget_prefix=prefix)
