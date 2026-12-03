@@ -56,7 +56,8 @@ class GeoSphereAdapter:
 
     def __init__(self, *, metadata_loader: Callable | None = None,
                  timeout_s: int = geo.DEFAULT_TIMEOUT_SECONDS, progress_callback=None,
-                 legacy_request_range: tuple[pd.Timestamp, pd.Timestamp] | None = None):
+                 legacy_request_range: tuple[pd.Timestamp, pd.Timestamp] | None = None,
+                 committed_query_parameters: tuple[str, ...] | None = None):
         # Reuse the two existing declarative resource registration functions,
         # not the Streamlit wrapper chain. No production admission occurs here.
         apply_geosphere_resource_overlay()
@@ -65,6 +66,7 @@ class GeoSphereAdapter:
         self._timeout_s = timeout_s
         self._progress_callback = progress_callback
         self._legacy_request_range = legacy_request_range
+        self._committed_query_parameters = committed_query_parameters
         self._metadata: dict[CollectionKey, Mapping] = {}
 
     def collections(self):
@@ -152,13 +154,29 @@ class GeoSphereAdapter:
         else:
             complete = strict_provider_parameters_with_quality_flags(
                 meta, request.variable_ids, resource_id=resource)
-            available = set(complete) - set(request.variable_ids)
-            query = request.variable_ids + tuple(flag for flag in request.quality_flag_ids if flag in available)
+            # Independent requests use the established strict validator's
+            # ordered sequence, retaining only explicitly requested flags.
+            selected = set(request.variable_ids) | set(request.quality_flag_ids)
+            query = tuple(name for name in complete if name in selected)
             outputs = [mapping[v].canonical_name for v in request.variable_ids]
             if len(set(outputs)) != len(outputs):
                 raise ValueError("Selected native variables map to the same legacy canonical field")
         if not set(request.quality_flag_ids).issubset(set(query) - set(request.variable_ids)):
             raise ValueError("Unknown or unmatched selected quality flag")
+        committed = self._committed_query_parameters
+        if committed is not None:
+            # The mature UI selector may append quality flags instead of
+            # interleaving them. Keep its exact query order, never infer or
+            # admit additional fields, duplicates, or changed physical order.
+            if (not isinstance(committed, tuple)
+                    or len(committed) != len(query)
+                    or set(committed) != set(query)
+                    or tuple(name for name in committed if name in request.variable_ids) != request.variable_ids):
+                raise ValueError("Committed provider query does not match the validated selection")
+            if is_monthly and committed != query:
+                # The native monthly loader owns its established ordering.
+                raise ValueError("Committed monthly query differs from the native loader")
+            query = committed
         return meta, mapping, query
 
     def _request_range(self, request):
