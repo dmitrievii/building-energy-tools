@@ -60,10 +60,8 @@ def _params(network):
             out["hto000d0"]=NetworkParameter(
                 Parameter("d","manual_snow_depth_cm","cm","cm","sample","snow_06utc",low=0),
                 "manual",r"snow")
-            # Daily fresh snow is not depth; independent variable.
-            out["hns000d0"]=NetworkParameter(
-                Parameter("d","fresh_snow_depth_cm","cm","cm","sample","snow_06utc",low=0),
-                "manual",r"snow")
+            # Fresh snowfall is an accumulation, not a snapshot. Preserve
+            # its native code raw until official interval semantics are verified.
     # Totaliser annual labels are unqualified: raw transport only.
     return out
 
@@ -191,6 +189,8 @@ def annual_trend(f,*,start_year,end_year,min_years=30,min_coverage=1.0):
     Default requires complete 30+ calendar years.
     """
     v=_series(f,"y")
+    if end_year>=pd.Timestamp.now(tz="UTC").year:
+        raise ValueError("Current or future annual values may be incomplete")
     if not 0<min_coverage<=1 or min_years<10 or end_year-start_year+1<min_years:
         raise ValueError("Insufficient or invalid trend request")
     years=np.arange(start_year,end_year+1)
