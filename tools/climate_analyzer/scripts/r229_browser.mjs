@@ -524,7 +524,8 @@ async function chooseExactFile(p,ns,key,l,row){
 
 
 const fileEvidence=[];
-const realRows=JSON.parse(await fs.readFile(out+'/catalog-file-fixture.json','utf8'));
+const calendarOnly=process.env.IGE_R234CQ_BROWSER==='1';
+const realRows=calendarOnly?[]:JSON.parse(await fs.readFile(out+'/catalog-file-fixture.json','utf8'));
 function fileWidget(p,key,l){
  const exact=p.locator('.st-key-'+key+'__i18n_'+l);
  // Measured filter keys are direct locale-specific keys (unlike the
@@ -719,7 +720,65 @@ async function evidence(p,label,width){
  rows.push({width,label,status:'PASS'});
  await fs.writeFile(out+'/full-app.json',JSON.stringify(rows,null,2));
 }
+async function calendarResource(p,value){
+ const host=p.locator('.st-key-geosphere_resource_id').filter({visible:true});
+ await fileIdle(p);await wait(p,host);
+ const option=p.getByRole('option',{name:value,exact:true}).filter({visible:true});
+ await host.locator('[data-baseweb="select"]').filter({visible:true}).click();
+ await wait(p,option);await option.click();
+ await fileIdle(p);
+ await host.getByText(value,{exact:true}).waitFor({state:'visible',timeout:120000});
+}
+async function calendarBrowser(){
+ const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900}});
+ const p=await context.newPage();
+ const results=[];
+ try{
+   await p.goto(root);await locale(p,'en');await mode(p,'geosphere','en');
+   await picker(p,'geosphere','en');
+   for(const [resource,display] of [['klima-v2-1d','GeoSphere — Daily'],['klima-v2-1y','GeoSphere — Annual']]){
+     await calendarResource(p,display);
+     await picker(p,'geosphere','en');
+     await choose(p,'geosphere','en','Wien',2761369);
+     await checkUnified(p,'en','geosphere',2761369);
+     const receipt=p.locator('.st-key-_r231_geosphere_station_receipt').filter({visible:true});
+     await wait(p,receipt);await fileIdle(p);
+     const id=(await receipt.innerText()).trim().match(/ID:\s*(\S+)/)?.[1];
+     assert.ok(id,'No selected native station receipt');
+     const expectedForm=p.locator('.st-key-r234c_'+resource+'_'+id+'_request').filter({visible:true});
+     const editor=p.locator('.st-key-r234c_'+resource+'_'+id+'_fields').filter({visible:true});
+     await wait(p,editor);
+     const first=p.locator('.st-key-r234c_'+resource+'_'+id+'_first').filter({visible:true});
+     const last=p.locator('.st-key-r234c_'+resource+'_'+id+'_last').filter({visible:true});
+     await wait(p,first);await wait(p,last);
+     assert.equal(await p.getByRole('button',{name:'Load measured GeoSphere interval',exact:true}).filter({visible:true}).count(),1);
+     const before=await verifyHighlight(p,'geosphere',{providerId:id});
+     await chooseMeasuredFilter(p,'_r233_measured_countries','en','AUT');
+     await chooseMeasuredFilter(p,'_r233_measured_datasets','en','GeoSphere Austria');
+     const after=await verifyHighlight(p,'geosphere',{providerId:id});
+     assert.equal(after.count,before.count,'Single-provider filters changed native catalogue');
+     await verifyDraftIsolation(p,'geosphere',['Gr','Gra','Graz']);
+     for(const language of ['de','es','ru','en']){
+       await setLocale(p,language);await picker(p,'geosphere',language);
+       await wait(p,editor);await fileIdle(p);
+       assert.equal((await receipt.innerText()).trim(),'ID: '+id);
+       await verifyHighlight(p,'geosphere',{providerId:id});
+     }
+     await p.screenshot({path:out+'/'+resource+'-shared-browser.png',fullPage:true});
+     results.push({resource,station:id,stations:after.count,locales:['en','de','es','ru'],
+                   candidateForm:true,highlight:true,status:'PASS'});
+     await fs.writeFile(out+'/calendar-browser.json',JSON.stringify(results,null,2));
+   }
+ }catch(e){
+   await p.screenshot({path:out+'/calendar-failure.png',fullPage:true});
+   await fs.writeFile(out+'/calendar-failure.json',JSON.stringify({error:String(e),body:(await p.locator('body').innerText()).slice(0,20000)},null,2));
+   throw e;
+ }finally{await context.close();}
+}
+
 try{
+ if(calendarOnly){await calendarBrowser();}
+ else {
  for(const width of [390,1280]){
   const context=await browser.newContext({locale:'de-AT',viewport:{width,height:900},hasTouch:width<600});
   const p=await context.newPage();
@@ -917,6 +976,7 @@ try{
   await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
  }catch(e){await p.screenshot({path:out+'/comparison-failure.png',fullPage:true});await fs.writeFile(out+'/comparison-failure.json',JSON.stringify({error:String(e),body:(await p.locator('body').innerText()).slice(0,20000)},null,2));throw e;}
  finally{await context.close();}
+ }
 }finally{
  await fs.writeFile(out+'/full-app.json',JSON.stringify(rows,null,2));
  await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
