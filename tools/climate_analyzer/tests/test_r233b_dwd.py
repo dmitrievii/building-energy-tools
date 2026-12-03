@@ -136,8 +136,27 @@ class DWDContract(unittest.TestCase):
         self.assertAlmostEqual(frame.iloc[0][fields[1]],50)
         self.assertAlmostEqual(frame.iloc[0][fields[2]],200)
         self.assertEqual(frame.iloc[0]["dwd_native__FG_LBERG_MESS_DATUM_WOZ"],"2024010112:31")
-        with self.assertRaisesRegex(ValueError,"off-grid"):
-            parse_product_zip(a,zipped(body.replace("2024010112:00","2024010112:10")),fields,"2024-01-01","2024-01-02")
+        shifted=parse_product_zip(a,zipped(body.replace("2024010112:00","2024010112:10")),fields,"2024-01-01","2024-01-02")
+        self.assertEqual(shifted.index[0],pd.Timestamp("2024-01-01T12:00Z"))
+        self.assertEqual(shifted.iloc[0]["dwd_reference_offset_min__FG_LBERG"],10.)
+        self.assertAlmostEqual(shifted.iloc[0][fields[0]],100)
+        conflict=body+body.splitlines()[1].replace("2024010112:00","2024010112:10")+"\n"
+        with self.assertRaisesRegex(ValueError,"Conflicting DWD hourly reference labels"):
+            parse_product_zip(a,zipped(conflict),fields,"2024-01-01","2024-01-02")
+        station=dict(station_id="00044",name="Test",latitude=52.1,longitude=9.2,elevation_m=40,state="Test")
+        dataset=fetch_station_dataset(station,[a],"2024-01-01","2024-01-02",fields,
+            get=lambda _:zipped(body),minutes=60)
+        from epw_climate_analyzer.historical_capabilities import available_historical_pages
+        self.assertEqual(dataset.data.attrs["dwd_solar_reference_alignment"],"nearest_hour_approximate")
+        self.assertNotIn("Shading analysis",available_historical_pages(dataset.data))
+        self.assertIn("Solar and Radiation",available_historical_pages(dataset.data))
+
+    def test_solar_reference_day_boundary_and_half_hour(self):
+        from epw_climate_analyzer.dwd_time import align_solar_reference
+        stamps=pd.Series(pd.to_datetime(["2024-01-01T23:40Z","2024-01-02T00:30Z","2024-01-02T02:05Z"],utc=True))
+        labels,offsets=align_solar_reference(stamps)
+        self.assertEqual(list(labels),list(pd.to_datetime(["2024-01-02T00:00Z","2024-01-02T01:00Z","2024-01-02T02:00Z"],utc=True)))
+        self.assertEqual(offsets.tolist(),[-20.,-30.,5.])
 
     def test_native_hourly_solar_engine_identity(self):
         from epw_climate_analyzer.canonical_hourly import canonical_hourly_analysis_frame
@@ -158,7 +177,7 @@ class DWDContract(unittest.TestCase):
         stream=io.BytesIO()
         with ZipFile(stream,"w") as z:
             z.writestr("produkt_test.txt","STATIONS_ID;MESS_DATUM;TT_TU;eor\n44;1999070112;12;eor\n44;2001070112;13;eor\n44;2003070112;14;eor\n44;2005070112;15;eor\n")
-            z.writestr("Metadaten_Parameter_tu_stunde_00044.txt","44;19990101;19991231;Test;TT_TU;Temperatur;C;Archive;Zeitstempel in MEZ\n44;20010101;20011231;Test;TT_TU;Temperatur;C;Archive;Stundenwerte in UTC\n44;20030101;20031231;Test;TT_TU;Temperatur;C;Archive;Stundenwerte in WOZ\n44;20050101;20051231;Test;TT_TU;Temperatur;C;Archive;Stundenwerte in MEZ\n")
+            z.writestr("Metadaten_Parameter_tu_stunde_00044.txt","44;19990101;19991231;Test;TT_TU;Temperatur;C;Archive;Stundenwerte in MEZ (MD)\n44;20010101;20011231;Test;TT_TU;Temperatur;C;Archive;Stundenwerte in UTC\n44;20030101;20031231;Test;TT_TU;Temperatur;C;Archive;Stundenwerte in WOZ\n44;20050101;20051231;Test;TT_TU;Temperatur;C;Archive;Stundenwerte in MEZ\n")
         frame=parse_product_zip(a,stream.getvalue(),["dry_bulb_temperature_c"],"1999-01-01","2006-01-01")
         self.assertEqual(list(frame.index),list(pd.to_datetime(["1999-07-01T11:00:00Z","2001-07-01T12:00:00Z"],utc=True)))
         self.assertEqual(frame.dry_bulb_temperature_c.tolist(),[12,13])
@@ -201,6 +220,36 @@ class DWDContract(unittest.TestCase):
                     break
                 else:
                     self.fail("No valid hourly archive observations in first five candidates")
+
+    @unittest.skipUnless(os.environ.get("IGE_DWD_LIVE_TEST")=="1","Explicit official live archive gate")
+    def test_live_solar_raw_energy_and_time_receipt(self):
+        from epw_climate_analyzer.dwd import _get, HOURLY_BASE
+        from epw_climate_analyzer.canonical_hourly import canonical_hourly_analysis_frame
+        directory=HOURLY_BASE+"solar/"
+        metadata=parse_station_metadata(_get(directory+"ST_Stundenwerte_Beschreibung_Stationen.txt"))
+        archives=parse_archive_index("solar",_get(directory).decode("utf-8"),60,metadata)
+        # Published station 00183 has both contemporary and historical data.
+        a=next(x for x in archives if x.station_id=="00183")
+        payload=_get(a.url)
+        with ZipFile(io.BytesIO(payload)) as z:
+            members=[m for m in z.namelist() if m.lower().startswith("produkt_") and m.lower().endswith(".txt")]
+            self.assertEqual(len(members),1)
+            raw=pd.read_csv(z.open(members[0]),sep=";",dtype=str,encoding="latin-1")
+        raw.columns=raw.columns.str.strip()
+        source=pd.to_datetime(raw.MESS_DATUM.str.strip().str.replace(":","",regex=False),format="%Y%m%d%H%M",utc=True)
+        start=pd.Timestamp("2024-06-01",tz="UTC")
+        end=start+pd.Timedelta(hours=23)
+        labels=(source+pd.Timedelta(minutes=30)).dt.floor("h")
+        mask=labels.between(start,end)
+        expected=pd.to_numeric(raw.loc[mask,"FG_LBERG"],errors="raise").replace(-999,float("nan"))*(25/9)
+        frame=parse_product_zip(a,payload,["global_horizontal_radiation_wh_m2"],start,end)
+        self.assertGreater(expected.notna().sum(),0)
+        self.assertEqual(len(frame),int(mask.sum()))
+        self.assertAlmostEqual(frame.global_horizontal_radiation_wh_m2.sum(),expected.sum(),places=8)
+        self.assertTrue(frame["dwd_reference_offset_min__FG_LBERG"].abs().le(30).all())
+        hourly=canonical_hourly_analysis_frame(frame[["global_horizontal_radiation_wh_m2"]],source_interval_minutes=60)
+        pd.testing.assert_series_equal(hourly.global_horizontal_radiation_wh_m2,frame.global_horizontal_radiation_wh_m2)
+        print("DWD ST LIVE RECEIPT",a.station_id,len(frame),float(expected.sum()),frame["dwd_reference_offset_min__FG_LBERG"].min(),frame["dwd_reference_offset_min__FG_LBERG"].max())
 
     @unittest.skipUnless(os.environ.get("IGE_DWD_LIVE_TEST")=="1","Explicit official live archive gate")
     def test_live_catalogue_and_archive(self):
