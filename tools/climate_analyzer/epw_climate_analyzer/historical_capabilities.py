@@ -195,7 +195,7 @@ def available_historical_pages(df: pd.DataFrame) -> tuple[str, ...]:
     pages.append("Time Series and Overlay")
     if has_mean_temperature and has_humidity:
         pages.append("Natural Ventilation")
-    if has_solar:
+    if has_solar and df.attrs.get("dwd_solar_reference_alignment") != "nearest_hour_approximate":
         pages.append("Shading analysis")
     if has_mean_temperature and has_humidity:
         pages.append("HVAC and Passive Design")
