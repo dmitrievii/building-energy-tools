@@ -121,6 +121,17 @@ def _read_batch(spec,request,parameters,start,stop,*,timeout_s,depth=0):
                 +_read_batch(spec,request,parameters,split,stop,timeout_s=timeout_s,depth=depth+1))
     frame=geo.parse_station_data_response(payload,request.station.native_id,parameters,
                                          strict_identity=True)
+    # The legacy parser converts nonnumeric tokens to NaN. Do not silently
+    # lose source observations (e.g. clock strings or categorical labels).
+    native_entries=payload["features"][0]["properties"]["parameters"]
+    for field in parameters:
+        entry=native_entries.get(field)
+        raw=entry.get("data") if isinstance(entry,dict) else None
+        if isinstance(raw,list):
+            for value in raw:
+                if value is not None and not isinstance(value,(int,float,bool)):
+                    raise ValueError(f"Native parameter {field} contains nonnumeric source tokens; "
+                                     "typed categorical preservation is not qualified")
     labels=payload["timestamps"]
     if any(not isinstance(label,str) for label in labels):
         raise ValueError("Unexpected provider reference label format")
