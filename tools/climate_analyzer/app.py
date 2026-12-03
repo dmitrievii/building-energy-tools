@@ -4749,6 +4749,12 @@ def render_precipitation(df: pd.DataFrame, native_df: pd.DataFrame | None = None
     locale=get_locale(st.session_state)
     st.header(rain_msg("heading",locale))
     source_df = native_df if native_df is not None else df
+    # DWD measures total precipitation, not necessarily liquid rain. Use
+    # reported timestamps, never the existing liquid-only rain/IDF operators.
+    if "total_precipitation_depth_mm" in source_df and source_df["total_precipitation_depth_mm"].notna().any():
+        from epw_climate_analyzer.dwd_ui import render_total_precipitation
+        render_total_precipitation(st,source_df)
+        return
     liquid_available = (
         "liquid_precipitation_depth_mm" in df.columns
         and pd.to_numeric(df["liquid_precipitation_depth_mm"], errors="coerce").notna().any()
