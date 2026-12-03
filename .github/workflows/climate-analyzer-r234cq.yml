@@ -1,0 +1,96 @@
+name: Climate Analyzer R2.34C-Q scientific and browser gate
+on:
+  push:
+    branches:
+      - climate-analyzer-r234c-qualification
+    paths:
+      - '.github/workflows/climate-analyzer-r234cq.yml'
+      - 'tools/climate_analyzer/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: r234cq-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.14']
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -r requirements.txt pytest
+      - run: python -m compileall -q app.py epw_climate_analyzer tests scripts
+      - run: python -m pytest -v tests/test_r234a_universal_contract.py tests/test_r234b_geosphere_binding.py tests/test_r234bq_universal_runtime.py tests/test_r234c_native_calendar.py tests/test_r234cq_calendar_conservation.py -k 'not test_live'
+  live-census:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: python -m pip install -r requirements.txt pytest
+      - name: Live parameter census and same-station residuals
+        run: python -m scripts.r234cq_census
+      - name: Live native archive tests
+        if: always()
+        env:
+          IGE_R234C_LIVE: '1'
+        run: python -m pytest -v -s tests/test_r234c_native_calendar.py -k test_live_native_archive
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r234cq-census
+          path: tools/climate_analyzer/artifacts/r234cq-census/
+  shared-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install -r requirements.txt
+      - run: npm install --no-save playwright-core@1.55.0
+      - name: Candidate actual-app browser qualification
+        env:
+          IGE_R234C_NATIVE_CALENDAR: '1'
+          IGE_R234B_UNIVERSAL_GEOSPHERE: '1'
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/r234cq-browser
+          cd "$GITHUB_WORKSPACE"
+          python -m streamlit run tools/climate_analyzer/app.py --server.headless=true --server.port=8513 >tools/climate_analyzer/artifacts/r234cq-browser/streamlit.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:8513/_stcore/health; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8513/_stcore/health
+          cd tools/climate_analyzer
+          node scripts/r234cq_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r234cq-browser
+          path: tools/climate_analyzer/artifacts/r234cq-browser/
