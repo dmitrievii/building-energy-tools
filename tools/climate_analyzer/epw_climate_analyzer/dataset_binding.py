@@ -64,6 +64,9 @@ class BoundClimateDataset:
 
     @property
     def reference_label_origin(self) -> str:
+        raw_column = self.dataset.data.attrs.get("geosphere_raw_reference_label_column")
+        if isinstance(raw_column, str) and raw_column in self.dataset.data.columns:
+            return "original provider reference labels retained in " + raw_column
         return "legacy normalized reference labels; original provider strings not retained"
 
     @property
