@@ -14,7 +14,7 @@ def meta(code,s):
 
 def test_manifest_counts_and_exact_metadata():
     assert {k:len(v) for k,v in NATIVE_REGISTRY.items()}=={
-        "smn":76,"nbcn":54,"nbcn-precip":6,"nime":13,"tot":1}
+        "smn":76,"nbcn":55,"nbcn-precip":6,"nime":13,"tot":1}
     for network,specs in NATIVE_REGISTRY.items():
         for code,s in specs.items():
             f=meta(code,s)
