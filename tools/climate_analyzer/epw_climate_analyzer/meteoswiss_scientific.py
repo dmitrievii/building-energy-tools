@@ -100,6 +100,8 @@ def calendar_aggregate(series, target, *, min_coverage=1., day_offset_hours=0):
         raise ValueError("Snapshot and direction need explicit sample/vector statistics")
     if series.attrs.get("timing")=="provider_calendar_precipitation":
         raise ValueError("Published monthly/annual precipitation boundary convention needs qualification")
+    if series.attrs.get("timing")=="calendar_day_precipitation" and day_offset_hours!=0:
+        raise ValueError("UTC calendar-day precipitation requires zero day offset")
     if series.attrs.get("timing")=="precipitation_day" and day_offset_hours!=6:
         raise ValueError("Daily precipitation requires an explicit 06 UTC calendar")
     offset=pd.Timedelta(hours=day_offset_hours)
