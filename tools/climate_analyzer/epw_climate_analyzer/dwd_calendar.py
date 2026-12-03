@@ -14,9 +14,9 @@ MAX_ZIP = 32 * 1024 * 1024
 MAX_TEXT = 128 * 1024 * 1024
 
 # Official v24.3/24.03 daily/monthly specifications; annual field identity
-# additionally supported by the official annual time-series index and Hamburg
-# education portal's archived product example. Annual units remain unreviewed
-# where not independently established. No automatic cross-resolution mapping.
+# additionally corroborated by the Konstanz municipal open-data dictionary
+# and Wetterdienst annual climate registry (see R234DQ documentation).
+# No automatic cross-resolution mapping or quality-code interpretation.
 @dataclass(frozen=True)
 class Field:
     unit: str
@@ -54,17 +54,17 @@ MONTHLY = {
     "MX_RS": Field("mm","max","Largest daily precipitation depth","QN_6"),
 }
 ANNUAL = {
-    "JA_N": Field("unreviewed","mean","Mean cloud cover",None),
-    "JA_TT": Field("°C","mean","Mean air temperature",None),
-    "JA_TX": Field("°C","mean","Mean of daily temperature maxima",None),
-    "JA_TN": Field("°C","mean","Mean of daily temperature minima",None),
-    "JA_FK": Field("unreviewed","mean","Mean wind force",None),
-    "JA_MX_TX": Field("°C","max","Highest air temperature",None),
-    "JA_MX_FX": Field("unreviewed","max","Peak wind gust",None),
-    "JA_MX_TN": Field("°C","min","Lowest air temperature",None),
-    "JA_SD_S": Field("unreviewed","sum","Total sunshine duration",None),
-    "JA_RR": Field("unreviewed","sum","Total precipitation depth",None),
-    "JA_MX_RS": Field("unreviewed","max","Maximum precipitation depth",None),
+    "JA_N": Field("1/8","mean","Mean cloud cover","QN_4"),
+    "JA_TT": Field("°C","mean","Mean air temperature","QN_4"),
+    "JA_TX": Field("°C","mean","Mean of daily temperature maxima","QN_4"),
+    "JA_TN": Field("°C","mean","Mean of daily temperature minima","QN_4"),
+    "JA_FK": Field("Bft","mean","Mean wind force","QN_4"),
+    "JA_MX_TX": Field("°C","max","Highest air temperature","QN_4"),
+    "JA_MX_FX": Field("m/s","max","Peak wind gust","QN_4"),
+    "JA_MX_TN": Field("°C","min","Lowest air temperature","QN_4"),
+    "JA_SD_S": Field("h","sum","Total sunshine duration","QN_4"),
+    "JA_RR": Field("mm","sum","Total precipitation depth","QN_6"),
+    "JA_MX_RS": Field("mm","max","Maximum precipitation depth","QN_6"),
 }
 FIELDS = {"daily":DAILY,"monthly":MONTHLY,"annual":ANNUAL}
 NAMES = {"daily":("tageswerte","Tageswerte"),

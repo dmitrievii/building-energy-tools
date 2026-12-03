@@ -262,7 +262,7 @@ class DWDProviderAdapter:
                 ("Native published calendar statistics; no resampling.",
                  "Original declared dates and report-level QN codes retained.",
                  "UTC index is a reference-period coordinate, not physical measurement bounds.",
-                 "Annual field units not independently established are unreviewed.",
+                 "Annual unit and QN group dictionary corroborated by published secondary sources; no aggregation admission.",
                  "Current station coordinates do not establish historic site homogeneity.")))
         fields=tuple(FieldBinding(v,v.native_id,
                      metadata[v.native_id]["quality_group"] if metadata[v.native_id]["quality_group"] in data else None)

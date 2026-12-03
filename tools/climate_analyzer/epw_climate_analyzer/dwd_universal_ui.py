@@ -124,7 +124,8 @@ def render_controls(st,adapter,station_id,activate):
             registry=ProviderRegistry()
             registry.register(adapter)
             registry.admit(key)  # candidate only
-            request=ObservationRequest(station,tuple(selected),start.to_pydatetime(),stop.to_pydatetime())
+            request=ObservationRequest(station=station,variable_ids=tuple(selected),
+                start_utc=start.to_pydatetime(),end_utc=stop.to_pydatetime())
             with st.spinner(labels[4]):
                 bound=registry.fetch_bound(request)
             dataset=bound.dataset
@@ -133,6 +134,7 @@ def render_controls(st,adapter,station_id,activate):
                 # are not admitted. Display unchanged numerical data only.
                 dataset.data.attrs.update(native_observation_capability_only=True,
                     canonical_native_resolution=key.resolution.value,
+                    canonical_requested_start=start.isoformat(),
                     canonical_requested_end_exclusive=stop.isoformat(),
                     native_parameter_metadata={field.output_column:{
                         "long_name":field.variable.native_id,

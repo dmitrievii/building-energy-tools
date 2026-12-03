@@ -524,8 +524,9 @@ async function chooseExactFile(p,ns,key,l,row){
 
 
 const fileEvidence=[];
+const dwdOnly=process.env.IGE_R234DQ_BROWSER==='1';
 const calendarOnly=process.env.IGE_R234CQ_BROWSER==='1';
-const realRows=calendarOnly?[]:JSON.parse(await fs.readFile(out+'/catalog-file-fixture.json','utf8'));
+const realRows=(calendarOnly||dwdOnly)?[]:JSON.parse(await fs.readFile(out+'/catalog-file-fixture.json','utf8'));
 function fileWidget(p,key,l){
  const exact=p.locator('.st-key-'+key+'__i18n_'+l);
  // Measured filter keys are direct locale-specific keys (unlike the
@@ -605,33 +606,73 @@ async function openFileOptions(p,key,l,{minimum=2,expected=null}={}){
 }
 
 async function chooseMeasuredFilter(p,key,l,value){
- // Unlike file variants these are multiselects. Resolve the exact keyed
- // host independently of transient input/popup children during reruns.
+ // HF3: the HF2 artifact (15718684893) contains live React Aria
+ // stMultiSelect controls, not BaseWeb. Use actual accessible native
+ // interactions, keeping BaseWeb only as an older-runtime fallback.
  const deadline=Date.now()+90000;
- const selected=()=>fileWidget(p,key,l).getByText(value,{exact:true});
+ const selected=()=>fileWidget(p,key,l).getByText(value,{exact:true}).filter({visible:true});
  const option=p.getByRole('option',{name:value,exact:true}).filter({visible:true});
+ const opened=()=>option.count().then(n=>n===1);
  let lastError;
  while(Date.now()<deadline){
    await fileIdle(p);
    const host=fileWidget(p,key,l);
    try{
-     if(await selected().count()===1&&await selected().isVisible())return;
      await host.waitFor({state:'visible',timeout:8000});
-     const control=host.locator('[data-baseweb="select"]').filter({visible:true});
-     const combo=host.locator('input[role="combobox"],[role="combobox"]').filter({visible:true}).first();
-     if(!await option.count()){
-       await control.first().scrollIntoViewIfNeeded({timeout:5000});
-       await control.first().click({timeout:5000});
+     if(await selected().count()===1){
+       await widgetContract(p,key,l,'measured-already-committed');
+       return;
      }
-     if(!await option.count()&&await combo.count()){
-       await combo.fill(value,{timeout:5000}).catch(()=>{});
-       await combo.press('ArrowDown',{timeout:5000}).catch(()=>{});
+     const combo=host.getByRole('combobox').filter({visible:true});
+     await combo.waitFor({state:'visible',timeout:8000});
+     assert.equal(await combo.count(),1,'Expected one native measured combobox');
+     await widgetContract(p,key,l,'measured-before-open');
+     const racButton=host.locator('button[aria-haspopup="listbox"]').filter({visible:true});
+     const baseweb=host.locator('[data-baseweb="select"]').filter({visible:true});
+     const actions=[
+       ['react-aria-button',async()=>{
+         if(await racButton.count()!==1)return false;
+         if(await racButton.getAttribute('aria-expanded')==='true')return false;
+         await racButton.click({timeout:5000});return true;
+       }],
+       ['keyboard-arrow-down',async()=>{
+         await combo.focus({timeout:5000});
+         await combo.press('ArrowDown',{timeout:5000});return true;
+       }],
+       ['native-input',async()=>{await combo.click({timeout:5000});return true;}],
+       ['legacy-baseweb',async()=>{
+         if(await baseweb.count()!==1)return false;
+         await baseweb.click({timeout:5000});return true;
+       }],
+       ['native-type',async()=>{await combo.fill(value,{timeout:5000});return true;}]
+     ];
+     let method='already-open';
+     for(const [name,action] of actions){
+       if(await opened())break;
+       try{
+         if(!await action())continue;
+         method=name;
+         await option.waitFor({state:'visible',timeout:2500});
+       }catch(e){
+         await widgetContract(p,key,l,'measured-'+name+'-not-open');
+       }
      }
-     await option.waitFor({state:'visible',timeout:5000});
+     // One option is valid for a single admitted provider. Never use an
+     // arbitrary first option, a synthetic DOM event, or direct state writes.
+     assert.equal(await option.count(),1,'Native measured option is not uniquely visible');
+     await widgetContract(p,key,l,'measured-'+method+'-open');
      await option.click({timeout:5000});
      await selected().waitFor({state:'visible',timeout:8000});
+     // React Aria exposes committed tags separately from search input.
+     // Require a visible tag, not merely a matching typed string.
+     const tags=host.getByTestId('stMultiSelectTagsContainer').filter({visible:true});
+     if(await tags.count()===1){
+       await tags.getByText(value,{exact:true}).filter({visible:true}).waitFor({state:'visible',timeout:8000});
+     }
      await fileIdle(p);
+     await selected().waitFor({state:'visible',timeout:8000});
      await widgetContract(p,key,l,'measured-committed');
+     console.log('R233A HF3 NATIVE FILTER',JSON.stringify({key,locale:l,value,method,status:'PASS'}));
      return;
    }catch(e){
      lastError=e;
@@ -776,8 +817,99 @@ async function calendarBrowser(){
  }finally{await context.close();}
 }
 
+
+async function dwdBrowser(){
+ const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900},acceptDownloads:true});
+ const p=await context.newPage();
+ const results=[];
+ try{
+   await p.goto(root);await locale(p,'en');await mode(p,'geosphere','en');
+   await picker(p,'geosphere','en');
+   await chooseMeasuredFilter(p,'_r233_measured_countries','en','DEU');
+   await chooseMeasuredFilter(p,'_r233_measured_datasets','en','DWD');
+   const receipt=p.locator('.st-key-_r231_geosphere_station_receipt').filter({visible:true});
+   const deadline=Date.now()+120000;
+   let committed=false;
+   while(Date.now()<deadline){
+     const f=await picker(p,'geosphere','en');
+     if(await receipt.count()===1 && (await receipt.innerText()).trim()==='ID: 00044'){committed=true;break;}
+     try{
+       const input=f.locator('#query');
+       if(await input.inputValue()!=='00044')await input.fill('00044',{timeout:5000});
+       const row=f.locator('#results button').filter({hasText:'00044'}).filter({hasText:'DWD'});
+       await row.waitFor({state:'visible',timeout:5000});
+       assert.equal(await row.count(),1,'Expected one DWD-qualified station result');
+       await row.click({timeout:5000});
+       await fileIdle(p);
+     }catch(e){if(!/Timeout|detached/i.test(String(e)))throw e;}
+   }
+   assert.ok(committed,'DWD native station 00044 not committed');
+   const highlight=await verifyHighlight(p,'geosphere',{providerId:'00044'});
+   const key='r234d_00044_resolution';
+   const host=()=>p.locator('.st-key-'+key+'__i18n_en').filter({visible:true});
+   await wait(p,host());
+   // Real native control interaction, no direct session-state mutation.
+   async function selectNative(widget,value){
+     const opt=p.getByRole('option',{name:value,exact:true}).filter({visible:true});
+     const combo=widget.getByRole('combobox').filter({visible:true});
+     const actions=[
+       async()=>{const b=widget.locator('button[aria-haspopup="listbox"]').filter({visible:true});if(await b.count()===1&&await b.getAttribute('aria-expanded')!=='true')await b.click({timeout:5000});},
+       async()=>{await combo.focus();await combo.press('ArrowDown');},
+       async()=>{await combo.click({timeout:5000});},
+       async()=>{const c=widget.locator('[data-baseweb="select"]').filter({visible:true});if(await c.count()===1)await c.click({timeout:5000});}
+     ];
+     if(await widget.getByText(value,{exact:true}).filter({visible:true}).count()===1)return;
+     for(const action of actions){
+       if(await opt.count()===1)break;
+       try{await action();await opt.waitFor({state:'visible',timeout:3500});}catch{}
+     }
+     assert.equal(await opt.count(),1,'Native DWD option not uniquely available: '+value);
+     await opt.click();await fileIdle(p);
+   }
+   for(const [display,collection] of [['10 min','cdc-10min'],['Hourly','cdc-hourly'],['Daily','cdc-daily-kl'],['Monthly','cdc-monthly-kl'],['Annual','cdc-annual-kl']]){
+     await selectNative(host(),display);
+     // Confirm visible request surface belongs to same station and collection.
+     const form=p.locator('[class*="st-key-r234d_00044_"][class*="'+collection+'"][class*="_variables__i18n_en"]').filter({visible:true});
+     await wait(p,form);
+     assert.equal((await receipt.innerText()).trim(),'ID: 00044');
+     await verifyHighlight(p,'geosphere',{providerId:'00044'});
+     results.push({display,collection,status:'PASS'});
+     await fs.writeFile(out+'/dwd-browser.json',JSON.stringify(results,null,2));
+   }
+   const fields=p.locator('.st-key-r234d_00044_cdc-annual-kl_variables__i18n_en').filter({visible:true});
+   await selectNative(fields,'JA_RR [mm]');
+   for(const language of ['de','es','ru','en']){
+     await setLocale(p,language);await picker(p,'geosphere',language);await fileIdle(p);
+     assert.equal((await receipt.innerText()).trim(),'ID: 00044');
+     await verifyHighlight(p,'geosphere',{providerId:'00044'});
+     const translated=p.locator('.st-key-r234d_00044_cdc-annual-kl_variables__i18n_'+language).filter({visible:true});
+     await wait(p,translated.getByText('JA_RR [mm]',{exact:true}));
+   }
+   await p.getByRole('button',{name:'Load measured climate data',exact:true}).click();
+   await fileIdle(p);
+   const download=p.getByRole('button',{name:'Download native CSV',exact:true});
+   await wait(p,download);
+   const pending=p.waitForEvent('download',{timeout:120000});
+   await download.click();
+   const file=await pending;
+   assert.equal(file.suggestedFilename(),'dwd_cdc-annual-kl_00044.csv');
+   const saved=out+'/dwd-annual-native.csv';
+   await file.saveAs(saved);
+   const csv=await fs.readFile(saved,'utf8');
+   assert.ok(csv.includes('JA_RR')&&csv.includes('QN_6')&&csv.includes('MESS_DATUM_BEGINN')&&csv.split('\n').length>2);
+   results.push({station:'00044',locales:['en','de','es','ru'],load:true,download:true,highlight:highlight.highlight,status:'PASS'});
+   await fs.writeFile(out+'/dwd-browser.json',JSON.stringify(results,null,2));
+   await p.screenshot({path:out+'/dwd-annual-loaded.png',fullPage:true});
+ }catch(e){
+   await p.screenshot({path:out+'/dwd-failure.png',fullPage:true});
+   await fs.writeFile(out+'/dwd-failure.json',JSON.stringify({error:String(e),body:(await p.locator('body').innerText()).slice(0,20000),popups:await p.getByRole('option').allTextContents()},null,2));
+   throw e;
+ }finally{await context.close();}
+}
+
 try{
- if(calendarOnly){await calendarBrowser();}
+ if(dwdOnly){await dwdBrowser();}
+ else if(calendarOnly){await calendarBrowser();}
  else {
  for(const width of [390,1280]){
   const context=await browser.newContext({locale:'de-AT',viewport:{width,height:900},hasTouch:width<600});

@@ -1328,8 +1328,8 @@ def render_geosphere_source() -> None:
         for collection,error in dwd_errors.items():
             st.warning("DWD "+collection+": "+error)
     from epw_climate_analyzer.source_parity_longterm_followup import render_hourly_dataset_context
-    if not dwd_candidate:
-        render_hourly_dataset_context(st)
+    # DWD must not suppress the existing GeoSphere resource selector.
+    render_hourly_dataset_context(st)
 
     from epw_climate_analyzer.unified_climate_search import navigation_state, reset_navigation
     from epw_climate_analyzer.i18n import get_locale
