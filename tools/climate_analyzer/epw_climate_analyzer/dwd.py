@@ -77,6 +77,9 @@ HOURLY_PRODUCTS = {
     "sun": ("SD", "SD", {
         "SD_SO": ("sunshine_duration_s", 60.0),
     }),
+    "extreme_wind": ("FX", "FX", {
+        "FX_911": ("wind_gust_speed_m_s", 1.0),
+    }),
 }
 def products_for(minutes):
     if minutes == 10:
@@ -332,6 +335,6 @@ def fetch_station_dataset(station, archives, start, end, canonical_variables, ge
             ("Official historical archives only; raw quality levels preserved. CC BY 4.0; Deutscher Wetterdienst.",
              ("10-minute historical timestamp conversion: pre-2000 fixed MEZ; subsequent UTC." if minutes == 10 else "Hourly candidate restricted to 2010 onward; earlier product-specific time regimes not admitted."),
              "Precipitation is total water-equivalent depth, not liquid-only; instrument-dependent delay retained.",
-             "Solar interval energy converted from J/cm² to Wh/m².",
+             ("Solar interval energy converted from J/cm² to Wh/m²." if minutes == 10 else "Native hourly products; no 10-minute resampling or substitution."),
              "Missing values remain missing; station coordinates reflect catalogue metadata, not historic relocation history.")),
     )
