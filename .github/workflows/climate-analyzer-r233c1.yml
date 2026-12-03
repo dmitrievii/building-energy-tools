@@ -1,9 +1,11 @@
-name: Climate Analyzer R2.33C1 MeteoSwiss candidate
+name: Climate Analyzer R2.33C2 MeteoSwiss candidate
 on:
   pull_request:
     paths:
       - 'tools/climate_analyzer/epw_climate_analyzer/meteoswiss.py'
       - 'tools/climate_analyzer/tests/test_r233c1_meteoswiss.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/meteoswiss_physics.py'
+      - 'tools/climate_analyzer/tests/test_r233c2_meteoswiss_physics.py'
       - '.github/workflows/climate-analyzer-r233c1.yml'
   workflow_dispatch:
 permissions:
@@ -21,7 +23,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt pytest
-      - run: python -m pytest -q tests/test_r233c1_meteoswiss.py
+      - run: python -m pytest -q tests/test_r233c1_meteoswiss.py tests/test_r233c2_meteoswiss_physics.py
   live-official-source:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -33,7 +35,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install pandas
+      - run: python -m pip install -r requirements.txt
       - name: Official metadata and native hourly/monthly retrieval
         run: |
           python - <<'PY'
@@ -46,7 +48,11 @@ jobs:
           evidence = {"stations": len(stations), "metadata_headers": {
               "parameters": list(parameters.columns), "inventory": list(inventory.columns)},
               "samples": []}
+          Path("r233c1-live-evidence.json").write_text(json.dumps(evidence, indent=2))
+          from epw_climate_analyzer.meteoswiss_physics import parameter_dictionary, inventory_windows, normalize_observations, make_hourly_dataset
+          meta = parameter_dictionary(parameters)
           for station in ("BER", "LUG", "DAV"):
+              windows = inventory_windows(inventory, station)
               assert station in set(stations.station_id)
               assets = discover_assets(station)
               for res in ("h", "m"):
@@ -56,11 +62,20 @@ jobs:
                   a = (historical or eligible)[-1]
                   frame = load_asset(a)
                   assert len(frame) and frame.notna().any().any()
+                  normalized, audit = normalize_observations(frame, meta, windows, resolution=res)
+                  assert "dry_bulb_temperature_c" in normalized, audit
+                  assert "global_horizontal_radiation_wh_m2" in normalized, audit
+                  if res == "h":
+                      modern = normalized.loc[normalized.index.year >= 2018].copy()
+                      assert not modern.empty
+                      make_hourly_dataset(modern, stations.loc[stations.station_id.eq(station)].iloc[0])
                   evidence["samples"].append({"station": station, "resolution": res,
                       "assets": [x.name for x in eligible], "source": a.href,
                       "records": len(frame), "first": str(frame.index.min()),
                       "last": str(frame.index.max()), "columns": list(frame.columns),
-                      "nonmissing": {k: int(v) for k,v in frame.count().items()}})
+                      "nonmissing": {k: int(v) for k,v in frame.count().items()},
+                      "canonical_columns": list(normalized.columns), "mapping_audit": audit})
+                  Path("r233c1-live-evidence.json").write_text(json.dumps(evidence, indent=2))
           Path("r233c1-live-evidence.json").write_text(json.dumps(evidence, indent=2))
           print(json.dumps(evidence, indent=2))
           PY
