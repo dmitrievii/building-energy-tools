@@ -16,7 +16,7 @@ from zipfile import ZipFile
 import pandas as pd
 import requests
 
-from .dwd_time import read_time_spans, qualify_hourly_clock
+from .dwd_time import read_time_spans, qualify_hourly_clock, align_solar_reference
 
 from .climate_model import (
     CANONICAL_VARIABLES, CanonicalClimateDataset, ClimateLocation,
@@ -309,11 +309,10 @@ def parse_product_zip(archive, payload, selected, start, end):
     return frame.sort_index()
 
 def _parse_hourly_fields(archive,raw,stamps,selected,spans,start,end):
-    """Align only admitted UTC reference labels; preserve solar offset labels.
+    """Align admitted reference labels; preserve original ST labels and offsets.
 
-    Off-grid ST labels are intentionally excluded from the regular hourly
-    canonical frame until interval alignment has independent qualification.
-    They must not be rounded, interpolated or silently duplicated.
+    ST nearest-hour labels are approximate, not exact UTC interval integrals.
+    Refuse collisions; do not merge or fabricate values.
     """
     frames=[]
     for field,(canonical,factor) in HOURLY_PRODUCTS[archive.product][2].items():
@@ -323,15 +322,13 @@ def _parse_hourly_fields(archive,raw,stamps,selected,spans,start,end):
             raise ValueError("DWD field missing: "+field)
         times,admitted,zone=qualify_hourly_clock(stamps,field,spans,HOURLY_MIN_UTC)
         values=pd.to_numeric(raw[field].str.strip(),errors="raise")
-        valid=admitted & times.ge(_utc(start)) & times.le(_utc(end))
-        offgrid=valid & times.dt.minute.ne(0) & values.notna() & values.ne(-999)
-        if offgrid.any():
-            raise ValueError("DWD off-grid hourly reference labels require interval alignment qualification")
-        valid &= times.dt.minute.eq(0)
+        labels,offsets=align_solar_reference(times) if archive.product=="solar" else (times,None)
+        valid=admitted & labels.ge(_utc(start)) & labels.le(_utc(end))
+        valid &= labels.dt.minute.eq(0)
         rows=raw.loc[valid]
-        frame=pd.DataFrame(index=pd.DatetimeIndex(times.loc[valid]))
+        frame=pd.DataFrame(index=pd.DatetimeIndex(labels.loc[valid]))
         if frame.index.has_duplicates:
-            raise ValueError("Duplicate DWD normalized timestamps")
+            raise ValueError("Conflicting DWD hourly reference labels; no automatic merge")
         frame[canonical]=(values.loc[valid].mask(values.loc[valid].eq(-999))*factor).to_numpy()
         prefix="dwd_"+archive.product+"_"+field
         frame["dwd_reference_zone__"+prefix]=zone.loc[valid].to_numpy()
@@ -340,6 +337,7 @@ def _parse_hourly_fields(archive,raw,stamps,selected,spans,start,end):
                 flags=pd.to_numeric(rows[q].str.strip(),errors="raise")
                 frame["quality_flag__"+prefix+"_"+q]=flags.mask(flags.eq(-999)).to_numpy()
         if archive.product=="solar":
+            frame["dwd_reference_offset_min__"+field]=offsets.loc[valid].to_numpy()
             for col in ("MESS_DATUM","MESS_DATUM_WOZ","ZENIT","SD_LBERG"):
                 if col in rows:
                     frame["dwd_native__"+field+"_"+col]=rows[col].str.strip().to_numpy()
@@ -390,7 +388,9 @@ def fetch_station_dataset(station, archives, start, end, canonical_variables, ge
         raise ValueError("Duplicate DWD canonical variables across products")
     if any(c not in data or not data[c].notna().any() for c in requested):
         raise ValueError("No numeric DWD observations for one or more requested variables")
-    data.attrs.update(canonical_analysis_timezone_name="Europe/Berlin",
+    solar_reference=minutes==60 and any(c.startswith("dwd_reference_offset_min__") for c in data)
+    data.attrs.update(dwd_solar_reference_alignment="nearest_hour_approximate" if solar_reference else "not_applicable",
+                      canonical_analysis_timezone_name="Europe/Berlin",
                       canonical_standard_utc_offset_hours=1.0,
                       canonical_requested_start=start.isoformat(),canonical_requested_end=end.isoformat(),
                       dwd_interval_semantics="Provider reference timestamps retained; exact measurement windows not inferred",
@@ -409,7 +409,7 @@ def fetch_station_dataset(station, archives, start, end, canonical_variables, ge
             ("Official historical and quality-checked ST row archives; raw quality levels preserved. CC BY 4.0; Deutscher Wetterdienst.",
              ("10-minute historical timestamp conversion: pre-2000 fixed MEZ; subsequent UTC." if minutes == 10 else "Hourly station/parameter time spans consulted; explicit UTC and explicitly MEZ-encoded timestamps admitted; unresolved older/WOZ records omitted. Unknown modern clock remains a candidate assumption."),
              "Precipitation is total water-equivalent depth, not liquid-only; instrument-dependent delay retained.",
-             "Solar interval energy converted from J/cm² to Wh/m²; native ST reference labels retained without rounding.",
+             "Solar interval energy converted from J/cm² to Wh/m²; ST nearest-hour reference labels approximate, original labels and signed offsets retained. Not exact UTC-hour integrals.",
              "Native resolution retained; no ten-minute substitution.",
              "Missing values remain missing; station coordinates reflect catalogue metadata, not historic relocation history.")),
     )
