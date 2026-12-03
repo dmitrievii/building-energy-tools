@@ -54,6 +54,8 @@ def browser_catalogue():
         catalog.loc[mask,"valid_from"]=group.valid_from.min()
         catalog.loc[mask,"valid_to"]=group.valid_to.max()
     adapter=DWDProviderAdapter(catalogue_loader=bundles.__getitem__)
+    for key in bundles:
+        adapter.bundle(key)
     return catalog.reset_index(drop=True),adapter,errors
 
 def _keys(adapter,station_id):
