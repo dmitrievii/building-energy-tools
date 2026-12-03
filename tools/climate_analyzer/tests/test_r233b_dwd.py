@@ -68,6 +68,19 @@ class DWDContract(unittest.TestCase):
         self.assertNotIn("liquid_precipitation_depth_mm",f.columns)
         self.assertEqual(aggregation_semantics_for(fields[0]),"sum")
 
+    def test_total_precipitation_periods_preserve_missing_and_observed_sums(self):
+        from epw_climate_analyzer.dwd_ui import total_precipitation_table
+        from epw_climate_analyzer.historical_capabilities import available_historical_pages
+        index=pd.to_datetime(["2024-01-01T00:10:00Z","2024-01-01T00:20:00Z","2024-01-03T00:10:00Z"],utc=True)
+        frame=pd.DataFrame({"total_precipitation_depth_mm":[0.0,1.2,0.3]},index=index)
+        daily=total_precipitation_table(frame,"total_precipitation_depth_mm","daily")
+        self.assertAlmostEqual(daily.iloc[0]["observed_sum"],1.2)
+        self.assertTrue(pd.isna(daily.iloc[1]["observed_sum"]))
+        self.assertEqual(daily["valid_records"].tolist(),[2,0,1])
+        monthly=total_precipitation_table(frame,"total_precipitation_depth_mm","monthly")
+        self.assertAlmostEqual(monthly.iloc[0]["observed_sum"],1.5)
+        self.assertIn("Precipitation and Snow",available_historical_pages(frame))
+
     def test_mismatched_station_refused(self):
         a=archive("wind","wind")
         with self.assertRaisesRegex(ValueError,"identity mismatch"):
