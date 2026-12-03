@@ -99,7 +99,7 @@ class CommunityCloudMemoryHotfixTests(unittest.TestCase):
         epw_calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
                      and isinstance(n.func, ast.Name)
                      and n.func.id == "render_station_catalogue_filters"
-                     and any(k.arg == "namespace" and isinstance(k.value, ast.Constant)
+                     and any(k.arg == "provider" and isinstance(k.value, ast.Constant)
                              and k.value.value == "onebuilding" for k in n.keywords)]
         self.assertEqual(len(epw_calls), 1)
         self.assertEqual(ast.unparse(epw_calls[0].args[0]), "catalog")
