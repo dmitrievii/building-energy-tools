@@ -7,7 +7,7 @@ from epw_climate_analyzer.meteoswiss_registry import (
 )
 from epw_climate_analyzer.meteoswiss_scientific import (
     convert_physical, irradiation, humidity_ratio, circular_mean,
-    quality_semantics, calendar_aggregate, capability,
+    quality_semantics, calendar_aggregate, capability, wind_direction_statistics,
 )
 
 def dataset(code, resolution, dates, values, unit, desc):
@@ -114,6 +114,15 @@ class ScientificTests(unittest.TestCase):
         self.assertFalse(capability("day_hour_heatmap",{"t":m})[0])
         self.assertTrue(capability("temperature_statistics",{"t":m})[0])
         self.assertFalse(capability("unqualified_hvac_engine",{"t":t})[0])
+
+    def test_paired_wind_excludes_calm(self):
+        dates=["2024-01-01 01:00","2024-01-01 02:00","2024-01-01 03:00"]
+        d=dataset("dkl010h0","h",dates,[350,10,180],"degree","hourly mean")
+        s=dataset("fkl010h0","h",dates,[2,2,0],"m/s","hourly mean")
+        result=wind_direction_statistics(d,s)
+        self.assertAlmostEqual(result["direction_deg"],0)
+        self.assertEqual(result["calm_records"],1)
+        self.assertEqual(result["valid_records"],2)
 
 if __name__=="__main__":
     unittest.main()
