@@ -1,0 +1,206 @@
+"""R2.34B-Q: strict raw-response identity and runtime numerical parity.
+
+Fixture tests use actual transport planners, parsers and numerical builders;
+only the network acquisition is substituted. Live tests acquire official
+provider responses once, then replay the same payload through the legacy path.
+"""
+from datetime import datetime, timezone
+from unittest.mock import patch
+import json
+import hashlib
+import os
+
+import pandas as pd
+import pytest
+
+from epw_climate_analyzer import geosphere as geo, geosphere_monthly as monthly
+from epw_climate_analyzer.geosphere_provider import GeoSphereAdapter, COLLECTIONS
+from epw_climate_analyzer.geosphere_universal_runtime import (
+    load_candidate, candidate_enabled, CANDIDATE_ENV, RECEIPT_ATTR,
+)
+from epw_climate_analyzer.geosphere_query_parameters import strict_provider_parameters_with_quality_flags
+from epw_climate_analyzer.source_parity_longterm_hotfix import trim_empty_measured_edges
+
+
+@pytest.fixture
+def resource_registry():
+    original = dict(geo.GEOSPHERE_RESOURCES)
+    GeoSphereAdapter()
+    try:
+        yield
+    finally:
+        geo.GEOSPHERE_RESOURCES.clear()
+        geo.GEOSPHERE_RESOURCES.update(original)
+
+
+def payload(station_id, timestamps, values):
+    properties = {"parameters": {name: {"data": series} for name, series in values.items()}}
+    if station_id is not None:
+        properties["station"] = {"id": station_id}
+    return {"timestamps": timestamps, "features": [{"properties": properties}]}
+
+
+def metadata(resource):
+    names = ({"tl_mittel":"°C","rr":"mm","tl_mittel_flag":"code"}
+             if resource == monthly.MONTHLY_RESOURCE_ID else
+             {"tl":"°C","cglo":"W/m²","p":"hPa","tl_flag":"code"})
+    return {"stations":[{"id":"00044","name":"Fixture station","lat":47.1,"lon":15.4,
+                         "valid_from":"1990-01-01","valid_to":"2024-12-31","has_global_radiation":True}],
+            "parameters":[{"name":n,"long_name":n,"unit":u} for n,u in names.items()]}
+
+
+def binding_inputs(resource, meta, variables):
+    is_monthly = resource == monthly.MONTHLY_RESOURCE_ID
+    mapping = (monthly.monthly_parameter_mapping(meta) if is_monthly else
+               geo.supported_parameter_mapping(meta, resource_id=resource))
+    if is_monthly:
+        physical = variables
+        flags = tuple(v+"_flag" for v in physical if v+"_flag" in geo.parse_parameters(meta))
+        select = lambda names: monthly.selected_monthly_query_parameters(meta,names,selected_flag_names=flags)
+    else:
+        physical = tuple(geo.resource_spec(resource).field_by_canonical[v].provider_name for v in variables)
+        select = lambda names: strict_provider_parameters_with_quality_flags(meta,names,resource_id=resource)
+        flags = tuple(v for v in select(physical) if v not in physical)
+    return mapping,select,flags
+
+
+def compare_legacy(resource, station, meta, start, end, variables, flags):
+    if resource == monthly.MONTHLY_RESOURCE_ID:
+        return monthly.fetch_monthly_dataset(station=station,start=start,end=end,metadata=meta,
+                                             provider_parameters=variables,selected_flag_names=flags)
+    with patch.object(geo,"provider_parameters_with_quality_flags",
+                      side_effect=strict_provider_parameters_with_quality_flags):
+        return trim_empty_measured_edges(geo.fetch_station_dataset(
+            station=station,start=start,end=end,metadata=meta,resource_id=resource,
+            canonical_variables=variables))
+
+
+def assert_parity(candidate, legacy):
+    receipt = candidate.data.attrs[RECEIPT_ATTR]
+    assert receipt["schema_version"] == 1
+    assert receipt["measurement_bounds_known"] is False
+    pd.testing.assert_frame_equal(candidate.data,legacy.data,check_exact=True)
+    attrs = {k:v for k,v in candidate.data.attrs.items() if k != RECEIPT_ATTR}
+    assert attrs == legacy.data.attrs
+    assert candidate.location == legacy.location
+    assert candidate.temporal == legacy.temporal
+    assert candidate.climate_id == legacy.climate_id
+    assert candidate.provenance.source_reference == legacy.provenance.source_reference
+
+
+@pytest.mark.parametrize("kind",["wrong","missing","duplicate","extra"])
+def test_strict_raw_station_identity(kind):
+    data = payload("00044",["2024-01-01T00:00:00Z"],{"tl":[7.]})
+    if kind == "wrong":
+        data["features"][0]["properties"]["station"]["id"] = "44"
+    elif kind == "missing":
+        del data["features"][0]["properties"]["station"]
+    elif kind == "duplicate":
+        data["features"].append(data["features"][0])
+    else:
+        data["features"].append(payload("00045",[],{})["features"][0])
+    with pytest.raises(ValueError,match="strict response identity"):
+        geo.parse_station_data_response(data,"00044",("tl",),strict_identity=True)
+
+
+def test_legacy_default_not_changed_and_gate_off(monkeypatch):
+    monkeypatch.delenv(CANDIDATE_ENV,raising=False)
+    assert not candidate_enabled()
+    data = payload(None,["2024-01-01T00:00:00Z"],{"tl":[7.]})
+    assert geo.parse_station_data_response(data,"00044",("tl",)).iloc[0,0] == 7.
+    monkeypatch.setenv(CANDIDATE_ENV,"1")
+    assert candidate_enabled()
+
+
+@pytest.mark.parametrize("resource", [k.collection for k in COLLECTIONS])
+def test_real_transport_parser_and_runtime_parity(resource_registry,resource):
+    meta=metadata(resource)
+    station=geo.parse_stations(meta)[0]
+    is_monthly=resource==monthly.MONTHLY_RESOURCE_ID
+    start=pd.Timestamp("2024-01-15T00:00:00Z" if is_monthly else "2024-01-01T00:00:00Z")
+    end=pd.Timestamp("2024-03-17T23:59:00Z" if is_monthly else "2024-01-01T23:59:00Z")
+    if is_monthly:
+        variables=("tl_mittel","rr")
+        data=payload("00044",["2024-01-01T00:00:00Z","2024-02-01T00:00:00Z","2024-03-01T00:00:00Z"],
+                     {"tl_mittel":[4.,None,8.],"rr":[10.,None,20.],"tl_mittel_flag":[10,None,10]})
+    else:
+        variables=("dry_bulb_temperature_c","global_horizontal_radiation_wh_m2","atmospheric_station_pressure_pa")
+        step="10min" if resource=="klima-v2-10min" else "h"
+        stamps=[t.isoformat() for t in pd.date_range(start,periods=3,freq=step)]
+        data=payload("00044",stamps,{"tl":[None,7.,8.],"cglo":[None,360.,600.],
+                                     "p":[None,990.,995.],"tl_flag":[None,10,10]})
+    mapping,select,flags=binding_inputs(resource,meta,variables)
+    def run_candidate():
+        return load_candidate(resource_id=resource,station=station,start=start,end=end,
+                              metadata=meta,canonical_variables=variables,supported_mapping=mapping,
+                              query_selector=select)
+    with patch.object(geo,"_bounded_get_json",return_value=data) as transport:
+        candidate=run_candidate()
+        candidate_queries=[call.kwargs["params"] for call in transport.call_args_list]
+    with patch.object(geo,"_bounded_get_json",return_value=data) as transport:
+        legacy=compare_legacy(resource,station,meta,start,end,variables,flags)
+        legacy_queries=[call.kwargs["params"] for call in transport.call_args_list]
+    assert candidate_queries == legacy_queries
+    assert_parity(candidate,legacy)
+    receipt=candidate.data.attrs[RECEIPT_ATTR]
+    assert receipt["legacy_requested_start"] == start.isoformat()
+    assert receipt["legacy_requested_end_inclusive"] == end.isoformat()
+    if is_monthly:
+        assert receipt["request_start_utc"].startswith("2024-01-01")
+        assert receipt["request_end_exclusive_utc"].startswith("2024-04-01")
+    else:
+        assert candidate.data["global_horizontal_radiation_wh_m2"].iloc[0] == (
+            60. if resource=="klima-v2-10min" else 360.)
+    wrong=payload("00045",data["timestamps"],{})
+    with patch.object(geo,"_bounded_get_json",return_value=wrong) as transport:
+        with pytest.raises(ValueError,match="strict response identity"):
+            run_candidate()
+        assert transport.call_count == 1
+
+
+@pytest.mark.skipif(os.environ.get("IGE_R234B_LIVE") != "1",reason="Explicit live qualification only")
+@pytest.mark.parametrize("resource",[k.collection for k in COLLECTIONS])
+def test_live_same_payload_numerical_parity(resource_registry,resource):
+    # A small deterministic sample, not a census or proof of historical coverage.
+    meta=geo.fetch_metadata(resource_id=resource)
+    candidates=[]
+    for station in geo.parse_stations(meta):
+        if not any(name in station.name.casefold() for name in ("graz","wien","vienna")):
+            continue
+        first=pd.to_datetime(station.valid_from,utc=True,errors="coerce")
+        last=pd.to_datetime(station.valid_to,utc=True,errors="coerce")
+        if pd.notna(first) and first>pd.Timestamp("2024-01-01T00:00:00Z"):
+            continue
+        if pd.notna(last) and last<pd.Timestamp("2024-07-01T00:00:00Z"):
+            continue
+        candidates.append(station)
+    assert candidates,"No eligible Vienna/Graz station in live metadata"
+    station=sorted(candidates,key=lambda s:(s.is_active is not True,s.name,s.station_id))[0]
+    is_monthly=resource==monthly.MONTHLY_RESOURCE_ID
+    start=pd.Timestamp("2024-06-01T00:00:00Z")
+    end=pd.Timestamp("2024-06-30T23:59:00Z" if is_monthly else "2024-06-01T23:59:00Z")
+    variables=("tl_mittel",) if is_monthly else ("dry_bulb_temperature_c",)
+    mapping,select,flags=binding_inputs(resource,meta,variables)
+    captured=[]
+    queries=[]
+    real_get=geo._bounded_get_json
+    def record(url,**kwargs):
+        data=real_get(url,**kwargs)
+        captured.append(data)
+        queries.append(kwargs.get("params"))
+        return data
+    with patch.object(geo,"_bounded_get_json",side_effect=record):
+        candidate=load_candidate(resource_id=resource,station=station,start=start,end=end,
+                                 metadata=meta,canonical_variables=variables,
+                                 supported_mapping=mapping,query_selector=select)
+    with patch.object(geo,"_bounded_get_json",side_effect=list(captured)) as replay:
+        legacy=compare_legacy(resource,station,meta,start,end,variables,flags)
+        assert [c.kwargs["params"] for c in replay.call_args_list] == queries
+    assert_parity(candidate,legacy)
+    column=candidate.data.attrs[RECEIPT_ATTR]["fields"][0]["output_column"]
+    assert pd.to_numeric(candidate.data[column],errors="coerce").notna().any()
+    print("R234B LIVE RECEIPT",json.dumps({
+        "resource":resource,"station":station.station_id,"records":len(candidate.data),
+        "decoded_payload_sha256":[hashlib.sha256(json.dumps(p,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+                                  for p in captured],"source":candidate.provenance.source_reference,
+        "parity":"PASS"},ensure_ascii=False))
