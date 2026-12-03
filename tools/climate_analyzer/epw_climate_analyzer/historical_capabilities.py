@@ -173,6 +173,7 @@ def available_historical_pages(df: pd.DataFrame) -> tuple[str, ...]:
     has_precipitation_or_snow = any(
         has_numeric_observations(df, column)
         for column in (
+            "total_precipitation_depth_mm",
             "liquid_precipitation_depth_mm",
             "precipitation_duration_min",
             "snow_depth_cm",
