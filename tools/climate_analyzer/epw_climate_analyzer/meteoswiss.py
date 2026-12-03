@@ -8,6 +8,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from io import BytesIO
 import json
+import csv
+from io import StringIO
 import re
 from urllib.parse import urlparse
 from urllib.request import HTTPRedirectHandler, build_opener, Request
@@ -23,6 +25,9 @@ STAC = f"{ROOT}/api/stac/v1/collections/{COLLECTION}"
 DATA = f"{ROOT}/{COLLECTION}"
 ATTRIBUTION = "Source: MeteoSwiss"
 MAX_BYTES = 64 * 1024 * 1024
+RESOLUTIONS = ("t", "h", "d", "m", "y")
+LIFECYCLES = {"t": {"historical", "recent", "now"}, "h": {"historical", "recent", "now"},
+              "d": {"historical", "recent"}, "m": {"historical", "recent"}, "y": {"single"}}
 META = {k: f"{DATA}/ogd-smn_meta_{k}.csv" for k in ("stations", "parameters", "datainventory")}
 
 
@@ -62,6 +67,13 @@ def fetch_bytes(url, *, timeout=45, max_bytes=MAX_BYTES):
 
 
 def read_csv(data):
+    reader = csv.reader(StringIO(data.decode("cp1252"), newline=""), delimiter=";", strict=True)
+    header = next(reader, [])
+    if not header or any(not x.strip() for x in header) or len(set(header)) != len(header):
+        raise ValueError("Missing or duplicate CSV headers")
+    for number, row in enumerate(reader, 2):
+        if row and len(row) != len(header):
+            raise ValueError(f"CSV row {number} has {len(row)} fields, expected {len(header)}")
     return pd.read_csv(BytesIO(data), sep=";", encoding="cp1252",
                        dtype="string", keep_default_na=False, na_values=[""])
 
@@ -102,32 +114,38 @@ class ArchiveAsset:
     resolution: str
     name: str
     href: str
+    lifecycle: str = "single"
 
 
-def assets_from_item(item, station_id):
+def assets_from_item(item, station_id, *, include_now=False):
     station = _station_id(station_id)
     if str(item.get("id", "")).upper() != station:
         raise ValueError("STAC station identity mismatch")
     if item.get("collection", COLLECTION) != COLLECTION:
         raise ValueError("STAC collection mismatch")
     pattern = re.compile(r"ogd-smn_" + station.lower() +
-                         r"_(h|m)(?:_(historical(?:_[0-9]{4}-[0-9]{4})?|recent|now))?\.csv")
+                         r"_(t|h|d|m|y)(?:_(historical(?:_[0-9]{4}-[0-9]{4})?|recent|now))?\.csv")
     found = []
     for key, asset in item.get("assets", {}).items():
         name = str(key)
         match = pattern.fullmatch(name)
-        if not match or match.group(2) == "now":
+        if not match:
+            continue
+        lifecycle = (match.group(2) or "single").split("_")[0]
+        if lifecycle not in LIFECYCLES[match.group(1)] and not (match.group(1) == "m" and lifecycle == "single"):
+            continue
+        if lifecycle == "now" and not include_now:
             continue
         href = _official(asset["href"])
         if urlparse(href).path.rsplit("/", 1)[-1] != name:
             raise ValueError("STAC asset name mismatch")
         if urlparse(href).path.split("/")[-2].lower() != station.lower():
             raise ValueError("STAC asset station path mismatch")
-        found.append(ArchiveAsset(station, match.group(1), name, href))
+        found.append(ArchiveAsset(station, match.group(1), name, href, lifecycle))
     return tuple(sorted(found, key=lambda a: a.name))
 
 
-def discover_assets(station_id, fetch=fetch_bytes):
+def discover_assets(station_id, fetch=fetch_bytes, *, include_now=False):
     """Try station item, then bounded STAC catalogue pagination if absent."""
     station = _station_id(station_id)
     try:
@@ -136,7 +154,7 @@ def discover_assets(station_id, fetch=fetch_bytes):
         if exc.code != 404:
             raise
     else:
-        return assets_from_item(item, station)
+        return assets_from_item(item, station, include_now=include_now)
     url = f"{STAC}/items"
     seen = set()
     for _ in range(100):
@@ -159,8 +177,8 @@ def discover_assets(station_id, fetch=fetch_bytes):
 def parse_observations(data, station_id, resolution):
     """Read native values and preserve UTC reference timestamps and missingness."""
     station = _station_id(station_id)
-    if resolution not in ("h", "m"):
-        raise ValueError("Only native hourly and monthly observations supported")
+    if resolution not in RESOLUTIONS:
+        raise ValueError("Unsupported native observation resolution")
     raw = read_csv(data)
     if not {"station_abbr", "reference_timestamp"}.issubset(raw.columns) or raw.empty:
         raise ValueError("Missing or empty observation schema")
@@ -170,17 +188,31 @@ def parse_observations(data, station_id, resolution):
                          format="%d.%m.%Y %H:%M", utc=True, errors="raise"))
     if idx.hasnans or idx.has_duplicates:
         raise ValueError("Missing or duplicate reference timestamps")
+    if resolution == "t" and ((idx.minute % 10 != 0) | (idx.second != 0)).any():
+        raise ValueError("Not native ten-minute timestamps")
     if resolution == "h" and ((idx.minute != 0) | (idx.second != 0)).any():
         raise ValueError("Not native hourly timestamps")
+    if resolution in ("d", "m", "y") and ((idx.hour != 0) | (idx.minute != 0)).any():
+        raise ValueError("Not native calendar timestamps")
+    if resolution == "y" and ((idx.month != 1) | (idx.day != 1)).any():
+        raise ValueError("Not native annual timestamps")
     if resolution == "m" and ((idx.day != 1) | (idx.hour != 0) | (idx.minute != 0)).any():
         raise ValueError("Not native monthly timestamps")
-    frame = raw.drop(columns=["station_abbr"]).apply(pd.to_numeric, errors="raise")
+    frame = raw.drop(columns=["station_abbr"]).copy()
+    # Keep any categorical or provider quality values as original strings.
+    # Numeric-looking quality flags remain strings, preserving leading zeros.
+    for col in frame:
+        if re.search(r"flag|quality|status|qualit|(?:^|_)qn(?:_|$)", col, re.I):
+            continue
+        numeric = pd.to_numeric(frame[col], errors="coerce")
+        if (numeric.notna() | frame[col].isna()).all():
+            frame[col] = numeric
     frame.index = idx.rename("reference_timestamp_utc")
     frame = frame.sort_index()
     frame.attrs.update(provider=PROVIDER, station_id=station, resolution=resolution,
                        attribution=ATTRIBUTION, timezone="UTC",
-                       interval_semantics="interval_start" if resolution == "m" else
-                       "source_reference_pre2018_synop_or_interval_end")
+                       interval_semantics={"t":"interval_end", "h":"source_reference_pre2018_synop_or_interval_end",
+                       "d":"parameter_specific_day_start", "m":"interval_start", "y":"interval_start"}[resolution])
     return frame
 
 
@@ -199,4 +231,5 @@ def hourly_semantics(index):
 def load_asset(asset, fetch=fetch_bytes):
     frame = parse_observations(fetch(_official(asset.href)), asset.station_id, asset.resolution)
     frame.attrs["source_reference"] = asset.href
+    frame.attrs["archive_lifecycle"] = asset.lifecycle
     return frame
