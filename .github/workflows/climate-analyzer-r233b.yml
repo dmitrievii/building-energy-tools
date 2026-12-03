@@ -26,7 +26,7 @@ jobs:
         if: matrix.python == '3.14'
         env:
           IGE_DWD_LIVE_TEST: '1'
-        run: python -m pytest -q tests/test_r233b_dwd.py -k 'live_catalogue_and_archive or live_hourly_catalogue_and_archive'
+        run: python -m pytest -q tests/test_r233b_dwd.py -s -k 'live_catalogue_and_archive or live_hourly_catalogue_and_archive or live_solar_raw_energy_and_time_receipt'
   multinational-browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
