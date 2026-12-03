@@ -58,3 +58,32 @@ class StationHighlightTests(unittest.TestCase):
                         "dynamicScriptBytes<4096","Reset changed highlighted station",
                         "Draft query changed selected highlight","R232 HF2 HIGHLIGHT"):
             self.assertIn(witness,browser)
+
+
+    def test_pinned_folium_overlay_serializes_cleanup_before_registration(self):
+        import folium
+        from streamlit_folium import _get_feature_group_string
+        from epw_climate_analyzer.station_highlight import attach_highlight_registry_cleanup
+        for selected in (None,[47.,15.],[48.,16.]):
+            fmap=folium.Map(location=[47.,15.],zoom_start=10,prefer_canvas=True)
+            group=folium.FeatureGroup(name="Selected climate station")
+            if selected:
+                folium.CircleMarker(location=selected,fill_color="#f59e0b").add_to(group)
+            attach_highlight_registry_cleanup(group)
+            fmap.render()
+            script=_get_feature_group_string(group,fmap)
+            self.assertIn("window.feature_group = (window.feature_group || []).filter",script)
+            self.assertIn("map_div.hasLayer(layer)",script)
+            self.assertLess(script.index(".filter(function(layer)"),script.index("window.feature_group.push("))
+            self.assertLess(len(script.encode("utf-8")),4096)
+            self.assertNotIn("removeLayer",script)
+            self.assertNotIn("FastMarkerCluster",script)
+
+    def test_repeat_browser_gate_checks_registered_and_active_layers(self):
+        browser=(APP.parent/"scripts"/"r229_browser.mjs").read_text(encoding="utf-8")
+        for witness in ("Detached highlight references accumulated",
+                        "R232 HF2A HIGHLIGHT LIFECYCLE",
+                        "Repeated selection rebuilt base cluster",
+                        "lifecycleUpdate.renders.length>=5",
+                        "Repeated clicks replaced base marker objects"):
+            self.assertIn(witness,browser)

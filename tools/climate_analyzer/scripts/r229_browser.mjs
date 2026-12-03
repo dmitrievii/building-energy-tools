@@ -171,16 +171,75 @@ async function verifyHighlight(p,namespace,expected=null){
    const selected=markers.find(x=>x.getTooltip()?.getContent().startsWith('station_idx='+index+' | '));
    return {allPurple:markers.every(x=>x.options.fillColor==='#7c3aed'),
      tooltip:selected?.getTooltip()?.getContent(),lat:selected?.getLatLng().lat,lon:selected?.getLatLng().lng,
-     dynamicGroups:(window.feature_group||[]).map(g=>g.getLayers().length)};
+     dynamicGroups:(window.feature_group||[]).map(g=>g.getLayers().length),
+     activeDynamicGroups:(window.feature_group||[]).filter(g=>map.hasLayer(g)).length,
+     detachedDynamicGroups:(window.feature_group||[]).filter(g=>!map.hasLayer(g)).length};
  },h.index);
  assert.ok(base.allPurple,'Base cluster styling was modified');
  assert.ok(base.tooltip,'Highlight is not an admitted base station');
  assert.ok(Math.abs(base.lat-h.lat)<.0002&&Math.abs(base.lon-h.lon)<.0002,'Highlight coordinates do not match base station');
  assert.deepEqual(base.dynamicGroups,[1],'Only one marker may be in the dynamic feature group');
+ assert.equal(base.activeDynamicGroups,1,'Expected exactly one registered active overlay');
+ assert.equal(base.detachedDynamicGroups,0,'Detached highlight references accumulated');
  if(expected?.tooltip)assert.equal(base.tooltip,expected.tooltip,'Clicked station does not own highlight');
  if(expected?.providerId)assert.ok(base.tooltip.includes('· ID '+expected.providerId+' ·'),'GeoSphere highlight identity mismatch');
  if(expected?.name)assert.ok(base.tooltip.split(' | ')[1].startsWith(expected.name+' — '),'EPW highlight name mismatch');
- return {...m,highlight:h,tooltip:base.tooltip};
+ return {...m,highlight:h,tooltip:base.tooltip,registry:{active:base.activeDynamicGroups,detached:base.detachedDynamicGroups}};
+}
+async function verifyRepeatedHighlights(p,namespace,initial,candidate,receipt,originalIds){
+ // Real user clicks alternate between two independently identified stations
+ // within the existing viewport. Do not fire synthetic Leaflet events.
+ const alternate=await initial.f.evaluate(({selectedTooltip,fixtures,provider})=>{
+   const map=window.map,groups=[];
+   map.eachLayer(x=>{if(typeof x.getVisibleParent==='function'&&typeof x.getLayers==='function')groups.push(x);});
+   const size=map.getSize();
+   const visible=groups[0].getLayers().map(x=>{
+     const loc=x.getLatLng(),point=map.latLngToContainerPoint(loc);
+     return {lat:loc.lat,lon:loc.lng,point,tooltip:x.getTooltip()?.getContent()};
+   }).filter(x=>x.tooltip&&x.point.x>30&&x.point.y>30&&x.point.x<size.x-30&&x.point.y<size.y-30);
+   for(const hit of visible){
+     if(hit.tooltip===selectedTooltip||!visible.every(other=>other===hit||hit.point.distanceTo(other.point)>22))continue;
+     const name=hit.tooltip.split(' | ')[1]?.split(' — ')[0];
+     const ids=provider==='geosphere'?[hit.tooltip.match(/· ID ([^ ·]+) ·/)?.[1]].filter(Boolean):
+       fixtures.filter(r=>r.name===name&&Math.abs(r.latitude-hit.lat)<.0002&&Math.abs(r.longitude-hit.lon)<.0002).map(r=>r.station_id);
+     if(ids.length)return {...hit,ids};
+   }
+   return null;
+ },{selectedTooltip:candidate.tooltip,fixtures:namespace==='geosphere'?[]:realRows,provider:namespace});
+ assert.ok(alternate,'No independently identified alternate visible station for highlight lifecycle');
+ const steps=[];
+ let current=initial;
+ for(const target of [alternate,{...candidate,ids:originalIds},alternate,{...candidate,ids:originalIds}]){
+   const point=await current.f.evaluate(t=>window.map.latLngToContainerPoint([t.lat,t.lon]),target);
+   const surface=current.f.locator('.leaflet-container').first();
+   await surface.hover({position:{x:point.x,y:point.y},timeout:30000});
+   await current.f.locator('.leaflet-tooltip').filter({hasText:target.tooltip.split(' | ')[0]+' |'}).waitFor({timeout:15000});
+   await surface.click({position:{x:point.x,y:point.y},timeout:30000});
+   const deadline=Date.now()+90000;
+   let selected='';
+   while(Date.now()<deadline){
+     selected=(await receipt.innerText({timeout:5000}).catch(()=>'' )).trim();
+     if(target.ids.some(id=>selected==='ID: '+id))break;
+     await p.waitForTimeout(200);
+   }
+   assert.ok(target.ids.some(id=>selected==='ID: '+id),'Repeated click selected wrong station: '+selected);
+   const next=await verifyHighlight(p,namespace,target);
+   assert.equal(next.f,initial.f,'Repeated selection remounted the map');
+   assert.equal(next.clusterStamp,initial.clusterStamp,'Repeated selection rebuilt base cluster');
+   assert.equal(next.count,initial.count);
+   assert.equal(next.zoom,initial.zoom);
+   assert.ok(Math.abs(next.center.lat-initial.center.lat)<.00001&&Math.abs(next.center.lng-initial.center.lng)<.00001,
+     'Repeated selection changed viewport');
+   assert.notEqual(next.highlight.index,current.highlight.index);
+   assert.equal(next.registry.detached,0);
+   steps.push({selected,index:next.highlight.index,...next.registry});
+   current=next;
+ }
+ const result={namespace,phase:'highlight-lifecycle',steps,baseCount:initial.count,status:'PASS'};
+ console.log('R232 HF2A HIGHLIGHT LIFECYCLE '+JSON.stringify(result));
+ rowsEvidence.push(result);
+ await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
+ return current;
 }
 async function verifyWorldMap(p,namespace,lat,lon){
  await fileIdle(p);
@@ -308,8 +367,16 @@ async function verifyWorldMap(p,namespace,lat,lon){
  assert.ok(update.renders.length&&update.renders.every(x=>x.dynamicScriptBytes>0&&x.dynamicScriptBytes<4096),'Dynamic marker update is not constant-sized');
  assert.ok(Math.abs(settled.center.lat-candidate.lat)<2&&Math.abs(settled.center.lng-candidate.lon)<2,'Map unexpectedly jumped away after selection');
  assert.notEqual(settled.highlight.index,initial.highlight.index,'Previous station remains highlighted');
+ await verifyRepeatedHighlights(p,namespace,settled,candidate,receipt,expectedIds);
+ const lifecycleUpdate=await settled.f.evaluate(()=>{
+   const groups=[];window.map.eachLayer(x=>{if(typeof x.getVisibleParent==='function'&&typeof x.getLayers==='function')groups.push(x);});
+   return {sameCluster:groups[0]===window.__r232HF2BaseCluster,
+     sameBaseMarker:groups[0].getLayers()[0]===window.__r232HF2BaseMarker,renders:window.__r232HF2RenderSizes};
+ });
+ assert.ok(lifecycleUpdate.sameCluster&&lifecycleUpdate.sameBaseMarker,'Repeated clicks replaced base marker objects');
+ assert.ok(lifecycleUpdate.renders.length>=5&&lifecycleUpdate.renders.every(x=>x.dynamicScriptBytes>0&&x.dynamicScriptBytes<4096),'Repeated updates exceeded dynamic overlay budget');
  const highlightEvidence={namespace,phase:'selected-highlight-click',selected,previousIndex:initial.highlight.index,
-   selectedIndex:settled.highlight.index,baseCount:m.count,...update,status:'PASS'};
+   selectedIndex:settled.highlight.index,baseCount:m.count,...lifecycleUpdate,status:'PASS'};
  console.log('R232 HF2 HIGHLIGHT '+JSON.stringify(highlightEvidence));
  rowsEvidence.push(highlightEvidence);
  rowsEvidence.push({namespace,count:m.count,center:m.center,zoom:z,unrestrictedZoom:true,markerClick:true,selected,distanceKm:distant?.distance??null,status:'PASS'});

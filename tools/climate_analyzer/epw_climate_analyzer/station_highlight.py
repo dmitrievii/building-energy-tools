@@ -45,3 +45,28 @@ def commit_station_map_click(state, groups, resolver, *, widget_key, epoch_key,
         return False
     state[selection_key]=selected
     return True
+
+
+def attach_highlight_registry_cleanup(group):
+    """Prune detached dynamic groups before upstream registers the new one.
+
+    streamlit-folium 0.27.4 removes previous groups from Leaflet, but does
+    not clear window.feature_group before appending the new group. This
+    macro executes only as part of our small dynamic overlay script,
+    before the library's generated push. Never remove an active layer
+    or touch the persistent base cluster. The empty overlay follows the
+    same lifecycle.
+    """
+    from branca.element import MacroElement, Template
+
+    cleanup=MacroElement()
+    cleanup._name="SelectedHighlightRegistryCleanup"
+    cleanup._template=Template("""
+    {% macro script(this, kwargs) %}
+    window.feature_group = (window.feature_group || []).filter(function(layer) {
+        return {{ this._parent._parent.get_name() }}.hasLayer(layer);
+    });
+    {% endmacro %}
+    """)
+    cleanup.add_to(group)
+    return group

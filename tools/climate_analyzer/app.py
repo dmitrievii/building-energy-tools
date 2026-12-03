@@ -1089,7 +1089,7 @@ def station_catalog_persistent_map_layers(
     feature_group.add_to(fmap)
     folium.map.CustomPane("igeSelectedStation", z_index=625, pointer_events=False).add_to(fmap)
     highlight_group = folium.FeatureGroup(name="Selected climate station", overlay=True, control=False)
-    from epw_climate_analyzer.station_highlight import selected_station_highlight
+    from epw_climate_analyzer.station_highlight import selected_station_highlight, attach_highlight_registry_cleanup
     highlight = selected_station_highlight(station_groups, selected_group_id) if data else None
     if highlight is not None:
         marker = folium.CircleMarker(
@@ -1102,6 +1102,7 @@ def station_catalog_persistent_map_layers(
                               bubblingMouseEvents=False, className="ige-selected-station",
                               igeStationIndex=highlight["index"])
         marker.add_to(highlight_group)
+    attach_highlight_registry_cleanup(highlight_group)
     return fmap, highlight_group
 
 
