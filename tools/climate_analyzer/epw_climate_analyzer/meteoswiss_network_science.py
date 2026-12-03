@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 from .meteoswiss_networks import NETWORKS
-from .meteoswiss_registry import REGISTRY, unit_key, stat_matches, bounds_for, Parameter
+from .meteoswiss_registry import REGISTRY, unit_key, stat_matches, bounds_for, Parameter, timing_matches
 from .meteoswiss_physics import _column, inventory_windows
 
 @dataclass(frozen=True)
@@ -53,7 +53,7 @@ def _params(network):
         for code,s in REGISTRY.items():
             if s.resolution not in n.resolutions:
                 continue
-            if network!="smn" and s.quantity!="total_precipitation_mm":
+            if network!="smn" and s.quantity not in ("total_precipitation_mm","calendar_day_precipitation_mm"):
                 continue
             out[code]=NetworkParameter(s,n.series_kind,r".+")
         if network=="nime":
@@ -95,7 +95,7 @@ def dictionary_audit(network,raw):
                          (s.spec.resolution=="d" or bool(re.search(r"absolute|extreme",description,re.I)))))
             if (resolution==s.spec.resolution and unit_key(row[unit])==s.spec.source_unit and extrema_ok and
                 (stat_matches(description,s.spec.statistic) or sample_ok) and
-                re.search(s.description_pattern,description,re.I)):
+                re.search(s.description_pattern,description,re.I) and timing_matches(description,s.spec)):
                 status="matched"
         result[k]={"status":status,"resolution":resolution,"unit":str(row[unit]),
                    "description":description,
