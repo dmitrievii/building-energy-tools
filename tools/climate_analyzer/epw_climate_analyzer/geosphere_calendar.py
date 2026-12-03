@@ -85,7 +85,7 @@ def calendar_batches(request,parameters,*,max_datapoints=geo.DEFAULT_BATCH_DATAP
     parameters=tuple(parameters)
     if not parameters or len(set(parameters))!=len(parameters):
         raise ValueError("Explicit unique parameters required")
-    if not 0<max_datapoints<=geo.MAX_REQUEST_DATAPOINTS:
+    if type(max_datapoints) is not int or not 0<max_datapoints<=geo.MAX_REQUEST_DATAPOINTS:
         raise ValueError("Invalid batch limit")
     per_batch=max_datapoints//len(parameters)
     if per_batch<1:
@@ -99,6 +99,7 @@ def calendar_batches(request,parameters,*,max_datapoints=geo.DEFAULT_BATCH_DATAP
 def _read_batch(spec,request,parameters,start,stop,*,timeout_s,depth=0):
     query=_query(spec,request.station.native_id,parameters,start,stop)
     last_error=None
+    payload=None
     for attempt in range(geo.MAX_TRANSIENT_ATTEMPTS):
         try:
             payload=geo._bounded_get_json(spec.endpoint,params=query,timeout_s=timeout_s)
@@ -111,9 +112,7 @@ def _read_batch(spec,request,parameters,start,stop,*,timeout_s,depth=0):
                 raise
             if attempt+1<geo.MAX_TRANSIENT_ATTEMPTS:
                 time.sleep(geo.RETRY_BACKOFF_BASE_SECONDS*2**attempt)
-    else:
-        payload=None
-    if last_error is not None and ("payload" not in locals() or payload is None):
+    if payload is None:
         n=_count(spec,start,stop)
         if n<2 or depth>=geo.MAX_ADAPTIVE_SPLIT_DEPTH:
             raise RuntimeError("Calendar request failed within bounded retry/split policy") from last_error
@@ -190,6 +189,8 @@ class GeoSphereCalendarAdapter(GeoSphereAdapter):
         variables={v.native_id:v for v in self.variables(request.station)}
         if not set(request.variable_ids).issubset(variables):
             raise ValueError("Unknown native calendar parameter")
+        if RAW_LABEL_COLUMN in request.variable_ids:
+            raise ValueError("Reserved native output column collision")
         parameters=geo.parse_parameters(self.metadata(request.station.collection))
         for flag in request.quality_flag_ids:
             if (not flag.endswith("_flag") or flag.removesuffix("_flag") not in request.variable_ids
