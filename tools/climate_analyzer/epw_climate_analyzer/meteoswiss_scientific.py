@@ -139,8 +139,11 @@ def calendar_aggregate(series, target, *, min_coverage=1., day_offset_hours=0):
         rows.append((left,value,coverage,observed,expected))
         left=right
     out=pd.DataFrame(rows,columns=["period","value","coverage","observed_hours","expected_hours"]).set_index("period")
+    out["coverage_status"]=np.where(out.coverage>=1-1e-12,"complete_interval_labels",
+        np.where(out.value.notna(),"partial_observed_only","insufficient_coverage"))
     out.attrs.update(series.attrs)
-    out.attrs.update(aggregation_target=target,observation_status="derived",
+    out.attrs.update(coverage_definition="valid_source_interval_duration; internal source completeness not inferred",
+                     aggregation_target=target,observation_status="derived",
                      min_coverage=min_coverage,day_offset_hours=day_offset_hours)
     return out
 
@@ -164,6 +167,10 @@ RULES={
     "automatic_snow_samples":(("automatic_snow_depth_cm",),"d"),
     "daily_degree_days":(("dry_bulb_temperature_c",),"d"),
     "natural_ventilation":(("dry_bulb_temperature_c","relative_humidity_pct","wind_speed_m_s","wind_direction_deg"),"h"),
+    "interannual_temperature_statistics":(("dry_bulb_temperature_c",),"y"),
+    "interannual_ghi":(("global_horizontal_radiation_wh_m2",),"y"),
+    "hourly_overheating_inputs":(("dry_bulb_temperature_c",),"h"),
+    "hvac_design_inputs":(("dry_bulb_temperature_c","relative_humidity_pct","atmospheric_station_pressure_pa"),"h"),
     "outdoor_thermal_comfort_inputs":(("dry_bulb_temperature_c","relative_humidity_pct","wind_speed_m_s","global_horizontal_radiation_wh_m2"),"h"),
 }
 def capability(analysis, normalized, *, min_samples=1):
@@ -183,9 +190,6 @@ def capability(analysis, normalized, *, min_samples=1):
             return False,"daily_mean_required"
         if analysis in ("ghi_energy","dhi_energy","hourly_radiation_profile","facade_radiation") and f.attrs.get("statistic") not in ("energy_from_mean","sum"):
             return False,"interval_energy_required"
-        if analysis in ("natural_ventilation","outdoor_thermal_comfort_inputs","psychrometric_samples") and f.attrs.get("statistic")=="sample":
-            # Pairing with an interval mean cannot silently make it simultaneous.
-            pass
         if analysis=="facade_radiation" and f.attrs.get("resolution")=="h" and (f.index.year<2018).any():
             return False,"synop_geometry_not_qualified"
         choices[q]=f
@@ -199,3 +203,40 @@ def capability(analysis, normalized, *, min_samples=1):
     if len(common or ())<min_samples:
         return False,"insufficient_coincident_valid_observations"
     return True,"candidate_input_contract_only"
+
+
+def wind_direction_statistics(direction, speed, *, calm_threshold_m_s=0.0, weighting="duration"):
+    """Match direction and scalar speed on station, provider and physical bounds.
+
+    Exclude calm and undefined values; do not infer a provider calm code. The
+    returned direction is an explicit derived circular statistic, not the
+    provider's published vector mean. Speed weighting is optional.
+    """
+    if calm_threshold_m_s<0 or weighting not in ("duration","speed_duration"):
+        raise ValueError("Invalid calm or direction weighting policy")
+    for key in ("station_id","provider","resolution"):
+        if direction.attrs.get(key)!=speed.attrs.get(key):
+            raise ValueError("Wind series must share station, provider and resolution")
+    if direction.attrs.get("quantity")!="wind_direction_deg" or speed.attrs.get("quantity")!="wind_speed_m_s":
+        raise ValueError("Wind direction and scalar speed required")
+    if direction.attrs.get("statistic")!="direction" or speed.attrs.get("statistic")!="mean":
+        raise ValueError("Matching direction and scalar mean statistics required")
+    def keyed(f):
+        if f.index.has_duplicates:
+            raise ValueError("Duplicate reference timestamp")
+        x=f[["start","end","value"]].copy()
+        x["reference"]=x.index
+        return x
+    joined=keyed(direction).merge(keyed(speed),on=["reference","start","end"],suffixes=("_d","_s"),validate="one_to_one")
+    hours=(joined.end-joined.start)/pd.Timedelta(hours=1)
+    d=joined.value_d.to_numpy(dtype=float)
+    s=joined.value_s.to_numpy(dtype=float)
+    h=hours.to_numpy(dtype=float)
+    valid=np.isfinite(d)&np.isfinite(s)&np.isfinite(h)&(h>0)&(d>=0)&(d<=360)&(s>=0)
+    calm=valid&(s<=calm_threshold_m_s)
+    admitted=valid&~calm
+    weights=h[admitted]*(s[admitted] if weighting=="speed_duration" else 1)
+    return {"direction_deg":circular_mean(d[admitted],weights),"matched_records":len(joined),
+            "valid_records":int(admitted.sum()),"calm_records":int(calm.sum()),
+            "invalid_records":int((~valid).sum()),"weighting":weighting,
+            "calm_threshold_m_s":calm_threshold_m_s,"observation_status":"derived"}
