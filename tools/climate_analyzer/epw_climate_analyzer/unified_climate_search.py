@@ -24,6 +24,8 @@ def _text(value):
 
 
 def physical_id(row, provider):
+    if provider == "measured":
+        return str(row["station_group_id"])
     if provider == "geosphere":
         return str(row["station_id"]).strip()
     return (f"{_text(row['country']).strip().lower()}|{_text(row['name']).strip().lower()}|"
@@ -44,13 +46,16 @@ def catalog_suggestions(catalog, query, provider, labels, limit=8, *, index=None
     id_positions,name_positions=index.positions(term)
     output=[]
     id_candidates=catalog.iloc[id_positions]
-    for _, row in id_candidates.drop_duplicates("station_id").head(3).iterrows():
+    identity_column="station_group_id" if provider=="measured" else "station_id"
+    for _, row in id_candidates.drop_duplicates(identity_column).head(3).iterrows():
         fid = str(row["station_id"]).strip()
-        output.append(dict(id=_choice_id("file" if provider=="onebuilding" else "station",fid),kind="station",group_id=physical_id(row,provider),
+        choice_identity=physical_id(row,provider) if provider=="measured" else fid
+        provider_detail=(" · "+_text(row.get("dataset",""))) if provider=="measured" else ""
+        output.append(dict(id=_choice_id("file" if provider=="onebuilding" else "station",choice_identity),kind="station",group_id=physical_id(row,provider),
                            provider_id=fid,
                            file_id=fid if provider=="onebuilding" else None,
                            latitude=float(row["latitude"]),longitude=float(row["longitude"]),
-                           title=_text(row["name"]),detail=labels["station"]+" · "+fid,coordinates="",matched="",
+                           title=_text(row["name"]),detail=labels["station"]+" · "+fid+provider_detail,coordinates="",matched="",
                            exact=bool(normalize_name(fid)==term)))
     candidates = catalog.iloc[name_positions]
     seen=set()
@@ -59,11 +64,11 @@ def catalog_suggestions(catalog, query, provider, labels, limit=8, *, index=None
         if gid in seen:
             continue
         seen.add(gid)
-        detail=" · ".join(dict.fromkeys(_text(row.get(c,"")) for c in ("country","region","state") if _text(row.get(c,""))))
+        detail=" · ".join(dict.fromkeys(_text(row.get(c,"")) for c in (("country","region","state","dataset") if provider=="measured" else ("country","region","state")) if _text(row.get(c,""))))
         if any(item["group_id"]==gid and item["file_id"] is None for item in output):
             continue
         output.append(dict(id=_choice_id("station",gid),kind="station",group_id=gid,file_id=None,
-                           provider_id=gid,
+                           provider_id=str(row["station_id"]) if provider=="measured" else gid,
                            latitude=float(row["latitude"]),longitude=float(row["longitude"]),
                            title=_text(row["name"]),detail=labels["station"]+(" · "+detail if detail else ""),
                            coordinates="",matched="",exact=False))
