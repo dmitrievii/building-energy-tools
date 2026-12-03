@@ -5,7 +5,6 @@ observations are generated here. Native station IDs are provider-local.
 """
 from dataclasses import dataclass
 import pandas as pd
-import numpy as np
 from .unified_climate_search import catalog_filter
 
 MEASURED_SELECTION_KEY="_r233_measured_station_key"

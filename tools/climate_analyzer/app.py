@@ -1298,6 +1298,7 @@ def render_geosphere_source() -> None:
     from epw_climate_analyzer.i18n.ui import ui_text
     publish_geosphere_admission(st.session_state, ())
     st.subheader(ui_text(st.session_state,"source.measured_heading"))
+    st.caption(ui_text(st.session_state,"source.measured_scope"))
     st.caption(
         "Quality-checked `klima-v2-10min` observations are loaded directly from the official GeoSphere Austria Dataset API. "
         "Timestamps remain real UTC historical timestamps; the data are not converted to an EPW typical year."
@@ -1318,7 +1319,11 @@ def render_geosphere_source() -> None:
     # independently qualified station catalogue and an explicit loader route.
     station_by_id = {str(station.station_id): station for station in stations}
     catalog = catalog.loc[catalog["station_id"].astype(str).isin(station_by_id)]
-    measured = build_measured_catalogue({"geosphere":catalog})
+    try:
+        measured = build_measured_catalogue({"geosphere":catalog})
+    except ValueError as exc:
+        st.error(provider_message(st.session_state,"metadata_failed",error=exc))
+        return
     countries = sorted(measured["country"].unique().tolist())
     datasets = sorted(measured["dataset"].unique().tolist())
     choice, selected_countries, selected_datasets = render_station_catalogue_filters(

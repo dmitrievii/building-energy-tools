@@ -76,3 +76,12 @@ class MeasuredCatalogueTests(unittest.TestCase):
         self.assertIn("resolve_measured_station(filtered,selected_group_id)",body)
         self.assertNotIn('country_code="AT"',body)
         self.assertIn('st.session_state["geosphere_selected_station_id"]=selected_id',body)
+
+    def test_localized_measured_route_and_provenance_name_are_distinct(self):
+        from epw_climate_analyzer.i18n.ui import source_label
+        from epw_climate_analyzer.i18n import tr
+        expected={"en":"Measured Climate","de":"Gemessenes Klima","es":"Clima medido","ru":"Измеренный климат"}
+        for locale,label in expected.items():
+            self.assertEqual(source_label("GeoSphere Austria",locale),label)
+            self.assertTrue(tr("source.measured_heading",locale=locale))
+            self.assertIn("GeoSphere Austria",tr("source.measured_scope",locale=locale))

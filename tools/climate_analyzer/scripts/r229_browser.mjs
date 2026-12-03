@@ -741,7 +741,7 @@ try{
        await option.click({timeout:30000});
        await fileIdle(p);
        assert.equal(await admission.innerText(),beforeFilter,'Single admitted provider filter changed station count');
-       const selected=await liveMap(p,data=>data.count>100);
+       const selected=await liveMap(p,data=>data.count>100&&data.highlights.length===1);
        assert.ok(selected.highlights.length===1,'Measured filter lost selected station highlight');
      }
      await evidence(p,'geosphere-map-selection',width);
