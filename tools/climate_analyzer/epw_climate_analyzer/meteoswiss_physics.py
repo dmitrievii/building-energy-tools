@@ -228,14 +228,19 @@ def merge_native(frames):
     if not frames:
         raise ValueError("No matching official archives")
     attrs = frames[0].attrs.copy()
+    columns = list(frames[0].columns)
+    if len(set(columns)) != len(columns):
+        raise ValueError("Duplicate archive columns")
     for f in frames:
-        for key in ("provider", "station_id", "resolution"):
+        if set(f.columns) != set(columns) or f.columns.has_duplicates:
+            raise ValueError("Mixed native archive schemas")
+        for key in ("provider", "station_id", "resolution", "network", "series_kind", "calendar"):
             if f.attrs.get(key) != attrs.get(key):
                 raise ValueError("Mixed native station or resolution")
-    joined = pd.concat(frames).sort_index(kind="stable")
+    joined = pd.concat([f[columns] for f in frames]).sort_index(kind="stable")
     dup = joined.loc[joined.index.duplicated(keep=False)]
     for _, group in dup.groupby(level=0):
-        if not (group.eq(group.iloc[0]) | (group.isna() & group.iloc[0].isna())).all().all():
+        if not (group.eq(group.iloc[0]).fillna(False) | (group.isna() & group.iloc[0].isna())).all().all():
             raise ValueError("Conflicting overlapping source revisions")
     joined = joined.loc[~joined.index.duplicated()].copy()
     joined.attrs = attrs
