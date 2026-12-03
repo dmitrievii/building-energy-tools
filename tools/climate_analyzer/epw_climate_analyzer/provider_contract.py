@@ -224,7 +224,7 @@ class ProviderRegistry:
             raise PermissionError("Collection is not admitted")
         return self._collections[key]
 
-    def fetch(self, request: ObservationRequest) -> CanonicalClimateDataset:
+    def _validated_adapter(self, request: ObservationRequest) -> ProviderAdapter:
         adapter = self.resolve(request.station.collection)
         # Match the full native station key, never a station name or bare ID.
         matches = [station for station in adapter.stations(request.station.collection)
@@ -236,4 +236,15 @@ class ProviderRegistry:
             raise ValueError("Ambiguous native variable registry")
         if not set(request.variable_ids).issubset(ids):
             raise ValueError("Unknown requested variable")
-        return adapter.fetch(request)
+        return adapter
+
+    def fetch(self, request: ObservationRequest) -> CanonicalClimateDataset:
+        return self._validated_adapter(request).fetch(request)
+
+    def fetch_bound(self, request: ObservationRequest):
+        """Versioned metadata route; legacy adapters are not implicitly upgraded."""
+        adapter = self._validated_adapter(request)
+        fetch = getattr(adapter, "fetch_bound", None)
+        if not callable(fetch):
+            raise NotImplementedError("Adapter has no qualified metadata binding")
+        return fetch(request)
