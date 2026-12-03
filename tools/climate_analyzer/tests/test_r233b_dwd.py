@@ -139,6 +139,20 @@ class DWDContract(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"off-grid"):
             parse_product_zip(a,zipped(body.replace("2024010112:00","2024010112:10")),fields,"2024-01-01","2024-01-02")
 
+    def test_native_hourly_solar_engine_identity(self):
+        from epw_climate_analyzer.canonical_hourly import canonical_hourly_analysis_frame
+        from epw_climate_analyzer.aggregations import native_interval_hours
+        idx=pd.to_datetime(["2024-06-01T10:00Z","2024-06-01T11:00Z","2024-06-01T12:00Z"],utc=True)
+        frame=pd.DataFrame({"global_horizontal_radiation_wh_m2":[100.,200.,float("nan")],
+            "diffuse_horizontal_radiation_wh_m2":[30.,40.,float("nan")],
+            "total_precipitation_depth_mm":[0.,1.5,float("nan")]},index=idx)
+        hourly=canonical_hourly_analysis_frame(frame,source_interval_minutes=60)
+        pd.testing.assert_frame_equal(hourly,frame)
+        self.assertEqual(native_interval_hours(hourly),1.0)
+        self.assertEqual(hourly.global_horizontal_radiation_wh_m2.sum(),300.)
+        self.assertEqual(hourly.total_precipitation_depth_mm.sum(),1.5)
+        self.assertTrue(pd.isna(hourly.iloc[-1].global_horizontal_radiation_wh_m2))
+
     def test_station_parameter_time_regimes(self):
         a=parse_archive_index("air_temperature",'<a href="stundenwerte_TU_00044_19900101_20251231_hist.zip">hourly</a>',60)[0]
         stream=io.BytesIO()
