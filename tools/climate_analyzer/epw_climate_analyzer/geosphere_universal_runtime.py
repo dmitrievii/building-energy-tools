@@ -72,7 +72,8 @@ def load_candidate(*, resource_id, station, start, end, metadata,
         return metadata
 
     kwargs = {"metadata_loader": supplied_metadata, "progress_callback": progress_callback,
-              "legacy_request_range": original_range}
+              "legacy_request_range": original_range,
+              "committed_query_parameters": query_parameters}
     if timeout_s is not None:
         kwargs["timeout_s"] = timeout_s
     adapter = GeoSphereAdapter(**kwargs)
