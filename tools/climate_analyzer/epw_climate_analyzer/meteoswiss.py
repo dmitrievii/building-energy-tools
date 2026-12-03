@@ -92,8 +92,8 @@ def parse_stations(data):
         frame[col] = pd.to_numeric(frame[col], errors="coerce")
     valid = (frame["latitude"].between(-90, 90) &
              frame["longitude"].between(-180, 180) &
-             frame["name"].notna())
-    if not valid.all() or frame["station_id"].duplicated().any() or frame.empty:
+             frame["name"].notna() & frame["name"].str.strip().ne(""))
+    if not valid.fillna(False).all() or frame["station_id"].duplicated().any() or frame.empty:
         raise ValueError("Invalid or duplicate official station metadata")
     frame["country"] = COUNTRY
     frame["provider"] = PROVIDER
