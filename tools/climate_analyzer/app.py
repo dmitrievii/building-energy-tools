@@ -1080,11 +1080,7 @@ def station_catalog_persistent_map_layers(
     }
     """
     if data:
-        cluster_type=FastMarkerCluster
-        if batch_init and not local_candidates:
-            from epw_climate_analyzer.measured_map_startup import batch_cluster_type
-            cluster_type=batch_cluster_type(FastMarkerCluster)
-        cluster_type(
+        cluster=FastMarkerCluster(
             data,
             callback=callback,
             name=f"Station clusters ({len(data):,})",
@@ -1092,7 +1088,11 @@ def station_catalog_persistent_map_layers(
             spiderfyOnMaxZoom=True,
             showCoverageOnHover=False,
             chunkedLoading=True,
-        ).add_to(feature_group)
+        )
+        if batch_init and not local_candidates:
+            from epw_climate_analyzer.measured_map_startup import enable_batch_initialization
+            enable_batch_initialization(cluster)
+        cluster.add_to(feature_group)
     if local_candidates:
         return fmap, feature_group
 

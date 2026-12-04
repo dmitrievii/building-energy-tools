@@ -1,20 +1,43 @@
-from epw_climate_analyzer.measured_map_startup import batch_cluster_type
+from epw_climate_analyzer.measured_map_startup import enable_batch_initialization, batch_template
 from epw_climate_analyzer.measured_session import map_projection
 import pandas as pd
 
 def test_batch_cluster_preserves_contract():
     import folium
     from folium.plugins import FastMarkerCluster
+    rows=[[47.,15.,0,"A"],[48.,16.,1,"B"]]
+    callback="function(row){return L.circleMarker([row[0],row[1]]).bindTooltip(row[3]);}"
     m=folium.Map()
-    c=batch_cluster_type(FastMarkerCluster)([[47.,15.,0,"A"],[48.,16.,1,"B"]],
-        callback="function(row){return L.circleMarker([row[0],row[1]]).bindTooltip(row[3]);}",
-        chunkedLoading=True)
-    c.add_to(m)
+    g=folium.FeatureGroup().add_to(m)
+    c=FastMarkerCluster(rows,callback=callback,chunkedLoading=True,disableClusteringAtZoom=9,
+        icon_create_function="function(cluster){return L.divIcon({html: cluster.getChildCount()});}")
+    original_options=dict(c.options)
+    assert enable_batch_initialization(c) is c
+    assert type(c) is FastMarkerCluster
+    assert c.options==original_options
+    c.add_to(g)
     script=m.get_root().render()
     assert "cluster.addLayers(markers)" in script
     assert "marker.addTo(cluster)" not in script
     assert "bindTooltip(row[3])" in script
+    assert '"chunkedLoading": true' in script
+    assert '"disableClusteringAtZoom": 9' in script
+    assert "cluster.options.iconCreateFunction" in script
+    assert "leaflet.markercluster" in script
+    assert "tojavascript" in batch_template().environment.filters
     assert c.options["chunkedLoading"] is True
+    # Native unmodified instances must keep their original template, including
+    # the Find Climate and local candidate branches.
+    legacy=folium.Map()
+    FastMarkerCluster(rows,callback=callback).add_to(legacy)
+    assert "marker.addTo(cluster)" in legacy.get_root().render()
+    assert "cluster.addLayers(markers)" not in legacy.get_root().render()
+
+def test_batch_override_rejects_non_native_layer():
+    import folium
+    import pytest
+    with pytest.raises(TypeError,match="native FastMarkerCluster"):
+        enable_batch_initialization(folium.FeatureGroup())
 
 def test_projection_order_and_labels():
     f=pd.DataFrame([dict(station_id="001",station_group_id="geosphere:001",name="A",latitude=47.,longitude=15.,

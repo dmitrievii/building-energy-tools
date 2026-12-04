@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.36 HF1 seed promotion and cold/warm qualification
+name: Climate Analyzer R2.36 HF2 native cluster recovery and cold/warm qualification
 on:
   push:
     branches: [climate-analyzer-r236]
@@ -11,59 +11,27 @@ concurrency:
 jobs:
   official-seed:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: write
-      actions: read
-    outputs:
-      qualified_sha: ${{ steps.promote.outputs.sha }}
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: tools/climate_analyzer
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
       - run: python -m pip install -r requirements.txt
-      - uses: actions/download-artifact@v4
-        with:
-          name: r236-official-seed
-          run-id: 47323868138
-          github-token: ${{ github.token }}
-          path: tools/climate_analyzer/artifacts/r236
-      - name: Validate exact official seed and all typed provider details
+      - name: Validate committed official seed (no provider acquisition)
         run: |
-          echo '8535a5bbbbaf342fb2445b00c11ec19561ff18ac72b050e1a485dbcda75ac8c2  artifacts/r236/measured-v1.sqlite' | sha256sum -c -
+          echo '8535a5bbbbaf342fb2445b00c11ec19561ff18ac72b050e1a485dbcda75ac8c2  epw_climate_analyzer/data/measured-v1.sqlite' | sha256sum -c -
           python - <<'PY'
           from epw_climate_analyzer import measured_startup as s
-          from pathlib import Path
-          x=s.read_index(Path('artifacts/r236/measured-v1.sqlite'))
+          x=s.read_index(s.seed_path())
           assert x['id']=='caad6fec072a243169730437216585ad61963bf3c4bc30e0cae89a85803bce27'
           assert not x['errors'] and len(x['measured'])==4208
           assert set(x['catalogues'])==set(x['providers'])
           for p in x['catalogues']:s.read_details(x,p)
           PY
-      - name: Promote verified seed to candidate branch
-        id: promote
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "${GITHUB_REF}" = refs/heads/climate-analyzer-r236
-          dest=epw_climate_analyzer/data/measured-v1.sqlite
-          cp artifacts/r236/measured-v1.sqlite "$dest"
-          git add -f "$dest"
-          if ! git diff --cached --quiet; then
-            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'R2.36 HF1: promote verified official catalogue generation'
-            git push origin HEAD:refs/heads/climate-analyzer-r236
-          fi
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: r236-official-seed
-          path: tools/climate_analyzer/artifacts/r236
   contracts:
     needs: official-seed
     runs-on: ubuntu-latest
@@ -76,8 +44,6 @@ jobs:
         working-directory: tools/climate_analyzer
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.official-seed.outputs.qualified_sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
@@ -101,8 +67,6 @@ jobs:
         working-directory: tools/climate_analyzer
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.official-seed.outputs.qualified_sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
@@ -137,8 +101,6 @@ jobs:
       IGE_R236_CATALOGUE: ${{ github.workspace }}/tools/climate_analyzer/artifacts/r236-empty/measured-v1.sqlite
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.official-seed.outputs.qualified_sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
@@ -184,8 +146,6 @@ jobs:
       IGE_R236_CATALOGUE: ${{ github.workspace }}/tools/climate_analyzer/artifacts/r236-empty/measured-v1.sqlite
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.official-seed.outputs.qualified_sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'

@@ -147,7 +147,7 @@ async function checkUnified(p,l,ns='onebuilding',expectedId=null){
  }
  return f;
 }
-async function liveMap(p,expected=null){
+async function liveMap(p,expected=null,pollMs=300){
  const deadline=Date.now()+120000;
  while(Date.now()<deadline){
    for(const f of p.frames()){
@@ -180,7 +180,7 @@ async function liveMap(p,expected=null){
        if(data&&data.count>7&&!data.animating&&(!expected||expected(data)))return {f,...data};
      }catch{}
    }
-   await p.waitForTimeout(300);
+   await p.waitForTimeout(pollMs);
  }
  throw Error('Global clustered map did not become ready');
 }
@@ -1072,7 +1072,7 @@ async function measureStartup(p,country,stage){
  await wait(p,target);
  const begin=Date.now();
  await target.click();
- const map=await liveMap(p,d=>d.count===4208&&d.highlights.length===1);
+ const map=await liveMap(p,d=>d.count===4208&&d.highlights.length===1,25);
  const interface_ms=Date.now()-begin;
  const receipt=await startupReceipt(p,'_r236_startup_receipt');
  const phases=await startupReceipt(p,'_r236_startup_phases');
