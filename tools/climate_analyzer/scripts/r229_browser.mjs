@@ -1068,7 +1068,20 @@ async function integratedBrowser(country){
      await setLocale(p,'ru');await fileIdle(p);await qualifySearchVisual(p,'onebuilding','ru');
      await setLocale(p,'en');await fileIdle(p);
    }
+   const startupBegan=Date.now();
    await mode(p,'geosphere','en');await picker(p,'geosphere','en');
+   if(process.env.IGE_R236_BROWSER==='1'){
+     const startup=p.locator('.st-key-_r236_startup_receipt').filter({visible:true});
+     await wait(p,startup);
+     const receipt=JSON.parse((await startup.innerText()).trim());
+     const map=await liveMap(p);
+     const startupResult={...receipt,country,interface_ms:Date.now()-startupBegan,markers:map.count};
+     await fs.writeFile(out+'/r236-startup-'+country+'.json',JSON.stringify(startupResult,null,2));
+     assert.equal(receipt.source,'persistent');assert.equal(receipt.refresh_running,false);
+     assert.ok(map.count>0);
+     assert.ok(receipt.elapsed_seconds<=2,'Local index startup exceeded 2 s');
+     assert.ok(startupResult.interface_ms<=2000,'Visible map startup exceeded 2 s');
+   }
    if(process.env.IGE_R235HF3_BROWSER==='1'){
      await fileIdle(p);await qualifySearchVisual(p,'geosphere','en');
      if(country==='AUT')await verifyDraftIsolation(p,'geosphere',['Wi','Wie','Wien']);

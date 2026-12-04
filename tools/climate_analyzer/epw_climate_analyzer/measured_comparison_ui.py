@@ -120,7 +120,9 @@ def render(st,active,render_editor):
 def editor(st,slot,activate,render_filters,render_map):
     from . import measured_public_cache as cache,measured_integration as at,dwd_universal_ui as de,meteoswiss_ui as ch
     state=st.session_state;ns="measured_compare_"+slot
-    snapshot,cache_receipt=cache.get_snapshot()
+    from . import measured_startup as startup
+    snapshot,cache_receipt=startup.browser_snapshot(st)
+    if snapshot is None:return
     if os.environ.get("IGE_R235Q_CLOUD_BROWSER")=="1":
         with st.container(key="_r235q_cache"):
             st.caption(json.dumps(cache_receipt,sort_keys=True))
@@ -148,6 +150,11 @@ def editor(st,slot,activate,render_filters,render_map):
     # every other slot by explicit widget namespaces.
     prefix="r235c_"+slot+"_"
     compare.visit_draft(state,slot,provider,sid)
+    if "disk_path" in snapshot:
+        try:
+            _,_,at_adapter,de_adapter,bundles,_=startup.restore_selected(snapshot,provider)
+        except Exception as exc:
+            st.warning(str(exc));return
     if provider=="geosphere":at.render_at_controls(st,at_adapter,row,activate,widget_prefix=prefix)
     elif provider=="dwd":de.render_controls(st,de_adapter,sid,activate,widget_prefix=prefix)
     else:ch.render_controls(st,bundles[provider],row,activate,widget_prefix=prefix)

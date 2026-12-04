@@ -1363,7 +1363,9 @@ def render_geosphere_source() -> None:
     station_by_id={}
     if integrated:
         from epw_climate_analyzer import measured_public_cache as public_cache, measured_session as continuity_ui
-        snapshot,cache_receipt=public_cache.get_snapshot()
+        from epw_climate_analyzer import measured_startup as startup
+        snapshot,cache_receipt=startup.browser_snapshot(st)
+        if snapshot is None:return
         catalogues,providers,at_adapter,de_adapter,swiss_bundles,errors=public_cache.restore(snapshot)
         if os.environ.get("IGE_R235A_BROWSER")=="1":
             import json
@@ -1557,6 +1559,11 @@ def render_geosphere_source() -> None:
 
     if integrated:
         row=filtered.loc[filtered.station_group_id.eq(selected_group_id)].iloc[0]
+        if "disk_path" in snapshot:
+            try:
+                _,_,at_adapter,de_adapter,swiss_bundles,_=startup.restore_selected(snapshot,selected_provider)
+            except Exception as exc:
+                st.warning(str(exc));return
         with right:
             with st.container(key="_r235_station_identity"):
                 st.caption(selected_group_id)
