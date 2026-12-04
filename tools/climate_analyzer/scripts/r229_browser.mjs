@@ -94,24 +94,36 @@ const rowsEvidence=[];
 const visualEvidence=[];
 async function qualifySearchVisual(p,ns,l){
  const f=await picker(p,ns,l);
- await f.locator('main[data-style-source="native"]').waitFor({timeout:30000});
- const data=await f.locator('main').evaluate(el=>{
-   const doc=window.frameElement.ownerDocument,win=doc.defaultView;
-   const row=window.frameElement.closest('[data-testid="stHorizontalBlock"]');
-   const native=[...row.querySelectorAll('[data-testid="stMultiSelect"],[data-testid="stSelectbox"]')].find(e=>e.getBoundingClientRect().width>0);
+ // Sample readiness and live reference geometry atomically: a prior native
+ // style receipt alone is not proof that the adjacent widget is still visible.
+ const handle=await f.waitForFunction(()=>{
+   const el=document.querySelector('main[data-style-source="native"]');
+   const frame=window.frameElement;
+   if(!el||!frame)return null;
+   const doc=frame.ownerDocument,win=doc.defaultView;
+   const row=frame.closest('[data-testid="stHorizontalBlock"]');
+   if(!row)return null;
+   const visible=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0;};
+   const native=[...row.querySelectorAll('[data-testid="stMultiSelect"],[data-testid="stSelectbox"]')].find(visible);
+   if(!native)return null;
    const label=native.querySelector('[data-testid="stWidgetLabel"]');
+   if(!label||!visible(label))return null;
    const labelText=label.querySelector("p")||label;
    const input=el.querySelector('#query'),heading=el.querySelector('#heading');
    const s=getComputedStyle(input),h=getComputedStyle(heading),n=win.getComputedStyle(labelText);
    const lr=label.getBoundingClientRect(),wr=native.getBoundingClientRect();
    const boxes=[...native.querySelectorAll('div,button,[role=combobox]')].map(e=>({r:e.getBoundingClientRect(),s:win.getComputedStyle(e)})).filter(({r,s})=>r.width>=wr.width*.8&&r.height>=28&&r.height<=80&&r.top>=lr.bottom-2&&(s.backgroundColor!=='transparent'&&s.backgroundColor!=='rgba(0, 0, 0, 0)'||parseFloat(s.borderTopWidth)>0)).sort((a,b)=>a.r.top-b.r.top||Number(b.s.backgroundColor!=='rgba(0, 0, 0, 0)')-Number(a.s.backgroundColor!=='rgba(0, 0, 0, 0)')||b.r.width-a.r.width||b.r.height-a.r.height);
    const box=boxes[0],ir=input.getBoundingClientRect();
+   if(!box||!ir.width||!ir.height)return null;
    return {ns:el.dataset.namespace,locale:document.documentElement.lang,source:el.dataset.styleSource,
+     revision:Number(el.dataset.styleRevision||0),
      isolated:el.dataset.isolated,label:{font:h.fontFamily,size:h.fontSize,weight:h.fontWeight},nativeLabel:{font:n.fontFamily,size:n.fontSize,weight:n.fontWeight},
      field:{height:ir.height,background:s.backgroundColor,radius:s.borderRadius,size:s.fontSize},
      nativeField:{height:box.r.height,background:box.s.backgroundColor,radius:box.s.borderRadius},
      verticalDelta:window.frameElement.getBoundingClientRect().top+ir.top-box.r.top};
- });
+ },null,{timeout:30000});
+ const data=await handle.jsonValue();await handle.dispose();
+ assert.equal(data.ns,ns);assert.equal(data.locale,l);
  visualEvidence.push(data);
  await fs.writeFile(out+'/r235hf3-visual-parity.json',JSON.stringify(visualEvidence,null,2));
  assert.deepEqual(data.label,data.nativeLabel,'Native label typography mismatch');
@@ -120,23 +132,42 @@ async function qualifySearchVisual(p,ns,l){
  assert.equal(data.field.radius,data.nativeField.radius);
  assert.ok(Math.abs(data.verticalDelta)<=3,'Search and native controls not aligned: '+JSON.stringify(data));
  assert.equal(data.isolated,'true');
+ return data;
 }
 async function qualifyDelayedSearchStyle(p,ns,l){
  const f=await picker(p,ns,l);
+ const initial=await qualifySearchVisual(p,ns,l);
  const before=await f.locator('main').getAttribute('data-query');
  const frame=await f.frameElement();
  await frame.evaluate(el=>{
    const row=el.closest('[data-testid="stHorizontalBlock"]');
    const widgets=[...row.querySelectorAll('[data-testid="stMultiSelect"],[data-testid="stSelectbox"]')];
    if(!widgets.length)throw Error('Missing native widgets');
-   const styles=widgets.map(w=>[w,w.style.display]);
-   for(const [w] of styles)w.style.display='none';
-   setTimeout(()=>{for(const [w,v] of styles)w.style.display=v;},250);
+   el.__r236TestHidden=widgets.map(w=>[w,w.style.getPropertyValue('display'),w.style.getPropertyPriority('display')]);
+   for(const [w] of el.__r236TestHidden)w.style.setProperty('display','none','important');
  });
- // No artificial remount: trigger theme resampling through normal resize event.
- await f.evaluate(()=>window.dispatchEvent(new Event('resize')));
- await qualifySearchVisual(p,ns,l);
+ try{
+   // Do not race a 250 ms timer against the sampler. Observe the actual
+   // unavailable state, then restore the native siblings in a finally block.
+   await f.evaluate(()=>window.dispatchEvent(new Event('resize')));
+   await f.locator('main[data-style-source="pending"]').waitFor({timeout:10000});
+ }finally{
+   await frame.evaluate(el=>{
+     for(const [w,v,priority] of el.__r236TestHidden||[]){
+       if(v)w.style.setProperty('display',v,priority);else w.style.removeProperty('display');
+     }
+     delete el.__r236TestHidden;
+   });
+ }
+ await f.waitForFunction(revision=>{
+   const main=document.querySelector('main[data-style-source="native"]');
+   return main&&Number(main.dataset.styleRevision)>revision;
+ },initial.revision,{timeout:30000});
+ const recovered=await qualifySearchVisual(p,ns,l);
+ assert.ok(recovered.revision>initial.revision,'No fresh visual synchronization after restoration');
  assert.equal(await f.locator('main').getAttribute('data-query'),before);
+ visualEvidence.push({ns,locale:l,phase:'delayed-reference-recovery',beforeRevision:initial.revision,afterRevision:recovered.revision,status:'PASS'});
+ await fs.writeFile(out+'/r235hf3-visual-parity.json',JSON.stringify(visualEvidence,null,2));
 }
 
 async function checkUnified(p,l,ns='onebuilding',expectedId=null){
@@ -1077,6 +1108,7 @@ async function qualifyPhysicalDomain(p,country,sourceCsv=null){
 }
 
 const startupEvidence=[];
+const benchmarkOnly=process.env.IGE_R236_BENCHMARK_ONLY==='1';
 async function startupReceipt(p,key){
  const loc=p.locator('.st-key-'+key).getByTestId('stText').filter({visible:true});
  const deadline=Date.now()+30000;
@@ -1089,10 +1121,10 @@ async function startupReceipt(p,key){
 async function measureStartup(p,country,stage){
  const target=p.getByText(cats.en['source.mode.geosphere'],{exact:true}).filter({visible:true});
  await wait(p,target);
- const begin=Date.now();
+ const begin=performance.now();
  await target.click();
  const map=await liveMap(p,d=>d.count===4208&&d.highlights.length===1,25);
- const interface_ms=Date.now()-begin;
+ const interface_ms=Math.round((performance.now()-begin)*1000)/1000;
  const receipt=await startupReceipt(p,'_r236_startup_receipt');
  const phases=await startupReceipt(p,'_r236_startup_phases');
  const resources=await map.f.evaluate(()=>performance.getEntriesByType('resource').map(e=>({
@@ -1141,6 +1173,31 @@ function assertStartupQualification(country){
  assert.equal(results.length,2,'Cold/warm startup evidence incomplete');
  assert.ok(results.every(e=>e.passed),'Startup performance target not met: '+JSON.stringify(results.map(({stage,interface_ms,target_ms})=>({stage,interface_ms,target_ms}))));
  assert.equal(results.find(e=>e.stage==='warm').preloaded,'true','Registered static bundle prefetch not confirmed: '+JSON.stringify(results.map(e=>e.preloadReceipt)));
+}
+
+async function runIndependentStartupBenchmark(country){
+ const sample=Number(process.env.IGE_R236_BENCHMARK_SAMPLE);
+ assert.ok(Number.isInteger(sample)&&sample>=1&&sample<=5,'Explicit benchmark sample 1..5 required');
+ const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900},acceptDownloads:true});
+ const p=await context.newPage();
+ const record={country,sample,server:'fresh-process',browser:'fresh-context',app_entry_ms:null,error:null,measurements:startupEvidence};
+ try{
+   const begin=performance.now();
+   await p.goto(root);await locale(p,'en');
+   await wait(p,p.getByText(cats.en['source.mode.geosphere'],{exact:true}).filter({visible:true}));
+   record.app_entry_ms=Math.round((performance.now()-begin)*1000)/1000;
+   // No artificial dwell, no waiting for prefetch, no Find Climate warm-up.
+   await qualifyColdWarmStartup(p,country);
+ }catch(e){
+   record.error=String(e);
+   await p.screenshot({path:out+'/r236-benchmark-'+country+'-'+sample+'-failure.png',fullPage:true}).catch(()=>{});
+ }finally{
+   await fs.writeFile(out+'/r236-benchmark-'+country+'-'+sample+'.json',JSON.stringify(record,null,2));
+   console.log('R236 BENCHMARK SAMPLE '+JSON.stringify(record));
+   await context.close();
+ }
+ // Do not stop a series after an over-limit or broken sample. The independent
+ // aggregate gate rejects errors, missing evidence and every over-limit run.
 }
 
 async function integratedBrowser(country){
@@ -1596,7 +1653,8 @@ async function epwReleaseBrowser(){
 }
 
 try{
- if(epwReleaseOnly){await epwReleaseBrowser();}
+ if(benchmarkOnly){await runIndependentStartupBenchmark(r235Country);}
+ else if(epwReleaseOnly){await epwReleaseBrowser();}
  else if(compareOnly){await comparisonMeasuredBrowser();}
  else if(continuityOnly){await continuityBrowser();}
  else if(r235Country==='CHE'||swissOnly){await swissBrowser();if(process.env.IGE_R236_BROWSER==='1')assertStartupQualification('CHE');}

@@ -62,8 +62,11 @@ function height(){const h=Math.ceil(args?.compact?main.getBoundingClientRect().h
 const root=document.documentElement;
 const put=(key,value)=>{if(value&&root.style.getPropertyValue("--"+key)!==String(value))root.style.setProperty("--"+key,String(value));};
 let styleFrame=0,styleTheme="",styleRow=null,styleDoc=null,styleObserved=null,styleWatch=null,themeWatch=null,styleResize=null;
-let fontRules=new Set(),styleRetry=0,styleRetryCount=0,styleDisposed=false;
+let fontRules=new Set(),styleRetry=0,styleRetryCount=0,styleDisposed=false,styleRevision=0;
 function retryNativeStyle(){
+  // Retain the last valid CSS for display, but never advertise stale
+  // measurements as current while the adjacent control is unavailable.
+  main.dataset.styleSource="pending";
   if(styleDisposed||styleRetry||styleRetryCount>=20)return;
   styleRetryCount++;
   styleRetry=setTimeout(()=>{styleRetry=0;scheduleNativeStyle();},100);
@@ -145,12 +148,13 @@ function syncNativeStyle(){
       "placeholder":placeholder?.color||fs.color,"placeholder-opacity":placeholder?.opacity||".55"
     };
     for(const [k,v] of Object.entries(values))put(k,v);
+    main.dataset.styleRevision=String(++styleRevision);
     main.dataset.styleSource="native";
     clearTimeout(styleRetry);styleRetry=0;styleRetryCount=0;
     if(styleObserved!==control.e){
       styleResize.disconnect();styleResize.observe(row);styleResize.observe(control.e);styleResize.observe(label);styleObserved=control.e;
     }
-  }catch{ /* The standard theme message remains the supported fallback. */ }
+  }catch{retryNativeStyle(); /* The standard theme remains the supported fallback. */ }
 }
 function applyTheme(t){
   const mapped={"text":t.textColor,"bg":t.secondaryBackgroundColor,"primary":t.primaryColor,

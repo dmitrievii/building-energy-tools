@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.36 HF5 prefetch, search visual stability and startup qualification
+name: Climate Analyzer R2.36 HF6 comparison and repeated independent startup qualification
 on:
   push:
     branches: [climate-analyzer-r236]
@@ -171,4 +171,67 @@ jobs:
         if: always()
         with:
           name: r235c-comparison-browser
+          path: tools/climate_analyzer/artifacts/r229
+
+  repeated-startup:
+    needs: official-seed
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        country: [AUT, DEU, CHE]
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    env:
+      IGE_R235_MEASURED: '1'
+      IGE_R235B_SCIENCE: '1'
+      IGE_R235_BROWSER_COUNTRY: ${{ matrix.country }}
+      IGE_R236_STARTUP: '1'
+      IGE_R236_BROWSER: '1'
+      IGE_R236_BENCHMARK_ONLY: '1'
+      IGE_R236_CATALOGUE: ${{ github.workspace }}/tools/climate_analyzer/artifacts/r236-empty/measured-v1.sqlite
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: |
+          python -m pip install -r requirements.txt
+          npm install --no-save playwright-core@1.55.0
+      - run: |
+          node --check scripts/r229_browser.mjs
+          node --test scripts/r236_benchmark_stats.test.mjs
+      - name: Five independent fresh-server and fresh-browser trials
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/r229
+          for i in 1 2 3 4 5; do
+            log="artifacts/r229/r236-benchmark-server-$i.log"
+            python -m streamlit run app.py --server.headless true --server.port 8513 > "$log" 2>&1 &
+            pid=$!
+            cleanup() { kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; }
+            trap cleanup EXIT
+            ready=0
+            for n in $(seq 1 60); do
+              if curl -fsS http://127.0.0.1:8513/_stcore/health; then ready=1; break; fi
+              sleep 1
+            done
+            if [ "$ready" = 1 ]; then
+              IGE_R236_BENCHMARK_SAMPLE="$i" node scripts/r229_browser.mjs || echo "Sample $i runner failed; aggregate will reject missing/invalid evidence."
+            else
+              echo "Sample $i server not ready; aggregate will reject missing evidence."
+            fi
+            cleanup
+            trap - EXIT
+          done
+      - name: Strict aggregate latency and lifecycle gate
+        if: always()
+        run: node scripts/r236_benchmark_stats.mjs "$IGE_R235_BROWSER_COUNTRY" artifacts/r229
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r236-repeated-startup-${{ matrix.country }}
           path: tools/climate_analyzer/artifacts/r229
