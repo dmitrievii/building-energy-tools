@@ -406,8 +406,8 @@ try {
 
   const sourceOpen = await chooseAndWait(
     page,
-    'GeoSphere Austria',
-    'GeoSphere Austria — measured historical station data',
+    'Measured Climate',
+    'Find measured climate data',
     45_000,
   );
   appFrame = sourceOpen.frame;

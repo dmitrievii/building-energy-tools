@@ -1,0 +1,273 @@
+"""Universal DWD adapter: original fixed-cadence engine plus native KL calendars.
+
+A catalogue entry is not production admission. No annual or monthly value is
+expanded to hours. The old fixed-cadence numerical frame is returned unchanged.
+"""
+from datetime import datetime, time, timezone, timedelta
+from urllib.parse import urlsplit
+import re
+
+import numpy as np
+import pandas as pd
+import requests
+
+from . import dwd as legacy
+from . import dwd_calendar as kl
+from .climate_model import (CANONICAL_VARIABLES, CanonicalClimateDataset,
+                            ClimateLocation, ClimateTemporalMetadata, ClimateProvenance)
+from .dataset_binding import BoundClimateDataset, FieldBinding
+from .provider_contract import CollectionKey, StationKey, Station, Variable, Coverage, Evidence, Statistic
+from .temporal_contract import Resolution, ReferenceRole
+
+COLLECTIONS = (
+    CollectionKey("dwd","cdc-10min",Resolution.TEN_MINUTE),
+    CollectionKey("dwd","cdc-hourly",Resolution.HOURLY),
+    CollectionKey("dwd","cdc-daily-kl",Resolution.DAILY),
+    CollectionKey("dwd","cdc-monthly-kl",Resolution.MONTHLY),
+    CollectionKey("dwd","cdc-annual-kl",Resolution.ANNUAL),
+)
+FIXED={Resolution.TEN_MINUTE:10,Resolution.HOURLY:60}
+NOMINAL={Resolution.DAILY:1440,Resolution.MONTHLY:43200,Resolution.ANNUAL:525600}
+# Native units from the frozen DWD product conversion specifications.
+# No canonical mapping is inferred for calendar statistics.
+FIXED_UNITS = {
+    "TT_10":"°C","RF_10":"%","PP_10":"hPa","FF_10":"m/s","DD_10":"°",
+    "GS_10":"J/cm²","DS_10":"J/cm²","LS_10":"J/cm²","SD_10":"h",
+    "RWS_10":"mm","RWS_DAU_10":"min","TT_TU":"°C","RF_TU":"%","P0":"hPa",
+    "F":"m/s","D":"°","R1":"mm","SD_SO":"min","FX_911":"m/s",
+    "FG_LBERG":"J/cm²","FD_LBERG":"J/cm²","ATMO_LBERG":"J/cm²",
+    "V_TE010":"°C","V_TE020":"°C","V_TE050":"°C","V_TE100":"°C",
+}
+UTC=timezone.utc
+
+def _label(day):
+    return datetime.combine(day,time.min,tzinfo=UTC)
+
+def _get_kl(url):
+    parsed=urlsplit(url)
+    expected=("/climate_environment/CDC/observations_germany/climate/"
+              r"(?:daily|monthly|annual)/kl/historical/"
+              r"(?:[a-z]+_KL_[0-9]{5}_[0-9]{8}_[0-9]{8}_hist\.zip|KL_(?:Tageswerte|Monatswerte|Jahreswerte)_Beschreibung_Stationen\.txt)?")
+    if (parsed.scheme!="https" or parsed.netloc!="opendata.dwd.de"
+            or parsed.query or parsed.fragment or not re.fullmatch(expected,parsed.path)):
+        raise ValueError("Invalid official historical KL URL")
+    with requests.get(url,timeout=(10,90),stream=True,allow_redirects=False) as response:
+        if response.status_code!=200:
+            raise ValueError(f"DWD KL HTTP status {response.status_code}")
+        data=bytearray()
+        for chunk in response.iter_content(chunk_size=65536):
+            data.extend(chunk)
+            if len(data)>kl.MAX_ZIP:
+                raise ValueError("DWD KL download exceeds size limit")
+        return bytes(data)
+
+def fetch_kl_catalogue(resolution,get=_get_kl):
+    metadata=legacy.parse_station_metadata(get(kl.station_list_url(resolution)))
+    archives=kl.parse_index(resolution,get(kl.directory(resolution)).decode("utf-8"))
+    by_id={}
+    for archive in archives:
+        by_id.setdefault(archive.station_id,[]).append(archive)
+    rows=metadata.loc[metadata.station_id.isin(by_id)].copy()
+    if rows.empty:
+        raise ValueError("No matching KL stations and archives")
+    rows["valid_from"]=rows.station_id.map(lambda k:min(a.start for a in by_id[k]).isoformat())
+    rows["valid_to"]=rows.station_id.map(lambda k:max(a.end for a in by_id[k]).isoformat())
+    rows["has_global_radiation"]=None
+    rows["has_sunshine"]=None # resource support is not station sensor evidence
+    rows["station_type"]="DWD CDC historical KL"
+    rows["is_active"]=None
+    return rows.reset_index(drop=True),archives
+
+def _canonical_unit(name):
+    if name=="total_precipitation_depth_mm":
+        return "mm"
+    return CANONICAL_VARIABLES[name].unit
+
+def _fixed_range(request):
+    minutes=FIXED[request.station.collection.resolution]
+    start,stop=pd.Timestamp(request.start_utc),pd.Timestamp(request.end_utc)
+    if start!=start.floor(f"{minutes}min") or stop!=stop.floor(f"{minutes}min"):
+        raise ValueError("Request must align with fixed UTC reference labels")
+    return minutes,start,stop
+
+def _calendar_range(request):
+    start,stop=request.start_utc,request.end_utc
+    if start.time()!=time.min or stop.time()!=time.min:
+        raise ValueError("Calendar requests require midnight label boundaries")
+    resolution=request.station.collection.resolution.value
+    a,b=start.date(),stop.date()
+    kl.period_count(resolution,a,b)
+    return resolution,a,b
+
+class DWDProviderAdapter:
+    provider_id="dwd"
+
+    def __init__(self,*,fixed_get=None,calendar_get=None,catalogue_loader=None):
+        self._fixed_get=fixed_get or legacy._get
+        self._calendar_get=calendar_get or _get_kl
+        self._catalogue_loader=catalogue_loader
+        self._catalogues={}
+
+    def collections(self):
+        return COLLECTIONS
+
+    def bundle(self,key):
+        if key not in COLLECTIONS:
+            raise ValueError("Unknown DWD collection")
+        if key not in self._catalogues:
+            if self._catalogue_loader is not None:
+                rows,archives=self._catalogue_loader(key)
+            elif key.resolution in FIXED:
+                rows,archives=legacy.fetch_catalogue(self._fixed_get,FIXED[key.resolution])
+            else:
+                rows,archives=fetch_kl_catalogue(key.resolution.value,self._calendar_get)
+            if rows.station_id.astype(str).duplicated().any():
+                raise ValueError("Duplicate DWD catalogue station")
+            self._catalogues[key]=(rows,tuple(archives))
+        return self._catalogues[key]
+
+    def _station(self,key):
+        rows,_=self.bundle(key.collection)
+        matches=rows.loc[rows.station_id.astype(str)==key.native_id]
+        if len(matches)!=1:
+            raise ValueError("DWD station is not uniquely admitted")
+        return matches.iloc[0].to_dict()
+
+    def stations(self,collection):
+        rows,_=self.bundle(collection)
+        return tuple(Station(StationKey(collection,str(r.station_id)),str(r.name),
+                             float(r.latitude),float(r.longitude))
+                     for r in rows.itertuples(index=False))
+
+    def _archives(self,key):
+        self._station(key)
+        _,archives=self.bundle(key.collection)
+        return tuple(a for a in archives if a.station_id==key.native_id)
+
+    def variables(self,station):
+        files=self._archives(station)
+        if not files:
+            return ()
+        if station.collection.resolution not in FIXED:
+            resolution=station.collection.resolution.value
+            source=kl.BASE+resolution+"/kl/"
+            return tuple(Variable(name,field.unit,Statistic(field.statistic),
+                                  ReferenceRole.PROVIDER_REFERENCE,None,source)
+                         for name,field in kl.FIELDS[resolution].items())
+        minutes=FIXED[station.collection.resolution]
+        products=legacy.available_products(files,station.native_id,minutes)
+        out=[]
+        for product in products:
+            for field,(canonical,factor) in legacy.products_for(minutes)[product][2].items():
+                out.append(Variable(product+":"+field,FIXED_UNITS[field],Statistic.PROVIDER_DEFINED,
+                                    ReferenceRole.PROVIDER_REFERENCE,canonical,
+                                    legacy.CDC_BASE+("10_minutes/" if minutes==10 else "hourly/")+product+"/"))
+        return tuple(out)
+
+    def coverage(self,station):
+        files=self._archives(station)
+        rows=[]
+        for archive in files:
+            # Bounds are archive/date label envelopes only, not verified UTC
+            # measurement windows. No per-field completeness is inferred.
+            if station.collection.resolution in FIXED:
+                start=archive.start.to_pydatetime()
+                stop=(archive.end+pd.Timedelta(days=1)).to_pydatetime()
+            else:
+                start,stop=_label(archive.start),_label(archive.end+timedelta(days=1))
+            rows.append(Coverage(station,None,start,stop,Evidence.ARCHIVE,archive.url))
+        for variable in self.variables(station):
+            rows.append(Coverage(station,variable.native_id,None,None,Evidence.RESOURCE,
+                                 variable.semantics_reference))
+        return tuple(rows)
+
+    def _selection(self,request):
+        variables={v.native_id:v for v in self.variables(request.station)}
+        if not set(request.variable_ids)<=variables.keys():
+            raise ValueError("Unavailable native DWD variables")
+        if request.quality_flag_ids:
+            raise ValueError("DWD report-level quality codes are always retained; no independent flag selection")
+        return tuple(variables[v] for v in request.variable_ids)
+
+    def estimate_records(self,request):
+        self._selection(request)
+        if request.station.collection.resolution in FIXED:
+            minutes,start,stop=_fixed_range(request)
+            return int((stop-start)/pd.Timedelta(minutes=minutes))
+        resolution,start,stop=_calendar_range(request)
+        return kl.period_count(resolution,start,stop)
+
+    def fetch_bound(self,request):
+        station=self._station(request.station)
+        files=self._archives(request.station)
+        variables=self._selection(request)
+        if request.station.collection.resolution in FIXED:
+            minutes,start,stop=_fixed_range(request)
+            columns=tuple(v.canonical_id for v in variables)
+            if len(set(columns))!=len(columns):
+                raise ValueError("Ambiguous legacy canonical DWD alias")
+            dataset=legacy.fetch_station_dataset(station,files,start,stop-pd.Timedelta(minutes=1),
+                columns,get=self._fixed_get,minutes=minutes)
+            if dataset.climate_id!=f"dwd:{minutes}min:historical:{request.station.native_id}":
+                raise ValueError("DWD returned climate identity mismatch")
+            # All legacy flags and time diagnostics remain in the original frame.
+            return BoundClimateDataset(dataset,request,tuple(FieldBinding(v,c) for v,c in zip(variables,columns)))
+        resolution,start,stop=_calendar_range(request)
+        merged={}
+        receipts=[]
+        for archive in files:
+            if archive.end<start or archive.start>=stop:
+                continue
+            rows,receipt=kl.read_archive(archive,self._calendar_get(archive.url),
+                                         request.variable_ids,start,stop)
+            receipts.append(receipt)
+            for label,row in rows.items():
+                if label in merged and merged[label]!=row:
+                    raise ValueError("Conflicting overlapping KL archives")
+                merged[label]=row
+        if not merged:
+            raise ValueError("No native KL records in request")
+        data=pd.DataFrame.from_dict(merged,orient="index").sort_index()
+        data.index=pd.DatetimeIndex(pd.to_datetime(data.index,utc=True),name="timestamp")
+        if not np.isfinite(data[list(request.variable_ids)].to_numpy(dtype=float,na_value=np.nan)).any():
+            raise ValueError("No finite selected KL observations")
+        metadata={}
+        for v in variables:
+            field=kl.FIELDS[resolution][v.native_id]
+            metadata[v.native_id]={"long_name":field.description,"unit":field.unit,
+                "description":field.description,"statistic":field.statistic,
+                "quality_group":field.quality_group,"aggregation_admitted":False,
+                "measurement_bounds_known":False}
+        data.attrs.update(canonical_native_resolution=resolution,
+            canonical_analysis_resolution=resolution,canonical_frame_role="native-"+resolution,
+            canonical_requested_start=_label(start).isoformat(),
+            canonical_requested_end_exclusive=_label(stop).isoformat(),
+            native_parameter_metadata=metadata,native_calendar_capability_only=True,
+            provider_reference_label_columns=("MESS_DATUM",) if resolution=="daily" else
+            ("MESS_DATUM_BEGINN","MESS_DATUM_ENDE"),
+            dwd_archive_receipts=tuple(receipts),dwd_period_label_clock="calendar index; not measurement UTC",
+            dwd_quality_columns=tuple(c for c in data.columns if re.fullmatch(r"QN(?:_[0-9]+)?",c)))
+        dataset=CanonicalClimateDataset(
+            climate_id=f"dwd:cdc-{resolution}-kl:{request.station.native_id}",
+            display_name=str(station["name"])+f" — DWD {resolution}",data=data,
+            location=ClimateLocation(float(station["latitude"]),float(station["longitude"]),
+                float(station["elevation_m"]),str(station["name"]),str(station["state"]),
+                "Germany",request.station.native_id),
+            temporal=ClimateTemporalMetadata(NOMINAL[request.station.collection.resolution],
+                "historical","UTC","unknown",tuple(sorted(set(data.index.year)))),
+            provenance=ClimateProvenance("Deutscher Wetterdienst (DWD)",request.station.collection.collection,
+                "DWD CDC historical KL ZIP",str(station["name"]),
+                "\n".join(r["url"] for r in receipts),request.station.native_id,
+                datetime.now(UTC).isoformat(),
+                ("Native published calendar statistics; no resampling.",
+                 "Original declared dates and report-level QN codes retained.",
+                 "UTC index is a reference-period coordinate, not physical measurement bounds.",
+                 "Annual unit and QN group dictionary corroborated by published secondary sources; no aggregation admission.",
+                 "Current station coordinates do not establish historic site homogeneity.")))
+        fields=tuple(FieldBinding(v,v.native_id,
+                     metadata[v.native_id]["quality_group"] if metadata[v.native_id]["quality_group"] in data else None)
+                     for v in variables)
+        return BoundClimateDataset(dataset,request,fields)
+
+    def fetch(self,request):
+        return self.fetch_bound(request).dataset

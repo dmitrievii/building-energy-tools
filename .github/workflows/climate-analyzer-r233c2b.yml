@@ -1,0 +1,108 @@
+name: Climate Analyzer R2.33C2B scientific candidate
+on:
+  push:
+    branches: [climate-analyzer-r233c-q0-evidence]
+    paths:
+      - 'tools/climate_analyzer/epw_climate_analyzer/meteoswiss*.py'
+      - '!tools/climate_analyzer/epw_climate_analyzer/meteoswiss_ui.py'
+      - 'tools/climate_analyzer/tests/test_r233c[12]*.py'
+      - 'tools/climate_analyzer/tests/test_r233c_q*.py'
+      - '.github/workflows/climate-analyzer-r233c2*.yml'
+  pull_request:
+    paths:
+      - 'tools/climate_analyzer/epw_climate_analyzer/meteoswiss_registry.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/meteoswiss_scientific.py'
+      - 'tools/climate_analyzer/tests/test_r233c2b_meteoswiss_scientific.py'
+      - '.github/workflows/climate-analyzer-r233c2b.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: r233c2b-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  numerical-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt pytest
+      - run: python -m pytest -q tests/test_r233c1_meteoswiss.py tests/test_r233c2_meteoswiss_physics.py tests/test_r233c2a_meteoswiss_audit.py tests/test_r233c2b_meteoswiss_scientific.py
+  official-registry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - name: Official dictionary and inventory reconciliation
+        run: |
+          python - <<'PY'
+          import json
+          from collections import Counter
+          from pathlib import Path
+          from epw_climate_analyzer.meteoswiss import META, fetch_bytes, read_csv, discover_assets, load_asset
+          from epw_climate_analyzer.meteoswiss_registry import REGISTRY, reconcile_dictionary, normalize_all
+          from epw_climate_analyzer.meteoswiss_physics import inventory_windows
+          out=Path("r233c2b-evidence")
+          out.mkdir(exist_ok=True)
+          def write(name,obj):
+              (out/name).write_text(json.dumps(obj,ensure_ascii=False,indent=2),encoding="utf-8")
+          parameters=read_csv(fetch_bytes(META["parameters"]))
+          inventory=read_csv(fetch_bytes(META["datainventory"]))
+          write("source_metadata.json", {"parameters":json.loads(parameters.to_json(orient="records")),
+                                         "inventory_headers":list(inventory.columns),"inventory_rows":len(inventory)})
+          audit=reconcile_dictionary(parameters)
+          write("registry.json",{"counts":dict(Counter(x["status"] for x in audit.values())),
+                                 "candidate_codes_missing_from_dictionary":sorted(set(REGISTRY)-set(audit)),
+                                 "official_rows":audit})
+          probes=[]; errors=[]
+          for station in ("BER","LUG","DAV"):
+              try:
+                  windows=inventory_windows(inventory,station)
+                  assets=discover_assets(station)
+                  for res in "thdmy":
+                      candidates=[a for a in assets if a.resolution==res]
+                      if not candidates:
+                          errors.append({"station":station,"resolution":res,"error":"no archive"})
+                          continue
+                      a=sorted(candidates,key=lambda x:x.name)[-1]
+                      try:
+                          raw=load_asset(a)
+                          normalized,report=normalize_all(raw,audit,windows)
+                          probes.append({"station":station,"resolution":res,"archive":a.name,
+                              "rows":len(raw),"normalized":len(normalized),"columns":report})
+                          if not any(x["status"]=="mapped" for x in report.values()):
+                              errors.append({"station":station,"resolution":res,"error":"no valid mapped fields"})
+                      except Exception as exc:
+                          errors.append({"station":station,"resolution":res,"error":str(exc)})
+                      write("probes.json",{"probes":probes,"errors":errors})
+              except Exception as exc:
+                  errors.append({"station":station,"error":str(exc)})
+                  write("probes.json",{"probes":probes,"errors":errors})
+          unmatched=[k for k,v in audit.items() if v["status"] not in ("matched","native_matched")]
+          summary={"official_codes":len(audit),"candidate_codes":len(REGISTRY),
+                   "unmatched":unmatched,"native_only_codes":[k for k,v in audit.items() if v["status"]=="native_matched"],"missing_candidates":sorted(set(REGISTRY)-set(audit)),
+                   "payload_probe_count":len(probes),"errors":errors}
+          write("summary.json",summary)
+          print(json.dumps(summary,indent=2))
+          if unmatched or summary["missing_candidates"] or errors:
+              raise ValueError("Unresolved official registry differences; review evidence before admission")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r233c2b-scientific-evidence
+          path: tools/climate_analyzer/r233c2b-evidence/
+          if-no-files-found: warn

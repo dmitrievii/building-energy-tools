@@ -1,0 +1,101 @@
+name: Climate Analyzer R2.34D-Q admission qualification
+on:
+  push:
+    branches: [climate-analyzer-r234d-q]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scientific:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.14']
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -r requirements.txt pytest
+      - run: python -m compileall -q app.py epw_climate_analyzer tests
+      - name: Universal contracts and KL semantics
+        run: python -m pytest -v tests/test_r234a_universal_contract.py tests/test_r234d_calendar.py tests/test_r234d_provider.py tests/test_r234dq_semantics.py -k 'not test_live'
+      - name: Live official archive replay and conservation diagnostics
+        if: matrix.python == '3.14'
+        env:
+          IGE_R234D_LIVE: '1'
+          IGE_R234DQ_LIVE: '1'
+        run: python -m pytest -v -s tests/test_r234d_provider.py tests/test_r234dq_semantics.py -k test_live
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.python == '3.14'
+        with:
+          name: r234dq-scientific
+          path: tools/climate_analyzer/artifacts/r234dq
+  residual-regression:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.14']
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -r requirements.txt pytest
+      - name: Full existing regression
+        run: python -m pytest -q tests --junitxml=artifacts/r234dq-regression.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r234dq-regression-${{ matrix.python }}
+          path: tools/climate_analyzer/artifacts/r234dq-regression.xml
+  shared-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    env:
+      IGE_R234D_DWD_UNIVERSAL: '1'
+      IGE_R234DQ_BROWSER: '1'
+      IGE_R234C_NATIVE_CALENDAR: '1'
+      IGE_R234B_UNIVERSAL_GEOSPHERE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: python -m pip install -r requirements.txt
+      - run: npm install --no-save playwright-core
+      - run: node --check scripts/r229_browser.mjs
+      - name: Real shared browser, station selection, five resolutions, locale and CSV
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/r229
+          python -m streamlit run app.py --server.headless true --server.port 8513 > artifacts/r229/streamlit.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8513/_stcore/health; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8513/_stcore/health
+          node scripts/r229_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r234dq-shared-browser
+          path: tools/climate_analyzer/artifacts/r229
+  admission:
+    runs-on: ubuntu-latest
+    needs: [scientific,residual-regression,shared-browser]
+    steps:
+      - run: echo "Candidate qualification gates succeeded; integrated AT/DE/CH admission remains separate."

@@ -1,0 +1,57 @@
+name: Climate Analyzer R2.33C2A full MeteoSwiss source audit
+on:
+  push:
+    branches: [climate-analyzer-r233c-q0-evidence]
+    paths:
+      - 'tools/climate_analyzer/epw_climate_analyzer/meteoswiss*.py'
+      - '!tools/climate_analyzer/epw_climate_analyzer/meteoswiss_ui.py'
+      - 'tools/climate_analyzer/tests/test_r233c[12]*.py'
+      - 'tools/climate_analyzer/tests/test_r233c_q*.py'
+      - '.github/workflows/climate-analyzer-r233c2*.yml'
+  pull_request:
+    paths:
+      - 'tools/climate_analyzer/epw_climate_analyzer/meteoswiss*.py'
+      - 'tools/climate_analyzer/tests/test_r233c*.py'
+      - '.github/workflows/climate-analyzer-r233c2a.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt pytest
+      - run: python -m pytest -q tests/test_r233c1_meteoswiss.py tests/test_r233c2_meteoswiss_physics.py tests/test_r233c2a_meteoswiss_audit.py
+  official-source-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - name: Complete metadata and STAC enumeration, bounded archive payload probes
+        run: |
+          python - <<'PY'
+          import json
+          from epw_climate_analyzer.meteoswiss_audit import audit_live
+          print(json.dumps(audit_live("r233c2a-evidence"),indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r233c2a-official-source-audit
+          path: tools/climate_analyzer/r233c2a-evidence/
+          if-no-files-found: warn

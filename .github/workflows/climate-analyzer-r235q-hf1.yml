@@ -1,0 +1,106 @@
+name: Climate Analyzer R2.35-Q HF1 targeted production closure
+on:
+  push:
+    branches: [climate-analyzer-r235-q-hf1]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: r235q-hf1-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  cloud-bounded-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build clean Python 3.12 runtime
+        run: |
+          set -euo pipefail
+          docker build -t r235q-runtime -f - . <<'DOCKER'
+          FROM python:3.12-slim
+          RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libgomp1 && rm -rf /var/lib/apt/lists/*
+          COPY tools/climate_analyzer/requirements.txt tools/climate_analyzer/requirements-cloud-constraints.txt /tmp/
+          RUN test -s /tmp/requirements-cloud-constraints.txt && pip install --no-cache-dir -r /tmp/requirements.txt && pip check
+          WORKDIR /repo
+          DOCKER
+      - name: Repository root, enforced 1536 MiB app cgroup, live comparison and session isolation
+        run: |
+          set -euo pipefail
+          export EVIDENCE="$PWD/tools/climate_analyzer/artifacts/r229"
+          mkdir -p "$EVIDENCE"
+          cd tools/climate_analyzer
+          npm install --no-save playwright-core@1.55.0
+          node --check scripts/r229_browser.mjs
+          cd ../..
+          docker run -d --name r235q-cloud --memory=1536m --memory-swap=1536m --network host \
+            -v "$PWD:/repo" -w /repo \
+            -e IGE_R235_RELEASE_PROFILE=1 -e IGE_R235Q_CLOUD_BROWSER=1 \
+            -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 \
+            r235q-runtime python -m streamlit run tools/climate_analyzer/app.py --server.port=8513
+          trap 'docker logs r235q-cloud > "$EVIDENCE/cloud.log" 2>&1 || true; docker inspect r235q-cloud > "$EVIDENCE/docker-inspect.json" || true; docker rm -f r235q-cloud >/dev/null || true' EXIT
+          docker exec r235q-cloud python -m pip list --format=json > "$EVIDENCE/cloud-packages.json"
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8513/_stcore/health
+          cd tools/climate_analyzer
+          IGE_R235C_BROWSER=1 IGE_R235Q_CLOUD_BROWSER=1 node scripts/r229_browser.mjs
+          docker stats --no-stream --format '{{json .}}' r235q-cloud > "$EVIDENCE/cloud-stats.json"
+          docker exec r235q-cloud sh -c 'cat /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events' > "$EVIDENCE/cloud-cgroup.txt"
+          test "$(docker inspect -f '{{.State.OOMKilled}}' r235q-cloud)" = false
+          test "$(docker inspect -f '{{.State.Running}}' r235q-cloud)" = true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r235q-cloud-bounded-browser
+          path: tools/climate_analyzer/artifacts/r229/
+  epw-release-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      IGE_R235_RELEASE_PROFILE: '1'
+      IGE_R235Q_EPW_BROWSER: '1'
+      IGE_GEOGRAPHIC_CACHE_DIR: /tmp/r235q-geographic-cache
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: python -m pip install -r tools/climate_analyzer/requirements.txt
+      - name: EPW native download, original comparison route and measured switching
+        run: |
+          set -euo pipefail
+          cd tools/climate_analyzer
+          npm install --no-save playwright-core@1.55.0
+          node --check scripts/r229_browser.mjs
+          mkdir -p artifacts/r229
+          python - <<'PY'
+          import csv,json
+          from pathlib import Path
+          with open('epw_climate_analyzer/data/station_catalog.csv',encoding='utf-8-sig',newline='') as source:
+              rows=[]
+              for row in csv.DictReader(source):
+                  lat,lon=float(row['latitude']),float(row['longitude'])
+                  if abs(lat-48.2085)<1 and abs(lon-16.3721)<1:
+                      rows.append(dict(name=row['name'],station_id=row['station_id'],download_url=row['download_url'],latitude=lat,longitude=lon))
+          assert rows
+          Path('artifacts/r229/catalog-file-fixture.json').write_text(json.dumps(rows,ensure_ascii=False),encoding='utf-8')
+          PY
+          cd ../..
+          python -m streamlit run tools/climate_analyzer/app.py --server.port=8513 > tools/climate_analyzer/artifacts/r229/root.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8513/_stcore/health
+          cd tools/climate_analyzer
+          node scripts/r229_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r235q-epw-release-browser
+          path: tools/climate_analyzer/artifacts/r229/

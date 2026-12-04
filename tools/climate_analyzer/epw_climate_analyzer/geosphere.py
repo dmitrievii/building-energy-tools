@@ -877,6 +877,7 @@ def fetch_station_provider_frame(
     timeout_s: int = DEFAULT_TIMEOUT_SECONDS,
     progress_callback: GeoSphereProgressCallback | None = None,
     response_capture: Callable | None = None,
+    strict_identity: bool = False,
 ) -> tuple[pd.DataFrame, tuple[str, ...]]:
     parameters = tuple(dict.fromkeys(str(item).strip() for item in provider_parameters if str(item).strip()))
     queries = plan_data_queries(station_id, start, end, parameters, resource_id=resource_id)
@@ -896,7 +897,7 @@ def fetch_station_provider_frame(
             completed_root_batches=batch_number - 1,
         )
         for payload, successful_query in completed:
-            frames.append(parse_station_data_response(payload, station_id, parameters))
+            frames.append(parse_station_data_response(payload, station_id, parameters, **({"strict_identity": True} if strict_identity else {})))
             references.append(_query_reference(successful_query, resource_id))
         _emit_progress(progress_callback, event="batch_complete", completed_batches=batch_number, total_batches=total_batches, batch_number=batch_number, query=query)
     if not frames:
@@ -923,7 +924,8 @@ def _feature_station_id(feature: Mapping[str, Any]) -> str:
 
 
 def parse_station_data_response(
-    payload: Mapping[str, Any], station_id: str, provider_parameters: Iterable[str]
+    payload: Mapping[str, Any], station_id: str, provider_parameters: Iterable[str],
+    *, strict_identity: bool = False,
 ) -> pd.DataFrame:
     timestamps = payload.get("timestamps")
     features = payload.get("features")
@@ -936,9 +938,16 @@ def parse_station_data_response(
         raise ValueError("GeoSphere station response contains duplicate timestamps.")
     wanted = str(station_id).strip()
     candidates = [feature for feature in features if isinstance(feature, Mapping)]
-    feature = next((item for item in candidates if _feature_station_id(item) == wanted), None)
-    if feature is None and len(candidates) == 1:
+    if strict_identity:
+        # Single-station API request: require exactly one explicitly identified
+        # returned feature. Never accept the legacy anonymous-feature fallback.
+        if not wanted or len(features) != 1 or len(candidates) != 1 or _feature_station_id(candidates[0]) != wanted:
+            raise ValueError(f"GeoSphere strict response identity mismatch for station {wanted}.")
         feature = candidates[0]
+    else:
+        feature = next((item for item in candidates if _feature_station_id(item) == wanted), None)
+        if feature is None and len(candidates) == 1:
+            feature = candidates[0]
     if feature is None:
         raise ValueError(f"GeoSphere response does not contain station {wanted}.")
     properties = feature.get("properties")

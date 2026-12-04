@@ -36,7 +36,7 @@ INVENTORY_BYTES_KEY="_mem_r10_inventory_bytes"
 DIAGNOSTIC_KEYS=(INVENTORY_KEY,INVENTORY_BYTES_KEY,"_mem_r5_heap_census","_mem_r5_heap_census_at")
 EXPORT_CACHE_FRACTION=.72
 PROTECTED_KEYS=("active_climate_file","active_canonical_climate","comparison_climate_payloads",
-                "canonical_comparison_climates","ige_engine_completed_product","_p6_report_items","_p6_custom_presets")
+                "canonical_comparison_climates","_r235c_measured_basket","ige_engine_completed_product","_p6_report_items","_p6_custom_presets")
 MAP_CACHE_NAMES=("station_catalog","station_group_snapshot","station_filter_options",
                  "filtered_station_groups","station_group_options","station_markers","station_group_rows")
 

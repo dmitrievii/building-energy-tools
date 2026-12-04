@@ -54,7 +54,7 @@ class ShellTests(unittest.TestCase):
                 for page in members:
                     self.assertEqual(page_label(page, "en"), sidebar_layout.short_label(page))
         for mode in SOURCE_MESSAGES:
-            self.assertEqual(source_label(mode, "en"), mode)
+            self.assertEqual(source_label(mode, "en"), "Measured Climate" if mode=="GeoSphere Austria" else mode)
         self.assertEqual(tr("report.sidebar_count", locale="en", count=1), "Report · 1 saved diagrams")
 
     def test_complete_canonical_navigation_mapping(self):

@@ -1,0 +1,47 @@
+{
+  "stage": "R2.35 FINAL",
+  "base_commit": "a7d5b1c62632e8f357a59cae9133efe3fe877117",
+  "entrypoint": "tools/climate_analyzer/app.py",
+  "configuration": ".streamlit/config.toml",
+  "dependency_file": "tools/climate_analyzer/requirements.txt",
+  "deployment_contract": "deployment/streamlit-community-cloud.json",
+  "python_version": "3.12",
+  "compatibility_python": "3.14.10",
+  "environment": {
+    "IGE_R235_RELEASE_PROFILE": "1"
+  },
+  "required_effective_flags": [
+    "IGE_R235_MEASURED",
+    "IGE_R235B_SCIENCE",
+    "IGE_R235C_COMPARE"
+  ],
+  "test_cgroup_limit_bytes": 1610612736,
+  "comparison_budget_bytes": 50331648,
+  "public_metadata_budget_bytes": 100663296,
+  "publication_status": "BETA_CANDIDATE_NOT_YET_PUBLICATION_CLEARED",
+  "public_release_allowed": false,
+  "qualification_status": "PASS_RETAINED_AND_HF2",
+  "hosted_runtime_verified": false,
+  "qualified_commit": "839fbe5c639a1ca5882d9de7015f98b26d0a91f6",
+  "qualification_runs": [
+    47203614066,
+    47308646717
+  ],
+  "default_release_profile": true,
+  "rollback_environment": {
+    "IGE_R235_RELEASE_PROFILE": "0"
+  },
+  "hosted_url": "https://building-climate-analyzer.streamlit.app/",
+  "qualification_summary": {
+    "gates_passed": 8,
+    "gates_total": 8,
+    "representative_scientific_samples_passed": 15,
+    "regression_passed_per_python": 1974,
+    "regression_subtests_per_python": 1118,
+    "regression_skipped_per_python": 11,
+    "hf2_targeted_passed_per_python": 6,
+    "hf2_targeted_skipped_per_python": 1,
+    "cloud_peak_mib": 587.8,
+    "cloud_oom_events": 0
+  }
+}

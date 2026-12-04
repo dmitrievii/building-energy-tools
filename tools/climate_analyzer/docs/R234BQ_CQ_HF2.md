@@ -1,0 +1,10 @@
+# R2.34B-Q HF2 and R2.34C-Q HF2 — Austrian qualification recovery
+
+Canonical branch: climate-analyzer-r234c-calendar-native. Parent 8e86630c5eaefb6bd401c91328c6f92c0ce24221.
+No changes to DWD, MeteoSwiss, main, or public deployment. The validated transport, numerical builders, native calendar parser and precipitation semantics are not modified.
+
+B-Q HF1 logs (run 47131064238): all three live temperature samples failed with explicit no-numeric-observations errors; fixtures passed. HF2 uses station 105 first if present and metadata-eligible, then a bounded deterministic Vienna/Graz sample (max 16) with unchanged 2024 June intervals and variables. Each attempt captures official response hashes and query parameters; an empty attempt advances only if the legacy replay fails with the identical explicit no-coverage error and query sequence. Identity, transport, schema and candidate-only errors remain fatal. A successful sample requires exact full-frame/attribute/location/provenance parity and finite observations. No passing sample means FAIL. Two new fixture checks cover candidate ordering and rejection classification. Full regression runs independently so it is not suppressed by a failed live gate.
+
+C-Q HF1 logs (run 47133541162): native numerical and live archive jobs passed; browser failed opening the required native resource. HF2 uses the existing locale-aware selector adapter when calendar is enabled; canonical resource state stays in geosphere_resource_id and a visible source receipt identifies the committed ID. Browser checks actual dropdown option, commits exact native station 105, verifies calendar form, provider filters, draft isolation, map highlight and locale persistence. Retains actual widget and popup DOM evidence on the selection path. No false claim of browser PASS or UI load/export execution. Existing C scientific tests continue to run unchanged except selector fixture reconciliation.
+
+Admission remains conditional; targeted live tests are not a full provider census. Separate integrated multi-country qualification is required.

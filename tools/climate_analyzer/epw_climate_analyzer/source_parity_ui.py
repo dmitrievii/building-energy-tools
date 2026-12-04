@@ -749,20 +749,37 @@ def _render_quality_decoded(legacy: Any, original: Callable, dataset: CanonicalC
 
 def _render_geosphere_resource_selector(legacy: Any, original: Callable) -> None:
     specs = available_resource_specs()
+    from . import native_calendar_ui as calendar_ui
+    calendar_options = tuple(calendar_ui.SPECS) if calendar_ui.enabled() else ()
+    resource_ids = [spec.resource_id for spec in specs] + list(calendar_options)
     preferred_id = "klima-v2-1h"  # Long-term climate analyses use the canonical hourly engine.
     preferred_index = next(
         (index for index, item in enumerate(specs) if item.resource_id == preferred_id), 0
     )
-    selected = st.selectbox(
-        provider_text(st.session_state,"GeoSphere dataset"),
-        [spec.resource_id for spec in specs],
-        index=preferred_index,
-        format_func=lambda resource_id: provider_text(st.session_state,resource_spec(resource_id).label),
-        key=_GEOSPHERE_RESOURCE_KEY,
-        help=(
-            provider_text(st.session_state,"10-minute data are best for recent event/detail analysis. The 1-hour resource provides the long-term historical series and enters the same canonical hourly engine without resampling.")
-        ),
-    )
+    label = provider_text(st.session_state,"GeoSphere dataset")
+    formatter = lambda resource_id: (calendar_ui.resource_label(st.session_state,resource_id)
+        if resource_id in calendar_options else provider_text(st.session_state,resource_spec(resource_id).label))
+    help_text = provider_text(st.session_state,
+        "10-minute data are best for recent event/detail analysis. The 1-hour resource provides the long-term historical series and enters the same canonical hourly engine without resampling.")
+    if calendar_options:
+        # Keep the canonical key authoritative across language-specific native
+        # widget recreation. Older source wrappers read this same key.
+        selected = localized_selectbox(st,st.session_state,label,resource_ids,
+            index=preferred_index,format_func=formatter,key=_GEOSPHERE_RESOURCE_KEY,help=help_text)
+        with st.container(key="_r234c_selected_resource"):
+            st.caption(selected)
+    else:
+        selected = st.selectbox(label,resource_ids,index=preferred_index,
+            format_func=formatter,key=_GEOSPHERE_RESOURCE_KEY,help=help_text)
+    if selected in calendar_options:
+        calendar_spec = calendar_ui.SPECS[selected]
+        st.caption(f"{selected} · {calendar_ui.resource_label(st.session_state,selected)} · {calendar_spec.doi}")
+        legacy._ensure_geosphere_dependencies()
+        legacy.cached_geosphere_metadata_bundle = lambda: calendar_ui.metadata_bundle(selected)
+        # Reuse the existing station catalogue and map. The app branches at the
+        # request tail, before any hourly widget or calculation is constructed.
+        original()
+        return
     spec = resource_spec(selected)
     st.caption(extended_message(st.session_state,"geo_resource_summary",resource=spec.resource_id,minutes=f"{spec.native_interval_minutes:g}",doi=str(spec.doi)))
 
@@ -774,8 +791,24 @@ def _render_geosphere_resource_selector(legacy: Any, original: Callable) -> None
     legacy.plan_geosphere_queries = lambda station_id, start, end, parameters: plan_data_queries(station_id, start, end, parameters, resource_id=selected)
 
     def fetch_for_resource(**kwargs: Any) -> CanonicalClimateDataset:
-        dataset = fetch_station_dataset(resource_id=selected, **kwargs)
-        mapping = supported_parameter_mapping(kwargs.get("metadata") or _cached_geosphere_resource_bundle(selected)[0], resource_id=selected)
+        # Keep a single explicit admission switch at the existing request
+        # execution boundary; the original path is unchanged by default.
+        import os
+        if os.environ.get("IGE_R234B_UNIVERSAL_GEOSPHERE") == "1":
+            from .geosphere_universal_runtime import load_candidate
+            metadata = kwargs.get("metadata") or _cached_geosphere_resource_bundle(selected)[0]
+            mapping = supported_parameter_mapping(metadata, resource_id=selected)
+            candidate_kwargs = dict(kwargs)
+            candidate_kwargs["metadata"] = metadata
+            dataset = load_candidate(
+                resource_id=selected, supported_mapping=mapping,
+                query_selector=lambda physical: provider_parameters_with_quality_flags(
+                    metadata, physical, resource_id=selected),
+                **candidate_kwargs,
+            )
+        else:
+            dataset = fetch_station_dataset(resource_id=selected, **kwargs)
+            mapping = supported_parameter_mapping(kwargs.get("metadata") or _cached_geosphere_resource_bundle(selected)[0], resource_id=selected)
         dataset.data.attrs[PROVIDER_TO_CANONICAL_ATTR] = {name: field.canonical_name for name, field in mapping.items()}
         return dataset
 
@@ -784,6 +817,8 @@ def _render_geosphere_resource_selector(legacy: Any, original: Callable) -> None
     original_caption = legacy.st.caption
     if selected != GEOSPHERE_RESOURCE_ID:
         def resource_caption(body: Any, *args: Any, **kwargs: Any):
+            if str(legacy.st.session_state.get("_r233_measured_station_key","")).startswith("meteoswiss:"):
+                return original_caption(body,*args,**kwargs)
             if isinstance(body, str):
                 body = body.replace("`klima-v2-10min`", f"`{selected}`")
                 body = body.replace("10-minute source data", "hourly source data")
@@ -868,6 +903,9 @@ def _render_psychrometric_integrity_footer(
 
 
 def _render_canonical_analysis(legacy: Any, dataset: CanonicalClimateDataset) -> None:
+    if dataset.data.attrs.get("native_calendar_capability_only") is True or dataset.data.attrs.get("native_observation_capability_only") is True:
+        from .native_calendar_ui import render_analysis
+        return render_analysis(legacy,dataset)
     legacy._ensure_analysis_dependencies(include_solar=True, include_comparison=True)
     supported = set(available_historical_pages(dataset.data))
     supported.add("Sky and Daylight")  # geometry requires date + latitude only
@@ -1075,6 +1113,11 @@ def _render_canonical_analysis(legacy: Any, dataset: CanonicalClimateDataset) ->
             visible_record_count=len(filtered_df),
         )
 
+
+# Direct boundary aliases for deterministic unit tests; runtime composition
+# still installs and exercises the complete legacy chain independently.
+_r235_base_resource_selector=_render_geosphere_resource_selector
+_r235_base_canonical_analysis=_render_canonical_analysis
 
 def install_source_parity_ui(legacy: Any) -> None:
     """Install canonical source-parity routing into the stable Streamlit shell."""

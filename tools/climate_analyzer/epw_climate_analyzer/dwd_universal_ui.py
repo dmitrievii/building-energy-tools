@@ -1,0 +1,158 @@
+"""Candidate DWD binding to the shared measured catalogue and native diagnostics."""
+from datetime import date
+import pandas as pd
+
+from .byte_cache import bounded_cache, MIB
+from .dwd_provider import DWDProviderAdapter, COLLECTIONS, FIXED, _canonical_unit
+from . import dwd_calendar as kl
+from .provider_contract import StationKey, ObservationRequest, ProviderRegistry
+from .temporal_contract import Resolution
+from .i18n.widgets import localized_selectbox, localized_multiselect
+from .i18n import get_locale
+
+_LABELS={
+    "en":("Native resolution","From date","Through date","Measured variables","Load measured climate data","Archive coverage is not verified observation coverage. Report quality codes are retained.","Provider statistics and historical reference labels; no hourly reconstruction.","Select at least one variable."),
+    "de":("Native Auflösung","Von Datum","Bis Datum","Messgrößen","Gemessene Klimadaten laden","Archivzeitraum ist keine bestätigte Messwertabdeckung. Qualitätskennzeichen bleiben erhalten.","Originalstatistiken und historische Zeitbezüge; keine Stundenrekonstruktion.","Mindestens eine Messgröße auswählen."),
+    "es":("Resolución nativa","Desde","Hasta","Variables medidas","Cargar datos climáticos medidos","La cobertura del archivo no garantiza observaciones. Se conservan los indicadores de calidad.","Estadísticas originales y referencias históricas; sin reconstrucción horaria.","Seleccione al menos una variable."),
+    "ru":("Исходное разрешение","С даты","По дату","Измеряемые величины","Загрузить измеренные климатические данные","Границы архива не гарантируют наличие измерений. Коды качества сохранены.","Исходная статистика и исторические временные метки; без восстановления часовых данных.","Выберите хотя бы одну величину."),
+}
+_RESOLUTIONS={
+    "en":("10 min","Hourly","Daily","Monthly","Annual"),
+    "de":("10 min","Stündlich","Täglich","Monatlich","Jährlich"),
+    "es":("10 min","Horario","Diario","Mensual","Anual"),
+    "ru":("10 мин","Часовые","Суточные","Месячные","Годовые"),
+}
+
+@bounded_cache(name="r234d_dwd_collection_catalogues",max_bytes=32*MIB,max_entries=5,
+               ttl=18*60*60,singleflight=True)
+def cached_bundle(collection):
+    return DWDProviderAdapter().bundle(collection)
+
+def browser_catalogue(loader=cached_bundle):
+    """Independent collection admission; one failure does not hide others."""
+    bundles,errors={},{}
+    for collection in COLLECTIONS:
+        try:
+            rows,archives=loader(collection)
+            if rows.empty:
+                raise ValueError("Empty DWD collection")
+            bundles[collection]=(rows,archives)
+        except Exception as exc:
+            errors[collection.collection]=str(exc)
+    if not bundles:
+        return None,None,errors
+    frames=[]
+    availability={}
+    for collection,(rows,_) in bundles.items():
+        frames.append(rows)
+        for sid in rows.station_id.astype(str):
+            availability.setdefault(sid,[]).append(collection.resolution.value)
+    combined=pd.concat(frames,ignore_index=True)
+    envelope=combined.groupby("station_id").agg(valid_from=("valid_from","min"),valid_to=("valid_to","max"))
+    catalog=combined.sort_values("metadata_end").drop_duplicates("station_id",keep="last").copy()
+    catalog["available_resolutions"]=catalog.station_id.map(lambda sid:tuple(availability[str(sid)]))
+    catalog["valid_from"]=catalog.station_id.map(envelope["valid_from"])
+    catalog["valid_to"]=catalog.station_id.map(envelope["valid_to"])
+    adapter=DWDProviderAdapter(catalogue_loader=bundles.__getitem__)
+    for key in bundles:
+        adapter.bundle(key)
+    return catalog.reset_index(drop=True),adapter,errors
+
+def _keys(adapter,station_id):
+    lookup=getattr(adapter,"_r235a_station_resolutions",None)
+    if lookup is not None:
+        return tuple(key for key in COLLECTIONS if key in adapter._catalogues and
+                     key.resolution.value in lookup.get(station_id,()))
+    return tuple(key for key in COLLECTIONS if key in adapter._catalogues
+                 and any(s.key.native_id==station_id for s in adapter.stations(key)))
+
+def render_details(st,station_id,station_row):
+    st.markdown("#### "+str(station_row["name"]))
+    with st.container(key="_r231_geosphere_station_receipt"):
+        st.caption("ID: "+station_id)
+    st.caption("DEU · Deutscher Wetterdienst (DWD)")
+    st.caption(f'{station_row["latitude"]:.5f}, {station_row["longitude"]:.5f}')
+    st.caption(str(station_row["valid_from"])+" … "+str(station_row["valid_to"]))
+
+def _resolve_dates(key,first,last):
+    if last<first:
+        raise ValueError("Reversed date selection")
+    resolution=key.resolution
+    if resolution in FIXED:
+        start=pd.Timestamp(first,tz="UTC")
+        stop=pd.Timestamp(last,tz="UTC")+pd.Timedelta(days=1)
+    else:
+        a=kl.period_start(resolution.value,first)
+        b=kl.next_period(resolution.value,kl.period_start(resolution.value,last))
+        start,stop=pd.Timestamp(a,tz="UTC"),pd.Timestamp(b,tz="UTC")
+    return start,stop
+
+def load_dataset(adapter,key,station_id,selected,first,last):
+    """Reuse the bound native request path in the UI and live qualification."""
+    start,stop=_resolve_dates(key,first,last)
+    station=StationKey(key,station_id)
+    registry=ProviderRegistry()
+    registry.register(adapter)
+    registry.admit(key)
+    request=ObservationRequest(station=station,variable_ids=tuple(selected),
+        start_utc=start.to_pydatetime(),end_utc=stop.to_pydatetime())
+    bound=registry.fetch_bound(request)
+    dataset=bound.dataset
+    if key.resolution in FIXED:
+        dataset.data.attrs.update(native_observation_capability_only=True,
+            canonical_native_resolution=key.resolution.value,
+            canonical_requested_start=start.isoformat(),
+            canonical_requested_end_exclusive=stop.isoformat(),
+            native_parameter_metadata={field.output_column:{
+                "long_name":field.variable.native_id,
+                "unit":_canonical_unit(field.output_column),
+                "description":field.variable.semantics_reference}
+                for field in bound.fields})
+    return dataset
+
+def render_controls(st,adapter,station_id,activate,*,widget_prefix=""):
+    state=st.session_state
+    locale=get_locale(state)
+    labels=_LABELS.get(locale,_LABELS["en"])
+    names=dict(zip(COLLECTIONS,_RESOLUTIONS.get(locale,_RESOLUTIONS["en"])))
+    keys=_keys(adapter,station_id)
+    if not keys:
+        st.warning("No DWD collection available.")
+        return
+    key=localized_selectbox(st,state,labels[0],keys,key=widget_prefix+"r234d_"+station_id+"_resolution",
+        index=keys.index(COLLECTIONS[1]) if COLLECTIONS[1] in keys else 0,format_func=names.get)
+    station=StationKey(key,station_id)
+    coverage=adapter.coverage(station)
+    spans=[c for c in coverage if c.variable_id is None and c.start_utc is not None]
+    low=min(c.start_utc.date() for c in spans)
+    high=max((pd.Timestamp(c.end_utc)-pd.Timedelta(seconds=1)).date() for c in spans)
+    default_start=max(low,(pd.Timestamp(high)-pd.DateOffset(years=30 if key.resolution==Resolution.ANNUAL else 1)).date())
+    prefix=widget_prefix+"r234d_"+station_id+"_"+key.collection
+    st.caption(labels[5])
+    st.caption(labels[6])
+    st.caption(key.collection+" · "+low.isoformat()+" … "+high.isoformat())
+    from .measured_session import date_control,request_receipt
+    a,b=st.columns(2)
+    first=date_control(a,state,labels[1],default_start,min_value=low,max_value=high,key=prefix+"_from")
+    last=date_control(b,state,labels[2],high,min_value=low,max_value=high,key=prefix+"_through")
+    try:
+        start,stop=_resolve_dates(key,first,last)
+    except ValueError as exc:
+        st.error(str(exc))
+        return
+    st.caption(start.date().isoformat()+" → "+(stop-pd.Timedelta(days=1)).date().isoformat())
+    variables={v.native_id:v for v in adapter.variables(station)}
+    selected=localized_multiselect(st,state,labels[3],list(variables),default=[],
+        key=prefix+"_variables",format_func=lambda name: f"{name} [{variables[name].native_unit}]")
+    request_receipt(st,prefix,first,last,selected)
+    if st.button(labels[4],type="primary",key=prefix+"_load"):
+        if not selected:
+            st.warning(labels[7])
+            return
+        try:
+            with st.spinner(labels[4]):
+                dataset=load_dataset(adapter,key,station_id,selected,first,last)
+            activate(dataset)
+            st.rerun()
+        except Exception as exc:
+            st.error(str(exc))
