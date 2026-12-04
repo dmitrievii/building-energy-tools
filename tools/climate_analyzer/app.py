@@ -2540,7 +2540,7 @@ def sidebar_filters(df: pd.DataFrame) -> pd.DataFrame:
             ranged = filter_datetime_range(df, start=start_value, end=end_value)
 
     ranged_years = available_years(ranged) if not ranged.empty else []
-    if len(ranged_years) > 1 and not calendar_reference:
+    if len(ranged_years) > 1 and not calendar_reference and not reference_resolution:
         basis = localized_selectbox(panel,state,
             filter_text(state,"basis"),
             [CHRONOLOGICAL, CALENDAR_PROFILE, INTERANNUAL_OVERLAY],
@@ -2559,6 +2559,9 @@ def sidebar_filters(df: pd.DataFrame) -> pd.DataFrame:
     selected_hours = (0,23) if calendar_reference else panel.slider(filter_text(state,"hours"), min_value=0, max_value=23, value=(0, 23),key="global_hours_hourly_source")
     months = [MONTHS[m] for m in selected_month_names]
     hours = list(range(selected_hours[0], selected_hours[1] + 1))
+    if reference_resolution=="annual":months=list(range(1,13))
+    if calendar_reference:hours=list(range(24))
+    # For coarse labels these full ranges impose no subperiod restriction.
     filtered = filter_by_months_and_hours(ranged, months=months, hours=hours)
     filtered = with_time_basis(filtered, basis, copy=False)
     st.session_state["_active_global_filter_spec"] = {
@@ -2752,8 +2755,11 @@ def render_profile_controls(df,column,unit,title,scope,default="Monthly",*,refer
     from epw_climate_analyzer.aggregations import profile_aggregations,profile_representation_options
     from epw_climate_analyzer.charts import time_series_profile_chart
     from epw_climate_analyzer.temporal_filtering import INTERANNUAL_OVERLAY
-    periods=list(reference_policy.periods if reference_policy else profile_aggregations(df,column))
-    if reference_policy:default="Native"
+    if reference_policy:
+        periods=list(reference_policy.periods)
+        default="Native"
+    else:
+        periods=list(profile_aggregations(df,column))
     if not periods:raise ValueError("No supported temporal aggregation.")
     key=scope+"_aggregation"
     if st.session_state.get(key) not in periods:st.session_state[key]=default if default in periods else periods[0]
@@ -2869,9 +2875,9 @@ def render_generic_variable_page(
         render_extended_variable_chart(df,column,unit,chart_type,key_prefix=scope)
         return
     chart_df = df
-    if reference_policy is None and column == "liquid_precipitation_depth_mm" and chart_type in {
+    if column == "liquid_precipitation_depth_mm" and chart_type in {
         "Duration curve", "Histogram", "Monthly boxplot", "Monthly violin plot"
-    }:
+    } and reference_policy is None:
         distribution_basis = st.radio(
             display("Distribution basis"),
             ["Wet intervals only", "All intervals including dry periods"],
@@ -2890,8 +2896,12 @@ def render_generic_variable_page(
         else:
             st.caption(rain_msg("all_note",locale))
     if chart_type == "Heat map":
-        heatmap_period = localized_selectbox(st,st.session_state,display("Heat-map aggregation"),["Day"] if reference_policy else ["Day","Week","Month"],format_func=display,index=0,key=scope+"_heatmap_period")
-        compare_options = ["Hour of day"] if reference_policy or time_basis(df) == CHRONOLOGICAL else ["Hour of day", "Year"]
+        if reference_policy:
+            heatmap_period = localized_selectbox(st,st.session_state,display("Heat-map aggregation"),["Day"],format_func=display,index=0,key=scope+"_heatmap_period")
+            compare_options = ["Hour of day"]
+        else:
+            heatmap_period = localized_selectbox(st,st.session_state,display("Heat-map aggregation"),["Day","Week","Month"],format_func=display,index=0,key=scope+"_heatmap_period")
+            compare_options = ["Hour of day"] if time_basis(df) == CHRONOLOGICAL else ["Hour of day", "Year"]
         compare_across = localized_selectbox(st,st.session_state,display("Compare across"),compare_options,format_func=display,index=0,key=scope+"_compare_across")
         if time_basis(df) == CHRONOLOGICAL and is_multiyear(df):
             st.caption(ui_text("chronological_heatmap",solar_locale,"Chronological heat maps keep every real day, week or month in sequence across years. Switch Time basis to Calendar profile to align equivalent calendar periods and compare years directly."))

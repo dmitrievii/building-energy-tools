@@ -30,7 +30,15 @@ def project(field):
     frame=values.rename(field.quantity).to_frame()
     frame.attrs={"r237_reference_resolution":field.resolution,
         "r237_reference_statistic":field.statistic,"r237_reference":field.reference}
-    return frame
+    # The canonical filter consumes month_index/hour_of_day and the profile
+    # renderer consumes the same calendar helpers. These are coordinates
+    # derived from existing labels, never new observations or physical bounds.
+    from .analysis_clock import add_calendar_columns
+    return add_calendar_columns(frame)
+
+def normalized_export(frame,field):
+    """Export precisely the selected source quantity and its original labels."""
+    return frame[[field.quantity]].to_csv(index_label="reference_label").encode("utf-8")
 
 @dataclass(frozen=True)
 class ReferencePolicy:
@@ -90,7 +98,7 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
     from .i18n import get_locale,tr
     from .i18n.widgets import localized_selectbox
     from .i18n.explorer import option_label
-    from .measured_variable_table import name,stat
+    from .measured_variable_table import Row,name,stat
     from .measured_science_ui import labels
     from .p6_report import set_context
     locale=get_locale(st.session_state);t=TEXT.get(locale,TEXT["en"]);l=labels(st)
@@ -100,7 +108,7 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
     def physical_name(f):
         for label,(quantity,unit) in variables.items():
             if (quantity,unit)==(f.quantity,f.unit):return option_label(label,locale)
-        return name(f,locale)
+        return name(Row(f.code,f.unit,f.quantity,f.statistic,f.quantity.replace("_"," ")),locale)
     # Native IDs disambiguate provider quantities and statistics that share a
     # physical name. Never collapse mean, min, max or total-precipitation IDs.
     code=localized_selectbox(st,state,t[9],list(available),key="r237_field_"+page,
@@ -146,5 +154,5 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
         st.caption(field.code+" | "+field.quantity+" | "+field.statistic+" | "+field.resolution+" | "+aliases.get(view,"unavailable"))
     with st.container(key="_r237_canonical_receipt"):
         st.caption(prefix+" | "+str(view)+" | "+field.resolution+" | record_statistics")
-    st.download_button(l[9],frame.to_csv(index_label="reference_label").encode("utf-8"),
+    st.download_button(l[9],normalized_export(frame,field),
        file_name="normalized_"+field.code.replace(":","_")+".csv",mime="text/csv",key="r235b_csv_"+dataset.climate_id+"_"+page)

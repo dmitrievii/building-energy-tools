@@ -30,7 +30,8 @@ def test_calendar_reference_no_hourly_reconstruction_or_unqualified_aggregation(
 def test_total_precipitation_stays_total_and_never_promoted_to_liquid():
     f=field("annual","total_precipitation_depth_mm","sum")
     x=project(f);p=admission(f,x)
-    assert list(x)==["total_precipitation_depth_mm"]
+    assert "total_precipitation_depth_mm" in x
+    assert "liquid_precipitation_depth_mm" not in x
     assert p.periods==("Native",)
     assert "Heat map" not in p.charts
 
@@ -63,3 +64,41 @@ def test_source_projection_never_mutates_or_inserts_source_records():
     f=field();original=f.values.copy(deep=True)
     x=project(f);x.iloc[0,0]=999
     pd.testing.assert_series_equal(f.values,original)
+
+@pytest.mark.parametrize("res",["10min","hourly","daily","monthly","annual"])
+def test_shared_calendar_filter_contract_preserves_reference_labels(res):
+    from epw_climate_analyzer.aggregations import filter_by_months_and_hours
+    from epw_climate_analyzer.measured_canonical import normalized_export
+    from epw_climate_analyzer.temporal_filtering import filter_datetime_range,filter_year
+    from io import BytesIO
+    f=field(res);x=project(f)
+    assert x.index.equals(f.values.index)
+    assert x.month_index.tolist()==f.values.index.month.tolist()
+    assert x.hour_of_day.tolist()==f.values.index.hour.tolist()
+    assert x.year.tolist()==f.values.index.year.tolist()
+    assert x.attrs["r237_reference_resolution"]==res
+    assert "canonical_native_interval_minutes" not in x.attrs
+    filtered=filter_by_months_and_hours(x,months=[1],hours=list(range(24)))
+    expected=f.values[f.values.index.month==1]
+    pd.testing.assert_series_equal(filtered[f.quantity],expected.rename(f.quantity))
+    cut=filter_datetime_range(x,start=x.index[1],end=x.index[-1])
+    pd.testing.assert_series_equal(cut[f.quantity],f.values.iloc[1:].rename(f.quantity))
+    year=filter_year(x,int(x.index[0].year))
+    assert year.index.equals(x.index[x.index.year==x.index[0].year])
+    exported=pd.read_csv(BytesIO(normalized_export(filtered,f)))
+    assert exported.columns.tolist()==["reference_label",f.quantity]
+    assert len(exported)==len(expected)
+    np.testing.assert_allclose(exported[f.quantity].to_numpy(),expected.to_numpy(),equal_nan=True)
+    assert x.index.equals(f.values.index)
+
+def test_hourly_calendar_filters_keep_nan_and_actual_gaps():
+    from epw_climate_analyzer.aggregations import filter_by_months_and_hours
+    from dataclasses import replace
+    f=field()
+    idx=pd.to_datetime(["2010-01-01T00:00Z","2010-01-01T01:00Z","2012-01-01T01:00Z","2012-07-01T00:00Z"],utc=True)
+    f=replace(f,values=pd.Series([1.,np.nan,3.,4.],index=idx))
+    x=filter_by_months_and_hours(project(f),months=[1],hours=[1])
+    assert x.index.equals(idx[[1,2]])
+    assert np.isnan(x[f.quantity].iloc[0])
+    assert x[f.quantity].iloc[1]==3
+    assert len(project(f))==4

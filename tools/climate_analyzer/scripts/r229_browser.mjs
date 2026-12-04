@@ -628,7 +628,8 @@ async function fileIdle(p){
  let quiet=0;
  await p.waitForTimeout(350);
  while(Date.now()<deadline){
-   assert.equal(await p.getByTestId('stException').filter({visible:true}).count(),0);
+   const exceptions=p.getByTestId('stException').filter({visible:true});
+   assert.equal(await exceptions.count(),0,'Application exception: '+(await exceptions.allTextContents()).join('\n'));
    const busy=await p.locator('[data-testid="stStatusWidget"]').filter({visible:true}).count();
    if(!busy){if(++quiet>=5)return;}else quiet=0;
    await p.waitForTimeout(200);
@@ -1339,6 +1340,59 @@ async function integratedBrowser(country){
    await fs.writeFile(out+'/r235-'+country+'.json',JSON.stringify(results,null,2));
    await p.screenshot({path:out+'/r235-'+country+'-loaded.png',fullPage:true});
    await qualifyPhysicalDomain(p,country,csv);
+   if(country==='DEU'&&process.env.IGE_R237_CANONICAL==='1'){
+     // Use the same live DWD station already qualified for all five resolutions.
+     // This is a separate real hourly load, not an annual proxy or an invented EPW.
+     const source=p.locator('.st-key-_r219_nav_Climate_source_button button').filter({visible:true});
+     await wait(p,source);await source.click();await fileIdle(p);await picker(p,'geosphere','en');
+     const hourly=key+'_cdc-hourly';
+     await selectNative(p.locator('.st-key-'+key+'_resolution__i18n_en').filter({visible:true}),'Hourly');
+     await chooseMeasuredFilter(p,hourly+'_variables','en','air_temperature:TT_TU [°C]');
+     await p.locator('.st-key-'+hourly+'_load button').click();await fileIdle(p);
+     const download=p.getByRole('button',{name:'Download native CSV',exact:true}).filter({visible:true});await wait(p,download);
+     const pending=p.waitForEvent('download',{timeout:120000});await download.click();
+     const raw=await pending;await raw.saveAs(out+'/r237-hourly-DEU-source.csv');
+     const rawCsv=await fs.readFile(out+'/r237-hourly-DEU-source.csv','utf8');
+     assert.ok(rawCsv.split(/\r?\n/)[0].includes('dry_bulb_temperature_c'));
+     const group=p.locator('.st-key-_r219_group_Climate button').filter({visible:true});
+     const page=p.locator('.st-key-_r220_page_Temperature button').filter({visible:true});
+     if(!await page.isVisible()){await wait(p,group);await group.click();await fileIdle(p);}
+     await wait(p,page);await page.click();await fileIdle(p);
+     const receipt=p.locator('.st-key-_r235b_science_receipt').filter({visible:true});
+     const canonical=p.locator('.st-key-_r237_canonical_receipt').filter({visible:true});
+     await wait(p,receipt);await wait(p,canonical);
+     assert.ok((await receipt.innerText()).includes('air_temperature:TT_TU | dry_bulb_temperature_c | provider_reference_value | hourly'));
+     const control=p.locator('.st-key-explorer_temperature_chart_type__i18n_en').filter({visible:true});
+     const views=['Time series / Profile','Heat map','Duration curve','Histogram','Monthly boxplot','Monthly violin plot'];
+     const proof=[];
+     for(const view of views){
+       await selectNative(control,view);
+       assert.ok((await canonical.innerText()).includes(view+' | hourly | record_statistics'));
+       await wait(p,p.getByTestId('stPlotlyChart').filter({visible:true}));
+       proof.push({view,status:'PASS'});
+     }
+     await selectNative(control,'Time series / Profile');
+     const periods=p.locator('.st-key-explorer_temperature_aggregation').filter({visible:true});
+     await selectNative(periods,'Monthly');
+     await wait(p,p.getByTestId('stPlotlyChart').filter({visible:true}));
+     proof.push({view:'Monthly descriptive profile',status:'PASS'});
+     await selectNative(periods,'Native');
+     const normalized=p.getByRole('button',{name:'Normalized value',exact:true}).filter({visible:true});
+     await wait(p,normalized);
+     const normalizedPending=p.waitForEvent('download',{timeout:120000});await normalized.click();
+     const result=await normalizedPending;await result.saveAs(out+'/r237-hourly-DEU-normalized.csv');
+     const normalizedCsv=await fs.readFile(out+'/r237-hourly-DEU-normalized.csv','utf8');
+     function values(csv){
+       const lines=csv.replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/);
+       const header=lines.shift().split(',');const i=header.indexOf('dry_bulb_temperature_c');assert.ok(i>=1);
+       return lines.map(line=>{const cells=line.split(',');return [Date.parse(cells[0]),cells[i]===''?null:Number(cells[i])];});
+     }
+     const original=values(rawCsv),selected=values(normalizedCsv);
+     assert.ok(original.length>24);assert.deepEqual(selected,original,'Hourly source record labels or values changed');
+     assert.ok(original.every(([t,v])=>Number.isFinite(t)&&(v===null||Number.isFinite(v))));
+     await fs.writeFile(out+'/r237-hourly-DEU.json',JSON.stringify({station:spec.id,records:original.length,sourceIdentity:'air_temperature:TT_TU',sourceParity:true,proof},null,2));
+     await p.screenshot({path:out+'/r237-hourly-DEU.png',fullPage:true});
+   }
  }catch(e){
    await p.screenshot({path:out+'/r235-'+country+'-failure.png',fullPage:true});
    await fs.writeFile(out+'/r235-'+country+'-failure.json',JSON.stringify({error:String(e),body:(await p.locator('body').innerText()).slice(0,20000),popups:await p.getByRole('option').allTextContents()},null,2));
