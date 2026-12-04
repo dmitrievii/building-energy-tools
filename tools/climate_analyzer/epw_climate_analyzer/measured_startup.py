@@ -202,13 +202,19 @@ def read_details(snapshot,provider):
         bound["ch_bundles"]={provider:detail}
     return bound
 
-def _index(target):
+def _index(target,*,with_receipt=False):
     cache=pool("r236_public_catalogue_index",16*MIB,1)
     stat=target.stat();key=(str(target),stat.st_mtime_ns,stat.st_size)
     with cache.build_lock:
-        hit=cache.get(key)
-        if hit is not MISS:return hit
-        result=read_index(target);cache.put(key,result);return result
+        result=cache.get(key);hit=result is not MISS
+        if hit:retained=True
+        else:
+            began=perf_counter()
+            result=read_index(target)
+            cache.record_build(perf_counter()-began)
+            retained=cache.put(key,result)
+        if with_receipt:return result,dict(hit=hit,retained=retained,**cache.info())
+        return result
 
 def _details(snapshot,provider):
     cache=pool("r236_public_catalogue_details",80*MIB,3)
@@ -283,9 +289,9 @@ def request_refresh(target=None,builder=None,*,now=None):
         return True
 
 def get_browser_index():
-    began=perf_counter();snapshot=None;source="none";local_errors=[]
+    began=perf_counter();snapshot=None;source="none";local_errors=[];index_cache={}
     for p,label in ((path(),"persistent"),(seed_path(),"bundled")):
-        try:snapshot=_index(p);source=label;break
+        try:snapshot,index_cache=_index(p,with_receipt=True);source=label;break
         except Exception as exc:
             if p.exists():local_errors.append(type(exc).__name__+": "+str(exc))
     age=None if snapshot is None else max(0,time()-snapshot["created"])
@@ -295,7 +301,8 @@ def get_browser_index():
     return snapshot,dict(source=source,snapshot_id=None if snapshot is None else snapshot["id"],
         age_seconds=age,stale=stale,refresh_running=running,refresh_error=error,
         local_errors=local_errors,elapsed_seconds=perf_counter()-began,
-        refresh_seconds=_last_seconds,provider_seconds=dict(_last_providers))
+        refresh_seconds=_last_seconds,provider_seconds=dict(_last_providers),
+        index_cache=index_cache)
 
 def browser_snapshot(st):
     if not enabled():return old.get_snapshot()

@@ -15,8 +15,8 @@ export function distribution(values){
    sample_sd:n>1?Math.sqrt(sorted.reduce((sum,v)=>sum+(v-mean)**2,0)/(n-1)):null};
 }
 
-export function qualify(country,records){
- const failures=[],cold=[],warm=[],entry=[];
+export function qualify(country,records,{acceptLatency=false}={}){
+ const failures=[],latencyExceptions=[],cold=[],warm=[],entry=[];
  const require=(ok,msg)=>{if(!ok)failures.push(msg);};
  require(records.length===SAMPLES,'Exactly five independent trials required');
  for(let i=1;i<=SAMPLES;i++){
@@ -34,28 +34,33 @@ export function qualify(country,records){
      const x=m[0],label='Sample '+i+' '+stage;
      if(Number.isFinite(x.interface_ms)&&x.interface_ms>=0){
        (stage==='cold'?cold:warm).push(x.interface_ms);
-       require(x.interface_ms<=TARGETS[stage],label+': '+x.interface_ms+' > '+TARGETS[stage]);
+       if(x.interface_ms>TARGETS[stage])latencyExceptions.push(label+': '+x.interface_ms+' > '+TARGETS[stage]);
      }else failures.push(label+': invalid latency');
      require(x.country===country&&x.markers===4208&&['persistent','bundled'].includes(x.source)&&x.refresh_running===false&&Number.isFinite(x.elapsed_seconds)&&x.elapsed_seconds>=0&&x.elapsed_seconds<=2,label+': catalogue contract');
-     require(x.passed===true,label+': original qualification not passed');
+     require(acceptLatency?x.functional_passed===true:x.passed===true,label+': '+(acceptLatency?'functional':'original')+' qualification not passed');
      if(stage==='warm'){
        require(x.preloaded==='true',label+': asset prefetch');
        for(const key of ['retainedWhileHidden','sameFrame','sameLifetime','sameCluster','sameViewport','sameHighlight'])require(x[key]===true,label+': '+key);
      }
    }
  }
- return {country,samples:SAMPLES,targets_ms:TARGETS,method:'five fresh server processes and browser contexts; nearest-rank empirical p95; every sample must pass',
-   cold:distribution(cold),warm:distribution(warm),app_entry:distribution(entry),failures,passed:failures.length===0};
+ const functionalFailures=[...failures];
+ if(!acceptLatency)failures.push(...latencyExceptions);
+ return {country,samples:SAMPLES,targets_ms:TARGETS,method:'five fresh server processes and browser contexts; nearest-rank empirical p95',
+   cold:distribution(cold),warm:distribution(warm),app_entry:distribution(entry),
+   latencyExceptions,latency_status:latencyExceptions.length?(acceptLatency?'USER_ACCEPTED_EXCEPTIONS':'FAIL'):'TARGET_PASS',
+   functionalFailures,failures,passed:failures.length===0};
 }
 async function main(){
- const [country,dir]=process.argv.slice(2);
+ const [country,dir,policy]=process.argv.slice(2);
+ if(policy!==undefined&&policy!=='--accept-latency')throw Error('Unknown admission policy');
  if(!['AUT','DEU','CHE'].includes(country)||!dir)throw Error('Usage: r236_benchmark_stats.mjs AUT|DEU|CHE directory');
  const records=[];
  for(let sample=1;sample<=SAMPLES;sample++){
    try{records.push(JSON.parse(await fs.readFile(path.join(dir,'r236-benchmark-'+country+'-'+sample+'.json'),'utf8')));}
    catch(e){console.error('Evidence unavailable for sample '+sample+': '+e.message);}
  }
- const result=qualify(country,records);
+ const result=qualify(country,records,{acceptLatency:policy==='--accept-latency'});
  await fs.writeFile(path.join(dir,'r236-benchmark-summary-'+country+'.json'),JSON.stringify(result,null,2));
  console.log('R236 BENCHMARK SUMMARY '+JSON.stringify(result));
  if(!result.passed)process.exitCode=1;

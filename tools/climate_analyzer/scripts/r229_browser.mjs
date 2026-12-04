@@ -1135,8 +1135,11 @@ async function measureStartup(p,country,stage){
  const preloadReceipt=preloadFrame?await preloadFrame.locator('body').getAttribute('data-preload-receipt').catch(()=>null):null;
  const result={...receipt,country,stage,interface_ms,markers:map.count,server_phases_ms:phases,resources,preloaded,preloadReceipt,
    target_ms:stage==='warm'?500:2000};
- result.passed=interface_ms<=result.target_ms&&receipt.elapsed_seconds<=2&&
-   ['persistent','bundled'].includes(receipt.source)&&!receipt.refresh_running;
+ result.latency_passed=interface_ms<=result.target_ms;
+ result.functional_passed=Number.isFinite(interface_ms)&&interface_ms>=0&&receipt.elapsed_seconds<=2&&
+   ['persistent','bundled'].includes(receipt.source)&&!receipt.refresh_running&&
+   map.count===4208&&map.highlights.length===1;
+ result.passed=result.latency_passed&&result.functional_passed;
  startupEvidence.push(result);
  await fs.writeFile(out+'/r236-startup-'+country+'.json',JSON.stringify(startupEvidence,null,2));
  console.log('R236 STARTUP '+JSON.stringify(result));
@@ -1164,15 +1167,20 @@ async function qualifyColdWarmStartup(p,country){
  Object.assign(result,{retainedWhileHidden,sameFrame,sameLifetime,sameCluster,sameViewport,
    savedViewport:{center:saved.center,zoom:saved.zoom},restoredViewport:{center:warm.center,zoom:warm.zoom},
    sameHighlight:JSON.stringify(warm.highlights)===JSON.stringify(saved.highlights)});
- result.passed=result.passed&&retainedWhileHidden&&sameFrame&&sameLifetime&&sameCluster&&sameViewport&&result.sameHighlight;
+ result.functional_passed=result.functional_passed&&retainedWhileHidden&&sameFrame&&sameLifetime&&sameCluster&&sameViewport&&result.sameHighlight&&result.preloaded==='true';
+ result.passed=result.latency_passed&&result.functional_passed;
  await fs.writeFile(out+'/r236-startup-'+country+'.json',JSON.stringify(startupEvidence,null,2));
  console.log('R236 PERSISTENT MAP '+JSON.stringify(result));
 }
 function assertStartupQualification(country){
  const results=startupEvidence.filter(e=>e.country===country);
  assert.equal(results.length,2,'Cold/warm startup evidence incomplete');
- assert.ok(results.every(e=>e.passed),'Startup performance target not met: '+JSON.stringify(results.map(({stage,interface_ms,target_ms})=>({stage,interface_ms,target_ms}))));
+ assert.ok(results.every(e=>e.functional_passed),'Startup functional qualification failed: '+JSON.stringify(results));
  assert.equal(results.find(e=>e.stage==='warm').preloaded,'true','Registered static bundle prefetch not confirmed: '+JSON.stringify(results.map(e=>e.preloadReceipt)));
+ const exceptions=results.filter(e=>!e.latency_passed).map(({stage,interface_ms,target_ms})=>({stage,interface_ms,target_ms}));
+ if(process.env.IGE_R236_PERFORMANCE_ACCEPTED==='1'){
+   console.log('R236 LATENCY ADMISSION '+JSON.stringify({country,status:exceptions.length?'USER_ACCEPTED_EXCEPTIONS':'TARGET_PASS',exceptions}));
+ }else assert.equal(exceptions.length,0,'Startup performance target not met: '+JSON.stringify(exceptions));
 }
 
 async function runIndependentStartupBenchmark(country){
@@ -1522,12 +1530,32 @@ async function comparisonMeasuredBrowser(){
      assert.equal(first.protected,true);assert.ok(first.basket_bytes>0&&first.basket_bytes<=48*1024*1024);
      assert.equal(first.memory.limit,1536*1024*1024,'Expected enforced test cgroup limit');
      assert.ok(first.memory.used<first.memory.limit&&first.memory.process_rss>0);
-     assert.ok(cacheFirst.retained&&cacheFirst.estimated_bytes<=96*1024*1024);
-     assert.equal(first.caches.length,1,'Missing or duplicate public cache inventory');
-     assert.equal(first.caches[0].cache,'r235a_public_measured_catalogue');
-     assert.equal(first.caches[0].estimated_bytes,cacheFirst.estimated_bytes);
-     assert.equal(first.caches[0].builds,cacheFirst.builds);
-     assert.equal(first.caches[0].entries,1);
+     const persistent=['persistent','bundled'].includes(cacheFirst.source);
+     if(process.env.IGE_R236_FINAL_CLOUD==='1')assert.ok(persistent,'Default production R2.36 profile was not activated');
+     function validateCache(memory,receipt){
+       if(!persistent){
+         assert.ok(receipt.retained&&receipt.estimated_bytes<=96*1024*1024);
+         assert.equal(memory.caches.length,1);
+         assert.equal(memory.caches[0].cache,'r235a_public_measured_catalogue');
+         assert.equal(memory.caches[0].estimated_bytes,receipt.estimated_bytes);
+         assert.equal(memory.caches[0].builds,receipt.builds);
+         assert.equal(memory.caches[0].entries,1);
+         return receipt;
+       }
+       assert.ok(['persistent','bundled'].includes(receipt.source));
+       const index=receipt.index_cache;
+       assert.ok(index?.retained&&index.entries===1&&index.estimated_bytes>0&&index.estimated_bytes<=16*1024*1024);
+       const indexes=memory.caches.filter(c=>c.cache==='r236_public_catalogue_index');
+       const details=memory.caches.filter(c=>c.cache==='r236_public_catalogue_details');
+       assert.equal(indexes.length,1);assert.equal(details.length,1);
+       assert.equal(indexes[0].estimated_bytes,index.estimated_bytes);
+       assert.equal(indexes[0].builds,index.builds);
+       assert.equal(indexes[0].entries,1);
+       assert.ok(details[0].entries>=1&&details[0].entries<=3&&details[0].estimated_bytes<=80*1024*1024);
+       assert.ok(memory.caches.reduce((s,c)=>s+c.estimated_bytes,0)<=96*1024*1024);
+       return index;
+     }
+     const indexFirst=validateCache(first,cacheFirst);
      const isolated=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900}});
      try{
        const p2=await isolated.newPage();await p2.goto(root);await locale(p2,'en');
@@ -1542,13 +1570,11 @@ async function comparisonMeasuredBrowser(){
        const c2=p2.locator('.st-key-_r235q_cache');await wait(p2,c2);
        const cacheSecond=JSON.parse((await c2.innerText()).trim());
        assert.equal(cacheSecond.snapshot_id,cacheFirst.snapshot_id);
-       assert.ok(cacheSecond.hit);assert.equal(cacheSecond.builds,cacheFirst.builds);
+       const indexSecond=validateCache(second,cacheSecond);
+       assert.ok(indexSecond.hit);assert.equal(indexSecond.builds,indexFirst.builds);
        assert.equal(second.memory.limit,first.memory.limit);
        assert.ok(second.memory.used<second.memory.limit);
-       assert.equal(second.caches.length,1);
-       assert.equal(second.caches[0].cache,first.caches[0].cache);
-       assert.equal(second.caches[0].estimated_bytes,cacheFirst.estimated_bytes);
-       assert.equal(second.caches[0].builds,cacheFirst.builds);
+       assert.equal(indexSecond.estimated_bytes,indexFirst.estimated_bytes);
        assert.deepEqual(await read(basket),initial);
        await fs.writeFile(out+'/r235q-cloud.json',JSON.stringify({first,second,cacheFirst,cacheSecond,sessionIsolation:true},null,2));
      }finally{await isolated.close();}

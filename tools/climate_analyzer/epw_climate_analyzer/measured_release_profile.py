@@ -1,4 +1,4 @@
-"""Release candidate profile. Does not authorize public publication."""
+"""Measured Climate production defaults; does not change public publication policy."""
 import os
 PROFILE="IGE_R235_RELEASE_PROFILE"
 FLAGS=("IGE_R235_MEASURED","IGE_R235B_SCIENCE","IGE_R235C_COMPARE")
@@ -14,4 +14,6 @@ def configure(environ=None,*,default=False):
     conflicts=[k for k in FLAGS if env.get(k,"1")!="1"]
     if conflicts:raise ValueError("Conflicting R2.35 release switches: "+", ".join(conflicts))
     for k in FLAGS:env[k]="1"
+    # Preserve the R2.35 profile/manifest contract and explicit R2.36 rollback.
+    env.setdefault("IGE_R236_STARTUP","1")
     return True

@@ -26,10 +26,12 @@ def qualification_memory_payload(state,phase):
     """Use the actual ByteLRU.info() schema; no mutation or new cache owner."""
     from .memory_lifecycle import memory_snapshot,PROTECTED_KEYS
     from .byte_cache import cache_inventory
+    from .measured_startup import enabled
+    names=("r236_public_catalogue_index","r236_public_catalogue_details") if enabled() else ("r235a_public_measured_catalogue",)
     return dict(phase=phase,memory=memory_snapshot(),
         basket_bytes=estimate_bytes(compare.basket(state)),
         slots=list(compare.basket(state)),protected=compare.KEY in PROTECTED_KEYS,
-        caches=[x for x in cache_inventory() if x["cache"]=="r235a_public_measured_catalogue"])
+        caches=[x for x in cache_inventory() if x["cache"] in names])
 
 def qualification_memory(st,phase):
     if os.environ.get("IGE_R235Q_CLOUD_BROWSER")!="1":return

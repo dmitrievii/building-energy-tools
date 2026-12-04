@@ -6639,7 +6639,9 @@ def main() -> None:
         logging.getLogger(__name__).error("Core startup failed: %s",failed)
         st.error("The server could not initialize required calculation libraries. Please contact the application maintainer; technical details are recorded in the server log.")
         st.stop()
-    if deferred:st.sidebar.warning(setting_text(st.session_state,"Core initialization incomplete · see Service & Diagnostics."))
+    # Deferred proactive warmup is a diagnostic state, not a user-facing
+    # failure. Actual failed initialization above still stops the application;
+    # all operation-specific memory admission guards remain in force.
     try:
         from epw_climate_analyzer import p6_report as report_runtime,session_memory as session_runtime
     except ImportError:
