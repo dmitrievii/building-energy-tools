@@ -141,6 +141,18 @@ def _ensure_map_dependencies() -> None:
     _MAP_DEPENDENCIES_LOADED = True
 
 
+def _ensure_measured_map_dependencies() -> None:
+    """Minimal measured map import; do not load the EPW catalogue runtime."""
+    global pd,folium,FastMarkerCluster,st_folium
+    import pandas as pd
+    from epw_climate_analyzer.startup_runtime import optional_import
+    from importlib import import_module
+    optional_import("Folium",lambda:import_module("streamlit_folium"))
+    import folium
+    from folium.plugins import FastMarkerCluster
+    from streamlit_folium import st_folium
+
+
 def _ensure_geosphere_dependencies() -> None:
     """Load GeoSphere adapter dependencies only when that source is selected."""
     global _GEOSPHERE_DEPENDENCIES_LOADED
@@ -1338,9 +1350,11 @@ def _r235c_render(active):
     compare_ui.render(st,active,lambda slot,accept:compare_ui.editor(st,slot,accept,
         render_station_catalogue_filters,_r235c_map))
 
-def render_geosphere_source(_slots=None) -> None:
+def render_geosphere_source() -> None:
     """Measured catalogue browser; retain the qualified GeoSphere loader contract."""
     from contextlib import nullcontext
+    from epw_climate_analyzer.measured_map_startup import current_map_slots
+    _slots=current_map_slots()
     with (_slots["top"] if _slots is not None else nullcontext()):
         from time import perf_counter as _clock
         import os
@@ -1493,7 +1507,11 @@ def render_geosphere_source(_slots=None) -> None:
         # GeoSphere uses the same persistent clustered Leaflet engine as Find climate.
         # The normalized measured catalogue differs; pan/zoom remain browser-owned
         # and the map returns only an explicit station click to Streamlit.
-        _ensure_map_dependencies()
+        if integrated and startup.enabled():
+            _ensure_measured_map_dependencies()
+        else:
+            _ensure_map_dependencies()
+        _mark("map_dependencies_ready")
         if integrated:
             map_groups,integrated_marker_payload=continuity_ui.map_projection((snapshot["id"],filter_identity),filtered)
             _mark("map_projection_ready")
@@ -1941,7 +1959,7 @@ def _r236_render_hidden_map(slots):
     from epw_climate_analyzer.measured_map_startup import MAP_STATE
     saved=st.session_state.get(MAP_STATE)
     if saved is None:return
-    _ensure_map_dependencies()
+    _ensure_measured_map_dependencies()
     with slots["body"]:
         base_map,marker_group=station_catalog_persistent_map_layers(
             saved["groups"],marker_payload=saved["payload"],
@@ -2002,9 +2020,13 @@ def render_climate_file_source() -> None:
     if os.environ.get("IGE_R235_MEASURED")=="1" and os.environ.get("IGE_R236_STARTUP")=="1":
         from epw_climate_analyzer.measured_map_startup import clear_retained_map
         active_measured=source_mode=="GeoSphere Austria"
+        from epw_climate_analyzer.measured_map_startup import preload_resources
+        preload_resources()
         slots=_r236_source_slots(active_measured)
         if active_measured:
-            _r235_unwrapped_measured_source(_slots=slots)
+            from epw_climate_analyzer.measured_map_startup import map_slots
+            with map_slots(slots):
+                _r235_unwrapped_measured_source()
             if not slots["rendered"]:clear_retained_map(state)
             return
         _r236_render_hidden_map(slots)

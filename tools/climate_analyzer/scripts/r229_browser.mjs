@@ -175,9 +175,10 @@ async function liveMap(p,expected=null,pollMs=300){
            }
          });
          return {zoom:map.getZoom(),center:map.getCenter(),count:cluster.getLayers().length,
-           highlights,clusterStamp:L.stamp(cluster),animating:!!map._animatingZoom||!!map._panAnim?._inProgress};
+           highlights,clusterStamp:L.stamp(cluster),animating:!!map._animatingZoom||!!map._panAnim?._inProgress,
+           viewportReady:window.__r236ViewportReady!==false};
        });
-       if(data&&data.count>7&&!data.animating&&(!expected||expected(data)))return {f,...data};
+       if(data&&data.count>7&&!data.animating&&data.viewportReady&&(!expected||expected(data)))return {f,...data};
      }catch{}
    }
    await p.waitForTimeout(pollMs);
@@ -1079,7 +1080,9 @@ async function measureStartup(p,country,stage){
  const resources=await map.f.evaluate(()=>performance.getEntriesByType('resource').map(e=>({
    name:e.name.split('?')[0],duration_ms:Math.round(e.duration),start_ms:Math.round(e.startTime)
  })).filter(e=>/leaflet|markercluster|jquery|bootstrap|folium/i.test(e.name)).slice(0,50));
- const result={...receipt,country,stage,interface_ms,markers:map.count,server_phases_ms:phases,resources,
+ const preloadFrame=p.frames().find(f=>f.url().includes('measured_map_preload'));
+ const preloaded=preloadFrame?await preloadFrame.locator('body').getAttribute('data-preload').catch(()=>null):null;
+ const result={...receipt,country,stage,interface_ms,markers:map.count,server_phases_ms:phases,resources,preloaded,
    target_ms:stage==='warm'?500:2000};
  result.passed=interface_ms<=result.target_ms&&receipt.elapsed_seconds<=2&&
    ['persistent','bundled'].includes(receipt.source)&&!receipt.refresh_running;
@@ -1108,6 +1111,7 @@ async function qualifyColdWarmStartup(p,country){
  const sameViewport=Math.abs(warm.center.lat-saved.center.lat)<.001&&Math.abs(warm.center.lng-saved.center.lng)<.001&&warm.zoom===saved.zoom;
  const result=startupEvidence.find(e=>e.country===country&&e.stage==='warm');
  Object.assign(result,{retainedWhileHidden,sameFrame,sameLifetime,sameCluster,sameViewport,
+   savedViewport:{center:saved.center,zoom:saved.zoom},restoredViewport:{center:warm.center,zoom:warm.zoom},
    sameHighlight:JSON.stringify(warm.highlights)===JSON.stringify(saved.highlights)});
  result.passed=result.passed&&retainedWhileHidden&&sameFrame&&sameLifetime&&sameCluster&&sameViewport&&result.sameHighlight;
  await fs.writeFile(out+'/r236-startup-'+country+'.json',JSON.stringify(startupEvidence,null,2));

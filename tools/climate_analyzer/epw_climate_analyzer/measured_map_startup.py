@@ -64,6 +64,10 @@ def prepare_persistent_host(fmap):
     fmap.default_css=[(name,url) for name,url in fmap.default_css if name=="leaflet_css"]
     if len(fmap.default_js)!=1 or len(fmap.default_css)!=1:
         raise ValueError("Unexpected native Folium Leaflet dependency contract")
+    # Leaflet's own window resize handler can invalidate the size at 0x0
+    # while the retained Streamlit host is hidden. One explicit observer
+    # owns resizing and restores the last valid geographic view.
+    fmap.options["trackResize"]=False
     class RetainedMapResize(MacroElement):
         _template=Template("""
         {% macro script(this, kwargs) %}
@@ -71,17 +75,65 @@ def prepare_persistent_host(fmap):
             var owner = {{ this._parent.get_name() }};
             var host = owner.getContainer();
             if (typeof ResizeObserver === "undefined") return;
-            var oldW = host.clientWidth, oldH = host.clientHeight;
-            var observer = new ResizeObserver(function() {
-                var w = host.clientWidth, h = host.clientHeight;
-                if (w === oldW && h === oldH) return;
-                oldW = w; oldH = h;
-                if (w > 0 && h > 0) requestAnimationFrame(function(){
-                    owner.invalidateSize({pan: false, animate: false});
-                });
-            });
+            var oldW=host.clientWidth, oldH=host.clientHeight;
+            var saved={center:owner.getCenter(),zoom:owner.getZoom()};
+            var restoring=false, hidden=false, queued=false;
+            var frame=null;
+            try { frame=window.frameElement; } catch (_) {}
+            function visible() {
+                if (host.clientWidth<=0 || host.clientHeight<=0) return false;
+                if (frame) {
+                    var r=frame.getBoundingClientRect();
+                    if (r.width<=0 || r.height<=0) return false;
+                }
+                return true;
+            }
+            window.__r236ViewportReady=true;
+            function remember() {
+                if (!restoring && !hidden && visible()) {
+                    saved={center:owner.getCenter(),zoom:owner.getZoom()};
+                }
+            }
+            owner.on("moveend zoomend",remember);
+            function repair() {
+                queued=false;
+                if (!visible()) {
+                    hidden=true;
+                    window.__r236ViewportReady=false;
+                    return;
+                }
+                var w=host.clientWidth,h=host.clientHeight;
+                if (!hidden && w===oldW && h===oldH) {
+                    window.__r236ViewportReady=true;
+                    return;
+                }
+                restoring=true;
+                window.__r236ViewportReady=false;
+                var exact=saved;
+                oldW=w;oldH=h;
+                owner.invalidateSize({pan:true,animate:false});
+                owner.setView(exact.center,exact.zoom,{animate:false,reset:true});
+                saved=exact;
+                restoring=false;hidden=false;
+                window.__r236ViewportReady=true;
+            }
+            function schedule() {
+                if (!visible()) {
+                    hidden=true;window.__r236ViewportReady=false;
+                    return;
+                }
+                if (!queued) {
+                    queued=true;
+                    window.__r236ViewportReady=false;
+                    requestAnimationFrame(repair);
+                }
+            }
+            var observer=new ResizeObserver(schedule);
             observer.observe(host);
-            window.addEventListener("pagehide", function(){observer.disconnect();}, {once:true});
+            if (frame) observer.observe(frame);
+            window.addEventListener("pagehide",function(){
+                observer.disconnect();owner.off("moveend zoomend",remember);
+            },{once:true});
         })();
         {% endmacro %}
         """)
@@ -90,3 +142,41 @@ def prepare_persistent_host(fmap):
             self._name="RetainedMapResize"
     RetainedMapResize().add_to(fmap)
     return fmap
+
+# Context-local, transient layout target. Preserve the public no-argument
+# render function and isolate simultaneous Streamlit script threads.
+from contextvars import ContextVar
+from contextlib import contextmanager
+_map_slots=ContextVar("r236_map_slots",default=None)
+
+def current_map_slots():
+    return _map_slots.get()
+
+@contextmanager
+def map_slots(slots):
+    token=_map_slots.set(slots)
+    try:yield
+    finally:_map_slots.reset(token)
+
+@lru_cache(maxsize=1)
+def component_resource_paths():
+    """Discover the installed pinned component bundle, without importing it."""
+    from importlib.util import find_spec
+    from pathlib import Path
+    spec=find_spec("streamlit_folium")
+    if spec is None or spec.origin is None:return ()
+    build=Path(spec.origin).parent/"frontend"/"build"
+    paths=sorted(str(p.relative_to(build)).replace("\\","/") for p in (build/"static"/"js").glob("main.*.js"))
+    return tuple(paths[:1])
+
+@lru_cache(maxsize=1)
+def _preloader():
+    from pathlib import Path
+    from streamlit.components.v1 import declare_component
+    return declare_component("measured_map_preload",path=str(Path(__file__).parent/"measured_map_preload_component"))
+
+def preload_resources():
+    """Asynchronous static asset hints only, no catalogue or map construction."""
+    paths=component_resource_paths()
+    if paths:
+        _preloader()(paths=list(paths),key="_r236_resource_preloader",default=None)

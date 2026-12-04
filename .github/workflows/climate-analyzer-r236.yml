@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.36 HF3 persistent measured map lifecycle and startup qualification
+name: Climate Analyzer R2.36 HF4 exact viewport and lightweight startup qualification
 on:
   push:
     branches: [climate-analyzer-r236]
