@@ -1400,7 +1400,11 @@ def render_geosphere_source() -> None:
             from epw_climate_analyzer import measured_startup as startup
             snapshot,cache_receipt=startup.browser_snapshot(st)
             if snapshot is None:return
-            catalogues,providers,at_adapter,de_adapter,swiss_bundles,errors=public_cache.restore(snapshot)
+            if "disk_path" in snapshot:
+                catalogues,providers,swiss_bundles,errors=(snapshot[k] for k in ("catalogues","providers","ch_bundles","errors"))
+                at_adapter=de_adapter=None
+            else:
+                catalogues,providers,at_adapter,de_adapter,swiss_bundles,errors=public_cache.restore(snapshot)
             _mark("catalogue_ready")
             if os.environ.get("IGE_R235A_BROWSER")=="1":
                 import json

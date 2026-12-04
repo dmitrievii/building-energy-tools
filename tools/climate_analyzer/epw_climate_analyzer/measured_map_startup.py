@@ -112,7 +112,12 @@ def prepare_persistent_host(fmap):
                 var exact=saved;
                 oldW=w;oldH=h;
                 owner.invalidateSize({pan:true,animate:false});
-                owner.setView(exact.center,exact.zoom,{animate:false,reset:true});
+                var actual=owner.getCenter();
+                if (owner.getZoom()!==exact.zoom ||
+                    Math.abs(actual.lat-exact.center.lat)>1e-10 ||
+                    Math.abs(actual.lng-exact.center.lng)>1e-10) {
+                    owner.setView(exact.center,exact.zoom,{animate:false,reset:true});
+                }
                 saved=exact;
                 restoring=false;hidden=false;
                 window.__r236ViewportReady=true;
@@ -175,8 +180,16 @@ def _preloader():
     from streamlit.components.v1 import declare_component
     return declare_component("measured_map_preload",path=str(Path(__file__).parent/"measured_map_preload_component"))
 
+@lru_cache(maxsize=1)
+def registered_component_resources():
+    """Register pinned component route once, before issuing asset hints."""
+    from importlib import import_module
+    from .startup_runtime import optional_import
+    optional_import("Folium",lambda:import_module("streamlit_folium"))
+    return component_resource_paths()
+
 def preload_resources():
-    """Asynchronous static asset hints only, no catalogue or map construction."""
-    paths=component_resource_paths()
+    """Static asset hints only; no catalogue or map construction."""
+    paths=registered_component_resources()
     if paths:
         _preloader()(paths=list(paths),key="_r236_resource_preloader",default=None)

@@ -121,6 +121,24 @@ async function qualifySearchVisual(p,ns,l){
  assert.ok(Math.abs(data.verticalDelta)<=3,'Search and native controls not aligned: '+JSON.stringify(data));
  assert.equal(data.isolated,'true');
 }
+async function qualifyDelayedSearchStyle(p,ns,l){
+ const f=await picker(p,ns,l);
+ const before=await f.locator('main').getAttribute('data-query');
+ const frame=await f.frameElement();
+ await frame.evaluate(el=>{
+   const row=el.closest('[data-testid="stHorizontalBlock"]');
+   const widgets=[...row.querySelectorAll('[data-testid="stMultiSelect"],[data-testid="stSelectbox"]')];
+   if(!widgets.length)throw Error('Missing native widgets');
+   const styles=widgets.map(w=>[w,w.style.display]);
+   for(const [w] of styles)w.style.display='none';
+   setTimeout(()=>{for(const [w,v] of styles)w.style.display=v;},250);
+ });
+ // No artificial remount: trigger theme resampling through normal resize event.
+ await f.evaluate(()=>window.dispatchEvent(new Event('resize')));
+ await qualifySearchVisual(p,ns,l);
+ assert.equal(await f.locator('main').getAttribute('data-query'),before);
+}
+
 async function checkUnified(p,l,ns='onebuilding',expectedId=null){
  const f=await picker(p,ns,l);
  const host=f.locator('main[data-compact="true"]');
@@ -1082,7 +1100,8 @@ async function measureStartup(p,country,stage){
  })).filter(e=>/leaflet|markercluster|jquery|bootstrap|folium/i.test(e.name)).slice(0,50));
  const preloadFrame=p.frames().find(f=>f.url().includes('measured_map_preload'));
  const preloaded=preloadFrame?await preloadFrame.locator('body').getAttribute('data-preload').catch(()=>null):null;
- const result={...receipt,country,stage,interface_ms,markers:map.count,server_phases_ms:phases,resources,preloaded,
+ const preloadReceipt=preloadFrame?await preloadFrame.locator('body').getAttribute('data-preload-receipt').catch(()=>null):null;
+ const result={...receipt,country,stage,interface_ms,markers:map.count,server_phases_ms:phases,resources,preloaded,preloadReceipt,
    target_ms:stage==='warm'?500:2000};
  result.passed=interface_ms<=result.target_ms&&receipt.elapsed_seconds<=2&&
    ['persistent','bundled'].includes(receipt.source)&&!receipt.refresh_running;
@@ -1121,6 +1140,7 @@ function assertStartupQualification(country){
  const results=startupEvidence.filter(e=>e.country===country);
  assert.equal(results.length,2,'Cold/warm startup evidence incomplete');
  assert.ok(results.every(e=>e.passed),'Startup performance target not met: '+JSON.stringify(results.map(({stage,interface_ms,target_ms})=>({stage,interface_ms,target_ms}))));
+ assert.equal(results.find(e=>e.stage==='warm').preloaded,'true','Registered static bundle prefetch not confirmed: '+JSON.stringify(results.map(e=>e.preloadReceipt)));
 }
 
 async function integratedBrowser(country){
@@ -1383,7 +1403,7 @@ async function comparisonMeasuredBrowser(){
      await pickSlot(spec.slot);
      const ns='measured_compare_'+spec.slot;
      await picker(p,ns,'en');
-     if(process.env.IGE_R235HF3_BROWSER==='1'){await fileIdle(p);await qualifySearchVisual(p,ns,'en');}
+     if(process.env.IGE_R235HF3_BROWSER==='1'){await fileIdle(p);await qualifyDelayedSearchStyle(p,ns,'en');}
      await chooseMeasuredFilter(p,ns+'_countries','en',spec.country);
      await chooseMeasuredFilter(p,ns+'_datasets','en',spec.dataset);
      const identity=p.locator('.st-key-_r235c_station_identity').filter({visible:true});
