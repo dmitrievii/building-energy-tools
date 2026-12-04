@@ -568,7 +568,56 @@ async function widgetContract(p,key,l,stage){
  popupEvidence.push({key,locale:l,stage,...data});
  await fs.writeFile(out+'/native-dropdown-contract.json',JSON.stringify(popupEvidence,null,2));
 }
+async function measuredVariableReceipt(p,key){
+ const loc=p.locator('.st-key-'+key.replace(/_variables$/,'_table_receipt')).filter({visible:true});
+ await wait(p,loc);return JSON.parse((await loc.innerText()).trim());
+}
+async function assertMeasuredVariable(p,key,value){
+ const code=value.split(' [')[0];
+ const receipt=await measuredVariableReceipt(p,key);
+ assert.ok(receipt.selected.includes(code),'Selected variable not persisted: '+code);
+ return receipt;
+}
+async function chooseMeasuredVariable(p,key,l,value){
+ const prefix=key.replace(/_variables$/,'');
+ const code=value.split(' [')[0];
+ const table=p.locator('.st-key-'+key+'__i18n_'+l).filter({visible:true});await wait(p,table);
+ const search=table.locator('.st-key-'+prefix+'_var_search input');
+ await wait(p,search);await search.fill(code);await search.press('Enter');await fileIdle(p);
+ const token=Buffer.from(code,'utf8').toString('hex');
+ const row=table.locator('.st-key-'+prefix+'_row_'+token);await wait(p,row);
+ const check=row.locator('.st-key-'+prefix+'_v_'+token+' input[type=checkbox]');
+ if(!await check.isChecked())await row.locator('.st-key-'+prefix+'_v_'+token+' label').click();
+ await fileIdle(p);
+ const receipt=await assertMeasuredVariable(p,key,value);
+ assert.ok(receipt.flags.length===0,'QC must be off by default');
+ const meta=receipt.rows.find(r=>r.code===code);
+ assert.ok(meta&&meta.name&&meta.name!==code&&meta.unit&&meta.statistic);
+}
+async function qualifyOptionalQC(p,key,l,value){
+ const prefix=key.replace(/_variables$/,'');const code=value.split(' [')[0];
+ const receipt=await assertMeasuredVariable(p,key,value);
+ const meta=receipt.rows.find(r=>r.code===code);
+ const token=Buffer.from(code,'utf8').toString('hex');
+ const table=p.locator('.st-key-'+key+'__i18n_'+l).filter({visible:true});
+ const search=table.locator('.st-key-'+prefix+'_var_search input');
+ await search.fill(code);await search.press('Enter');await fileIdle(p);
+ const control=table.locator('.st-key-'+prefix+'_q_'+token);
+ if(!meta.quality){assert.equal(await control.count(),0);return;}
+ const check=control.locator('input[type=checkbox]');
+ assert.equal(await check.isChecked(),false);
+ await control.locator('label').click();await fileIdle(p);
+ assert.deepEqual((await measuredVariableReceipt(p,key)).flags,[meta.quality]);
+ await setLocale(p,'de');await fileIdle(p);
+ assert.deepEqual((await measuredVariableReceipt(p,key)).flags,[meta.quality]);
+ await setLocale(p,l);await fileIdle(p);
+ await table.locator('.st-key-'+prefix+'_var_search input').fill(code);
+ await table.locator('.st-key-'+prefix+'_var_search input').press('Enter');await fileIdle(p);
+ await control.locator('label').click();await fileIdle(p);
+ assert.deepEqual((await measuredVariableReceipt(p,key)).flags,[]);
+}
 async function chooseMeasuredFilter(p,key,l,value){
+ if(key.endsWith('_variables')&&await p.locator('.st-key-'+key.replace(/_variables$/,'_table_receipt')).count())return chooseMeasuredVariable(p,key,l,value);
  // HF3: the HF2 artifact (15718684893) contains live React Aria
  // stMultiSelect controls, not BaseWeb. Use actual accessible native
  // interactions, keeping BaseWeb only as an older-runtime fallback.
@@ -852,9 +901,10 @@ async function swissBrowser(){
      await setLocale(p,language);await picker(p,'geosphere',language);await fileIdle(p);
      assert.equal((await receipt.innerText()).trim(),'meteoswiss:smn:BER');
      await wait(p,resolutionReceipt.getByText('meteoswiss:smn:BER:y',{exact:true}));
-     await wait(p,p.locator('.st-key-'+key+'_y_variables__i18n_'+language).getByText('tre200y0 [°C]',{exact:true}));
+     await assertMeasuredVariable(p,key+'_y_variables','tre200y0 [°C]');
      await verifyHighlight(p,'geosphere',{providerId:'BER'});
    }
+   if(process.env.IGE_R235HF1_BROWSER==='1')await qualifyOptionalQC(p,key+'_y_variables','en','tre200y0 [°C]');
    await p.locator('.st-key-'+key+'_y_load button').click();
    await fileIdle(p);
    const download=p.getByRole('button',{name:'Download native CSV',exact:true});await wait(p,download);
@@ -1036,9 +1086,10 @@ async function integratedBrowser(country){
    for(const language of ['de','es','ru','en']){
      await setLocale(p,language);await picker(p,'geosphere',language);await fileIdle(p);
      assert.equal((await receipt.innerText()).trim(),expected);
-     await wait(p,p.locator('.st-key-'+fieldKey+'__i18n_'+language).getByText(spec.field,{exact:true}));
+     await assertMeasuredVariable(p,fieldKey,spec.field);
      await verifyHighlight(p,'geosphere',{providerId:spec.id});
    }
+   if(process.env.IGE_R235HF1_BROWSER==='1')await qualifyOptionalQC(p,fieldKey,'en',spec.field);
    await p.locator('.st-key-'+key+'_'+annual+'_load button').click();
    await fileIdle(p);
    const download=p.getByRole('button',{name:'Download native CSV',exact:true});await wait(p,download);
@@ -1047,6 +1098,7 @@ async function integratedBrowser(country){
    const saved=out+'/r235-'+country+'.csv';await file.saveAs(saved);
    const csv=await fs.readFile(saved,'utf8');
    assert.ok(csv.includes(spec.field.split(' [')[0])&&csv.trim().split(/\r?\n/).length>2);
+   if(process.env.IGE_R235HF1_BROWSER==='1')assert.ok(!/quality_flag__|(?:^|,)QN(?:_\d+)?(?:,|$)/.test(csv.split(/\r?\n/)[0]),'Unselected QC exported');
    results.push({country,station:spec.id,annualExport:true,locales:['en','de','es','ru'],status:'PASS'});
    await fs.writeFile(out+'/r235-'+country+'.json',JSON.stringify(results,null,2));
    await p.screenshot({path:out+'/r235-'+country+'-loaded.png',fullPage:true});
@@ -1262,7 +1314,7 @@ async function comparisonMeasuredBrowser(){
    const initial=await read(basket);
    await pickSlot('A');
    assert.equal((await p.locator('.st-key-_r235c_station_identity').innerText()).trim(),specs[0].station);
-   await wait(p,p.locator('.st-key-r235c_A_r235_at_105_klima-v2-1y_variables__i18n_en').getByText(specs[0].field,{exact:true}));
+   await assertMeasuredVariable(p,'r235c_A_r235_at_105_klima-v2-1y_variables',specs[0].field);
    assert.deepEqual(await read(basket),initial);
    for(const language of ['de','es','ru','en']){
      await setLocale(p,language);await picker(p,'measured_compare_A',language);await fileIdle(p);

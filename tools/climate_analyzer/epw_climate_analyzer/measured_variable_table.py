@@ -179,13 +179,13 @@ def _set(state,key,values):state[key]=list(values)
 def _checkbox(area,state,key,item,view,*,disabled=False,help=None):
     value=item in state.get(key,())
     if state.get(view)!=value:state[view]=value
-    area.checkbox(" ",key=view,value=value,disabled=disabled,label_visibility="collapsed",
+    area.checkbox(" ",key=view,disabled=disabled,label_visibility="collapsed",
                   help=help,on_change=_toggle,args=(state,key,item,view))
 
 PAGE_SIZE=20
 def render(st,rows,prefix,*,archive_quality=False):
     """Paginated native checkbox table. Canonical request keys survive locales."""
-    import json
+    import json,os
     state=st.session_state;locale=get_locale(state);l=TEXT.get(locale,TEXT["en"])
     key=prefix+"_variables";qkey=prefix+"_quality_flags"
     # Preserve draft flags independently; effective requests always intersect
@@ -208,7 +208,7 @@ def render(st,rows,prefix,*,archive_quality=False):
         pages=max(1,(len(matches)+PAGE_SIZE-1)//PAGE_SIZE)
         pgkey=prefix+"_var_page"
         if not 1<=state.get(pgkey,1)<=pages:state[pgkey]=1
-        page=st.number_input(l[7],min_value=1,max_value=pages,value=int(state.get(pgkey,1)),step=1,key=pgkey,disabled=pages==1)
+        page=st.number_input(l[7],min_value=1,max_value=pages,step=1,key=pgkey,disabled=pages==1)
         widths=[.8,3.8,1.65,1.0,2.1,1.35]
         for area,heading in zip(st.columns(widths),l[:6]):area.markdown("**"+heading+"**")
         for r in matches[(page-1)*PAGE_SIZE:page*PAGE_SIZE]:
@@ -228,7 +228,8 @@ def render(st,rows,prefix,*,archive_quality=False):
                 else:f.caption("—",help=l[14])
         selected,flags=admitted(rows,state[key],state[qkey])
         st.caption(f"{l[12]}: {len(selected)} / {len(rows)} · {l[13]}: {len(flags)}")
-        with st.container(key=prefix+"_table_receipt"):
-            st.caption(json.dumps(dict(selected=list(selected),flags=list(flags),
-                rows=[dict(code=r.code,name=name(r,locale),unit=r.unit,statistic=stat(r,locale),quality=r.quality) for r in rows]),ensure_ascii=False,sort_keys=True))
+        if any(os.environ.get(k) for k in ("IGE_R235HF1_BROWSER","IGE_R235_BROWSER_COUNTRY","IGE_R235A_BROWSER","IGE_R235C_BROWSER","IGE_R233C3_BROWSER")):
+            with st.container(key=prefix+"_table_receipt"):
+                st.caption(json.dumps(dict(selected=list(selected),flags=list(flags),
+                    rows=[dict(code=r.code,name=name(r,locale),unit=r.unit,statistic=stat(r,locale),quality=r.quality) for r in rows]),ensure_ascii=False,sort_keys=True))
     return selected,flags
