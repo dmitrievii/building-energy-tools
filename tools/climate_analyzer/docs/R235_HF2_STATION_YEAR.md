@@ -1,0 +1,7 @@
+# R2.35 HF2 — Station-Year contract recovery
+
+HF1 qualification (47313985559): six jobs passed; both full regressions reported the same obsolete selector failure (1985 passed, 1 failed, 11 skipped). Inspection also found that the integrated GeoSphere route returned before reaching the legacy Station-Year tool. A test-only migration would hide the actual regression.
+
+Restore the existing strict station-year UI with the selected hourly resource's native station and metadata on the main Measured Climate route; no legacy selector, no extra comparison-slot EPW controls, no new numerical operators. The explicit Station-Year request retains its existing mandatory reviewed-QC audit; normal table requests remain optional-QC/default-off. The existing annual report, refusal, exports and no-implicit-acquisition contract remain intact.
+
+The real-app regression uses an offline hourly public-catalogue snapshot, the canonical localized selection, and verifies the exact station/year request, three refusal downloads, no EPW, no automatic acquisition, and unchanged optional QC state. The live AUT browser asserts visibility only for native hourly resolution, alongside the original table/locale/CSV tests. Existing HF1 workflow reruns all eight jobs on this branch. Complete production admission requires green CI; no deployment or claim of complete specialist translations or production-ready station-year EPW.

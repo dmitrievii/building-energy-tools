@@ -1075,7 +1075,12 @@ async function integratedBrowser(country){
      const fields=p.locator('.st-key-'+key+'_'+collection+'_variables__i18n_en').filter({visible:true});
      if(!await fields.isVisible())await selectNative(p.locator('.st-key-'+key+'_resolution__i18n_en').filter({visible:true}),name);
      await wait(p,fields);
-     if(country==='AUT')await wait(p,p.locator('.st-key-_r235_at_resource').getByText(collection,{exact:true}));
+     if(country==='AUT'){
+       await wait(p,p.locator('.st-key-_r235_at_resource').getByText(collection,{exact:true}));
+       const stationYear=p.locator('.st-key-ige_h1_load_year button').filter({visible:true});
+       if(collection==='klima-v2-1h')await wait(p,stationYear);
+       else assert.equal(await stationYear.count(),0,'Station-year must only be available in the hourly route');
+     }
      assert.equal((await receipt.innerText()).trim(),expected);
      await verifyHighlight(p,'geosphere',{providerId:spec.id});
      results.push({country,provider:spec.provider,station:spec.id,collection,status:'PASS'});
