@@ -114,7 +114,7 @@ def at_variables(adapter,station):
     coverage={c.variable_id for c in adapter.coverage(station) if c.variable_id is not None}
     return {v.native_id:v for v in adapter.variables(station) if v.native_id in coverage}
 
-def load_at(adapter,key,station_id,selected,first,last):
+def load_at(adapter,key,station_id,selected,first,last,*,quality_flags=()):
     station=StationKey(key,station_id)
     selected=tuple(selected)
     if key not in at_keys(adapter,station_id) or not selected or len(set(selected))!=len(selected):
@@ -123,8 +123,11 @@ def load_at(adapter,key,station_id,selected,first,last):
     if not set(selected)<=set(variables):
         raise ValueError("Unadmitted GeoSphere variable")
     params=geo.parse_parameters(adapter.metadata(key))
-    flags=tuple(code+"_flag" for code in selected if code+"_flag" in params and
-                params[code+"_flag"].unit.strip().lower()=="code")
+    allowed={code+"_flag" for code in selected if code+"_flag" in params and
+                params[code+"_flag"].unit.strip().lower()=="code"}
+    flags=tuple(quality_flags)
+    if len(set(flags))!=len(flags) or not set(flags)<=allowed:
+        raise ValueError("Unadmitted GeoSphere quality flag selection")
     start,stop=resolve_dates(key,first,last)
     request=ObservationRequest(station=station,variable_ids=selected,start_utc=start.to_pydatetime(),
         end_utc=stop.to_pydatetime(),quality_flag_ids=flags)
@@ -132,6 +135,9 @@ def load_at(adapter,key,station_id,selected,first,last):
     registry.register(adapter);registry.admit(key)
     bound=registry.fetch_bound(request)
     ds=bound.dataset
+    ds.data.attrs["r235_hf1_quality"]={"requested":flags,
+        "retained":tuple(f.quality_column for f in bound.fields if f.quality_column is not None),
+        "status":"requested_only" if flags else "not_requested"}
     ds.data.attrs["r235_provider_binding"]={
         "provider":key.provider,"collection":key.collection,"resolution":key.resolution.value,
         "station_id":station_id,"request_start_utc":start.isoformat(),"request_end_exclusive_utc":stop.isoformat(),
@@ -180,15 +186,12 @@ def render_at_controls(st,adapter,row,activate,*,widget_prefix=""):
     a,b=st.columns(2)
     first=date_control(a,state,label[1],default_start,min_value=low,max_value=high,key=prefix+"_from")
     last=date_control(b,state,label[2],default_end,min_value=low,max_value=high,key=prefix+"_through")
-    selected=localized_multiselect(st,state,label[3],list(variables),default=[],key=prefix+"_variables",
-        format_func=lambda code:f"{code} [{params[code].unit}]")
+    from .measured_variable_table import render,at_rows
+    selected,flags=render(st,at_rows(key,variables,params),prefix)
     request_receipt(st,prefix,first,last,selected)
-    if selected:
-        st.dataframe(pd.DataFrame([{"Code":v,"Description":params[v].long_name,
-            "Unit":params[v].unit} for v in selected]),hide_index=True,use_container_width=True)
     if st.button(label[4],type="primary",key=prefix+"_load"):
         if not selected:st.warning(label[7]);return
         try:
-            with st.spinner(label[4]):ds=load_at(adapter,key,sid,selected,first,last)
+            with st.spinner(label[4]):ds=load_at(adapter,key,sid,selected,first,last,quality_flags=flags)
             activate(ds);st.rerun()
         except Exception as exc:st.error(str(exc))

@@ -82,6 +82,17 @@ def apply_quality_policy(df: pd.DataFrame, policy: QualityPolicy = QUALITY_POLIC
             data.loc[to_mask, canonical_name] = pd.NA
         masked_counts[str(canonical_name)] = int(to_mask.sum())
 
+    # Optional-QC datasets cannot claim checked observations for an
+    # unflagged variable under a restrictive quality policy.
+    if "r235_hf1_quality" in attrs:
+        for provider_name,canonical_name in provider_map.items():
+            if canonical_name not in data or QUALITY_FLAG_PREFIX+provider_name in data:
+                continue
+            physical=pd.to_numeric(data[canonical_name],errors="coerce")
+            count=int(physical.notna().sum())
+            if count:
+                data.loc[physical.notna(),canonical_name]=pd.NA
+                masked_counts[str(canonical_name)]=count
     data.attrs[QUALITY_POLICY_ATTR] = policy
     data.attrs["canonical_quality_masked_counts"] = masked_counts
     return data

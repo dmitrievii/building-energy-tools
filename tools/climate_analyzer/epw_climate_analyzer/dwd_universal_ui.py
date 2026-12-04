@@ -1,5 +1,6 @@
 """Candidate DWD binding to the shared measured catalogue and native diagnostics."""
 from datetime import date
+from dataclasses import replace
 import pandas as pd
 
 from .byte_cache import bounded_cache, MIB
@@ -11,10 +12,10 @@ from .i18n.widgets import localized_selectbox, localized_multiselect
 from .i18n import get_locale
 
 _LABELS={
-    "en":("Native resolution","From date","Through date","Measured variables","Load measured climate data","Archive coverage is not verified observation coverage. Report quality codes are retained.","Provider statistics and historical reference labels; no hourly reconstruction.","Select at least one variable."),
-    "de":("Native Auflösung","Von Datum","Bis Datum","Messgrößen","Gemessene Klimadaten laden","Archivzeitraum ist keine bestätigte Messwertabdeckung. Qualitätskennzeichen bleiben erhalten.","Originalstatistiken und historische Zeitbezüge; keine Stundenrekonstruktion.","Mindestens eine Messgröße auswählen."),
-    "es":("Resolución nativa","Desde","Hasta","Variables medidas","Cargar datos climáticos medidos","La cobertura del archivo no garantiza observaciones. Se conservan los indicadores de calidad.","Estadísticas originales y referencias históricas; sin reconstrucción horaria.","Seleccione al menos una variable."),
-    "ru":("Исходное разрешение","С даты","По дату","Измеряемые величины","Загрузить измеренные климатические данные","Границы архива не гарантируют наличие измерений. Коды качества сохранены.","Исходная статистика и исторические временные метки; без восстановления часовых данных.","Выберите хотя бы одну величину."),
+    "en":("Native resolution","From date","Through date","Measured variables","Load measured climate data","Archive coverage is not verified observation coverage. Report quality codes are optional in the retained dataset.","Provider statistics and historical reference labels; no hourly reconstruction.","Select at least one variable."),
+    "de":("Native Auflösung","Von Datum","Bis Datum","Messgrößen","Gemessene Klimadaten laden","Archivzeitraum ist keine bestätigte Messwertabdeckung. Qualitätskennzeichen sind optional.","Originalstatistiken und historische Zeitbezüge; keine Stundenrekonstruktion.","Mindestens eine Messgröße auswählen."),
+    "es":("Resolución nativa","Desde","Hasta","Variables medidas","Cargar datos climáticos medidos","La cobertura del archivo no garantiza observaciones. Los indicadores de calidad son opcionales.","Estadísticas originales y referencias históricas; sin reconstrucción horaria.","Seleccione al menos una variable."),
+    "ru":("Исходное разрешение","С даты","По дату","Измеряемые величины","Загрузить измеренные климатические данные","Границы архива не гарантируют наличие измерений. Коды качества сохраняются опционально.","Исходная статистика и исторические временные метки; без восстановления часовых данных.","Выберите хотя бы одну величину."),
 }
 _RESOLUTIONS={
     "en":("10 min","Hourly","Daily","Monthly","Annual"),
@@ -87,10 +88,17 @@ def _resolve_dates(key,first,last):
         start,stop=pd.Timestamp(a,tz="UTC"),pd.Timestamp(b,tz="UTC")
     return start,stop
 
-def load_dataset(adapter,key,station_id,selected,first,last):
+def load_dataset(adapter,key,station_id,selected,first,last,*,quality_flags=()):
     """Reuse the bound native request path in the UI and live qualification."""
     start,stop=_resolve_dates(key,first,last)
     station=StationKey(key,station_id)
+    from .measured_variable_table import dwd_rows,dwd_retained_columns
+    variables={v.native_id:v for v in adapter.variables(station)}
+    rows=dwd_rows(key,variables)
+    flags=tuple(quality_flags)
+    allowed={r.quality for r in rows if r.code in selected and r.quality}
+    if len(set(flags))!=len(flags) or not set(flags)<=allowed:
+        raise ValueError("Unadmitted DWD quality group selection")
     registry=ProviderRegistry()
     registry.register(adapter)
     registry.admit(key)
@@ -108,7 +116,18 @@ def load_dataset(adapter,key,station_id,selected,first,last):
                 "unit":_canonical_unit(field.output_column),
                 "description":field.variable.semantics_reference}
                 for field in bound.fields})
-    return dataset
+    # Retain source validation in the adapter; project only the owned UI dataset.
+    quality,keep=dwd_retained_columns(dataset.data,key,flags)
+    dataset.data.drop(columns=[c for c in quality if c not in keep],inplace=True)
+    if key.resolution not in FIXED:
+        dataset.data.attrs["dwd_quality_columns"]=keep
+    dataset.data.attrs["r235_hf1_quality"]={"requested":flags,"retained":keep,
+        "status":"requested_only" if flags else "not_requested",
+        "archive_quality_columns":quality}
+    notes=tuple(n for n in dataset.provenance.notes if "raw quality levels preserved" not in n and "report-level QN codes retained" not in n)
+    notes+=("Original archive contains report-level quality codes; only explicitly selected groups are retained in this dataset.",
+            "Missing or unrequested quality flags do not establish verified observation quality.")
+    return replace(dataset,provenance=replace(dataset.provenance,notes=notes))
 
 def render_controls(st,adapter,station_id,activate,*,widget_prefix=""):
     state=st.session_state
@@ -142,8 +161,8 @@ def render_controls(st,adapter,station_id,activate,*,widget_prefix=""):
         return
     st.caption(start.date().isoformat()+" → "+(stop-pd.Timedelta(days=1)).date().isoformat())
     variables={v.native_id:v for v in adapter.variables(station)}
-    selected=localized_multiselect(st,state,labels[3],list(variables),default=[],
-        key=prefix+"_variables",format_func=lambda name: f"{name} [{variables[name].native_unit}]")
+    from .measured_variable_table import render,dwd_rows
+    selected,flags=render(st,dwd_rows(key,variables),prefix,archive_quality=True)
     request_receipt(st,prefix,first,last,selected)
     if st.button(labels[4],type="primary",key=prefix+"_load"):
         if not selected:
@@ -151,7 +170,7 @@ def render_controls(st,adapter,station_id,activate,*,widget_prefix=""):
             return
         try:
             with st.spinner(labels[4]):
-                dataset=load_dataset(adapter,key,station_id,selected,first,last)
+                dataset=load_dataset(adapter,key,station_id,selected,first,last,quality_flags=flags)
             activate(dataset)
             st.rerun()
         except Exception as exc:
