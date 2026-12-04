@@ -697,7 +697,25 @@ async function qualifyOptionalQC(p,key,l,value){
  assert.deepEqual((await measuredVariableReceipt(p,key)).flags,[]);
 }
 async function chooseMeasuredFilter(p,key,l,value){
- if(key.endsWith('_variables')&&await p.locator('.st-key-'+key.replace(/_variables$/,'_table_receipt')).count())return chooseMeasuredVariable(p,key,l,value);
+ if(key.endsWith('_variables')){
+   // Route by the real visible table, not by whether a diagnostic receipt
+   // happened to be enabled or mounted before the next browser operation.
+   const prefix=key.replace(/_variables$/,'');
+   const table=p.locator('.st-key-'+key+'__i18n_'+l).filter({visible:true});
+   const search=table.locator('.st-key-'+prefix+'_var_search input');
+   await fileIdle(p);
+   if(await search.count()===1){
+     await wait(p,search);
+     return chooseMeasuredVariable(p,key,l,value);
+   }
+   if(process.env.IGE_R236_FINAL_CLOUD==='1'){
+     // In the production profile the table is mandatory, including its
+     // canonical selection/QC receipt. Do not retry an obsolete multiselect.
+     await wait(p,search);
+     return chooseMeasuredVariable(p,key,l,value);
+   }
+   if(await p.locator('.st-key-'+prefix+'_table_receipt').count())return chooseMeasuredVariable(p,key,l,value);
+ }
  // HF3: the HF2 artifact (15718684893) contains live React Aria
  // stMultiSelect controls, not BaseWeb. Use actual accessible native
  // interactions, keeping BaseWeb only as an older-runtime fallback.

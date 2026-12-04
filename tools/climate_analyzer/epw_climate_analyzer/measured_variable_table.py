@@ -228,7 +228,7 @@ def render(st,rows,prefix,*,archive_quality=False):
                 else:f.caption("—",help=l[14])
         selected,flags=admitted(rows,state[key],state[qkey])
         st.caption(f"{l[12]}: {len(selected)} / {len(rows)} · {l[13]}: {len(flags)}")
-        if any(os.environ.get(k) for k in ("IGE_R235HF1_BROWSER","IGE_R235_BROWSER_COUNTRY","IGE_R235A_BROWSER","IGE_R235C_BROWSER","IGE_R233C3_BROWSER")):
+        if any(os.environ.get(k) for k in ("IGE_R235HF1_BROWSER","IGE_R235_BROWSER_COUNTRY","IGE_R235A_BROWSER","IGE_R235C_BROWSER","IGE_R233C3_BROWSER","IGE_R235Q_CLOUD_BROWSER")):
             with st.container(key=prefix+"_table_receipt"):
                 st.caption(json.dumps(dict(selected=list(selected),flags=list(flags),
                     rows=[dict(code=r.code,name=name(r,locale),unit=r.unit,statistic=stat(r,locale),quality=r.quality) for r in rows]),ensure_ascii=False,sort_keys=True))
