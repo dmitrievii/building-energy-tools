@@ -1043,6 +1043,68 @@ async function swissBrowser(){
    throw e;
  }finally{await context.close();}
 }
+
+// R2.37: qualify the committed native selector and the rendered scientific
+// figure, rather than a global busy indicator that includes chart UI work.
+async function selectExplorerOption(p,widget,value,committed){
+ await wait(p,widget);
+ const opt=p.getByRole('option',{name:value,exact:true}).filter({visible:true});
+ const combo=widget.getByRole('combobox').filter({visible:true});
+ const openers=[
+   async()=>{const b=widget.locator('button[aria-haspopup="listbox"]').filter({visible:true});if(await b.count()===1&&await b.getAttribute('aria-expanded')!=='true')await b.click({timeout:5000});},
+   async()=>{await combo.focus();await combo.press('ArrowDown');},
+   async()=>{await combo.click({timeout:5000});},
+   async()=>{const b=widget.locator('[data-baseweb="select"]').filter({visible:true});if(await b.count()===1)await b.click({timeout:5000});}
+ ];
+ for(const action of openers){
+   if(await opt.count()===1)break;
+   try{await action();await opt.waitFor({state:'visible',timeout:3500});}catch(e){if(!/Timeout|detached/i.test(String(e)))throw e;}
+ }
+ assert.equal(await opt.count(),1,'Explorer native option not uniquely available: '+value);
+ await opt.click();
+ return await committed();
+}
+async function waitExplorerFigure(p,view,resolution,{aggregation='Native'}={}){
+ const deadline=Date.now()+120000;
+ const receipt=p.locator('.st-key-_r237_canonical_receipt').filter({visible:true});
+ const token=view+' | '+resolution+' | record_statistics';
+ while(Date.now()<deadline){
+   const exceptions=p.getByTestId('stException').filter({visible:true});
+   assert.equal(await exceptions.count(),0,'Application exception: '+(await exceptions.allTextContents()).join('\n'));
+   if(await receipt.count()===1&&(await receipt.innerText()).includes(token)){
+     const proof=await p.evaluate(({view,aggregation,resolution})=>{
+       const graphs=[...document.querySelectorAll('[data-testid="stPlotlyChart"] .js-plotly-plot')].filter(el=>el.getBoundingClientRect().width>0&&el.getBoundingClientRect().height>0&&el._fullLayout&&el.data?.length);
+       if(graphs.length!==1)return null;
+       const g=graphs[0],l=g._fullLayout,types=g.data.map(t=>t.type||'scatter');
+       const title=String(l.title?.text||'');
+       const axis=l.xaxis||{};
+       const valid=view==='Time series / Profile'?types.includes('scatter')&&title.includes(' · '+aggregation+' · '):
+         view==='Heat map'?types.some(x=>x==='heatmap'||x==='contour'):
+         view==='Histogram'?types.includes('histogram'):
+         view==='Monthly boxplot'?types.includes('box'):
+         view==='Monthly violin plot'?types.includes('violin'):
+         view==='Duration curve'?types.includes('scatter')&&String(axis.title?.text||'').includes('frequency'):false;
+       if(!valid)return null;
+       if(view==='Time series / Profile'&&aggregation==='Native'&&resolution==='annual'){
+         const ticks=axis.ticktext||[];
+         if(axis.type!=='date'||axis.title?.text!=='Year'||!ticks.length||!ticks.every(x=>/^\d{4}$/.test(String(x))))return null;
+       }
+       return {title,types,axisType:axis.type,axisTitle:axis.title?.text,ticktext:Array.from(axis.ticktext||[]).slice(0,20),
+         yAxisTitle:l.yaxis?.title?.text,chart:view,aggregation,resolution};
+     },{view,aggregation,resolution});
+     if(proof){
+       // The next interaction must target a live, enabled native control,
+       // not an outgoing Streamlit element. The chart and receipt are both
+       // verified above; an exception is still a hard failure.
+       assert.equal(await exceptions.count(),0);
+       console.log('R237 EXPLORER FIGURE '+JSON.stringify(proof));
+       return proof;
+     }
+   }
+   await p.waitForTimeout(100);
+ }
+ throw Error('Canonical chart did not commit and render: '+token+' / '+aggregation);
+}
 async function qualifyPhysicalDomain(p,country,sourceCsv=null){
  if(process.env.IGE_R235B_SCIENCE!=='1')return;
  const spec=country==='DEU'?{page:'Precipitation and Snow',code:'JA_RR',quantity:'total_precipitation_depth_mm'}:
@@ -1072,15 +1134,10 @@ async function qualifyPhysicalDomain(p,country,sourceCsv=null){
    const scope=country==='DEU'?'precipitation':'temperature';
    const control=p.locator('.st-key-explorer_'+scope+'_chart_type__i18n_en').filter({visible:true});
    await wait(p,control);
-   await control.locator('[role="combobox"]').click();
-   await wait(p,p.getByRole('option',{name:'Histogram',exact:true}));
-   await p.getByRole('option',{name:'Histogram',exact:true}).click();
-   await fileIdle(p);
-   assert.ok((await canonical.innerText()).includes('Histogram | annual | record_statistics'));
-   await control.locator('[role="combobox"]').click();
-   await wait(p,p.getByRole('option',{name:'Time series / Profile',exact:true}));
-   await p.getByRole('option',{name:'Time series / Profile',exact:true}).click();
-   await fileIdle(p);
+   const evidence=[await waitExplorerFigure(p,'Time series / Profile','annual')];
+   evidence.push(await selectExplorerOption(p,control,'Histogram',()=>waitExplorerFigure(p,'Histogram','annual')));
+   evidence.push(await selectExplorerOption(p,control,'Time series / Profile',()=>waitExplorerFigure(p,'Time series / Profile','annual')));
+   await fs.writeFile(out+'/r237-annual-'+country+'-figures.json',JSON.stringify(evidence,null,2));
  }
  const plot=p.getByTestId('stPlotlyChart').filter({visible:true});
  await wait(p,plot);
@@ -1366,17 +1423,15 @@ async function integratedBrowser(country){
      const views=['Time series / Profile','Heat map','Duration curve','Histogram','Monthly boxplot','Monthly violin plot'];
      const proof=[];
      for(const view of views){
-       await selectNative(control,view);
-       assert.ok((await canonical.innerText()).includes(view+' | hourly | record_statistics'));
-       await wait(p,p.getByTestId('stPlotlyChart').filter({visible:true}));
-       proof.push({view,status:'PASS'});
+       const evidence=await selectExplorerOption(p,control,view,()=>waitExplorerFigure(p,view,'hourly'));
+       proof.push({view,status:'PASS',figure:evidence});
+       await fs.writeFile(out+'/r237-hourly-DEU-progress.json',JSON.stringify(proof,null,2));
      }
-     await selectNative(control,'Time series / Profile');
+     await selectExplorerOption(p,control,'Time series / Profile',()=>waitExplorerFigure(p,'Time series / Profile','hourly'));
      const periods=p.locator('.st-key-explorer_temperature_aggregation').filter({visible:true});
-     await selectNative(periods,'Monthly');
-     await wait(p,p.getByTestId('stPlotlyChart').filter({visible:true}));
-     proof.push({view:'Monthly descriptive profile',status:'PASS'});
-     await selectNative(periods,'Native');
+     const monthly=await selectExplorerOption(p,periods,'Monthly',()=>waitExplorerFigure(p,'Time series / Profile','hourly',{aggregation:'Monthly'}));
+     proof.push({view:'Monthly descriptive profile',status:'PASS',figure:monthly});
+     await selectExplorerOption(p,periods,'Native',()=>waitExplorerFigure(p,'Time series / Profile','hourly'));
      const normalized=p.getByRole('button',{name:'Normalized value',exact:true}).filter({visible:true});
      await wait(p,normalized);
      const normalizedPending=p.waitForEvent('download',{timeout:120000});await normalized.click();

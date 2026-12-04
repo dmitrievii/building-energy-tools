@@ -102,3 +102,39 @@ def test_hourly_calendar_filters_keep_nan_and_actual_gaps():
     assert np.isnan(x[f.quantity].iloc[0])
     assert x[f.quantity].iloc[1]==3
     assert len(project(f))==4
+
+@pytest.mark.parametrize("res,title,fmt",[("annual","Year","%Y"),("monthly","Month","%Y-%m"),("daily","Date","%Y-%m-%d")])
+def test_native_calendar_axis_explicit_resolution_survives_reflow(res,title,fmt):
+    from epw_climate_analyzer.charts import profile_line_chart
+    from epw_climate_analyzer.calendar_heatmap_axes import apply_monthly_axes
+    f=field(res,stat="mean")
+    x=project(f)
+    fig=profile_line_chart(x,f.quantity,"Native","Temperature · Native · Observed values",f.unit)
+    for width in (360,800,1200):
+        apply_monthly_axes(fig,width_px=width)
+        axis=fig.layout.xaxis
+        assert axis.type=="date" and axis.title.text==title and axis.tickformat==fmt
+        assert list(axis.ticktext)==[v.strftime(fmt) for v in f.values.index]
+        assert pd.DatetimeIndex(fig.data[0].x).equals(f.values.index)
+        np.testing.assert_allclose(np.asarray(fig.data[0].y,dtype=float),f.values.to_numpy(),equal_nan=True)
+        assert "%{x|"+fmt+"}" in fig.data[0].hovertemplate
+
+def test_annual_reference_gap_remains_real_time_not_equal_categories():
+    from dataclasses import replace
+    from epw_climate_analyzer.charts import profile_line_chart
+    f=field("annual",stat="mean")
+    idx=pd.to_datetime(["1995-01-01","1998-01-01","2025-01-01"],utc=True)
+    f=replace(f,values=pd.Series([1.,2.,3.],index=idx))
+    fig=profile_line_chart(project(f),f.quantity,"Native","Temperature",f.unit)
+    assert fig.layout.xaxis.type=="date"
+    assert list(fig.layout.xaxis.ticktext)==["1995","1998","2025"]
+    assert pd.DatetimeIndex(fig.data[0].x).equals(idx)
+
+def test_reference_distribution_not_relabelled_as_calendar_period():
+    from epw_climate_analyzer.calendar_heatmap_axes import apply_monthly_axes
+    f=field("annual")
+    fig=histogram_chart(project(f),f.quantity,"Records",f.unit,record_counts=True)
+    apply_monthly_axes(fig)
+    assert fig.layout.xaxis.title.text==f.unit
+    assert fig.layout.yaxis.title.text=="Number of observations"
+    assert fig.layout.xaxis.type!="date"

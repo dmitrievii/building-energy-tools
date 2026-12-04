@@ -198,6 +198,17 @@ def _format_profile_period(fig,df,aggregation):
     from .calendar_heatmap_axes import set_period_axis_scope,apply_monthly_axes
     from .period_display import format_plotted_time
     set_period_axis_scope(fig,df,aggregation=aggregation)
+    reference=df.attrs.get("r237_reference_resolution") if aggregation=="Native" else None
+    formats={"annual":"%Y","monthly":"%Y-%m","daily":"%Y-%m-%d"}
+    if reference in formats:
+        meta=dict(fig.layout.meta or {})
+        meta["r237_native_reference_axis"]=reference
+        fig.update_layout(meta=meta)
+        for trace in fig.data:
+            hover=str(trace.hovertemplate or "")
+            token="%{x|"+formats[reference]+"}"
+            trace.hovertemplate=hover.replace("%{x}",token) if "%{x}" in hover else token+"<br>"+hover
+        return apply_monthly_axes(fig)
     if aggregation=="Daily":
         for trace in fig.data:
             xs=getattr(trace,"x",None)
@@ -218,10 +229,11 @@ def _format_profile_period(fig,df,aggregation):
             if xs is None or len(xs)==0 or not isinstance(xs[0],(pd.Timestamp,np.datetime64,datetime,date)):
                 continue
             hover=str(trace.hovertemplate or "")
+            token="%{x|%Y-%m-%d %H:%M}" if reference in ("hourly","10min") else "%{x|%d.%m at %H:%M}"
             if "%{x}" in hover:
-                trace.hovertemplate=hover.replace("%{x}","%{x|%d.%m at %H:%M}")
+                trace.hovertemplate=hover.replace("%{x}",token)
             else:
-                trace.hovertemplate="%{x|%d.%m at %H:%M}<br>"+hover
+                trace.hovertemplate=token+"<br>"+hover
     return apply_monthly_axes(fig)
 
 

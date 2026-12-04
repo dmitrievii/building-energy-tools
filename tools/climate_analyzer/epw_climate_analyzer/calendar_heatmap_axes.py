@@ -523,6 +523,28 @@ def _series_dual_ticks(axis,raw,fig,*,width_px=None):
     return rows(p,g,settings,label,convert)
 
 
+def _reference_period_axis(axis,values,meta,*,width_px=None):
+    """Explicit native calendar resolution outranks generic cadence inference."""
+    resolution=meta.get("r237_native_reference_axis")
+    formats={"annual":("Year","%Y"),"monthly":("Month","%Y-%m"),"daily":("Date","%Y-%m-%d")}
+    if resolution not in formats:return False
+    try:
+        # Keep actual timestamp coordinates (and gaps) on a date axis.
+        # Do not let a probability/distribution axis inherit period semantics.
+        if not all(_DATE.match(str(v)) for v in values):return False
+        dates=pd.DatetimeIndex(pd.to_datetime(values,format="mixed")).unique().sort_values()
+        if dates.hasnans or not len(dates):return False
+    except (ValueError,TypeError,OverflowError):return False
+    label,fmt=formats[resolution]
+    limit=max(3,min(12,int(float(width_px or 800)/85)))
+    take=_bounded_positions(len(dates),limit)
+    ticks=[dates[i] for i in take]
+    axis.update(type="date",tickmode="array",tickvals=[x.isoformat() for x in ticks],
+        ticktext=[x.strftime(fmt) for x in ticks],tickformat=fmt,
+        title_text=label,tickangle=0,automargin=True,showticklabels=True,ticks="")
+    return True
+
+
 def apply_monthly_axes(fig,*,width_px=None):
     """Canonical calendar axes for bars/lines/boxes (legacy public name).
     Preserve source data and multiyear chronology; leave physical axes alone.
@@ -543,6 +565,7 @@ def apply_monthly_axes(fig,*,width_px=None):
         if axis is None or not values:continue
         vals=list(dict.fromkeys(str(v) for v in values))
         meta=fig.layout.meta
+        if isinstance(meta,dict) and _reference_period_axis(axis,values,meta,width_px=width_px):continue
         daylight=(isinstance(meta,dict) and meta.get("calendar_axis")=="daily_daylight_envelope" or str(fig.layout.title.text or "").lower().startswith("ideal sunrise–sunset envelope"))
         if _series_dual_ticks(axis,values,fig,width_px=width_px):continue
         # YYYY-MM represents a monthly bucket even when the classified

@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.37 HF1 shared calendar and hourly explorer qualification
+name: Climate Analyzer R2.37 HF2 canonical chart interaction and temporal axes
 on:
   push:
     branches: [climate-analyzer-r237]
