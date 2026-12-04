@@ -21,6 +21,21 @@ def test_atomic_release_profile_and_publication_guard():
     from epw_climate_analyzer.release_info import PUBLICATION_STATUS
     assert PUBLICATION_STATUS!="PUBLICATION_CLEARED"
 
+def test_final_default_launch_and_explicit_legacy_switches():
+    env={}
+    assert profile.configure(env,default=True)
+    assert env[profile.PROFILE]=="1" and all(env[k]=="1" for k in profile.FLAGS)
+    assert profile.configure(env,default=True)  # Streamlit rerun
+    rollback={profile.PROFILE:"0"}
+    assert not profile.configure(rollback,default=True)
+    assert not any(k in rollback for k in profile.FLAGS)
+    isolated={profile.FLAGS[0]:"1"}
+    assert not profile.configure(isolated,default=True)
+    assert isolated=={profile.FLAGS[0]:"1"}
+    conflict={profile.PROFILE:"1",profile.FLAGS[1]:"0"}
+    with pytest.raises(ValueError):profile.configure(conflict,default=True)
+    assert profile.FLAGS[0] not in conflict
+
 def test_bounded_comparison_drafts_and_protected_basket():
     active=object();basket=object()
     state={"active_canonical_climate":active,compare.KEY:basket,"r235_at_0_resolution":"hourly",

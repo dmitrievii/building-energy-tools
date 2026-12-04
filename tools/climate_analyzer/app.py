@@ -13,7 +13,7 @@ from uuid import uuid4
 import streamlit as st
 from epw_climate_analyzer.measured_release_profile import configure as _configure_measured_release
 try:
-    _configure_measured_release()
+    _configure_measured_release(default=__name__=="__main__")
 except ValueError as _release_error:
     st.error(str(_release_error))
     st.stop()
