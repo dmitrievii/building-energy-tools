@@ -22,16 +22,19 @@ PROVENANCE={"en":"Source / methodology JSON","de":"Quellen- / Methodik-JSON",
             "es":"JSON de fuentes y metodología","ru":"JSON источников и методики"}
 VIEW_LABEL={"en":"Chart type","de":"Diagrammtyp","es":"Tipo de gráfico","ru":"Тип диаграммы"}
 
-def qualification_memory(st,phase):
-    if os.environ.get("IGE_R235Q_CLOUD_BROWSER")!="1":return
+def qualification_memory_payload(state,phase):
+    """Use the actual ByteLRU.info() schema; no mutation or new cache owner."""
     from .memory_lifecycle import memory_snapshot,PROTECTED_KEYS
     from .byte_cache import cache_inventory
+    return dict(phase=phase,memory=memory_snapshot(),
+        basket_bytes=estimate_bytes(compare.basket(state)),
+        slots=list(compare.basket(state)),protected=compare.KEY in PROTECTED_KEYS,
+        caches=[x for x in cache_inventory() if x["cache"]=="r235a_public_measured_catalogue"])
+
+def qualification_memory(st,phase):
+    if os.environ.get("IGE_R235Q_CLOUD_BROWSER")!="1":return
     with st.container(key="_r235q_memory_"+phase):
-        st.caption(json.dumps(dict(phase=phase,memory=memory_snapshot(),
-            basket_bytes=estimate_bytes(compare.basket(st.session_state)),
-            slots=list(compare.basket(st.session_state)),protected=compare.KEY in PROTECTED_KEYS,
-            caches=[x for x in cache_inventory() if x["name"]=="r235a_public_measured_catalogue"]),
-            sort_keys=True))
+        st.caption(json.dumps(qualification_memory_payload(st.session_state,phase),sort_keys=True))
 
 
 def render(st,active,render_editor):

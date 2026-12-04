@@ -1276,6 +1276,11 @@ async function comparisonMeasuredBrowser(){
      assert.equal(first.memory.limit,1536*1024*1024,'Expected enforced test cgroup limit');
      assert.ok(first.memory.used<first.memory.limit&&first.memory.process_rss>0);
      assert.ok(cacheFirst.retained&&cacheFirst.estimated_bytes<=96*1024*1024);
+     assert.equal(first.caches.length,1,'Missing or duplicate public cache inventory');
+     assert.equal(first.caches[0].cache,'r235a_public_measured_catalogue');
+     assert.equal(first.caches[0].estimated_bytes,cacheFirst.estimated_bytes);
+     assert.equal(first.caches[0].builds,cacheFirst.builds);
+     assert.equal(first.caches[0].entries,1);
      const isolated=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900}});
      try{
        const p2=await isolated.newPage();await p2.goto(root);await locale(p2,'en');
@@ -1291,7 +1296,12 @@ async function comparisonMeasuredBrowser(){
        const cacheSecond=JSON.parse((await c2.innerText()).trim());
        assert.equal(cacheSecond.snapshot_id,cacheFirst.snapshot_id);
        assert.ok(cacheSecond.hit);assert.equal(cacheSecond.builds,cacheFirst.builds);
+       assert.equal(second.memory.limit,first.memory.limit);
        assert.ok(second.memory.used<second.memory.limit);
+       assert.equal(second.caches.length,1);
+       assert.equal(second.caches[0].cache,first.caches[0].cache);
+       assert.equal(second.caches[0].estimated_bytes,cacheFirst.estimated_bytes);
+       assert.equal(second.caches[0].builds,cacheFirst.builds);
        assert.deepEqual(await read(basket),initial);
        await fs.writeFile(out+'/r235q-cloud.json',JSON.stringify({first,second,cacheFirst,cacheSecond,sessionIsolation:true},null,2));
      }finally{await isolated.close();}
@@ -1344,10 +1354,21 @@ async function epwReleaseBrowser(){
    if(!await provenance.isVisible()){await wait(p,details);await details.click();}
    await wait(p,provenance);
    const sourceText=(await provenance.innerText()).trim();
-   assert.ok(sourceText.includes('requested='+selected.url),'Activated requested URL mismatch');
-   assert.ok(sourceText.includes('retrieved=https://climate.onebuilding.org/'),'Missing actual provider URL');
-   assert.ok(sourceText.includes(selected.id+'.epw'),'Wrong activated EPW filename');
-   await checkpoint('active-epw-provenance',{name,sourceText});
+   // Source details describe the retrieved archive, not the extracted filename.
+   // The exact active EPW filename is independently asserted by the alert above.
+   const fields=Object.fromEntries(sourceText.split(' | ').slice(1).map(s=>{
+     const i=s.indexOf('=');assert.ok(i>0,'Malformed source provenance: '+s);
+     return [s.slice(0,i),s.slice(i+1)];
+   }));
+   assert.equal(name,expected,'Wrong activated EPW filename');
+   assert.equal(fields.station_id,selected.id,'Wrong activated station/dataset identity');
+   assert.equal(fields.requested,selected.url,'Activated requested URL mismatch');
+   const retrieved=new URL(fields.retrieved);
+   assert.equal(retrieved.protocol,'https:');
+   assert.equal(retrieved.hostname,'climate.onebuilding.org');
+   assert.equal(decodeURIComponent(retrieved.pathname.split('/').at(-1)),selected.id+'.zip','Wrong retrieved archive');
+   assert.equal(fields.archive,selected.id+'.zip','Wrong source archive identity');
+   await checkpoint('active-epw-provenance',{name,sourceText,fields});
    await p.screenshot({path:out+'/r235q-epw-activated.png',fullPage:true});
    const group=p.locator('.st-key-_r219_group_Explore button').filter({visible:true});
    const page=p.locator('.st-key-_r220_page_Compare_Climates button').filter({visible:true});
