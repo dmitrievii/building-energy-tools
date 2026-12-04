@@ -170,6 +170,7 @@ def load_dataset(bundle,station_id,resolution,first,last,selected,*,fetch=None):
         inventory_windows=selected_windows,metadata_sha256=bundle["metadata_sha256"],
         diagnostics=diagnostics,capabilities=capability_report,
         measurement_bounds_known=False,provider_quality="unknown",
+        r235_hf1_quality={"requested":(),"retained":(),"status":"separate_flag_not_established"},
         canonical_native_resolution=resolution,nominal_cadence_minutes=NOMINAL_MINUTES[resolution])
     manifest=frame.attrs.get("archive_manifest",[])
     digest=hashlib.sha256(json.dumps([n.key,station_id,resolution,str(lo),str(hi),selected,manifest],
@@ -224,13 +225,9 @@ def render_controls(st,bundle,row,activate,*,widget_prefix=""):
     a,b=st.columns(2)
     first=date_control(a,state,label[1],default_start,min_value=low,max_value=high,key=k+"_from")
     last=date_control(b,state,label[2],high,min_value=low,max_value=high,key=k+"_through")
-    selected=localized_multiselect(st,state,label[3],list(variables),default=[],key=k+"_variables",
-        format_func=lambda code:f"{code} [{variables[code]['unit']}]")
+    from .measured_variable_table import render,swiss_rows
+    selected,flags=render(st,swiss_rows(n.key,variables),k)
     request_receipt(st,k,first,last,selected)
-    if selected:
-        st.dataframe(pd.DataFrame([{"Code":c,"Description":variables[c]["description"],
-            "Unit":variables[c]["unit"],"Admission":variables[c]["status"]} for c in selected]),
-            hide_index=True,use_container_width=True)
     if st.button(label[4],type="primary",key=k+"_load"):
         if not selected:
             st.warning(label[7]);return

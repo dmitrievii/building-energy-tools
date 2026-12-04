@@ -109,20 +109,50 @@ class StationYearUITests(unittest.TestCase):
 
     def test_real_app_hourly_source_contains_the_same_annual_tool(self):
         from pathlib import Path
+        import os
         import streamlit as st
+        from epw_climate_analyzer import measured_integration as integration
+        from epw_climate_analyzer import measured_public_cache as cache
+        from epw_climate_analyzer.temporal_contract import Resolution
         st.cache_data.clear()
         metadata = metadata_fixture()
-        with patch("epw_climate_analyzer.geosphere.fetch_metadata", return_value=metadata), \
+        hourly = next(k for k in integration.AT_KEYS if k.resolution == Resolution.HOURLY)
+
+        def hourly_metadata(key):
+            if key != hourly:
+                raise ValueError("Only hourly metadata in this offline fixture")
+            return metadata
+
+        snapshot = cache.build_snapshot(
+            at_loader=lambda: integration.at_catalogue(loader=hourly_metadata),
+            de_loader=lambda: (None, None, {}),
+            swiss_loader=lambda: ({}, {}, {}),
+        )
+        with patch.dict(os.environ, {"IGE_R235_MEASURED": "1"}), \
+             patch("epw_climate_analyzer.measured_public_cache.get_snapshot",
+                   return_value=(snapshot, {})), \
              patch("streamlit_folium.st_folium", return_value={}), \
              patch("epw_climate_analyzer.station_year_ui.run_station_year", return_value=self.refused) as run:
             app = AppTest.from_file(Path(__file__).resolve().parents[1] / "app.py", default_timeout=60).run()
             app.radio(key="climate_source_mode__i18n_en").set_value("GeoSphere Austria").run()
-            assert app.session_state["climate_source_mode"] == "GeoSphere Austria"
-            app.selectbox(key="_geosphere_resource_selector_widget_v1").set_value("klima-v2-1h").run()
             self.clean(app)
-            self.assertEqual(app.session_state["geosphere_resource_id"], "klima-v2-1h")
+            self.assertEqual(app.session_state["climate_source_mode"], "GeoSphere Austria")
+            resolution_key = "r235_at_12345_resolution"
+            app.selectbox(key=resolution_key + "__i18n_en").set_value(hourly).run()
+            self.clean(app)
+            self.assertEqual(app.session_state[resolution_key], hourly)
+            self.assertEqual(app.session_state[resolution_key].collection, "klima-v2-1h")
+            self.assertNotIn("_geosphere_resource_selector_widget_v1", [w.key for w in app.selectbox])
+            self.assertEqual(app.session_state["geosphere_selected_station_id"], "12345")
+            ordinary_prefix = "r235_at_12345_klima-v2-1h"
+            self.assertEqual(app.session_state[ordinary_prefix + "_quality_flags"], [])
             app.number_input(key="ige_h1_year_12345").set_value(2023).run()
             run.assert_not_called()
             app.button(key="ige_h1_load_year").click().run(); self.clean(app)
             self.assertEqual(run.call_count, 1)
+            self.assertEqual(run.call_args.args[0], self.refused.request)
             self.assertEqual(len(app.download_button), 3)
+            self.assertNotIn("ige_h1_download_epw", [item.key for item in app.download_button])
+            self.assertEqual(app.session_state[ordinary_prefix + "_quality_flags"], [])
+            app.run(); self.clean(app)
+            self.assertEqual(run.call_count, 1)

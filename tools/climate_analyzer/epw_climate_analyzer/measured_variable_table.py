@@ -1,0 +1,235 @@
+"""Shared measured-variable table: native identities, independent optional QC.
+
+Names are presentation only. The provider registry remains authoritative.
+Unknown specialist descriptions are displayed verbatim, not guessed.
+"""
+from dataclasses import dataclass
+import re
+from .i18n import get_locale
+
+LANGS=("en","de","es","ru")
+TEXT={
+"en":("Load","Measured variable","Code","Unit","Statistic","QC flag","Search variables","Page","Select all","Clear all","Select available flags","Clear flags","Selected variables","Selected QC groups","No separate QC field established","Provider-defined","No quality flags requested by default. Missing QC is not verified quality.","QC is contained in the archive; only selected groups are retained.","Original source description"),
+"de":("Laden","Messgröße","Code","Einheit","Statistik","Qualitätsflag","Messgrößen suchen","Seite","Alle auswählen","Alle abwählen","Verfügbare Flags auswählen","Flags abwählen","Gewählte Messgrößen","Gewählte Qualitätsgruppen","Kein separates Qualitätsfeld belegt","Anbieterdefiniert","Standardmäßig keine Qualitätsflags. Fehlende Flags sind kein Qualitätsnachweis.","Flags sind im Archiv enthalten; nur gewählte Gruppen werden gespeichert.","Originalbeschreibung"),
+"es":("Cargar","Variable medida","Código","Unidad","Estadística","Indicador de calidad","Buscar variables","Página","Seleccionar todas","Deseleccionar todas","Seleccionar indicadores disponibles","Quitar indicadores","Variables seleccionadas","Grupos de calidad seleccionados","Sin campo de calidad independiente verificado","Definida por el proveedor","Por defecto no se solicitan indicadores. Su ausencia no demuestra calidad.","Los indicadores están en el archivo; solo se conservan los grupos seleccionados.","Descripción original"),
+"ru":("Загрузить","Измеряемая величина","Код","Ед. изм.","Статистика","Флаг качества","Поиск величин","Страница","Выбрать все","Снять выбор","Выбрать доступные флаги","Отключить флаги","Выбранные величины","Выбранные группы качества","Отдельное поле качества не подтверждено","По методике поставщика","По умолчанию флаги не запрашиваются. Отсутствие флага не подтверждает качество.","Флаги входят в архив; сохраняются только выбранные группы.","Исходное описание")}
+# Canonical quantities do not establish physical measurement equivalence.
+NAMES={}
+for line in """dry_bulb_temperature_c|Air temperature at 2 m|Lufttemperatur in 2 m|Temperatura del aire a 2 m|Температура воздуха на высоте 2 м
+dry_bulb_temperature_min_c|Minimum air temperature at 2 m|Minimale Lufttemperatur in 2 m|Temperatura mínima del aire a 2 m|Минимальная температура воздуха на высоте 2 м
+dry_bulb_temperature_max_c|Maximum air temperature at 2 m|Maximale Lufttemperatur in 2 m|Temperatura máxima del aire a 2 m|Максимальная температура воздуха на высоте 2 м
+mean_daily_temperature_max_c|Mean of daily temperature maxima|Mittel der täglichen Temperaturmaxima|Media de máximas diarias|Среднее суточных максимумов температуры
+mean_daily_temperature_min_c|Mean of daily temperature minima|Mittel der täglichen Temperaturminima|Media de mínimas diarias|Среднее суточных минимумов температуры
+air_temperature_0_05m_c|Air temperature at 5 cm|Lufttemperatur in 5 cm|Temperatura del aire a 5 cm|Температура воздуха на высоте 5 см
+air_temperature_0_05m_min_c|Minimum air temperature at 5 cm|Minimale Lufttemperatur in 5 cm|Temperatura mínima del aire a 5 cm|Минимальная температура воздуха на высоте 5 см
+air_temperature_0_05m_max_c|Maximum air temperature at 5 cm|Maximale Lufttemperatur in 5 cm|Temperatura máxima del aire a 5 cm|Максимальная температура воздуха на высоте 5 см
+relative_humidity_pct|Relative humidity|Relative Luftfeuchte|Humedad relativa|Относительная влажность воздуха
+atmospheric_station_pressure_pa|Station air pressure|Stationsluftdruck|Presión atmosférica de estación|Атмосферное давление на станции
+sea_level_pressure_qff_pa|Sea-level pressure (QFF)|Luftdruck auf Meereshöhe (QFF)|Presión al nivel del mar (QFF)|Давление на уровне моря (QFF)
+sea_level_pressure_qnh_pa|Sea-level pressure (QNH)|Luftdruck auf Meereshöhe (QNH)|Presión al nivel del mar (QNH)|Давление на уровне моря (QNH)
+vapour_pressure_pa|Water vapour pressure|Wasserdampfdruck|Presión de vapor de agua|Парциальное давление водяного пара
+dew_point_temperature_c|Dew-point temperature|Taupunkttemperatur|Temperatura de rocío|Температура точки росы
+wet_bulb_temperature_c|Wet-bulb temperature|Feuchtkugeltemperatur|Temperatura de bulbo húmedo|Температура влажного термометра
+wind_speed_m_s|Wind speed|Windgeschwindigkeit|Velocidad del viento|Скорость ветра
+wind_direction_deg|Wind direction|Windrichtung|Dirección del viento|Направление ветра
+wind_gust_speed_m_s|Peak wind gust|Spitzenböe|Ráfaga máxima|Максимальный порыв ветра
+wind_gust_direction_deg|Direction of peak gust|Richtung der Spitzenböe|Dirección de ráfaga máxima|Направление максимального порыва
+wind_force_beaufort|Wind force (Beaufort)|Windstärke (Beaufort)|Fuerza del viento (Beaufort)|Сила ветра по Бофорту
+global_horizontal_radiation_wh_m2|Global horizontal solar radiation|Horizontale Globalstrahlung|Radiación solar global horizontal|Суммарная горизонтальная солнечная радиация
+diffuse_horizontal_radiation_wh_m2|Diffuse horizontal solar radiation|Horizontale Diffusstrahlung|Radiación solar difusa horizontal|Рассеянная горизонтальная солнечная радиация
+direct_normal_radiation_wh_m2|Direct normal solar radiation|Direktnormalstrahlung|Radiación solar directa normal|Прямая нормальная солнечная радиация
+horizontal_infrared_radiation_intensity_wh_m2|Incoming longwave radiation|Einfallende langwellige Strahlung|Radiación de onda larga entrante|Приходящая длинноволновая радиация
+sunshine_duration_s|Sunshine duration|Sonnenscheindauer|Duración de insolación|Продолжительность солнечного сияния
+total_sky_cover_tenths|Total cloud cover|Gesamtbewölkung|Nubosidad total|Общая облачность
+total_precipitation_depth_mm|Total precipitation depth|Niederschlagshöhe|Precipitación total|Суммарное количество осадков
+total_precipitation_mm|Total precipitation depth|Niederschlagshöhe|Precipitación total|Суммарное количество осадков
+liquid_precipitation_depth_mm|Precipitation depth (provider convention)|Niederschlagshöhe (Anbieterkonvention)|Precipitación (convención del proveedor)|Количество осадков (методика поставщика)
+calendar_day_precipitation_mm|Calendar-day precipitation|Kalendertäglicher Niederschlag|Precipitación del día civil|Осадки за календарные сутки
+maximum_daily_precipitation_mm|Maximum daily precipitation|Maximaler Tagesniederschlag|Precipitación diaria máxima|Максимальное суточное количество осадков
+precipitation_duration_min|Precipitation duration|Niederschlagsdauer|Duración de precipitación|Продолжительность осадков
+precipitation_form|Precipitation form|Niederschlagsform|Forma de precipitación|Вид осадков
+snow_depth_cm|Snow depth|Schneehöhe|Espesor de nieve|Высота снежного покрова
+automatic_snow_depth_cm|Automatic snow depth|Automatisch gemessene Schneehöhe|Espesor de nieve automático|Высота снега (автоматическое измерение)
+manual_snow_depth_cm|Manual snow depth|Manuell gemessene Schneehöhe|Espesor de nieve manual|Высота снега (ручное измерение)
+fao_reference_evaporation_mm|FAO reference evaporation|FAO-Referenzverdunstung|Evaporación de referencia FAO|Эталонное испарение FAO""".splitlines():
+    k,*v=line.split("|");NAMES[k]=tuple(v)
+
+STATS={}
+for line in """mean|Mean|Mittelwert|Media|Среднее
+min|Minimum|Minimum|Mínimo|Минимум
+max|Maximum|Maximum|Máximo|Максимум
+sum|Sum|Summe|Suma|Сумма
+sample|Instantaneous / sampled|Momentan-/Terminwert|Instantáneo / muestra|Мгновенное / срочное значение
+duration|Duration|Dauer|Duración|Продолжительность
+direction|Direction|Richtung|Dirección|Направление
+paired_max_direction|Direction at maximum|Richtung beim Maximum|Dirección en el máximo|Направление при максимуме
+energy_from_mean|Mean irradiance|Mittlere Bestrahlungsstärke|Irradiancia media|Средняя облучённость
+midrange_extrema|Mean of extrema|Mittel aus Extremwerten|Media de extremos|Полусумма экстремумов
+scheduled_sample_mean|Mean of scheduled observations|Mittel der Terminwerte|Media de observaciones a horas fijas|Среднее срочных наблюдений
+mean_of_daily_means|Mean of daily means|Mittel der Tagesmittel|Media de medias diarias|Среднее суточных средних
+mean_of_daily_extrema|Mean of daily extrema|Mittel der Tagesextrema|Media de extremos diarios|Среднее суточных экстремумов
+provider_mean|Provider-defined mean|Anbieterspezifischer Mittelwert|Media según el proveedor|Среднее по методике поставщика
+provider_reference_value|Provider reference value|Anbieterbezugswert|Valor de referencia del proveedor|Опорное значение поставщика
+provider_defined|Provider-defined|Anbieterdefiniert|Definida por el proveedor|По методике поставщика""".splitlines():
+    k,*v=line.split("|");STATS[k]=tuple(v)
+
+@dataclass(frozen=True)
+class Row:
+    code:str
+    unit:str
+    quantity:str
+    statistic:str
+    description:str
+    quality:str=""
+    quality_label:str=""
+    description_de:str=""
+
+def name(row,locale):
+    i=LANGS.index(locale) if locale in LANGS else 0
+    q=row.quantity
+    if q in NAMES:return NAMES[q][i]
+    match=re.fullmatch(r"ground_temperature_(\d+)_(\d+)m_c",q)
+    if match:
+        depth=float(match[1]+"."+match[2])
+        return (f"Ground temperature at {depth:g} m",f"Bodentemperatur in {depth:g} m",
+                f"Temperatura del suelo a {depth:g} m",f"Температура грунта на глубине {depth:g} м")[i]
+    return (row.description_de if locale=="de" and row.description_de else row.description) or q or row.code
+
+def stat(row,locale):
+    i=LANGS.index(locale) if locale in LANGS else 0
+    return STATS.get(row.statistic,STATS["provider_defined"])[i]
+
+def at_rows(key,variables,params):
+    from . import measured_science as science
+    out=[]
+    for code,v in variables.items():
+        p=params[code];q=v.canonical_id or "";s=v.statistic.value
+        known=science.AT_CAL.get((key.resolution.value,code))
+        # Match the actual official description/unit before using a registry
+        # statistical interpretation. Unmapped native fields stay source-defined.
+        if known and p.unit==known[1] and science._text(p.description or p.long_name)==science._text(known[3]):
+            q,s=known[0],known[2]
+        elif known and p.unit==known[1] and science._text(p.long_name)==science._text(known[3]):
+            q,s=known[0],known[2]
+        flag=code+"_flag"
+        quality=flag if flag in params and params[flag].unit.strip().lower()=="code" else ""
+        desc=p.long_name or p.description or code
+        out.append(Row(code,p.unit,q,s,desc,quality,quality,desc))
+    return tuple(out)
+
+def dwd_rows(key,variables):
+    from .dwd_provider import FIXED
+    from .dwd_calendar import FIELDS
+    from .measured_science import DWD_CAL
+    out=[]
+    for code,v in variables.items():
+        if key.resolution in FIXED:
+            product,field=code.split(":",1)
+            q=v.canonical_id or "";s=v.statistic.value
+            if q in ("total_precipitation_depth_mm","sunshine_duration_s","precipitation_duration_min") or q.endswith("_wh_m2"):s="sum"
+            elif q=="wind_gust_speed_m_s":s="max"
+            elif q=="wind_direction_deg":s="direction"
+            out.append(Row(code,v.native_unit,q,s,q or code,product,"QN* · "+product))
+        else:
+            f=FIELDS[key.resolution.value][code]
+            q=DWD_CAL[key.resolution.value].get(code,"precipitation_form" if code=="RSKF" else "")
+            s="mean_of_daily_extrema" if q.startswith("mean_daily_temperature_") else f.statistic
+            out.append(Row(code,f.unit,q,s,f.description,f.quality_group or "",f.quality_group or ""))
+    return tuple(out)
+
+def swiss_rows(network,variables):
+    from .meteoswiss_registry import REGISTRY
+    from .meteoswiss_network_science import NETWORK_PARAMETERS
+    from .meteoswiss_native_statistics import native_spec
+    out=[]
+    for code,a in variables.items():
+        spec=native_spec(network,code) if a["status"]=="native_matched" else (
+             REGISTRY.get(code) if network=="smn" else getattr(NETWORK_PARAMETERS[network].get(code),"spec",None))
+        q=getattr(spec,"quantity","");s=getattr(spec,"statistic","provider_defined")
+        md=a.get("metadata",{})
+        de=next((str(md[k]) for k in ("parameter_description_de","parameter_name_de","parameter_longname_de","description_de") if md.get(k)),"")
+        out.append(Row(code,a["unit"],q,s,a["description"],description_de=de))
+    return tuple(out)
+
+def admitted(rows,selected,flags):
+    codes=set(selected);requested=set(flags)
+    return (tuple(r.code for r in rows if r.code in codes),
+            tuple(dict.fromkeys(r.quality for r in rows if r.code in codes and r.quality and r.quality in requested)))
+
+def dwd_retained_columns(data,key,groups):
+    """Report quality is not a variable-level QC verdict; retain chosen groups."""
+    from .dwd_provider import FIXED
+    groups=set(groups)
+    if key.resolution in FIXED:
+        quality=[c for c in data.columns if str(c).startswith("quality_flag__dwd_")]
+        keep=[c for c in quality if any(str(c).startswith("quality_flag__dwd_"+g+"_") for g in groups)]
+    else:
+        quality=[c for c in data.columns if re.fullmatch(r"QN(?:_[0-9]+)?",str(c))]
+        keep=[c for c in quality if c in groups]
+    return tuple(quality),tuple(keep)
+
+def _toggle(state,key,item,view):
+    selected=list(state.get(key,()))
+    if state[view] and item not in selected:selected.append(item)
+    elif not state[view] and item in selected:selected.remove(item)
+    state[key]=selected
+
+def _set(state,key,values):state[key]=list(values)
+
+def _checkbox(area,state,key,item,view,*,disabled=False,help=None):
+    value=item in state.get(key,())
+    if state.get(view)!=value:state[view]=value
+    area.checkbox(" ",key=view,disabled=disabled,label_visibility="collapsed",
+                  help=help,on_change=_toggle,args=(state,key,item,view))
+
+PAGE_SIZE=20
+def render(st,rows,prefix,*,archive_quality=False):
+    """Paginated native checkbox table. Canonical request keys survive locales."""
+    import json,os
+    state=st.session_state;locale=get_locale(state);l=TEXT.get(locale,TEXT["en"])
+    key=prefix+"_variables";qkey=prefix+"_quality_flags"
+    # Preserve draft flags independently; effective requests always intersect
+    # selected physical fields and admitted groups. No orphan QC requests.
+    selected,flags=admitted(rows,state.get(key,()),state.get(qkey,()))
+    state[key]=list(selected)
+    valid_groups={r.quality for r in rows if r.quality}
+    state[qkey]=[q for q in state.get(qkey,()) if q in valid_groups]
+    with st.container(key=key+"__i18n_"+locale):
+        st.caption(l[16])
+        if archive_quality:st.caption(l[17])
+        a,b,c,d=st.columns(4)
+        a.button(l[8],key=prefix+"_all_vars",on_click=_set,args=(state,key,[r.code for r in rows]))
+        b.button(l[9],key=prefix+"_clear_vars",on_click=_set,args=(state,key,[]))
+        c.button(l[10],key=prefix+"_all_qc",on_click=_set,args=(state,qkey,[r.quality for r in rows if r.code in selected and r.quality]),disabled=not any(r.code in selected and r.quality for r in rows))
+        d.button(l[11],key=prefix+"_clear_qc",on_click=_set,args=(state,qkey,[]),disabled=not state[qkey])
+        search=st.text_input(l[6],key=prefix+"_var_search",placeholder=l[6]).strip().casefold()
+        matches=[r for r in rows if not search or search in " ".join((r.code,r.unit,name(r,locale),r.description,stat(r,locale))).casefold()]
+        matches.sort(key=lambda r:(0 if search and r.code.casefold()==search else 1,))
+        pages=max(1,(len(matches)+PAGE_SIZE-1)//PAGE_SIZE)
+        pgkey=prefix+"_var_page"
+        if not 1<=state.get(pgkey,1)<=pages:state[pgkey]=1
+        page=st.number_input(l[7],min_value=1,max_value=pages,step=1,key=pgkey,disabled=pages==1)
+        widths=[.8,3.8,1.65,1.0,2.1,1.35]
+        for area,heading in zip(st.columns(widths),l[:6]):area.markdown("**"+heading+"**")
+        for r in matches[(page-1)*PAGE_SIZE:page*PAGE_SIZE]:
+            with st.container(key=prefix+"_row_"+r.code.encode().hex()):
+                a,b,c,d,e,f=st.columns(widths,vertical_alignment="center")
+                token=r.code.encode().hex()
+                _checkbox(a,state,key,r.code,prefix+"_v_"+token,help=r.description)
+                b.write(name(r,locale))
+                c.write(r.code)
+                d.write(r.unit)
+                e.write(stat(r,locale))
+                if r.quality:
+                    # Shared group is shown on every affected selected row.
+                    _checkbox(f,state,qkey,r.quality,prefix+"_q_"+token,
+                              disabled=r.code not in selected,help=r.quality_label)
+                    f.caption(r.quality_label)
+                else:f.caption("—",help=l[14])
+        selected,flags=admitted(rows,state[key],state[qkey])
+        st.caption(f"{l[12]}: {len(selected)} / {len(rows)} · {l[13]}: {len(flags)}")
+        if any(os.environ.get(k) for k in ("IGE_R235HF1_BROWSER","IGE_R235_BROWSER_COUNTRY","IGE_R235A_BROWSER","IGE_R235C_BROWSER","IGE_R233C3_BROWSER")):
+            with st.container(key=prefix+"_table_receipt"):
+                st.caption(json.dumps(dict(selected=list(selected),flags=list(flags),
+                    rows=[dict(code=r.code,name=name(r,locale),unit=r.unit,statistic=stat(r,locale),quality=r.quality) for r in rows]),ensure_ascii=False,sort_keys=True))
+    return selected,flags
