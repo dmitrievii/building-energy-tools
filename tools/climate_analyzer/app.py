@@ -1287,6 +1287,12 @@ def render_station_catalogue_filters(catalog, *, namespace, provider, countries,
     return choice,selected_countries,selected_datasets
 
 
+@bounded_cache(name="dwd_metadata",max_bytes=16*MIB,max_entries=1,ttl=GEOSPHERE_METADATA_CACHE_TTL_SECONDS)
+def _cached_dwd_catalogue():
+    from epw_climate_analyzer.dwd import fetch_combined_catalogue
+    return fetch_combined_catalogue()
+
+
 def render_geosphere_source() -> None:
     """Measured catalogue browser; retain the qualified GeoSphere loader contract."""
     from epw_climate_analyzer.i18n.extended_surface import message as public_message
@@ -1294,6 +1300,7 @@ def render_geosphere_source() -> None:
     from epw_climate_analyzer.measured_catalogue import (
         build_measured_catalogue, filter_measured_catalogue, resolve_measured_station,
         publish_geosphere_admission, MEASURED_SELECTION_KEY,
+        MEASURED_PROVIDERS, MeasuredProvider,
     )
     from epw_climate_analyzer.i18n.ui import ui_text
     publish_geosphere_admission(st.session_state, ())
@@ -1319,8 +1326,21 @@ def render_geosphere_source() -> None:
     # independently qualified station catalogue and an explicit loader route.
     station_by_id = {str(station.station_id): station for station in stations}
     catalog = catalog.loc[catalog["station_id"].astype(str).isin(station_by_id)]
+    catalogues = {"geosphere":catalog}
+    providers = dict(MEASURED_PROVIDERS)
+    dwd_archives = ()
+    # Candidate activation is deployment-owned, never a provider UI selector.
+    # Default production remains GeoSphere-only until the DWD live gate passes.
+    import os
+    if os.environ.get("IGE_DWD_CANDIDATE") == "1":
+        try:
+            dwd_catalog, dwd_archives = _cached_dwd_catalogue()
+            catalogues["dwd"] = dwd_catalog
+            providers["dwd"] = MeasuredProvider("dwd","DWD","DEU","dwd")
+        except Exception as exc:
+            st.warning("DWD CDC: " + str(exc))
     try:
-        measured = build_measured_catalogue({"geosphere":catalog})
+        measured = build_measured_catalogue(catalogues,providers=providers)
     except ValueError as exc:
         st.error(provider_message(st.session_state,"metadata_failed",error=exc))
         return
@@ -1353,12 +1373,15 @@ def render_geosphere_source() -> None:
     default_center, initial_zoom, selected_group_id, _ = navigation_state(
         st.session_state, filtered, choice, namespace="geosphere", filter_identity=filter_identity,
         id_column="station_group_id", epoch_key="geosphere_map_view_epoch", selection_key=MEASURED_SELECTION_KEY)
-    selected_provider, selected_id = resolve_measured_station(filtered,selected_group_id)
-    if selected_provider!="geosphere":
-        # R2.33A admits only GeoSphere; refuse rather than misroute observations.
+    selected_provider, selected_id = resolve_measured_station(filtered,selected_group_id,providers=providers)
+    if selected_provider=="geosphere":
+        st.session_state["geosphere_selected_station_id"]=selected_id
+    else:
+        st.session_state.pop("geosphere_selected_station_id",None)
+        publish_geosphere_admission(st.session_state,())
+    if selected_provider not in ("geosphere","dwd"):
         st.error(ui_text(st.session_state,"source.measured_provider_unavailable"))
         return
-    st.session_state["geosphere_selected_station_id"]=selected_id
 
     # GeoSphere uses the same persistent clustered Leaflet engine as Find climate.
     # The normalized measured catalogue differs; pan/zoom remain browser-owned
@@ -1367,6 +1390,7 @@ def render_geosphere_source() -> None:
     map_groups = filtered[[
         "station_id", "station_group_id", "name", "state", "latitude", "longitude", "elevation_m",
         "valid_from", "valid_to", "station_type", "is_active", "has_global_radiation", "has_sunshine",
+        "provider", "country", "dataset",
     ]].copy()
 
     # Keep the shared Leaflet engine, but enrich only the GeoSphere marker label.
@@ -1380,9 +1404,9 @@ def render_geosphere_source() -> None:
         return f"{row['name']} · ID {row['station_id']} · {elevation} · validity {valid_from} → {valid_to}"
 
     map_groups["name"] = map_groups.apply(geosphere_hover_name, axis=1)
-    map_groups["country"] = ""
+    map_groups["country"] = map_groups["country"].where(map_groups["provider"]!="geosphere","")
     map_groups["region"] = map_groups["state"].fillna("").astype(str)
-    map_groups["dataset"] = "GeoSphere klima-v2-10min"
+    map_groups["dataset"] = map_groups["dataset"].where(map_groups["provider"]!="geosphere","GeoSphere klima-v2-10min")
     map_groups["climate_count"] = 1
     map_groups = map_groups.reset_index(drop=True)
 
@@ -1437,6 +1461,14 @@ def render_geosphere_source() -> None:
                 widget_key=map_view_epoch_widget_key, epoch_key="geosphere_map_view_epoch",
                 expected_epoch=map_view_epoch, selection_key=MEASURED_SELECTION_KEY),
         )
+
+    if selected_provider == "dwd":
+        from epw_climate_analyzer.dwd_ui import render_dwd_station_details, render_dwd_controls
+        station_row = filtered.loc[filtered["station_group_id"].eq(selected_group_id)].iloc[0]
+        with right:
+            render_dwd_station_details(st,station_row,dwd_archives)
+        render_dwd_controls(st,station_row,dwd_archives,set_active_canonical_climate)
+        return
 
     station = station_by_id[selected_id]
     with right:
@@ -4717,6 +4749,12 @@ def render_precipitation(df: pd.DataFrame, native_df: pd.DataFrame | None = None
     locale=get_locale(st.session_state)
     st.header(rain_msg("heading",locale))
     source_df = native_df if native_df is not None else df
+    # DWD measures total precipitation, not necessarily liquid rain. Use
+    # reported timestamps, never the existing liquid-only rain/IDF operators.
+    if "total_precipitation_depth_mm" in source_df and source_df["total_precipitation_depth_mm"].notna().any():
+        from epw_climate_analyzer.dwd_ui import render_total_precipitation
+        render_total_precipitation(st,source_df)
+        return
     liquid_available = (
         "liquid_precipitation_depth_mm" in df.columns
         and pd.to_numeric(df["liquid_precipitation_depth_mm"], errors="coerce").notna().any()
@@ -6077,6 +6115,13 @@ def render_canonical_climate_analysis(dataset) -> None:
         render_climate_file_source()
         return
 
+    approximate_solar=dataset.data.attrs.get("dwd_solar_reference_alignment")=="nearest_hour_approximate"
+    if approximate_solar:
+        from epw_climate_analyzer.dwd_ui import render_solar_reference_notice, render_solar_reference_analysis
+        render_solar_reference_notice(st)
+        if page=="Solar and Radiation":
+            render_solar_reference_analysis(st,dataset.data)
+            return
     pressure_mode,custom_pressure=_sidebar_layout.pressure_selection(st,page,[
                 "Measured station pressure with fallback median",
                 "Normal pressure: 101325 Pa",
@@ -6135,7 +6180,7 @@ def render_canonical_climate_analysis(dataset) -> None:
             full_df = prepare_historical_analysis_frame(
                 dataset,
                 include_psychrometrics=include_psychrometrics,
-                include_solar=(page in ("Overview","Shading analysis","Outdoor Thermal Comfort","Report")),
+                include_solar=(not approximate_solar and page in ("Overview","Shading analysis","Outdoor Thermal Comfort","Report")),
                 fallback_pressure_pa=fallback_pressure,
                 pressure_override_pa=pressure_override,
             )
@@ -6143,6 +6188,10 @@ def render_canonical_climate_analysis(dataset) -> None:
         st.error(hm("prepare_error",error=exc))
         return
 
+    if approximate_solar and page not in ("Data Quality","Time Series and Overlay"):
+        # Approximate ST time labels must not enter simultaneous weather/solar
+        # physics. Radiation remains available in the dedicated reference view.
+        full_df=full_df.drop(columns=[c for c in full_df.columns if "radiation_wh_m2" in c or "irradiance_w_m2" in c],errors="ignore")
     active_pressure = fallback_pressure if pressure_mode != "Measured station pressure with fallback median" else measured_median
     if page == "Data Quality":
         # Source-quality diagnostics must not interpret intentionally excluded

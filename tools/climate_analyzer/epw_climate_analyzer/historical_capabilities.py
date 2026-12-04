@@ -173,6 +173,7 @@ def available_historical_pages(df: pd.DataFrame) -> tuple[str, ...]:
     has_precipitation_or_snow = any(
         has_numeric_observations(df, column)
         for column in (
+            "total_precipitation_depth_mm",
             "liquid_precipitation_depth_mm",
             "precipitation_duration_min",
             "snow_depth_cm",
@@ -183,7 +184,7 @@ def available_historical_pages(df: pd.DataFrame) -> tuple[str, ...]:
         pages.append("Temperature")
     if has_mean_temperature and has_humidity:
         pages.append("Humidity and Psychrometrics")
-    if has_solar:
+    if has_solar or (df.attrs.get("dwd_solar_reference_alignment") == "nearest_hour_approximate" and has_numeric_observations(df, "horizontal_infrared_radiation_intensity_wh_m2")):
         pages.append("Solar and Radiation")
     if has_daylight:
         pages.append("Sky and Daylight")
@@ -194,7 +195,7 @@ def available_historical_pages(df: pd.DataFrame) -> tuple[str, ...]:
     pages.append("Time Series and Overlay")
     if has_mean_temperature and has_humidity:
         pages.append("Natural Ventilation")
-    if has_solar:
+    if has_solar and df.attrs.get("dwd_solar_reference_alignment") != "nearest_hour_approximate":
         pages.append("Shading analysis")
     if has_mean_temperature and has_humidity:
         pages.append("HVAC and Passive Design")

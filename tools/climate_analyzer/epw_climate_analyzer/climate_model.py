@@ -74,6 +74,7 @@ CANONICAL_VARIABLES: dict[str, CanonicalVariable] = {
     "precipitable_water_mm": CanonicalVariable("precipitable_water_mm", "mm", "precipitable water", "mean", "Total atmospheric precipitable water"),
     "aerosol_optical_depth_thousandths": CanonicalVariable("aerosol_optical_depth_thousandths", "0.001", "optical depth", "mean", "Aerosol optical depth in EPW thousandths"),
     "albedo": CanonicalVariable("albedo", "-", "albedo", "mean", "Ground surface solar reflectance"),
+    "total_precipitation_depth_mm": CanonicalVariable("total_precipitation_depth_mm", "mm", "precipitation", "sum", "Total precipitation water-equivalent depth per reported source interval"),
     "liquid_precipitation_depth_mm": CanonicalVariable("liquid_precipitation_depth_mm", "mm", "precipitation", "sum", "Liquid precipitation depth per reported source interval"),
     "precipitation_duration_min": CanonicalVariable("precipitation_duration_min", "min", "duration", "sum", "Measured precipitation duration within the reported source interval"),
     "snow_depth_cm": CanonicalVariable("snow_depth_cm", "cm", "snow depth", "mean", "Snow depth state"),
