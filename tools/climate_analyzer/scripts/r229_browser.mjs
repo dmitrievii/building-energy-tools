@@ -1308,31 +1308,80 @@ async function comparisonMeasuredBrowser(){
 
 async function epwReleaseBrowser(){
  const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900}});
- const p=await context.newPage();
+ const p=await context.newPage();const evidence=[];
+ async function checkpoint(stage,extra={}){
+   evidence.push({stage,...extra});
+   await fs.writeFile(out+'/r235q-epw-hf1.json',JSON.stringify(evidence,null,2));
+ }
  try{
    await p.goto(root);await locale(p,'en');await mode(p,'find','en');
    await choose(p,'onebuilding','en','Wien',2761369);await checkUnified(p,'en','onebuilding',2761369);
    const selected=await chooseFileVariant(p,'onebuilding','station_climate_choice_file','en');
    await rememberFile(p,'onebuilding','station_climate_choice_file',selected);
-   await fileIdle(p);await p.locator('.st-key-onebuilding_download_epw button').click({timeout:90000});
-   const source=p.locator('.st-key-_r219_nav_Climate_source_button button');await wait(p,source);await source.click();await fileIdle(p);
-   const active=p.getByTestId('stAlert').filter({hasText:'Current climate:'}).filter({visible:true});
-   await wait(p,active);const name=(await active.innerText()).trim();
-   const group=p.locator('.st-key-_r219_group_Explore button');
-   const page=p.locator('.st-key-_r220_page_Compare_Climates button');
+   await assertFile(p,'station_climate_choice_file','en',selected);
+   const download=p.locator('.st-key-onebuilding_download_epw button').filter({visible:true});
+   const overview=p.locator('.st-key-_r219_nav_Overview_button button').filter({visible:true});
+   const source=p.locator('.st-key-_r219_nav_Climate_source_button button').filter({visible:true});
+   assert.equal(await overview.count(),0,'Unexpected active dataset before explicit EPW activation');
+   await wait(p,download);await download.scrollIntoViewIfNeeded();
+   await fileIdle(p);
+   await checkpoint('before-download',{selected});
+   // The old test navigated away immediately after the click, possibly racing
+   // the download/activation rerun. Require the admitted active navigation
+   // tree before ANY follow-up click; never retry a failed source request.
+   await download.click({timeout:90000});
+   await checkpoint('download-clicked');
+   await wait(p,overview);
+   await fileIdle(p);
+   await checkpoint('active-navigation-committed');
+   await source.click();await fileIdle(p);
+   const expected=cats.en['source.current'].replace('{name}',selected.id+'.epw');
+   const active=p.getByText(expected,{exact:true}).filter({visible:true});
+   await wait(p,active);
+   const name=(await active.innerText()).trim();
+   const details=p.getByText(cats.en['source.details'],{exact:true}).filter({visible:true});
+   const provenance=p.getByText('station_id='+selected.id,{exact:false}).filter({visible:true}).first();
+   if(!await provenance.isVisible()){await wait(p,details);await details.click();}
+   await wait(p,provenance);
+   const sourceText=(await provenance.innerText()).trim();
+   assert.ok(sourceText.includes('requested='+selected.url),'Activated requested URL mismatch');
+   assert.ok(sourceText.includes('retrieved=https://climate.onebuilding.org/'),'Missing actual provider URL');
+   assert.ok(sourceText.includes(selected.id+'.epw'),'Wrong activated EPW filename');
+   await checkpoint('active-epw-provenance',{name,sourceText});
+   await p.screenshot({path:out+'/r235q-epw-activated.png',fullPage:true});
+   const group=p.locator('.st-key-_r219_group_Explore button').filter({visible:true});
+   const page=p.locator('.st-key-_r220_page_Compare_Climates button').filter({visible:true});
    await wait(p,group);if(!await page.isVisible()){await group.click();await fileIdle(p);}
    await wait(p,page);await page.click();await fileIdle(p);
-   const modeWidget=p.locator('.st-key-r235c_mode__i18n_en');
+   const modeWidget=p.locator('.st-key-r235c_mode__i18n_en').filter({visible:true});
    await wait(p,modeWidget);
-   const manage=p.getByRole('tab',{name:cats.en['compare.manage'],exact:true});await wait(p,manage);
+   const manage=p.getByRole('tab',{name:cats.en['compare.manage'],exact:true}).filter({visible:true});
+   await wait(p,manage);
+   await checkpoint('legacy-comparison-manager');
    const measured=modeWidget.getByText('Measured climate',{exact:true});await wait(p,measured);await measured.click();await fileIdle(p);
    await picker(p,'measured_compare_A','en');
    await wait(p,p.locator('.st-key-_r235c_basket_receipt'));
-   await source.click();await fileIdle(p);await wait(p,active);assert.equal((await active.innerText()).trim(),name);
-   await fs.writeFile(out+'/r235q-epw.json',JSON.stringify({name,selected,epwComparison:true,measuredComparison:true,activePreserved:true},null,2));
+   await checkpoint('measured-comparison-manager');
+   const typical=modeWidget.getByText('Typical-year / existing comparison',{exact:true});
+   await wait(p,typical);await typical.click();await fileIdle(p);
+   await wait(p,manage);
+   await checkpoint('legacy-comparison-restored');
+   await source.click();await fileIdle(p);await wait(p,active);
+   assert.equal((await active.innerText()).trim(),name);
+   await assertFile(p,'station_climate_choice_file','en',selected);
+   if(!await provenance.isVisible()){await wait(p,details);await details.click();}
+   await wait(p,provenance);
+   assert.equal((await provenance.innerText()).trim(),sourceText);
+   await checkpoint('active-epw-preserved',{name,sourceText,status:'PASS'});
+   await fs.writeFile(out+'/r235q-epw.json',JSON.stringify({name,selected,sourceText,epwComparison:true,measuredComparison:true,activePreserved:true},null,2));
    await p.screenshot({path:out+'/r235q-epw.png',fullPage:true});
- }catch(e){await p.screenshot({path:out+'/r235q-epw-failure.png',fullPage:true});throw e;}
- finally{await context.close();}
+ }catch(e){
+   await fs.writeFile(out+'/r235q-epw-failure.json',JSON.stringify({error:String(e),evidence,
+     body:(await p.locator('body').innerText()).slice(0,30000),
+     alerts:await p.getByTestId('stAlert').allTextContents(),
+     buttons:await p.getByRole('button').allTextContents()},null,2));
+   await p.screenshot({path:out+'/r235q-epw-failure.png',fullPage:true});throw e;
+ }finally{await context.close();}
 }
 
 try{
