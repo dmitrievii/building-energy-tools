@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.36 FINAL production admission
+name: Climate Analyzer R2.36 FINAL HF1 cloud dependency closure and production admission
 on:
   push:
     branches: [climate-analyzer-r236]
@@ -6,8 +6,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: r236-${{ github.ref }}
-  cancel-in-progress: true
+  group: r236-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
 jobs:
   official-seed:
     runs-on: ubuntu-latest
@@ -252,8 +252,8 @@ jobs:
           set -euo pipefail
           docker build -t r235q-runtime -f - . <<'DOCKER'
           FROM python:3.12-slim
-          COPY tools/climate_analyzer/requirements.txt /tmp/requirements.txt
-          RUN pip install --no-cache-dir -r /tmp/requirements.txt && pip check
+          COPY tools/climate_analyzer/requirements.txt tools/climate_analyzer/requirements-cloud-constraints.txt /tmp/
+          RUN test -s /tmp/requirements.txt && test -s /tmp/requirements-cloud-constraints.txt && pip install --no-cache-dir -r /tmp/requirements.txt && pip check
           WORKDIR /repo
           DOCKER
       - name: Repository root, enforced 1536 MiB app cgroup, live comparison and session isolation
