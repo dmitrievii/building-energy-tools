@@ -1,0 +1,33 @@
+name: Website SEO A technical foundation
+on:
+  push:
+    branches: [website-seo-a]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python website/scripts/check_static_site.py
+      - run: python -m unittest discover -s website/tests -p 'test_*.py' -v
+      - run: python -m compileall -q website/scripts/seo_live_audit.py
+  live-baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python website/scripts/seo_live_audit.py --output artifacts/seo-a/live-baseline.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: seo-a-live-baseline
+          path: artifacts/seo-a/

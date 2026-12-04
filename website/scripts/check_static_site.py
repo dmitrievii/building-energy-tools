@@ -37,7 +37,10 @@ class PageParser(HTMLParser):
         elif tag=="h1": self.h1_count += 1
         elif tag=="main" and values.get("id"): self.main_ids.add(values["id"] or "")
         elif tag=="a" and values.get("href"): self.hrefs.append(values["href"] or "")
-        elif tag=="link" and values.get("href"): self.asset_urls.append(values["href"] or "")
+        elif tag=="link" and values.get("href"):
+            # Canonical metadata is not a fetched runtime asset; SEO tests validate its exact URL.
+            if "canonical" not in (values.get("rel") or "").lower().split():
+                self.asset_urls.append(values["href"] or "")
         elif tag in {"img","source","iframe"} and values.get("src"): self.asset_urls.append(values["src"] or "")
         elif tag=="script":
             self.script_count += 1
