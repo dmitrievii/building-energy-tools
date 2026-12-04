@@ -22,9 +22,25 @@ main[data-compact=true] #results button:hover,main[data-compact=true] #results b
 main[data-compact=true] #selection,main[data-compact=true] #note{display:none!important}
 main[data-compact=true] #attribution{font-size:.68rem;margin-top:3px;opacity:.72}
 [hidden]{display:none!important}
+/* Compact search follows the adjacent native Streamlit widget. The fallback
+   is self-contained for a sandboxed/cross-origin parent. */
+main[data-compact=true]{padding:0 0 4px;font-family:var(--native-font,var(--theme-font,"Source Sans 3","Source Sans Pro",sans-serif));font-size:var(--native-size,16px);line-height:var(--native-line,1.5)}
+main[data-compact=true] label{font-family:var(--label-font,inherit);font-size:var(--label-size,14px);font-weight:var(--label-weight,400);line-height:var(--label-line,1.4);margin:0 0 var(--label-gap,4px);min-height:var(--label-height,0);color:var(--label-color,inherit)}
+#queryShell{position:relative}
+main[data-compact=true] #query{display:block;height:var(--control-height,40px);padding:0 32px 0 var(--control-padding,12px);border:var(--control-border,1px solid transparent);border-radius:var(--control-radius,8px);background:var(--control-bg,var(--bg,#f0f2f6));font-family:inherit;font-size:var(--native-size,16px);font-weight:var(--native-weight,400);line-height:var(--native-line,1.5);color:var(--native-color,inherit);appearance:none}
+main[data-compact=true] #query::placeholder{color:var(--placeholder,var(--text,#262730));opacity:var(--placeholder-opacity,.55)}
+main[data-compact=true] #query:focus{outline:none;border-color:var(--primary,#3478c8);box-shadow:0 0 0 1px var(--primary,#3478c8)}
+main[data-compact=true] #compactClear{right:4px;top:50%;transform:translateY(-50%);height:28px;width:28px;font-size:18px;color:var(--native-color,inherit)}
+main[data-compact=true] #results{margin-top:4px;gap:0;background:var(--panel,var(--bg,#fff));border:var(--control-border,1px solid transparent);border-radius:var(--control-radius,8px);box-shadow:0 2px 6px #0002;padding:4px}
+main[data-compact=true] #results:empty{border:0;box-shadow:none;padding:0;margin:0}
+main[data-compact=true] #results button{background:transparent;font:inherit;color:var(--native-color,inherit);padding:8px var(--control-padding,12px)}
+main[data-compact=true] #results button strong{font-weight:var(--native-weight,400)}
+main[data-compact=true] #results button span{font-size:var(--label-size,14px);line-height:var(--label-line,1.4);margin-top:2px}
+main[data-compact=true] #results button:hover,main[data-compact=true] #results button:focus-visible,main[data-compact=true] #results button[aria-pressed=true]{background:var(--hover,color-mix(in srgb,var(--text,#262730) 9%,transparent))}
+main[data-compact=true] #status,main[data-compact=true] #attribution{font-size:var(--label-size,14px);line-height:var(--label-line,1.4)}
 </style></head>
-<body><main><label id="heading" for="query"></label><input id="query" type="search" maxlength="256" autocomplete="off" aria-controls="results">
-<button id="compactClear" type="button" hidden aria-label="Clear">×</button>
+<body><main><label id="heading" for="query"></label><div id="queryShell"><input id="query" type="search" maxlength="256" autocomplete="off" aria-controls="results">
+<button id="compactClear" type="button" hidden aria-label="Clear">×</button></div>
 <div id="status" role="status" aria-live="polite"></div><div id="results" role="group"></div>
 <div id="selection" hidden><strong id="selectedTitle"></strong><small id="selectedDetails"></small><button id="clear" type="button"></button></div>
 <small id="note"></small><small id="attribution"></small></main>
@@ -40,6 +56,108 @@ input.disabled=true;
 function send(type,data={}){window.parent.postMessage({isStreamlitMessage:true,type,...data},"*");}
 let lastHeight=-1;
 function height(){const h=Math.ceil(args?.compact?main.getBoundingClientRect().height:document.documentElement.scrollHeight);if(h!==lastHeight){lastHeight=h;send("streamlit:setFrameHeight",{height:h});}}
+// Style reads are scheduled outside the draft/input handler. No parent DOM
+// writes, no extra component values, no polling and no network request for data.
+const root=document.documentElement;
+const put=(key,value)=>{if(value&&root.style.getPropertyValue("--"+key)!==String(value))root.style.setProperty("--"+key,String(value));};
+let styleFrame=0,styleTheme="",styleRow=null,styleDoc=null,styleObserved=null,styleWatch=null,themeWatch=null,styleResize=null;
+let fontRules=new Set();
+function scheduleNativeStyle(){
+  if(!args?.compact||styleFrame)return;
+  styleFrame=requestAnimationFrame(()=>{styleFrame=0;syncNativeStyle();});
+}
+function importNativeFonts(doc){
+  // CSS fonts are document-scoped, even for same-origin iframes. Import
+  // only declared font faces, resolving their URLs against the source sheet.
+  function visit(rules,base){
+    for(const rule of rules){
+      if(rule.type===5){
+        const css=rule.cssText.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g,(m,q,url)=>{
+          try{return 'url("'+new URL(url,base).href+'")';}catch{return m;}
+        });
+        if(!fontRules.has(css)){
+          fontRules.add(css);
+          const tag=document.createElement("style");tag.textContent=css;document.head.append(tag);
+        }
+      }else if(rule.cssRules)visit(rule.cssRules,base);
+    }
+  }
+  for(const sheet of doc.styleSheets){try{visit(sheet.cssRules,sheet.href||doc.baseURI);}catch{}}
+}
+function syncNativeStyle(){
+  if(!args?.compact)return;
+  try{
+    const frame=window.frameElement,doc=frame?.ownerDocument;
+    if(!doc||doc.location.origin!==location.origin)return;
+    const win=doc.defaultView;
+    const row=frame.closest('[data-testid="stHorizontalBlock"]');
+    if(!row)return;
+    const visible=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0;};
+    const widgets=[...row.querySelectorAll('[data-testid="stMultiSelect"],[data-testid="stSelectbox"]')].filter(visible);
+    const widget=widgets[0];
+    if(!widget)return;
+    const label=widget.querySelector('[data-testid="stWidgetLabel"]');
+    if(!label||!visible(label))return;
+    const labelText=label.querySelector("p")||label;
+    const wr=widget.getBoundingClientRect(),lr=label.getBoundingClientRect();
+    const painted=s=>s.backgroundColor!=="transparent"&&s.backgroundColor!=="rgba(0, 0, 0, 0)";
+    // React Aria and older BaseWeb use different wrappers. Resolve the
+    // visible full-width painted control by geometry, not generated classes.
+    const candidates=[...widget.querySelectorAll("div,button,[role=combobox]")].map(e=>({e,r:e.getBoundingClientRect(),s:win.getComputedStyle(e)}))
+      .filter(({r,s})=>r.width>=wr.width*.8&&r.height>=28&&r.height<=80&&r.top>=lr.bottom-2&&
+        (painted(s)||parseFloat(s.borderTopWidth)>0))
+      .sort((a,b)=>a.r.top-b.r.top||Number(painted(b.s))-Number(painted(a.s))||b.r.width-a.r.width||b.r.height-a.r.height);
+    const control=candidates[0];
+    if(!control)return;
+    const field=control.e.querySelector("input")||widget.querySelector("input")||control.e;
+    const fs=win.getComputedStyle(field),ls=win.getComputedStyle(labelText),cs=control.s;
+    const placeholder=field.tagName==="INPUT"?win.getComputedStyle(field,"::placeholder"):null;
+    const values={
+      "native-font":fs.fontFamily,"native-size":fs.fontSize,"native-weight":fs.fontWeight,"native-line":fs.lineHeight,"native-color":fs.color,
+      "label-font":ls.fontFamily,"label-size":ls.fontSize,"label-weight":ls.fontWeight,"label-line":ls.lineHeight,"label-color":ls.color,
+      "label-height":Math.ceil(lr.height)+"px","label-gap":Math.max(0,control.r.top-lr.bottom)+"px",
+      "control-height":control.r.height+"px","control-bg":cs.backgroundColor,"control-radius":cs.borderRadius,
+      "control-border":cs.borderTopWidth+" "+cs.borderTopStyle+" "+cs.borderTopColor,
+      "control-padding":parseFloat(cs.paddingLeft)>=6?cs.paddingLeft:"12px",
+      "placeholder":placeholder?.color||fs.color,"placeholder-opacity":placeholder?.opacity||".55"
+    };
+    for(const [k,v] of Object.entries(values))put(k,v);
+    main.dataset.styleSource="native";
+    if(styleDoc!==doc||styleRow!==row){
+      styleWatch?.disconnect();themeWatch?.disconnect();styleResize?.disconnect();
+      styleDoc=doc;styleRow=row;styleObserved=null;
+      styleWatch=new MutationObserver(scheduleNativeStyle);
+      styleWatch.observe(row,{childList:true,subtree:true});
+      themeWatch=new MutationObserver(scheduleNativeStyle);
+      themeWatch.observe(doc.documentElement,{attributes:true,attributeFilter:["class","style","data-theme"]});
+      if(doc.body)themeWatch.observe(doc.body,{attributes:true,attributeFilter:["class","style","data-theme"]});
+      if(doc.head)themeWatch.observe(doc.head,{childList:true,subtree:true});
+      styleResize=new ResizeObserver(scheduleNativeStyle);
+      importNativeFonts(doc);
+      doc.fonts?.ready.then(scheduleNativeStyle);
+    }
+    if(styleObserved!==control.e){
+      styleResize.disconnect();styleResize.observe(control.e);styleResize.observe(label);styleObserved=control.e;
+    }
+  }catch{ /* The standard theme message remains the supported fallback. */ }
+}
+function applyTheme(t){
+  const mapped={"text":t.textColor,"bg":t.secondaryBackgroundColor,"primary":t.primaryColor,
+    "panel":t.backgroundColor,"border":t.textColor?"color-mix(in srgb,"+t.textColor+" 33%,transparent)":null,
+    "theme-font":({"sans serif":"Source Sans 3, Source Sans Pro, sans-serif","serif":"serif","monospace":"monospace"})[t.font]||t.font};
+  for(const [key,value] of Object.entries(mapped))put(key,value);
+  const signature=JSON.stringify(t);
+  if(signature!==styleTheme){
+    styleTheme=signature;
+    // Do not display stale light/dark sampled values while awaiting native styles.
+    for(const key of ["native-color","label-color","control-bg","control-border","placeholder"])root.style.removeProperty("--"+key);
+    main.dataset.styleSource="theme";
+    scheduleNativeStyle();
+  }else if(main.dataset.styleSource!=="native")scheduleNativeStyle();
+}
+window.addEventListener("resize",scheduleNativeStyle);
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",scheduleNativeStyle);
+window.addEventListener("pagehide",()=>{styleWatch?.disconnect();themeWatch?.disconnect();styleResize?.disconnect();});
 function flush(){
   if(!args||flight||!queued||composing)return;
   const event={...queued,namespace:args.namespace,generation:args.generation,event_id:client+"-"+(++serial)};
@@ -154,8 +272,8 @@ window.addEventListener("message",event=>{
     if(args.compact){opened=flight.selected===null&&!!args.query.trim()&&dismissedQuery!==args.query;}
     flight=null;
   }
-  const t=event.data.theme||{};
-  for(const [key,value] of Object.entries({text:t.textColor,bg:t.secondaryBackgroundColor,primary:t.primaryColor,border:t.textColor? t.textColor+"55":null})){if(value)document.documentElement.style.setProperty("--"+key,value);}
+  applyTheme(event.data.theme||{});
+  if(changed)scheduleNativeStyle();
   document.documentElement.lang=args.locale;
   el("heading").textContent=args.labels.heading;input.placeholder=args.labels.placeholder;
   results.setAttribute("aria-label",args.labels.choose);

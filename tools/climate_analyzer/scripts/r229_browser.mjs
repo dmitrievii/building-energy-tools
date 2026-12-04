@@ -91,6 +91,36 @@ async function choose(p,ns,l,q,id){
 }
 const rowsEvidence=[];
 
+const visualEvidence=[];
+async function qualifySearchVisual(p,ns,l){
+ const f=await picker(p,ns,l);
+ await f.locator('main[data-style-source="native"]').waitFor({timeout:30000});
+ const data=await f.locator('main').evaluate(el=>{
+   const doc=window.frameElement.ownerDocument,win=doc.defaultView;
+   const row=window.frameElement.closest('[data-testid="stHorizontalBlock"]');
+   const native=[...row.querySelectorAll('[data-testid="stMultiSelect"],[data-testid="stSelectbox"]')].find(e=>e.getBoundingClientRect().width>0);
+   const label=native.querySelector('[data-testid="stWidgetLabel"]');
+   const labelText=label.querySelector("p")||label;
+   const input=el.querySelector('#query'),heading=el.querySelector('#heading');
+   const s=getComputedStyle(input),h=getComputedStyle(heading),n=win.getComputedStyle(labelText);
+   const lr=label.getBoundingClientRect(),wr=native.getBoundingClientRect();
+   const boxes=[...native.querySelectorAll('div,button,[role=combobox]')].map(e=>({r:e.getBoundingClientRect(),s:win.getComputedStyle(e)})).filter(({r,s})=>r.width>=wr.width*.8&&r.height>=28&&r.height<=80&&r.top>=lr.bottom-2&&(s.backgroundColor!=='transparent'&&s.backgroundColor!=='rgba(0, 0, 0, 0)'||parseFloat(s.borderTopWidth)>0)).sort((a,b)=>a.r.top-b.r.top||Number(b.s.backgroundColor!=='rgba(0, 0, 0, 0)')-Number(a.s.backgroundColor!=='rgba(0, 0, 0, 0)')||b.r.width-a.r.width||b.r.height-a.r.height);
+   const box=boxes[0],ir=input.getBoundingClientRect();
+   return {ns:el.dataset.namespace,locale:document.documentElement.lang,source:el.dataset.styleSource,
+     isolated:el.dataset.isolated,label:{font:h.fontFamily,size:h.fontSize,weight:h.fontWeight},nativeLabel:{font:n.fontFamily,size:n.fontSize,weight:n.fontWeight},
+     field:{height:ir.height,background:s.backgroundColor,radius:s.borderRadius,size:s.fontSize},
+     nativeField:{height:box.r.height,background:box.s.backgroundColor,radius:box.s.borderRadius},
+     verticalDelta:window.frameElement.getBoundingClientRect().top+ir.top-box.r.top};
+ });
+ visualEvidence.push(data);
+ await fs.writeFile(out+'/r235hf3-visual-parity.json',JSON.stringify(visualEvidence,null,2));
+ assert.deepEqual(data.label,data.nativeLabel,'Native label typography mismatch');
+ assert.ok(Math.abs(data.field.height-data.nativeField.height)<=1,'Native field height mismatch');
+ assert.equal(data.field.background,data.nativeField.background);
+ assert.equal(data.field.radius,data.nativeField.radius);
+ assert.ok(Math.abs(data.verticalDelta)<=3,'Search and native controls not aligned: '+JSON.stringify(data));
+ assert.equal(data.isolated,'true');
+}
 async function checkUnified(p,l,ns='onebuilding',expectedId=null){
  const f=await picker(p,ns,l);
  const host=f.locator('main[data-compact="true"]');
@@ -820,6 +850,7 @@ async function swissBrowser(){
  try{
    await p.goto(root);await locale(p,'en');await mode(p,'geosphere','en');
    await picker(p,'geosphere','en');
+   if(process.env.IGE_R235HF3_BROWSER==='1'){await fileIdle(p);await qualifySearchVisual(p,'geosphere','en');}
    const networkReceipt=p.locator('.st-key-_r233c3_network_admission').filter({visible:true});
    await wait(p,networkReceipt);
    const networks=await networkReceipt.innerText();
@@ -1029,7 +1060,19 @@ async function integratedBrowser(country){
  const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900},acceptDownloads:true});
  const p=await context.newPage();const results=[];
  try{
-   await p.goto(root);await locale(p,'en');await mode(p,'geosphere','en');await picker(p,'geosphere','en');
+   await p.goto(root);await locale(p,'en');
+   if(process.env.IGE_R235HF3_BROWSER==='1'&&country==='AUT'){
+     await mode(p,'find','en');await picker(p,'onebuilding','en');await fileIdle(p);
+     await qualifySearchVisual(p,'onebuilding','en');
+     await verifyDraftIsolation(p,'onebuilding',['Gr','Gra','Graz']);
+     await setLocale(p,'ru');await fileIdle(p);await qualifySearchVisual(p,'onebuilding','ru');
+     await setLocale(p,'en');await fileIdle(p);
+   }
+   await mode(p,'geosphere','en');await picker(p,'geosphere','en');
+   if(process.env.IGE_R235HF3_BROWSER==='1'){
+     await fileIdle(p);await qualifySearchVisual(p,'geosphere','en');
+     if(country==='AUT')await verifyDraftIsolation(p,'geosphere',['Wi','Wie','Wien']);
+   }
    const census=p.locator('.st-key-_r235_provider_admission').filter({visible:true});
    await wait(p,census);
    const count=await census.innerText();
@@ -1272,6 +1315,7 @@ async function comparisonMeasuredBrowser(){
      await pickSlot(spec.slot);
      const ns='measured_compare_'+spec.slot;
      await picker(p,ns,'en');
+     if(process.env.IGE_R235HF3_BROWSER==='1'){await fileIdle(p);await qualifySearchVisual(p,ns,'en');}
      await chooseMeasuredFilter(p,ns+'_countries','en',spec.country);
      await chooseMeasuredFilter(p,ns+'_datasets','en',spec.dataset);
      const identity=p.locator('.st-key-_r235c_station_identity').filter({visible:true});
@@ -1323,6 +1367,7 @@ async function comparisonMeasuredBrowser(){
    assert.deepEqual(await read(basket),initial);
    for(const language of ['de','es','ru','en']){
      await setLocale(p,language);await picker(p,'measured_compare_A',language);await fileIdle(p);
+     if(process.env.IGE_R235HF3_BROWSER==='1')await qualifySearchVisual(p,'measured_compare_A',language);
      assert.deepEqual(await read(basket),initial);assert.deepEqual(await read(result),receipt);
    }
 

@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.35 HF1 measured variable table and optional QC
+name: Climate Analyzer R2.35 HF3 integrated visual parity qualification
 on:
   push:
     branches: [climate-analyzer-r235-hf1]
@@ -68,6 +68,8 @@ jobs:
       IGE_R235B_SCIENCE: '1'
       IGE_R235_BROWSER_COUNTRY: ${{ matrix.country }}
       IGE_R235HF1_BROWSER: '1'
+      IGE_R235HF3_BROWSER: '1'
+      IGE_R232_SEARCH_QUALIFICATION: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -107,6 +109,8 @@ jobs:
       IGE_R235C_COMPARE: '1'
       IGE_R235C_BROWSER: '1'
       IGE_R235HF1_BROWSER: '1'
+      IGE_R235HF3_BROWSER: '1'
+      IGE_R232_SEARCH_QUALIFICATION: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
