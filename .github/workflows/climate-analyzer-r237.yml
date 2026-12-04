@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.37 HF2 canonical chart interaction and temporal axes
+name: Climate Analyzer R2.37 HF3 native aggregation and exact hourly export
 on:
   push:
     branches: [climate-analyzer-r237]

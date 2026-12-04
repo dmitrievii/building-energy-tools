@@ -138,3 +138,34 @@ def test_reference_distribution_not_relabelled_as_calendar_period():
     assert fig.layout.xaxis.title.text==f.unit
     assert fig.layout.yaxis.title.text=="Number of observations"
     assert fig.layout.xaxis.type!="date"
+
+def test_native_aggregation_accessible_label_is_not_internal_enum():
+    from epw_climate_analyzer.i18n.explorer import option_label
+    from epw_climate_analyzer.i18n import tr
+    from epw_climate_analyzer.i18n.widgets import frozen_formatter
+    for locale in ("en","de","es","ru"):
+        assert option_label("Native",locale)==tr("explorer.native",locale=locale)
+        formatter=frozen_formatter(("Native","Monthly"),lambda v:option_label(v,locale))
+        assert formatter("Native")==tr("explorer.native",locale=locale)
+        assert formatter("Native")!=formatter("Monthly")
+    assert option_label("Native","en")=="Native observations"
+
+def test_hourly_export_unchanged_after_monthly_and_native_profile_rendering():
+    from dataclasses import replace
+    from io import BytesIO
+    from epw_climate_analyzer.charts import profile_line_chart,time_series_profile_chart
+    from epw_climate_analyzer.measured_canonical import normalized_export
+    f=field()
+    idx=pd.to_datetime(["2024-12-31T23:00Z","2025-01-01T00:00Z","2025-01-01T02:00Z","2025-02-01T00:00Z"],utc=True)
+    f=replace(f,values=pd.Series([6.4,np.nan,-1.2,0.0],index=idx))
+    x=project(f)
+    original=normalized_export(x,f)
+    time_series_profile_chart(x,f.quantity,"Monthly","Temperature",f.unit,"Min–mean–max")
+    native=profile_line_chart(x,f.quantity,"Native","Temperature",f.unit)
+    assert pd.DatetimeIndex(native.data[0].x).equals(idx)
+    np.testing.assert_allclose(np.asarray(native.data[0].y,dtype=float),f.values.to_numpy(),equal_nan=True)
+    assert normalized_export(x,f)==original
+    table=pd.read_csv(BytesIO(original))
+    assert table.columns.tolist()==["reference_label",f.quantity]
+    assert pd.DatetimeIndex(pd.to_datetime(table.reference_label,utc=True)).equals(idx)
+    np.testing.assert_allclose(table[f.quantity],f.values,equal_nan=True)

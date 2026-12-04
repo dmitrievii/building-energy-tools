@@ -1431,21 +1431,43 @@ async function integratedBrowser(country){
      const periods=p.locator('.st-key-explorer_temperature_aggregation').filter({visible:true});
      const monthly=await selectExplorerOption(p,periods,'Monthly',()=>waitExplorerFigure(p,'Time series / Profile','hourly',{aggregation:'Monthly'}));
      proof.push({view:'Monthly descriptive profile',status:'PASS',figure:monthly});
-     await selectExplorerOption(p,periods,'Native',()=>waitExplorerFigure(p,'Time series / Profile','hourly'));
+     // Native is the internal enum, not the accessible English option.
+     // HF2 actually opened the menu and found "Native observations".
+     const nativeLabel=cats.en['explorer.native'];
+     assert.ok(nativeLabel&&nativeLabel!=='Native','Missing localized native aggregation label');
+     const native=await selectExplorerOption(p,periods,nativeLabel,()=>waitExplorerFigure(p,'Time series / Profile','hourly'));
+     proof.push({view:'Monthly → Native',status:'PASS',displayLabel:nativeLabel,figure:native});
+     await fs.writeFile(out+'/r237-hourly-DEU-progress.json',JSON.stringify(proof,null,2));
      const normalized=p.getByRole('button',{name:'Normalized value',exact:true}).filter({visible:true});
      await wait(p,normalized);
      const normalizedPending=p.waitForEvent('download',{timeout:120000});await normalized.click();
      const result=await normalizedPending;await result.saveAs(out+'/r237-hourly-DEU-normalized.csv');
      const normalizedCsv=await fs.readFile(out+'/r237-hourly-DEU-normalized.csv','utf8');
-     function values(csv){
+     function values(csv,normalized){
        const lines=csv.replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/);
-       const header=lines.shift().split(',');const i=header.indexOf('dry_bulb_temperature_c');assert.ok(i>=1);
-       return lines.map(line=>{const cells=line.split(',');return [Date.parse(cells[0]),cells[i]===''?null:Number(cells[i])];});
+       const header=lines.shift().split(',');const i=header.indexOf('dry_bulb_temperature_c');
+       assert.ok(i>=1);
+       assert.equal(header[0],normalized?'reference_label':'MESS_DATUM');
+       if(normalized)assert.deepEqual(header,['reference_label','dry_bulb_temperature_c'],'Internal calendar or provenance columns leaked into normalized CSV');
+       const seen=new Set();
+       return lines.map(line=>{
+         const cells=line.split(',');
+         assert.equal(cells.length,header.length,'Malformed source CSV row');
+         const label=cells[0];
+         assert.match(label,/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\+00:00$/);
+         const t=Date.parse(label);assert.ok(Number.isFinite(t)&&!seen.has(t),'Invalid or duplicate native reference label');
+         seen.add(t);
+         const v=cells[i]===''?null:Number(cells[i]);
+         assert.ok(v===null||Number.isFinite(v),'Nonfinite temperature');
+         return [label,v];
+       });
      }
-     const original=values(rawCsv),selected=values(normalizedCsv);
+     const original=values(rawCsv,false),selected=values(normalizedCsv,true);
      assert.ok(original.length>24);assert.deepEqual(selected,original,'Hourly source record labels or values changed');
-     assert.ok(original.every(([t,v])=>Number.isFinite(t)&&(v===null||Number.isFinite(v))));
-     await fs.writeFile(out+'/r237-hourly-DEU.json',JSON.stringify({station:spec.id,records:original.length,sourceIdentity:'air_temperature:TT_TU',sourceParity:true,proof},null,2));
+     const valid=original.filter(([,v])=>v!==null).length;
+     const missing=original.length-valid;
+     assert.ok(valid>0);
+     await fs.writeFile(out+'/r237-hourly-DEU.json',JSON.stringify({station:spec.id,records:original.length,valid,missing,sourceIdentity:'air_temperature:TT_TU',sourceParity:true,exactReferenceLabels:true,first:original[0][0],last:original.at(-1)[0],proof},null,2));
      await p.screenshot({path:out+'/r237-hourly-DEU.png',fullPage:true});
    }
  }catch(e){
