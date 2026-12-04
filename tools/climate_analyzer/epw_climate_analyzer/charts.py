@@ -593,21 +593,23 @@ def duration_chart(df: pd.DataFrame, column: str, title: str, unit: str, ascendi
             apply_duration_axis(fig,endpoint)
     return fig
 
-def histogram_chart(df: pd.DataFrame, column: str, title: str, unit: str, bins: int = 40) -> go.Figure:
-    """Create an interactive histogram weighted by physical source-record duration."""
+def histogram_chart(df: pd.DataFrame, column: str, title: str, unit: str, bins: int = 40, *, record_counts: bool = False) -> go.Figure:
+    """Histogram weighted by proven duration, or explicitly by record count."""
     data = df[[column]].dropna().copy()
-    data["_duration_hours"] = native_interval_hours(df)
+    weight = "_record_count" if record_counts else "_duration_hours"
+    axis_label = "Number of observations" if record_counts else "Hours"
+    data[weight] = 1 if record_counts else native_interval_hours(df)
     fig = px.histogram(
         data,
         x=column,
-        y="_duration_hours",
+        y=weight,
         histfunc="sum",
         nbins=bins,
         title=title,
-        labels={column: unit, "_duration_hours": "Hours"},
+        labels={column: unit, weight: axis_label},
         color_discrete_sequence=[metric_color(column)],
     )
-    fig.update_layout(template=PLOT_TEMPLATE, yaxis_title="Hours", margin=dict(l=40, r=20, t=70, b=45))
+    fig.update_layout(template=PLOT_TEMPLATE, yaxis_title=axis_label, margin=dict(l=40, r=20, t=70, b=45))
     lo, hi = _axis_limits_for_column(column, data[column], pad_fraction=0.03)
     if lo is not None or hi is not None:
         fig.update_xaxes(range=[lo, hi], autorangeoptions=dict(minallowed=lo, maxallowed=hi))

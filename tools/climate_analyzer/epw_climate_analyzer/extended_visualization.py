@@ -399,8 +399,8 @@ def occurrence_figure(table,unit,basis):
     return apply_monthly_axes(fig)
 
 
-def probability_figure(df,column,unit,ascending=False):
-    v=duration_curve(df,column,ascending)
+def probability_figure(df,column,unit,ascending=False,*,record_counts=False):
+    v=duration_curve(df,column,ascending,record_counts=True) if record_counts else duration_curve(df,column,ascending)
     label="Cumulative frequency [%]" if ascending else "Exceedance frequency [%]"
     fig=go.Figure(go.Scatter(x=v["exceedance_fraction"]*100,y=v[column],mode="lines",
                                line=dict(color=metric_color(column))))

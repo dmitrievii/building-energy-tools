@@ -1,0 +1,65 @@
+import numpy as np
+import pandas as pd
+import pytest
+from epw_climate_analyzer.measured_science import Field
+from epw_climate_analyzer.measured_canonical import project,admission
+from epw_climate_analyzer.aggregations import duration_curve
+from epw_climate_analyzer.charts import histogram_chart
+from epw_climate_analyzer.extended_visualization import probability_figure
+
+def field(res="hourly",q="dry_bulb_temperature_c",stat="provider_reference_value",ref="Provider UTC reference labels"):
+    freq={"10min":"10min","hourly":"h","daily":"D","monthly":"MS","annual":"YS"}[res]
+    idx=pd.date_range("2020-01-01",periods=4,freq=freq,tz="UTC")
+    return Field("TT",q,"°C",stat,res,ref,pd.Series([1.,np.nan,3.,4.],index=idx))
+
+def test_hourly_dwd_reference_has_canonical_explorer_without_physical_hours():
+    f=field();x=project(f);p=admission(f,x)
+    assert p.periods==("Native","Daily","Weekly","Monthly","Seasonal","Annual")
+    assert set(p.charts)=={"Time series / Profile","Heat map","Duration curve","Histogram","Monthly boxplot","Monthly violin plot"}
+    assert p.matrix is not None
+    pd.testing.assert_series_equal(x[f.quantity],f.values.rename(f.quantity))
+    assert "canonical_native_interval_minutes" not in x.attrs
+
+@pytest.mark.parametrize("res",["daily","monthly","annual"])
+def test_calendar_reference_no_hourly_reconstruction_or_unqualified_aggregation(res):
+    f=field(res,stat="mean");x=project(f);p=admission(f,x)
+    assert p.periods==("Native",)
+    assert "Heat map" not in p.charts
+    assert len(x)==len(f.values)
+
+def test_total_precipitation_stays_total_and_never_promoted_to_liquid():
+    f=field("annual","total_precipitation_depth_mm","sum")
+    x=project(f);p=admission(f,x)
+    assert list(x)==["total_precipitation_depth_mm"]
+    assert p.periods==("Native",)
+    assert "Heat map" not in p.charts
+
+def test_direction_excludes_scalar_mean_and_distribution():
+    f=field(q="wind_direction_deg",stat="direction")
+    p=admission(f,project(f))
+    assert p.charts==("Time series / Profile",)
+    assert p.periods==("Native",)
+
+def test_approximate_hour_labels_not_admitted_to_heatmap():
+    f=field(ref="approximate nearest-hour label")
+    assert "Heat map" not in admission(f,project(f)).charts
+
+def test_record_count_kernels_do_not_compute_duration(monkeypatch):
+    from epw_climate_analyzer import aggregations,charts
+    def forbidden(*args,**kw):raise AssertionError("Physical duration must not be inferred")
+    monkeypatch.setattr(aggregations,"native_interval_hours",forbidden)
+    monkeypatch.setattr(charts,"native_interval_hours",forbidden)
+    f=field("annual");x=project(f)
+    d=duration_curve(x,f.quantity,record_counts=True)
+    assert "duration_hours" not in d
+    assert d.exceedance_fraction.tolist()==[1/3,2/3,1.]
+    fig=histogram_chart(x,f.quantity,"Records",f.unit,record_counts=True)
+    assert sum(fig.data[0].y)==3
+    assert fig.layout.yaxis.title.text=="Number of observations"
+    p=probability_figure(x,f.quantity,f.unit,record_counts=True)
+    assert p.data[0].x[-1]==100
+
+def test_source_projection_never_mutates_or_inserts_source_records():
+    f=field();original=f.values.copy(deep=True)
+    x=project(f);x.iloc[0,0]=999
+    pd.testing.assert_series_equal(f.values,original)

@@ -1064,6 +1064,23 @@ async function qualifyPhysicalDomain(p,country,sourceCsv=null){
  const value=(await receipt.innerText()).trim();
  assert.ok(value.includes(spec.code+' | '+spec.quantity+' | '),'Incorrect normalized source binding: '+value);
  assert.ok(value.includes(' | annual | series'),'Incorrect native annual diagram route: '+value);
+ if(process.env.IGE_R237_CANONICAL==='1'){
+   const canonical=p.locator('.st-key-_r237_canonical_receipt').filter({visible:true});
+   await wait(p,canonical);
+   assert.ok((await canonical.innerText()).includes('Time series / Profile | annual | record_statistics'));
+   const scope=country==='DEU'?'precipitation':'temperature';
+   const control=p.locator('.st-key-explorer_'+scope+'_chart_type__i18n_en').filter({visible:true});
+   await wait(p,control);
+   await control.locator('[role="combobox"]').click();
+   await wait(p,p.getByRole('option',{name:'Histogram',exact:true}));
+   await p.getByRole('option',{name:'Histogram',exact:true}).click();
+   await fileIdle(p);
+   assert.ok((await canonical.innerText()).includes('Histogram | annual | record_statistics'));
+   await control.locator('[role="combobox"]').click();
+   await wait(p,p.getByRole('option',{name:'Time series / Profile',exact:true}));
+   await p.getByRole('option',{name:'Time series / Profile',exact:true}).click();
+   await fileIdle(p);
+ }
  const plot=p.getByTestId('stPlotlyChart').filter({visible:true});
  await wait(p,plot);
  // Explicit negative admission at the parent level: merely hiding children
