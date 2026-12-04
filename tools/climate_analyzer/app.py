@@ -1036,6 +1036,7 @@ def station_catalog_persistent_map_layers(
     detail_zoom_threshold: int = 8,
     selected_group_id: str | None = None,
     batch_init: bool = False,
+    persistent_host: bool = False,
 ) -> tuple[folium.Map, folium.FeatureGroup]:
     """Build the base catalogue and a constant-size selected-station overlay.
 
@@ -1114,6 +1115,9 @@ def station_catalog_persistent_map_layers(
                               igeStationIndex=highlight["index"])
         marker.add_to(highlight_group)
     attach_highlight_registry_cleanup(highlight_group)
+    if persistent_host:
+        from epw_climate_analyzer.measured_map_startup import prepare_persistent_host
+        prepare_persistent_host(fmap)
     return fmap, highlight_group
 
 
@@ -1334,197 +1338,204 @@ def _r235c_render(active):
     compare_ui.render(st,active,lambda slot,accept:compare_ui.editor(st,slot,accept,
         render_station_catalogue_filters,_r235c_map))
 
-def render_geosphere_source() -> None:
+def render_geosphere_source(_slots=None) -> None:
     """Measured catalogue browser; retain the qualified GeoSphere loader contract."""
-    from time import perf_counter as _clock
-    import os
-    _trace=os.environ.get("IGE_R236_BROWSER")=="1"
-    _started=_clock()
-    _phases={}
-    def _mark(name):
-        if _trace:_phases[name]=round((_clock()-_started)*1000,3)
-    from epw_climate_analyzer.i18n.extended_surface import message as public_message
-    _ensure_geosphere_dependencies()
-    _mark("geosphere_dependencies")
-    from epw_climate_analyzer.measured_catalogue import (
-        build_measured_catalogue, filter_measured_catalogue, resolve_measured_station,
-        publish_geosphere_admission, MEASURED_SELECTION_KEY,
-    )
-    from epw_climate_analyzer.i18n.ui import ui_text
-    publish_geosphere_admission(st.session_state, ())
-    st.subheader(ui_text(st.session_state,"source.measured_heading"))
-    import os
-    integrated=os.environ.get("IGE_R235_MEASURED")=="1"
-    swiss_enabled=integrated or os.environ.get("IGE_R233C3_METEOSWISS")=="1"
-    from epw_climate_analyzer import native_calendar_ui as calendar_ui
-    calendar_resource=st.session_state.get("geosphere_resource_id")
-    native_calendar=not integrated and calendar_ui.enabled() and calendar_resource in calendar_ui.SPECS
-    if integrated:
-        from epw_climate_analyzer import measured_integration as integration
-        st.caption(integration.scope_text(st))
-    elif swiss_enabled:
-        from epw_climate_analyzer import meteoswiss_ui as swiss
-        st.caption(swiss.shared_scope(st))
-    else:
-        st.caption(ui_text(st.session_state,"source.measured_scope"))
-        st.caption(
-            "Quality-checked `klima-v2-10min` observations are loaded directly from the official GeoSphere Austria Dataset API. "
-            "Timestamps remain real UTC historical timestamps; the data are not converted to an EPW typical year."
+    from contextlib import nullcontext
+    with (_slots["top"] if _slots is not None else nullcontext()):
+        from time import perf_counter as _clock
+        import os
+        _trace=os.environ.get("IGE_R236_BROWSER")=="1"
+        _started=_clock()
+        _phases={}
+        def _mark(name):
+            if _trace:_phases[name]=round((_clock()-_started)*1000,3)
+        from epw_climate_analyzer.i18n.extended_surface import message as public_message
+        _ensure_geosphere_dependencies()
+        _mark("geosphere_dependencies")
+        from epw_climate_analyzer.measured_catalogue import (
+            build_measured_catalogue, filter_measured_catalogue, resolve_measured_station,
+            publish_geosphere_admission, MEASURED_SELECTION_KEY,
         )
-    providers=None
-    catalogues={}
-    swiss_bundles={}
-    station_by_id={}
-    if integrated:
-        from epw_climate_analyzer import measured_public_cache as public_cache, measured_session as continuity_ui
-        from epw_climate_analyzer import measured_startup as startup
-        snapshot,cache_receipt=startup.browser_snapshot(st)
-        if snapshot is None:return
-        catalogues,providers,at_adapter,de_adapter,swiss_bundles,errors=public_cache.restore(snapshot)
-        _mark("catalogue_ready")
-        if os.environ.get("IGE_R235A_BROWSER")=="1":
-            import json
-            with st.container(key="_r235a_cache_receipt"):
-                st.caption(json.dumps(cache_receipt,sort_keys=True))
-        from epw_climate_analyzer import meteoswiss_ui as swiss
-        from epw_climate_analyzer import dwd_universal_ui as dwd
-        for source,error in errors.items():
-            st.warning(source+": "+error)
-        with st.container(key="_r235_provider_admission"):
-            st.caption(" · ".join(f"{key}: {len(frame)}" for key,frame in catalogues.items()))
-        with st.container(key="_r233c3_network_admission"):
-            st.caption(" · ".join(f"{key}: {len(catalogues[key])}" for key in swiss_bundles))
-    else:
-        try:
-            metadata, supported, stations, catalog, capability_index, parameter_metadata = cached_geosphere_metadata_bundle()
-            station_by_id = {str(station.station_id): station for station in stations}
-            catalogues["geosphere"]=catalog.loc[catalog["station_id"].astype(str).isin(station_by_id)]
-        except Exception as exc:
-            st.error(provider_message(st.session_state,"metadata_failed",error=exc))
-            if not swiss_enabled:
-                return
+        from epw_climate_analyzer.i18n.ui import ui_text
+        publish_geosphere_admission(st.session_state, ())
+        st.subheader(ui_text(st.session_state,"source.measured_heading"))
+        import os
+        integrated=os.environ.get("IGE_R235_MEASURED")=="1"
+        swiss_enabled=integrated or os.environ.get("IGE_R233C3_METEOSWISS")=="1"
+        from epw_climate_analyzer import native_calendar_ui as calendar_ui
+        calendar_resource=st.session_state.get("geosphere_resource_id")
+        native_calendar=not integrated and calendar_ui.enabled() and calendar_resource in calendar_ui.SPECS
+        if integrated:
+            from epw_climate_analyzer import measured_integration as integration
+            st.caption(integration.scope_text(st))
+        elif swiss_enabled:
+            from epw_climate_analyzer import meteoswiss_ui as swiss
+            st.caption(swiss.shared_scope(st))
+        else:
+            st.caption(ui_text(st.session_state,"source.measured_scope"))
+            st.caption(
+                "Quality-checked `klima-v2-10min` observations are loaded directly from the official GeoSphere Austria Dataset API. "
+                "Timestamps remain real UTC historical timestamps; the data are not converted to an EPW typical year."
+            )
+        providers=None
+        catalogues={}
+        swiss_bundles={}
+        station_by_id={}
+        if integrated:
+            from epw_climate_analyzer import measured_public_cache as public_cache, measured_session as continuity_ui
+            from epw_climate_analyzer import measured_startup as startup
+            snapshot,cache_receipt=startup.browser_snapshot(st)
+            if snapshot is None:return
+            catalogues,providers,at_adapter,de_adapter,swiss_bundles,errors=public_cache.restore(snapshot)
+            _mark("catalogue_ready")
+            if os.environ.get("IGE_R235A_BROWSER")=="1":
+                import json
+                with st.container(key="_r235a_cache_receipt"):
+                    st.caption(json.dumps(cache_receipt,sort_keys=True))
+            from epw_climate_analyzer import meteoswiss_ui as swiss
+            from epw_climate_analyzer import dwd_universal_ui as dwd
+            for source,error in errors.items():
+                st.warning(source+": "+error)
+            with st.container(key="_r235_provider_admission"):
+                st.caption(" · ".join(f"{key}: {len(frame)}" for key,frame in catalogues.items()))
+            with st.container(key="_r233c3_network_admission"):
+                st.caption(" · ".join(f"{key}: {len(catalogues[key])}" for key in swiss_bundles))
+        else:
+            try:
+                metadata, supported, stations, catalog, capability_index, parameter_metadata = cached_geosphere_metadata_bundle()
+                station_by_id = {str(station.station_id): station for station in stations}
+                catalogues["geosphere"]=catalog.loc[catalog["station_id"].astype(str).isin(station_by_id)]
+            except Exception as exc:
+                st.error(provider_message(st.session_state,"metadata_failed",error=exc))
+                if not swiss_enabled:
+                    return
 
-    if swiss_enabled and not integrated:
-        from epw_climate_analyzer import meteoswiss_ui as swiss
-        from epw_climate_analyzer.measured_catalogue import MEASURED_PROVIDERS
-        swiss_catalogues,swiss_bundles,errors=swiss.browser_catalogues()
-        catalogues.update(swiss_catalogues)
-        providers={**MEASURED_PROVIDERS,**swiss.provider_specs()}
-        for network,error in errors.items():
-            st.warning("MeteoSwiss · "+network+": "+error)
-        with st.container(key="_r233c3_network_admission"):
-            st.caption(" · ".join(f"{key}: {len(catalogues[key])}" for key in swiss_catalogues))
-    elif not integrated:
-        from epw_climate_analyzer.source_parity_longterm_followup import render_hourly_dataset_context
-        render_hourly_dataset_context(st)
-
-    from epw_climate_analyzer.unified_climate_search import navigation_state, reset_navigation
-    from epw_climate_analyzer.i18n import get_locale
-    from epw_climate_analyzer.i18n.extended_surface import number
-    try:
-        measured = snapshot['measured'] if integrated else build_measured_catalogue(catalogues,providers=providers)
-    except ValueError as exc:
-        st.error(provider_message(st.session_state,"metadata_failed",error=exc))
-        return
-    if measured.empty:
-        st.warning(ui_text(st.session_state,"source.measured_empty"))
-        return
-    countries = sorted(measured["country"].unique().tolist())
-    datasets = sorted(measured["dataset"].unique().tolist())
-    choice, selected_countries, selected_datasets = render_station_catalogue_filters(
-        measured, namespace="geosphere", provider="measured", countries=countries, datasets=datasets,
-        country_key="_r233_measured_countries",dataset_key="_r233_measured_datasets",
-        search_admitted_only=swiss_enabled,continuity=integrated)
-    filtered = filter_measured_catalogue(measured,choice,selected_countries,selected_datasets)
-    _mark("filters_ready")
-    locale=get_locale(st.session_state)
-    with st.container(key="_r233_measured_admission"):
-        st.caption(public_message(st.session_state,"catalog_visible",visible=number(len(filtered),locale),total=number(len(measured),locale)))
-    publish_geosphere_admission(st.session_state,tuple(filtered.loc[filtered["provider"]=="geosphere","station_id"].astype(str)))
-    if filtered.empty:
-        st.session_state.pop(MEASURED_SELECTION_KEY,None)
-        st.session_state.pop("geosphere_selected_station_id",None)
-        st.session_state.pop("_ige_r231_map_geosphere",None)
-        st.warning(ui_text(st.session_state,"source.measured_empty"))
-        return
-
-    from epw_climate_analyzer.unified_catalogue_index import catalogue_identity
-    filter_identity = (catalogue_identity(filtered,"measured"),tuple(sorted(selected_countries)),
-                       tuple(sorted(selected_datasets)), choice["filter"] if choice and choice["kind"]=="filter" else "")
-    # Preserve the selected native ID in a migrated session, but keep the
-    # multi-provider identity authoritative for navigation and map clicks.
-    if MEASURED_SELECTION_KEY not in st.session_state:
-        old=st.session_state.get("geosphere_selected_station_id")
-        if old is not None:
-            st.session_state[MEASURED_SELECTION_KEY]="geosphere:"+str(old)
-    if integrated:
-        scope=continuity_ui.filter_scope(st.session_state,selected_countries,selected_datasets)
-        continuity_ui.restore_station(st.session_state,filtered,scope,MEASURED_SELECTION_KEY)
-    default_center, initial_zoom, selected_group_id, _ = navigation_state(
-        st.session_state, filtered, choice, namespace="geosphere", filter_identity=filter_identity,
-        id_column="station_group_id", epoch_key="geosphere_map_view_epoch", selection_key=MEASURED_SELECTION_KEY)
-    if providers is None:
-        selected_provider, selected_id = resolve_measured_station(filtered,selected_group_id)
-    else:
-        selected_provider, selected_id = resolve_measured_station(filtered,selected_group_id,providers=providers)
-    if integrated:
-        continuity_ui.remember_station(st.session_state,scope,selected_provider,selected_group_id)
-        continuity_ui.visit_request(st.session_state,selected_provider,selected_id)
-        if selected_provider=="geosphere":
-            st.session_state["geosphere_selected_station_id"]=selected_id
-        elif selected_provider!="dwd" and selected_provider not in swiss_bundles:
-            st.error(ui_text(st.session_state,"source.measured_provider_unavailable"))
-            return
-    elif selected_provider=="geosphere":
-        st.session_state["geosphere_selected_station_id"]=selected_id
-        if swiss_enabled:
+        if swiss_enabled and not integrated:
+            from epw_climate_analyzer import meteoswiss_ui as swiss
+            from epw_climate_analyzer.measured_catalogue import MEASURED_PROVIDERS
+            swiss_catalogues,swiss_bundles,errors=swiss.browser_catalogues()
+            catalogues.update(swiss_catalogues)
+            providers={**MEASURED_PROVIDERS,**swiss.provider_specs()}
+            for network,error in errors.items():
+                st.warning("MeteoSwiss · "+network+": "+error)
+            with st.container(key="_r233c3_network_admission"):
+                st.caption(" · ".join(f"{key}: {len(catalogues[key])}" for key in swiss_catalogues))
+        elif not integrated:
             from epw_climate_analyzer.source_parity_longterm_followup import render_hourly_dataset_context
             render_hourly_dataset_context(st)
-    elif not swiss_enabled or selected_provider not in swiss_bundles:
-        st.error(ui_text(st.session_state,"source.measured_provider_unavailable"))
-        return
 
-    # GeoSphere uses the same persistent clustered Leaflet engine as Find climate.
-    # The normalized measured catalogue differs; pan/zoom remain browser-owned
-    # and the map returns only an explicit station click to Streamlit.
-    _ensure_map_dependencies()
-    if integrated:
-        map_groups,integrated_marker_payload=continuity_ui.map_projection((snapshot["id"],filter_identity),filtered)
-        _mark("map_projection_ready")
-    else:
-        map_columns=[
-            "station_id", "station_group_id", "name", "state", "latitude", "longitude", "elevation_m",
-            "valid_from", "valid_to", "station_type", "is_active", "has_global_radiation", "has_sunshine",
-        ]
-        if swiss_enabled:
-            map_columns += ["country","region","dataset","provider"]
-        map_groups=filtered.reindex(columns=map_columns).copy()
+        from epw_climate_analyzer.unified_climate_search import navigation_state, reset_navigation
+        from epw_climate_analyzer.i18n import get_locale
+        from epw_climate_analyzer.i18n.extended_surface import number
+        try:
+            measured = snapshot['measured'] if integrated else build_measured_catalogue(catalogues,providers=providers)
+        except ValueError as exc:
+            st.error(provider_message(st.session_state,"metadata_failed",error=exc))
+            return
+        if measured.empty:
+            st.warning(ui_text(st.session_state,"source.measured_empty"))
+            return
+        countries = sorted(measured["country"].unique().tolist())
+        datasets = sorted(measured["dataset"].unique().tolist())
+        choice, selected_countries, selected_datasets = render_station_catalogue_filters(
+            measured, namespace="geosphere", provider="measured", countries=countries, datasets=datasets,
+            country_key="_r233_measured_countries",dataset_key="_r233_measured_datasets",
+            search_admitted_only=swiss_enabled,continuity=integrated)
+        filtered = filter_measured_catalogue(measured,choice,selected_countries,selected_datasets)
+        _mark("filters_ready")
+        locale=get_locale(st.session_state)
+        with st.container(key="_r233_measured_admission"):
+            st.caption(public_message(st.session_state,"catalog_visible",visible=number(len(filtered),locale),total=number(len(measured),locale)))
+        publish_geosphere_admission(st.session_state,tuple(filtered.loc[filtered["provider"]=="geosphere","station_id"].astype(str)))
+        if filtered.empty:
+            st.session_state.pop(MEASURED_SELECTION_KEY,None)
+            st.session_state.pop("geosphere_selected_station_id",None)
+            st.session_state.pop("_ige_r231_map_geosphere",None)
+            st.warning(ui_text(st.session_state,"source.measured_empty"))
+            return
 
-        # Keep the shared Leaflet engine, but enrich only the GeoSphere marker label.
-        # Hover stays entirely client-side and therefore never triggers a metadata or
-        # measurement request. The station validity interval is shown as metadata,
-        # not as a claim of gap-free parameter coverage.
-        def geosphere_hover_name(row: pd.Series) -> str:
-            elevation = f"{float(row['elevation_m']):.0f} m" if pd.notna(row.get("elevation_m")) else "elevation unknown"
-            valid_from = str(row.get("valid_from", "")).split("T", 1)[0] or "unknown"
-            valid_to = str(row.get("valid_to", "")).split("T", 1)[0] or "unknown"
-            return f"{row['name']} · ID {row['station_id']} · {elevation} · validity {valid_from} → {valid_to}"
-
-        if swiss_enabled:
-            map_groups["name"]=map_groups.apply(lambda row:(
-                geosphere_hover_name(row) if row["provider"]=="geosphere" else
-                f"{row['name']} · ID {row['station_id']} · {row['dataset']}"),axis=1)
+        from epw_climate_analyzer.unified_catalogue_index import catalogue_identity
+        filter_identity = (catalogue_identity(filtered,"measured"),tuple(sorted(selected_countries)),
+                           tuple(sorted(selected_datasets)), choice["filter"] if choice and choice["kind"]=="filter" else "")
+        # Preserve the selected native ID in a migrated session, but keep the
+        # multi-provider identity authoritative for navigation and map clicks.
+        if MEASURED_SELECTION_KEY not in st.session_state:
+            old=st.session_state.get("geosphere_selected_station_id")
+            if old is not None:
+                st.session_state[MEASURED_SELECTION_KEY]="geosphere:"+str(old)
+        if integrated:
+            scope=continuity_ui.filter_scope(st.session_state,selected_countries,selected_datasets)
+            continuity_ui.restore_station(st.session_state,filtered,scope,MEASURED_SELECTION_KEY)
+        default_center, initial_zoom, selected_group_id, _ = navigation_state(
+            st.session_state, filtered, choice, namespace="geosphere", filter_identity=filter_identity,
+            id_column="station_group_id", epoch_key="geosphere_map_view_epoch", selection_key=MEASURED_SELECTION_KEY)
+        if providers is None:
+            selected_provider, selected_id = resolve_measured_station(filtered,selected_group_id)
         else:
-            map_groups["name"] = map_groups.apply(geosphere_hover_name, axis=1)
-            map_groups["country"] = ""
-            map_groups["region"] = map_groups["state"].fillna("").astype(str)
-            map_groups["dataset"] = "GeoSphere klima-v2-10min"
-        map_groups["climate_count"] = 1
-        map_groups = map_groups.reset_index(drop=True)
+            selected_provider, selected_id = resolve_measured_station(filtered,selected_group_id,providers=providers)
+        if integrated:
+            continuity_ui.remember_station(st.session_state,scope,selected_provider,selected_group_id)
+            continuity_ui.visit_request(st.session_state,selected_provider,selected_id)
+            if selected_provider=="geosphere":
+                st.session_state["geosphere_selected_station_id"]=selected_id
+            elif selected_provider!="dwd" and selected_provider not in swiss_bundles:
+                st.error(ui_text(st.session_state,"source.measured_provider_unavailable"))
+                return
+        elif selected_provider=="geosphere":
+            st.session_state["geosphere_selected_station_id"]=selected_id
+            if swiss_enabled:
+                from epw_climate_analyzer.source_parity_longterm_followup import render_hourly_dataset_context
+                render_hourly_dataset_context(st)
+        elif not swiss_enabled or selected_provider not in swiss_bundles:
+            st.error(ui_text(st.session_state,"source.measured_provider_unavailable"))
+            return
+
+        # GeoSphere uses the same persistent clustered Leaflet engine as Find climate.
+        # The normalized measured catalogue differs; pan/zoom remain browser-owned
+        # and the map returns only an explicit station click to Streamlit.
+        _ensure_map_dependencies()
+        if integrated:
+            map_groups,integrated_marker_payload=continuity_ui.map_projection((snapshot["id"],filter_identity),filtered)
+            _mark("map_projection_ready")
+        else:
+            map_columns=[
+                "station_id", "station_group_id", "name", "state", "latitude", "longitude", "elevation_m",
+                "valid_from", "valid_to", "station_type", "is_active", "has_global_radiation", "has_sunshine",
+            ]
+            if swiss_enabled:
+                map_columns += ["country","region","dataset","provider"]
+            map_groups=filtered.reindex(columns=map_columns).copy()
+
+            # Keep the shared Leaflet engine, but enrich only the GeoSphere marker label.
+            # Hover stays entirely client-side and therefore never triggers a metadata or
+            # measurement request. The station validity interval is shown as metadata,
+            # not as a claim of gap-free parameter coverage.
+            def geosphere_hover_name(row: pd.Series) -> str:
+                elevation = f"{float(row['elevation_m']):.0f} m" if pd.notna(row.get("elevation_m")) else "elevation unknown"
+                valid_from = str(row.get("valid_from", "")).split("T", 1)[0] or "unknown"
+                valid_to = str(row.get("valid_to", "")).split("T", 1)[0] or "unknown"
+                return f"{row['name']} · ID {row['station_id']} · {elevation} · validity {valid_from} → {valid_to}"
+
+            if swiss_enabled:
+                map_groups["name"]=map_groups.apply(lambda row:(
+                    geosphere_hover_name(row) if row["provider"]=="geosphere" else
+                    f"{row['name']} · ID {row['station_id']} · {row['dataset']}"),axis=1)
+            else:
+                map_groups["name"] = map_groups.apply(geosphere_hover_name, axis=1)
+                map_groups["country"] = ""
+                map_groups["region"] = map_groups["state"].fillna("").astype(str)
+                map_groups["dataset"] = "GeoSphere klima-v2-10min"
+            map_groups["climate_count"] = 1
+            map_groups = map_groups.reset_index(drop=True)
 
 
-    left, right = st.columns([2, 1])
-    with left:
+    if _slots is None:
+        left, right = st.columns([2, 1])
+        header=body=left
+    else:
+        right=_slots["right"]
+        header,body=_slots["header"],_slots["body"]
+    with header:
         map_reset_col, map_note_col = st.columns([1, 3])
         with map_reset_col:
             if st.button(provider_text(st.session_state, "Reset map"), key="geosphere_reset_map"):
@@ -1551,6 +1562,7 @@ def render_geosphere_source() -> None:
         map_view_epoch = int(st.session_state.get("geosphere_map_view_epoch", 0))
         map_view_epoch_widget_key = f"geosphere_selectable_cluster_map_{map_view_epoch}"
         _r232_map_qualification("geosphere")
+    with body:
         base_map, marker_group = station_catalog_persistent_map_layers(
             map_groups,
             marker_payload=marker_payload,
@@ -1561,7 +1573,14 @@ def render_geosphere_source() -> None:
             detail_zoom_threshold=int(st.session_state.get("geosphere_detail_zoom_threshold",9)),
             selected_group_id=selected_group_id,
             batch_init=integrated and startup.enabled(),
+            persistent_host=_slots is not None,
         )
+        if _slots is not None:
+            from epw_climate_analyzer.measured_map_startup import retain_map
+            _slots["rendered"]=retain_map(st.session_state,map_groups,marker_payload,
+                center=default_center,zoom=initial_zoom,
+                threshold=st.session_state.get("geosphere_detail_zoom_threshold",9),
+                selected=selected_group_id,epoch=map_view_epoch)
         _mark("folium_layers_ready")
         st_folium(
             base_map,
@@ -1573,21 +1592,25 @@ def render_geosphere_source() -> None:
             on_change=lambda: commit_station_map_click(
                 st.session_state, map_groups, station_group_from_tooltip,
                 widget_key=map_view_epoch_widget_key, epoch_key="geosphere_map_view_epoch",
-                expected_epoch=map_view_epoch, selection_key=MEASURED_SELECTION_KEY),
+                expected_epoch=map_view_epoch, selection_key=MEASURED_SELECTION_KEY)
+                if _slots is None or st.session_state.get("climate_source_mode")=="GeoSphere Austria" else False,
         )
 
     _mark("folium_component_sent")
     if integrated and _trace:
         import json as _trace_json
-        with st.container(key="_r236_startup_phases"):
-            st.text(_trace_json.dumps(_phases,sort_keys=True))
+        with (_slots["bottom"] if _slots is not None else nullcontext()):
+            with st.container(key="_r236_startup_phases"):
+                st.text(_trace_json.dumps(_phases,sort_keys=True))
     if integrated:
         row=filtered.loc[filtered.station_group_id.eq(selected_group_id)].iloc[0]
         if "disk_path" in snapshot:
             try:
                 _,_,at_adapter,de_adapter,swiss_bundles,_=startup.restore_selected(snapshot,selected_provider)
             except Exception as exc:
-                st.warning(str(exc));return
+                with (_slots["bottom"] if _slots is not None else nullcontext()):
+                    st.warning(str(exc))
+                return
         with right:
             with st.container(key="_r235_station_identity"):
                 st.caption(selected_group_id)
@@ -1597,12 +1620,13 @@ def render_geosphere_source() -> None:
                 dwd.render_details(st,selected_id,row)
             else:
                 swiss.render_details(st,swiss_bundles[selected_provider],row)
-        if selected_provider=="geosphere":
-            integration.render_at_controls(st,at_adapter,row,set_active_canonical_climate)
-        elif selected_provider=="dwd":
-            dwd.render_controls(st,de_adapter,selected_id,set_active_canonical_climate)
-        else:
-            swiss.render_controls(st,swiss_bundles[selected_provider],row,set_active_canonical_climate)
+        with (_slots["bottom"] if _slots is not None else nullcontext()):
+            if selected_provider=="geosphere":
+                integration.render_at_controls(st,at_adapter,row,set_active_canonical_climate)
+            elif selected_provider=="dwd":
+                dwd.render_controls(st,de_adapter,selected_id,set_active_canonical_climate)
+            else:
+                swiss.render_controls(st,swiss_bundles[selected_provider],row,set_active_canonical_climate)
         return
     if selected_provider!="geosphere":
         bundle=swiss_bundles[selected_provider]
@@ -1890,6 +1914,45 @@ def render_geosphere_source() -> None:
 # The historical GeoSphere selector wrappers must not intercept DWD/Swiss controls.
 _r235_unwrapped_measured_source=render_geosphere_source
 
+
+def _r236_source_slots(active):
+    """Stable Streamlit block positions across all four source modes."""
+    hidden="" if active else "display:none!important;"
+    st.markdown(
+        "<style>.st-key-_r236_measured_top,.st-key-_r236_measured_map,"
+        ".st-key-_r236_measured_bottom{"+hidden+"}</style>",
+        unsafe_allow_html=True,
+    )
+    top=st.container(key="_r236_measured_top")
+    host=st.container(key="_r236_measured_map")
+    with host:
+        left,right=st.columns([2,1])
+        header=left.container(key="_r236_map_header")
+        body=left.container(key="_r236_map_body")
+    bottom=st.container(key="_r236_measured_bottom")
+    return dict(top=top,right=right,header=header,body=body,bottom=bottom,rendered=False)
+
+def _r236_render_hidden_map(slots):
+    """Keep the last admitted map component mounted, without provider work.
+
+    Same block path, key, initial view, base script and highlight as its last
+    visible render. Hidden/late component messages cannot commit selection.
+    """
+    from epw_climate_analyzer.measured_map_startup import MAP_STATE
+    saved=st.session_state.get(MAP_STATE)
+    if saved is None:return
+    _ensure_map_dependencies()
+    with slots["body"]:
+        base_map,marker_group=station_catalog_persistent_map_layers(
+            saved["groups"],marker_payload=saved["payload"],
+            center=list(saved["center"]),zoom=saved["zoom"],
+            detail_zoom_threshold=saved["threshold"],selected_group_id=saved["selected"],
+            batch_init=True,persistent_host=True)
+        st_folium(base_map,feature_group_to_add=marker_group,height=560,use_container_width=True,
+            returned_objects=["last_object_clicked_tooltip"],
+            key=f'geosphere_selectable_cluster_map_{saved["epoch"]}',
+            on_change=lambda:None)
+
 def render_climate_file_source() -> None:
     """Render the product entry page for local or catalog climate selection."""
     st.title(APP_NAME)
@@ -1933,6 +1996,18 @@ def render_climate_file_source() -> None:
         label_visibility="collapsed",
         key="climate_source_mode",
     )
+
+    import os
+    slots=None
+    if os.environ.get("IGE_R235_MEASURED")=="1" and os.environ.get("IGE_R236_STARTUP")=="1":
+        from epw_climate_analyzer.measured_map_startup import clear_retained_map
+        active_measured=source_mode=="GeoSphere Austria"
+        slots=_r236_source_slots(active_measured)
+        if active_measured:
+            _r235_unwrapped_measured_source(_slots=slots)
+            if not slots["rendered"]:clear_retained_map(state)
+            return
+        _r236_render_hidden_map(slots)
 
     if source_mode == "Generate climate":
         from epw_climate_analyzer.engine_ui import render_engine_source
@@ -6581,6 +6656,9 @@ def main() -> None:
     _r219_filter_panel=None
     report_area=st.sidebar.container()
     service_area=st.sidebar.container()
+    if (high_pressure or st.session_state.get(_sidebar_layout.SERVICE_KEY) or
+            st.session_state.get(NAVIGATION_KEY,"Climate File Source")!="Climate File Source"):
+        st.session_state.pop("_r236_retained_measured_map",None)
     if high_pressure and not st.session_state.get(_sidebar_layout.SERVICE_KEY):
         service_area.warning(setting_text(st.session_state,"High memory pressure · see Service & Diagnostics."))
     if _sidebar_layout.render_service(st,service_area,render_service_memory):

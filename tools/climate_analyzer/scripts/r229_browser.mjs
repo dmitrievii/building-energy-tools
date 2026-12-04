@@ -1087,13 +1087,31 @@ async function measureStartup(p,country,stage){
  await fs.writeFile(out+'/r236-startup-'+country+'.json',JSON.stringify(startupEvidence,null,2));
  console.log('R236 STARTUP '+JSON.stringify(result));
  await picker(p,'geosphere','en');
+ return map;
 }
 async function qualifyColdWarmStartup(p,country){
- await measureStartup(p,country,'cold');
+ const cold=await measureStartup(p,country,'cold');
  await fileIdle(p);
+ const identity=await cold.f.evaluate(()=>{
+   window.__r236Lifetime=crypto.randomUUID();
+   window.map.panTo([47.25,15.25],{animate:false});
+   return window.__r236Lifetime;
+ });
+ const saved=await liveMap(p,d=>d.count===4208&&Math.abs(d.center.lat-47.25)<.001,25);
  await mode(p,'upload','en');await fileIdle(p);
  await p.waitForFunction(()=>![...document.querySelectorAll('iframe[title*="streamlit_folium"]')].some(e=>e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0));
- await measureStartup(p,country,'warm');
+ const retainedWhileHidden=!saved.f.isDetached();
+ const warm=await measureStartup(p,country,'warm');
+ const sameFrame=warm.f===saved.f;
+ const sameLifetime=await warm.f.evaluate(id=>window.__r236Lifetime===id,identity);
+ const sameCluster=warm.clusterStamp===saved.clusterStamp;
+ const sameViewport=Math.abs(warm.center.lat-saved.center.lat)<.001&&Math.abs(warm.center.lng-saved.center.lng)<.001&&warm.zoom===saved.zoom;
+ const result=startupEvidence.find(e=>e.country===country&&e.stage==='warm');
+ Object.assign(result,{retainedWhileHidden,sameFrame,sameLifetime,sameCluster,sameViewport,
+   sameHighlight:JSON.stringify(warm.highlights)===JSON.stringify(saved.highlights)});
+ result.passed=result.passed&&retainedWhileHidden&&sameFrame&&sameLifetime&&sameCluster&&sameViewport&&result.sameHighlight;
+ await fs.writeFile(out+'/r236-startup-'+country+'.json',JSON.stringify(startupEvidence,null,2));
+ console.log('R236 PERSISTENT MAP '+JSON.stringify(result));
 }
 function assertStartupQualification(country){
  const results=startupEvidence.filter(e=>e.country===country);
