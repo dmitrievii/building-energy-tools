@@ -320,7 +320,7 @@ def browser_snapshot(st):
         st.caption(f"{l[1]}: {receipt['age_seconds']/3600:.1f} h"+(" · "+l[2] if receipt["refresh_running"] else ""))
         if receipt["refresh_error"]:st.warning(l[3]+": "+receipt["refresh_error"])
     if os.environ.get("IGE_R236_BROWSER")=="1":
-        with st.container(key="_r236_startup_receipt"):st.caption(json.dumps(receipt,sort_keys=True))
+        with st.container(key="_r236_startup_receipt"):st.text(json.dumps(receipt,sort_keys=True))
     return snapshot,receipt
 
 def main():

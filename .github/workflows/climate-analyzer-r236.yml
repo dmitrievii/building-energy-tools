@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.36 persistent catalogue qualification
+name: Climate Analyzer R2.36 HF1 seed promotion and cold/warm qualification
 on:
   push:
     branches: [climate-analyzer-r236]
@@ -12,24 +12,60 @@ jobs:
   official-seed:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      qualified_sha: ${{ steps.promote.outputs.sha }}
     defaults:
       run:
         working-directory: tools/climate_analyzer
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
       - run: python -m pip install -r requirements.txt
-      - run: |
-          mkdir -p artifacts/r236
-          set -o pipefail
-          python -m epw_climate_analyzer.measured_startup --seed artifacts/r236/measured-v1.sqlite | tee artifacts/r236/seed-receipt.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: r236-official-seed
+          run-id: 47323868138
+          github-token: ${{ github.token }}
+          path: tools/climate_analyzer/artifacts/r236
+      - name: Validate exact official seed and all typed provider details
+        run: |
+          echo '8535a5bbbbaf342fb2445b00c11ec19561ff18ac72b050e1a485dbcda75ac8c2  artifacts/r236/measured-v1.sqlite' | sha256sum -c -
+          python - <<'PY'
+          from epw_climate_analyzer import measured_startup as s
+          from pathlib import Path
+          x=s.read_index(Path('artifacts/r236/measured-v1.sqlite'))
+          assert x['id']=='caad6fec072a243169730437216585ad61963bf3c4bc30e0cae89a85803bce27'
+          assert not x['errors'] and len(x['measured'])==4208
+          assert set(x['catalogues'])==set(x['providers'])
+          for p in x['catalogues']:s.read_details(x,p)
+          PY
+      - name: Promote verified seed to candidate branch
+        id: promote
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${GITHUB_REF}" = refs/heads/climate-analyzer-r236
+          dest=epw_climate_analyzer/data/measured-v1.sqlite
+          cp artifacts/r236/measured-v1.sqlite "$dest"
+          git add -f "$dest"
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'R2.36 HF1: promote verified official catalogue generation'
+            git push origin HEAD:refs/heads/climate-analyzer-r236
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
           name: r236-official-seed
           path: tools/climate_analyzer/artifacts/r236
   contracts:
+    needs: official-seed
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -40,6 +76,8 @@ jobs:
         working-directory: tools/climate_analyzer
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.official-seed.outputs.qualified_sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
@@ -52,6 +90,7 @@ jobs:
           name: r235-contract-${{ matrix.python }}
           path: tools/climate_analyzer/artifacts/r235-contract.xml
   full-regression:
+    needs: official-seed
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -62,6 +101,8 @@ jobs:
         working-directory: tools/climate_analyzer
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.official-seed.outputs.qualified_sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
@@ -93,19 +134,17 @@ jobs:
       IGE_R232_SEARCH_QUALIFICATION: '1'
       IGE_R236_STARTUP: '1'
       IGE_R236_BROWSER: '1'
-      IGE_R236_CATALOGUE: ${{ github.workspace }}/tools/climate_analyzer/artifacts/r236/measured-v1.sqlite
+      IGE_R236_CATALOGUE: ${{ runner.temp }}/r236-empty/measured-v1.sqlite
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.official-seed.outputs.qualified_sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
       - run: |
           python -m pip install -r requirements.txt
           npm install --no-save playwright-core@1.55.0
-      - uses: actions/download-artifact@v4
-        with:
-          name: r236-official-seed
-          path: tools/climate_analyzer/artifacts/r236
       - run: node --check scripts/r229_browser.mjs
       - name: Real unified measured provider browser
         run: |
@@ -142,9 +181,11 @@ jobs:
       IGE_R232_SEARCH_QUALIFICATION: '1'
       IGE_R236_STARTUP: '1'
       IGE_R236_BROWSER: '1'
-      IGE_R236_CATALOGUE: ${{ github.workspace }}/tools/climate_analyzer/artifacts/r236/measured-v1.sqlite
+      IGE_R236_CATALOGUE: ${{ runner.temp }}/r236-empty/measured-v1.sqlite
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.official-seed.outputs.qualified_sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
@@ -152,10 +193,6 @@ jobs:
           python -m pip install -r requirements.txt pytest
           npm install --no-save playwright-core@1.55.0
       - run: python -m pytest -v tests/test_r235c*.py
-      - uses: actions/download-artifact@v4
-        with:
-          name: r236-official-seed
-          path: tools/climate_analyzer/artifacts/r236
       - run: node --check scripts/r229_browser.mjs
       - name: Real three-provider measured comparison, export and locale persistence
         run: |

@@ -848,8 +848,9 @@ async function swissBrowser(){
  const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900},acceptDownloads:true});
  const p=await context.newPage();const results=[];
  try{
-   await p.goto(root);await locale(p,'en');await mode(p,'geosphere','en');
-   await picker(p,'geosphere','en');
+   await p.goto(root);await locale(p,'en');
+   if(process.env.IGE_R236_BROWSER==='1')await qualifyColdWarmStartup(p,'CHE');
+   else {await mode(p,'geosphere','en');await picker(p,'geosphere','en');}
    if(process.env.IGE_R235HF3_BROWSER==='1'){await fileIdle(p);await qualifySearchVisual(p,'geosphere','en');}
    const networkReceipt=p.locator('.st-key-_r233c3_network_admission').filter({visible:true});
    await wait(p,networkReceipt);
@@ -1056,6 +1057,50 @@ async function qualifyPhysicalDomain(p,country,sourceCsv=null){
  await p.screenshot({path:out+'/r235b-'+country+'-physical.png',fullPage:true});
 }
 
+const startupEvidence=[];
+async function startupReceipt(p,key){
+ const loc=p.locator('.st-key-'+key).getByTestId('stText').filter({visible:true});
+ const deadline=Date.now()+30000;
+ while(Date.now()<deadline){
+   if(await loc.count()===1){try{return JSON.parse((await loc.innerText()).trim());}catch{}}
+   await p.waitForTimeout(50);
+ }
+ throw Error('Unique literal JSON receipt not available: '+key);
+}
+async function measureStartup(p,country,stage){
+ const target=p.getByText(cats.en['source.mode.geosphere'],{exact:true}).filter({visible:true});
+ await wait(p,target);
+ const begin=Date.now();
+ await target.click();
+ const map=await liveMap(p,d=>d.count===4208&&d.highlights.length===1);
+ const interface_ms=Date.now()-begin;
+ const receipt=await startupReceipt(p,'_r236_startup_receipt');
+ const phases=await startupReceipt(p,'_r236_startup_phases');
+ const resources=await map.f.evaluate(()=>performance.getEntriesByType('resource').map(e=>({
+   name:e.name.split('?')[0],duration_ms:Math.round(e.duration),start_ms:Math.round(e.startTime)
+ })).filter(e=>/leaflet|markercluster|jquery|bootstrap|folium/i.test(e.name)).slice(0,50));
+ const result={...receipt,country,stage,interface_ms,markers:map.count,server_phases_ms:phases,resources,
+   target_ms:stage==='warm'?500:2000};
+ result.passed=interface_ms<=result.target_ms&&receipt.elapsed_seconds<=2&&
+   ['persistent','bundled'].includes(receipt.source)&&!receipt.refresh_running;
+ startupEvidence.push(result);
+ await fs.writeFile(out+'/r236-startup-'+country+'.json',JSON.stringify(startupEvidence,null,2));
+ console.log('R236 STARTUP '+JSON.stringify(result));
+ await picker(p,'geosphere','en');
+}
+async function qualifyColdWarmStartup(p,country){
+ await measureStartup(p,country,'cold');
+ await fileIdle(p);
+ await mode(p,'upload','en');await fileIdle(p);
+ await p.waitForFunction(()=>![...document.querySelectorAll('iframe[title*="streamlit_folium"]')].some(e=>e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0));
+ await measureStartup(p,country,'warm');
+}
+function assertStartupQualification(country){
+ const results=startupEvidence.filter(e=>e.country===country);
+ assert.equal(results.length,2,'Cold/warm startup evidence incomplete');
+ assert.ok(results.every(e=>e.passed),'Startup performance target not met: '+JSON.stringify(results.map(({stage,interface_ms,target_ms})=>({stage,interface_ms,target_ms}))));
+}
+
 async function integratedBrowser(country){
  const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900},acceptDownloads:true});
  const p=await context.newPage();const results=[];
@@ -1068,20 +1113,8 @@ async function integratedBrowser(country){
      await setLocale(p,'ru');await fileIdle(p);await qualifySearchVisual(p,'onebuilding','ru');
      await setLocale(p,'en');await fileIdle(p);
    }
-   const startupBegan=Date.now();
-   await mode(p,'geosphere','en');await picker(p,'geosphere','en');
-   if(process.env.IGE_R236_BROWSER==='1'){
-     const startup=p.locator('.st-key-_r236_startup_receipt').filter({visible:true});
-     await wait(p,startup);
-     const receipt=JSON.parse((await startup.innerText()).trim());
-     const map=await liveMap(p);
-     const startupResult={...receipt,country,interface_ms:Date.now()-startupBegan,markers:map.count};
-     await fs.writeFile(out+'/r236-startup-'+country+'.json',JSON.stringify(startupResult,null,2));
-     assert.equal(receipt.source,'persistent');assert.equal(receipt.refresh_running,false);
-     assert.ok(map.count>0);
-     assert.ok(receipt.elapsed_seconds<=2,'Local index startup exceeded 2 s');
-     assert.ok(startupResult.interface_ms<=2000,'Visible map startup exceeded 2 s');
-   }
+   if(process.env.IGE_R236_BROWSER==='1')await qualifyColdWarmStartup(p,country);
+   else {await mode(p,'geosphere','en');await picker(p,'geosphere','en');}
    if(process.env.IGE_R235HF3_BROWSER==='1'){
      await fileIdle(p);await qualifySearchVisual(p,'geosphere','en');
      if(country==='AUT')await verifyDraftIsolation(p,'geosphere',['Wi','Wie','Wien']);
@@ -1524,8 +1557,8 @@ try{
  if(epwReleaseOnly){await epwReleaseBrowser();}
  else if(compareOnly){await comparisonMeasuredBrowser();}
  else if(continuityOnly){await continuityBrowser();}
- else if(r235Country==='CHE'||swissOnly){await swissBrowser();}
- else if(r235Country){await integratedBrowser(r235Country);}
+ else if(r235Country==='CHE'||swissOnly){await swissBrowser();if(process.env.IGE_R236_BROWSER==='1')assertStartupQualification('CHE');}
+ else if(r235Country){await integratedBrowser(r235Country);if(process.env.IGE_R236_BROWSER==='1')assertStartupQualification(r235Country);}
  else {
  for(const width of [390,1280]){
   const context=await browser.newContext({locale:'de-AT',viewport:{width,height:900},hasTouch:width<600});

@@ -1035,6 +1035,7 @@ def station_catalog_persistent_map_layers(
     zoom: int = 2,
     detail_zoom_threshold: int = 8,
     selected_group_id: str | None = None,
+    batch_init: bool = False,
 ) -> tuple[folium.Map, folium.FeatureGroup]:
     """Build the base catalogue and a constant-size selected-station overlay.
 
@@ -1079,7 +1080,11 @@ def station_catalog_persistent_map_layers(
     }
     """
     if data:
-        FastMarkerCluster(
+        cluster_type=FastMarkerCluster
+        if batch_init and not local_candidates:
+            from epw_climate_analyzer.measured_map_startup import batch_cluster_type
+            cluster_type=batch_cluster_type(FastMarkerCluster)
+        cluster_type(
             data,
             callback=callback,
             name=f"Station clusters ({len(data):,})",
@@ -1316,8 +1321,9 @@ def _r235c_map(snapshot_id,identity,filtered,namespace,selection_key,epoch_key,s
         st.rerun()
     epoch=int(st.session_state.get(epoch_key,0))
     widget_key=namespace+"_map_"+str(epoch)
+    from epw_climate_analyzer.measured_startup import enabled as startup_enabled
     base,marker=station_catalog_persistent_map_layers(groups,marker_payload=payload,
-        center=center,zoom=zoom,detail_zoom_threshold=9,selected_group_id=selected)
+        center=center,zoom=zoom,detail_zoom_threshold=9,selected_group_id=selected,batch_init=startup_enabled())
     st_folium(base,feature_group_to_add=marker,height=430,use_container_width=True,
         returned_objects=["last_object_clicked_tooltip"],key=widget_key,
         on_change=lambda:commit_station_map_click(st.session_state,groups,station_group_from_tooltip,
@@ -1330,8 +1336,16 @@ def _r235c_render(active):
 
 def render_geosphere_source() -> None:
     """Measured catalogue browser; retain the qualified GeoSphere loader contract."""
+    from time import perf_counter as _clock
+    import os
+    _trace=os.environ.get("IGE_R236_BROWSER")=="1"
+    _started=_clock()
+    _phases={}
+    def _mark(name):
+        if _trace:_phases[name]=round((_clock()-_started)*1000,3)
     from epw_climate_analyzer.i18n.extended_surface import message as public_message
     _ensure_geosphere_dependencies()
+    _mark("geosphere_dependencies")
     from epw_climate_analyzer.measured_catalogue import (
         build_measured_catalogue, filter_measured_catalogue, resolve_measured_station,
         publish_geosphere_admission, MEASURED_SELECTION_KEY,
@@ -1367,6 +1381,7 @@ def render_geosphere_source() -> None:
         snapshot,cache_receipt=startup.browser_snapshot(st)
         if snapshot is None:return
         catalogues,providers,at_adapter,de_adapter,swiss_bundles,errors=public_cache.restore(snapshot)
+        _mark("catalogue_ready")
         if os.environ.get("IGE_R235A_BROWSER")=="1":
             import json
             with st.container(key="_r235a_cache_receipt"):
@@ -1421,6 +1436,7 @@ def render_geosphere_source() -> None:
         country_key="_r233_measured_countries",dataset_key="_r233_measured_datasets",
         search_admitted_only=swiss_enabled,continuity=integrated)
     filtered = filter_measured_catalogue(measured,choice,selected_countries,selected_datasets)
+    _mark("filters_ready")
     locale=get_locale(st.session_state)
     with st.container(key="_r233_measured_admission"):
         st.caption(public_message(st.session_state,"catalog_visible",visible=number(len(filtered),locale),total=number(len(measured),locale)))
@@ -1474,6 +1490,7 @@ def render_geosphere_source() -> None:
     _ensure_map_dependencies()
     if integrated:
         map_groups,integrated_marker_payload=continuity_ui.map_projection((snapshot["id"],filter_identity),filtered)
+        _mark("map_projection_ready")
     else:
         map_columns=[
             "station_id", "station_group_id", "name", "state", "latitude", "longitude", "elevation_m",
@@ -1543,7 +1560,9 @@ def render_geosphere_source() -> None:
             zoom=initial_zoom,
             detail_zoom_threshold=int(st.session_state.get("geosphere_detail_zoom_threshold",9)),
             selected_group_id=selected_group_id,
+            batch_init=integrated and startup.enabled(),
         )
+        _mark("folium_layers_ready")
         st_folium(
             base_map,
             feature_group_to_add=marker_group,
@@ -1557,6 +1576,11 @@ def render_geosphere_source() -> None:
                 expected_epoch=map_view_epoch, selection_key=MEASURED_SELECTION_KEY),
         )
 
+    _mark("folium_component_sent")
+    if integrated and _trace:
+        import json as _trace_json
+        with st.container(key="_r236_startup_phases"):
+            st.text(_trace_json.dumps(_phases,sort_keys=True))
     if integrated:
         row=filtered.loc[filtered.station_group_id.eq(selected_group_id)].iloc[0]
         if "disk_path" in snapshot:
