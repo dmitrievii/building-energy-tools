@@ -1,0 +1,75 @@
+{
+  "release": "R2.36 FINAL",
+  "accepted_by": "user",
+  "acceptance_date": "2026-12-04",
+  "user_statement": "results are acceptable",
+  "qualified_parent": "3c377913b38fa3c066a915633c4363372ea0056e",
+  "source_run": 47351072852,
+  "scope": "Measured Climate startup interface latency only. Functional, scientific, memory, integrity and lifecycle failures remain blockers.",
+  "cold": {
+    "target_ms": 2000,
+    "pass": 11,
+    "total": 15,
+    "values_ms": {
+      "AUT": [
+        2585.507,
+        2185.357,
+        1531.933,
+        1638.519,
+        2171.75
+      ],
+      "DEU": [
+        2573.799,
+        1943.992,
+        1832.726,
+        1954.031,
+        1229.07
+      ],
+      "CHE": [
+        1936.631,
+        1513.151,
+        1923.573,
+        1655.691,
+        1963.924
+      ]
+    }
+  },
+  "warm": {
+    "target_ms": 500,
+    "pass": 9,
+    "total": 15,
+    "values_ms": {
+      "AUT": [
+        540.021,
+        524.121,
+        460.259,
+        441.846,
+        390.127
+      ],
+      "DEU": [
+        440.235,
+        303.038,
+        415.108,
+        546.91,
+        449.453
+      ],
+      "CHE": [
+        423.277,
+        506.774,
+        692.915,
+        659.415,
+        443.365
+      ]
+    }
+  },
+  "functional": {
+    "map_lifecycle": "15/15",
+    "prefetch": "15/15",
+    "comparison": "PASS",
+    "full_regression_each": 2001,
+    "subtests_each": 1121
+  },
+  "admission": "USER_ACCEPTED_LATENCY_EXCEPTIONS",
+  "public_release_allowed": false,
+  "hosted_runtime_verified": false
+}

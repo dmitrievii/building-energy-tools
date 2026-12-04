@@ -57,13 +57,22 @@ function send(type,data={}){window.parent.postMessage({isStreamlitMessage:true,t
 let lastHeight=-1;
 function height(){const h=Math.ceil(args?.compact?main.getBoundingClientRect().height:document.documentElement.scrollHeight);if(h!==lastHeight){lastHeight=h;send("streamlit:setFrameHeight",{height:h});}}
 // Style reads are scheduled outside the draft/input handler. No parent DOM
-// writes, no extra component values, no polling and no network request for data.
+// writes, no extra component values or network request for data. A bounded
+// startup retry handles delayed sibling layout; normal updates are event-driven.
 const root=document.documentElement;
 const put=(key,value)=>{if(value&&root.style.getPropertyValue("--"+key)!==String(value))root.style.setProperty("--"+key,String(value));};
 let styleFrame=0,styleTheme="",styleRow=null,styleDoc=null,styleObserved=null,styleWatch=null,themeWatch=null,styleResize=null;
-let fontRules=new Set();
+let fontRules=new Set(),styleRetry=0,styleRetryCount=0,styleDisposed=false,styleRevision=0;
+function retryNativeStyle(){
+  // Retain the last valid CSS for display, but never advertise stale
+  // measurements as current while the adjacent control is unavailable.
+  main.dataset.styleSource="pending";
+  if(styleDisposed||styleRetry||styleRetryCount>=20)return;
+  styleRetryCount++;
+  styleRetry=setTimeout(()=>{styleRetry=0;scheduleNativeStyle();},100);
+}
 function scheduleNativeStyle(){
-  if(!args?.compact||styleFrame)return;
+  if(!args?.compact||styleFrame||styleDisposed)return;
   styleFrame=requestAnimationFrame(()=>{styleFrame=0;syncNativeStyle();});
 }
 function importNativeFonts(doc){
@@ -91,13 +100,30 @@ function syncNativeStyle(){
     if(!doc||doc.location.origin!==location.origin)return;
     const win=doc.defaultView;
     const row=frame.closest('[data-testid="stHorizontalBlock"]');
-    if(!row)return;
+    if(!row){retryNativeStyle();return;}
+    // Observe the row even before the reference widget has a usable box.
+    // The old implementation installed observers only after success, so a
+    // delayed sibling could leave the iframe on theme fallback indefinitely.
+    if(styleDoc!==doc||styleRow!==row){
+      styleWatch?.disconnect();themeWatch?.disconnect();styleResize?.disconnect();
+      styleDoc=doc;styleRow=row;styleObserved=null;styleRetryCount=0;
+      styleWatch=new MutationObserver(scheduleNativeStyle);
+      styleWatch.observe(row,{childList:true,subtree:true,attributes:true,attributeFilter:["class","style","hidden","aria-hidden"]});
+      themeWatch=new MutationObserver(scheduleNativeStyle);
+      themeWatch.observe(doc.documentElement,{attributes:true,attributeFilter:["class","style","data-theme"]});
+      if(doc.body)themeWatch.observe(doc.body,{attributes:true,attributeFilter:["class","style","data-theme"]});
+      if(doc.head)themeWatch.observe(doc.head,{childList:true,subtree:true});
+      styleResize=new ResizeObserver(scheduleNativeStyle);
+      styleResize.observe(row);
+      importNativeFonts(doc);
+      doc.fonts?.ready.then(scheduleNativeStyle);
+    }
     const visible=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0;};
     const widgets=[...row.querySelectorAll('[data-testid="stMultiSelect"],[data-testid="stSelectbox"]')].filter(visible);
     const widget=widgets[0];
-    if(!widget)return;
+    if(!widget){retryNativeStyle();return;}
     const label=widget.querySelector('[data-testid="stWidgetLabel"]');
-    if(!label||!visible(label))return;
+    if(!label||!visible(label)){retryNativeStyle();return;}
     const labelText=label.querySelector("p")||label;
     const wr=widget.getBoundingClientRect(),lr=label.getBoundingClientRect();
     const painted=s=>s.backgroundColor!=="transparent"&&s.backgroundColor!=="rgba(0, 0, 0, 0)";
@@ -108,7 +134,7 @@ function syncNativeStyle(){
         (painted(s)||parseFloat(s.borderTopWidth)>0))
       .sort((a,b)=>a.r.top-b.r.top||Number(painted(b.s))-Number(painted(a.s))||b.r.width-a.r.width||b.r.height-a.r.height);
     const control=candidates[0];
-    if(!control)return;
+    if(!control){retryNativeStyle();return;}
     const field=control.e.querySelector("input")||widget.querySelector("input")||control.e;
     const fs=win.getComputedStyle(field),ls=win.getComputedStyle(labelText),cs=control.s;
     const placeholder=field.tagName==="INPUT"?win.getComputedStyle(field,"::placeholder"):null;
@@ -122,24 +148,13 @@ function syncNativeStyle(){
       "placeholder":placeholder?.color||fs.color,"placeholder-opacity":placeholder?.opacity||".55"
     };
     for(const [k,v] of Object.entries(values))put(k,v);
+    main.dataset.styleRevision=String(++styleRevision);
     main.dataset.styleSource="native";
-    if(styleDoc!==doc||styleRow!==row){
-      styleWatch?.disconnect();themeWatch?.disconnect();styleResize?.disconnect();
-      styleDoc=doc;styleRow=row;styleObserved=null;
-      styleWatch=new MutationObserver(scheduleNativeStyle);
-      styleWatch.observe(row,{childList:true,subtree:true});
-      themeWatch=new MutationObserver(scheduleNativeStyle);
-      themeWatch.observe(doc.documentElement,{attributes:true,attributeFilter:["class","style","data-theme"]});
-      if(doc.body)themeWatch.observe(doc.body,{attributes:true,attributeFilter:["class","style","data-theme"]});
-      if(doc.head)themeWatch.observe(doc.head,{childList:true,subtree:true});
-      styleResize=new ResizeObserver(scheduleNativeStyle);
-      importNativeFonts(doc);
-      doc.fonts?.ready.then(scheduleNativeStyle);
-    }
+    clearTimeout(styleRetry);styleRetry=0;styleRetryCount=0;
     if(styleObserved!==control.e){
-      styleResize.disconnect();styleResize.observe(control.e);styleResize.observe(label);styleObserved=control.e;
+      styleResize.disconnect();styleResize.observe(row);styleResize.observe(control.e);styleResize.observe(label);styleObserved=control.e;
     }
-  }catch{ /* The standard theme message remains the supported fallback. */ }
+  }catch{retryNativeStyle(); /* The standard theme remains the supported fallback. */ }
 }
 function applyTheme(t){
   const mapped={"text":t.textColor,"bg":t.secondaryBackgroundColor,"primary":t.primaryColor,
@@ -157,7 +172,7 @@ function applyTheme(t){
 }
 window.addEventListener("resize",scheduleNativeStyle);
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",scheduleNativeStyle);
-window.addEventListener("pagehide",()=>{styleWatch?.disconnect();themeWatch?.disconnect();styleResize?.disconnect();});
+window.addEventListener("pagehide",()=>{styleDisposed=true;clearTimeout(styleRetry);cancelAnimationFrame(styleFrame);styleWatch?.disconnect();themeWatch?.disconnect();styleResize?.disconnect();});
 function flush(){
   if(!args||flight||!queued||composing)return;
   const event={...queued,namespace:args.namespace,generation:args.generation,event_id:client+"-"+(++serial)};
@@ -273,7 +288,7 @@ window.addEventListener("message",event=>{
     flight=null;
   }
   applyTheme(event.data.theme||{});
-  if(changed)scheduleNativeStyle();
+  if(changed){styleRetryCount=0;scheduleNativeStyle();}
   document.documentElement.lang=args.locale;
   el("heading").textContent=args.labels.heading;input.placeholder=args.labels.placeholder;
   results.setAttribute("aria-label",args.labels.choose);

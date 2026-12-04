@@ -113,13 +113,13 @@ def map_projection(identity,_filtered):
           "country","region","dataset","provider"]
     groups=_filtered.reindex(columns=cols).copy()
     def hover(row):
-        if row["provider"]!="geosphere":
-            return f"{row['name']} · ID {row['station_id']} · {row['dataset']}"
-        elevation=f"{float(row['elevation_m']):.0f} m" if pd.notna(row["elevation_m"]) else "elevation unknown"
-        start=str(row.get("valid_from","")).split("T",1)[0] or "unknown"
-        end=str(row.get("valid_to","")).split("T",1)[0] or "unknown"
-        return f"{row['name']} · ID {row['station_id']} · {elevation} · validity {start} → {end}"
-    groups["name"]=groups.apply(hover,axis=1)
+        if row.provider!="geosphere":
+            return f"{row.name} · ID {row.station_id} · {row.dataset}"
+        elevation=f"{float(row.elevation_m):.0f} m" if pd.notna(row.elevation_m) else "elevation unknown"
+        start=str(row.valid_from).split("T",1)[0] or "unknown"
+        end=str(row.valid_to).split("T",1)[0] or "unknown"
+        return f"{row.name} · ID {row.station_id} · {elevation} · validity {start} → {end}"
+    groups["name"]=[hover(row) for row in groups.itertuples(index=False)]
     groups["climate_count"]=1
     groups=groups.reset_index(drop=True)
     payload=[[float(row.latitude),float(row.longitude),int(i),

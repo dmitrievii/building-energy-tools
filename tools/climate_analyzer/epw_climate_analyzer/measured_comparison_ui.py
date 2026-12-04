@@ -26,10 +26,12 @@ def qualification_memory_payload(state,phase):
     """Use the actual ByteLRU.info() schema; no mutation or new cache owner."""
     from .memory_lifecycle import memory_snapshot,PROTECTED_KEYS
     from .byte_cache import cache_inventory
+    from .measured_startup import enabled
+    names=("r236_public_catalogue_index","r236_public_catalogue_details") if enabled() else ("r235a_public_measured_catalogue",)
     return dict(phase=phase,memory=memory_snapshot(),
         basket_bytes=estimate_bytes(compare.basket(state)),
         slots=list(compare.basket(state)),protected=compare.KEY in PROTECTED_KEYS,
-        caches=[x for x in cache_inventory() if x["cache"]=="r235a_public_measured_catalogue"])
+        caches=[x for x in cache_inventory() if x["cache"] in names])
 
 def qualification_memory(st,phase):
     if os.environ.get("IGE_R235Q_CLOUD_BROWSER")!="1":return
@@ -120,7 +122,9 @@ def render(st,active,render_editor):
 def editor(st,slot,activate,render_filters,render_map):
     from . import measured_public_cache as cache,measured_integration as at,dwd_universal_ui as de,meteoswiss_ui as ch
     state=st.session_state;ns="measured_compare_"+slot
-    snapshot,cache_receipt=cache.get_snapshot()
+    from . import measured_startup as startup
+    snapshot,cache_receipt=startup.browser_snapshot(st)
+    if snapshot is None:return
     if os.environ.get("IGE_R235Q_CLOUD_BROWSER")=="1":
         with st.container(key="_r235q_cache"):
             st.caption(json.dumps(cache_receipt,sort_keys=True))
@@ -148,6 +152,11 @@ def editor(st,slot,activate,render_filters,render_map):
     # every other slot by explicit widget namespaces.
     prefix="r235c_"+slot+"_"
     compare.visit_draft(state,slot,provider,sid)
+    if "disk_path" in snapshot:
+        try:
+            _,_,at_adapter,de_adapter,bundles,_=startup.restore_selected(snapshot,provider)
+        except Exception as exc:
+            st.warning(str(exc));return
     if provider=="geosphere":at.render_at_controls(st,at_adapter,row,activate,widget_prefix=prefix)
     elif provider=="dwd":de.render_controls(st,de_adapter,sid,activate,widget_prefix=prefix)
     else:ch.render_controls(st,bundles[provider],row,activate,widget_prefix=prefix)

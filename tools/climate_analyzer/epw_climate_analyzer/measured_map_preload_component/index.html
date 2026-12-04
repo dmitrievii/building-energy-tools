@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"></head><body style="margin:0"><script>
+"use strict";
+let started=false;
+function send(type,extra){window.parent.postMessage({isStreamlitMessage:true,type,...extra},"*");}
+window.addEventListener("message",e=>{
+  if(e.source!==window.parent||e.data?.type!=="streamlit:render"||started)return;
+  started=true;
+  const paths=e.data.args?.paths||[];
+  // Same-origin component JS only, discovered from the installed package.
+  // Never load/execute a map or issue station catalogue requests here.
+  const allowed=paths.filter(p=>/^static\/js\/main\.[A-Za-z0-9._-]+\.js$/.test(p));
+  const jobs=allowed.map(async p=>{
+    // Derive the application base path from the registered component URL.
+    const here=new URL(location.href);
+    here.pathname=here.pathname.replace(/\/component\/[^/]+(?:\/.*)?$/,"/component/streamlit_folium.st_folium/"+p);
+    here.search="";here.hash="";
+    if(here.origin!==location.origin||!here.pathname.endsWith("/"+p))return {ok:false,status:0,reason:"route"};
+    try{
+      const response=await fetch(here.href,{cache:"force-cache",credentials:"same-origin"});
+      const type=response.headers.get("content-type")||"";
+      if(!response.ok||!/javascript|ecmascript/.test(type))return {ok:false,status:response.status,reason:"response",type};
+      const bytes=(await response.arrayBuffer()).byteLength;
+      return {ok:bytes>0,status:response.status,bytes,type};
+    }catch(error){return {ok:false,status:0,reason:String(error)};}
+  });
+  const urls=["https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.js",
+    "https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.1.0/leaflet.markercluster.js",
+    "https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.css",
+    "https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.1.0/MarkerCluster.css",
+    "https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.1.0/MarkerCluster.Default.css"];
+  for(const href of urls){
+    const l=document.createElement("link");l.rel="prefetch";l.href=href;document.head.appendChild(l);
+  }
+  Promise.all(jobs).then(r=>{
+    document.body.dataset.preload=String(r.length>0&&r.every(x=>x.ok));
+    document.body.dataset.preloadReceipt=JSON.stringify(r);
+  });
+});
+send("streamlit:componentReady",{apiVersion:1});send("streamlit:setFrameHeight",{height:0});
+</script></body></html>

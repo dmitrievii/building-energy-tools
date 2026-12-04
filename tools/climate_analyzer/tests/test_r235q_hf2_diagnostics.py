@@ -7,7 +7,10 @@ from epw_climate_analyzer import measured_public_cache as public
 from epw_climate_analyzer import measured_comparison as compare
 from epw_climate_analyzer.byte_cache import pool,cache_inventory
 
-def test_real_public_cache_inventory_qualification_payload():
+def test_real_public_cache_inventory_qualification_payload(monkeypatch):
+    # This is the explicitly supported legacy rollback schema. The persistent
+    # index/details contract is independently exercised by R2.36 FINAL tests.
+    monkeypatch.setenv("IGE_R236_STARTUP","0")
     c=pool("r235a_public_measured_catalogue",public.BUDGET,1,public.TTL)
     c.clear()
     try:

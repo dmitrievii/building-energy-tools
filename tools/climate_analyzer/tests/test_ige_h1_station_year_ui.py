@@ -108,7 +108,15 @@ class StationYearUITests(unittest.TestCase):
             self.assertEqual(run.call_args.args[0].year, 2025)
 
     def test_real_app_hourly_source_contains_the_same_annual_tool(self):
+        self._assert_real_app_hourly_station_year(persistent=False)
+
+    def test_real_app_persistent_hourly_source_contains_the_same_annual_tool(self):
+        self._assert_real_app_hourly_station_year(persistent=True)
+
+    def _assert_real_app_hourly_station_year(self, *, persistent):
         from pathlib import Path
+        from contextlib import ExitStack
+        from tempfile import TemporaryDirectory
         import os
         import streamlit as st
         from epw_climate_analyzer import measured_integration as integration
@@ -128,11 +136,25 @@ class StationYearUITests(unittest.TestCase):
             de_loader=lambda: (None, None, {}),
             swiss_loader=lambda: ({}, {}, {}),
         )
-        with patch.dict(os.environ, {"IGE_R235_MEASURED": "1"}), \
-             patch("epw_climate_analyzer.measured_public_cache.get_snapshot",
-                   return_value=(snapshot, {})), \
-             patch("streamlit_folium.st_folium", return_value={}), \
-             patch("epw_climate_analyzer.station_year_ui.run_station_year", return_value=self.refused) as run:
+        from epw_climate_analyzer import measured_startup as startup
+        with ExitStack() as stack:
+            stack.enter_context(patch.dict(os.environ, {
+                "IGE_R235_MEASURED": "1", "IGE_R236_STARTUP": "1" if persistent else "0",
+            }))
+            if persistent:
+                target = Path(stack.enter_context(TemporaryDirectory())) / "measured.sqlite"
+                startup.write_snapshot(target, snapshot, require_complete=False)
+                stack.enter_context(patch("epw_climate_analyzer.measured_startup.path", return_value=target))
+                # This intentionally partial offline fixture must not start a live refresh.
+                stack.enter_context(patch("epw_climate_analyzer.measured_startup.request_refresh", return_value=False))
+                stack.enter_context(patch("epw_climate_analyzer.measured_public_cache.get_snapshot",
+                                          side_effect=AssertionError("Persistent route fell back to legacy cache")))
+            else:
+                stack.enter_context(patch("epw_climate_analyzer.measured_public_cache.get_snapshot",
+                                          return_value=(snapshot, {})))
+            stack.enter_context(patch("streamlit_folium.st_folium", return_value={}))
+            run = stack.enter_context(patch("epw_climate_analyzer.station_year_ui.run_station_year",
+                                             return_value=self.refused))
             app = AppTest.from_file(Path(__file__).resolve().parents[1] / "app.py", default_timeout=60).run()
             app.radio(key="climate_source_mode__i18n_en").set_value("GeoSphere Austria").run()
             self.clean(app)
