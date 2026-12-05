@@ -9,7 +9,7 @@ GROUPS=(
 ("ground_temperature_",),
 ("relative_humidity","dew_point_temperature","vapour_pressure","absolute_humidity","humidity_ratio"),
 ("atmospheric_station_pressure","sea_level_pressure_qff","sea_level_pressure_qnh","sea_level_pressure"),
-("wind_speed","wind_direction","wind_gust_speed","wind_gust_direction","wind_force"),
+("wind_speed","wind_vector_mean_speed","wind_direction","wind_gust_speed","wind_gust_direction","wind_force"),
 ("global_horizontal_radiation","direct_normal_radiation","diffuse_horizontal_radiation","horizontal_infrared_radiation"),
 ("total_sky_cover","sunshine_duration"),
 ("total_precipitation","liquid_precipitation","calendar_day_precipitation","maximum_daily_precipitation","precipitation_duration","precipitation_form"),

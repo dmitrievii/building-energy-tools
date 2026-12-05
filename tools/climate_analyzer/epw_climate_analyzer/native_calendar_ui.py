@@ -196,7 +196,7 @@ def coverage_table(dataset):
     rows=[]
     for native,meta in parameter_metadata(data).items():
         values=pd.to_numeric(data[native],errors="coerce").to_numpy(dtype=float,na_value=np.nan)
-        valid=int(np.isfinite(values).sum())
+        valid=0 if native in data.attrs.get("r242a_native_token_columns",()) else int(np.isfinite(values).sum())
         if valid>expected:
             raise ValueError("More numeric observations than reference periods")
         rows.append({"Variable":native,"Unit":meta["unit"],"Numeric":valid,
@@ -227,8 +227,7 @@ def render_analysis(legacy,dataset):
     data=dataset.data
     from .observation_coverage import render as render_coverage
     render_coverage(st,data.attrs,table=page in ("Overview","Data Quality"))
-    if (page in science.PAGES or (page=="Time Series and Overlay" and
-            any(science.group_for(f)==page and f.values.notna().any() for f in physical.values()))) and science.applicable(dataset):
+    if page in science.PAGES and science.applicable(dataset):
         shared=getattr(legacy,"render_measured_domain",None)
         if shared is not None:shared(dataset,page,physical)
         else:
@@ -255,11 +254,22 @@ def render_analysis(legacy,dataset):
             key=f"r234c_series_{dataset.climate_id}",
             format_func=lambda name: f"{parameters[name]['long_name'] or name} [{parameters[name]['unit']}]")
         meta=parameters[native]
-        # Clock codes, categories and other unqualified statistics stay
-        # source tokens. Never apply scalar arithmetic or a linear clock axis.
-        if (native=="geosphere_gust_time_native" or native=="zeitx" or
+        field=physical.get(meta.get("native_id",native))
+        shared=getattr(legacy,"render_measured_domain",None)
+        if dataset.climate_id.startswith("geosphere:") and field is not None and field.values.notna().any() and shared is not None:
+            shared(dataset,science.group_for(field),{field.code:field})
+        elif (native in data.attrs.get("r242a_native_token_columns",()) or
+                native=="geosphere_gust_time_native" or native=="zeitx" or
                 meta.get("unit") in ("code","bool","hhmm","") or meta.get("code_list_ref")):
+            # Raw clock/date/category values are inspectable. Categorical
+            # counts are distinct from linear numeric histograms.
             st.dataframe(data[[native]],use_container_width=True)
+            if meta.get("unit") in ("code","bool"):
+                counts=data[native].dropna().astype(str).value_counts(sort=False).sort_index()
+                fig=go.Figure(go.Bar(x=counts.index,y=counts.to_numpy()))
+                fig.update_layout(title=meta.get("long_name") or native,xaxis_type="category",
+                                  xaxis_title=meta.get("long_name") or native,yaxis_title="Number of observations")
+                st.plotly_chart(fig,use_container_width=True)
         else:
             fig=go.Figure(go.Scatter(x=data.index,y=data[native],mode="markers",
                                      connectgaps=False,name=native))
