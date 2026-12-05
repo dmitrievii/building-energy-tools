@@ -15,27 +15,72 @@ const frame=p=>p.frameLocator('iframe[title*="geographic_autocomplete"]');
 const trigger=p=>p.locator('.st-key-_ige_language_header').getByTestId('stPopoverButton');
 async function wait(p,loc){await loc.waitFor({state:'visible',timeout:120000});assert.equal(await p.getByTestId('stException').count(),0);}
 async function locale(p,code){await p.waitForFunction(c=>document.querySelector('.st-key-_ige_language_header [data-testid="stPopoverButton"]')?.textContent.includes(c),code.toUpperCase(),{timeout:120000});}
-async function setLocale(p,code,expected=code){
- const side=p.getByTestId('stSidebar');
- const box=await side.boundingBox();
- if(!box||box.x+box.width<10||await side.getAttribute('aria-expanded')==='false'){
-   await p.locator('[data-testid="stSidebarCollapsedControl"] button,[data-testid="stExpandSidebarButton"],[data-testid="stSidebarCollapsedControl"]').filter({visible:true}).first().click({timeout:30000});
+// Streamlit 1.63 collapses the sidebar when the viewport becomes narrow.
+ // aria-expanded changes before the 300 ms transform/width transition ends.
+ // Do not infer the existence of an expand button from a transient rectangle.
+const sidebarExpandSelector='[data-testid="stExpandSidebarButton"],[data-testid="stSidebarCollapsedControl"] button,[data-testid="collapsedControl"] button';
+async function sidebarState(p){
+ return p.evaluate(selector=>{
+  const side=document.querySelector('[data-testid="stSidebar"]');
+  const r=side?.getBoundingClientRect();
+  const expand=[...document.querySelectorAll(selector)].find(e=>{
+    const b=e.getBoundingClientRect(),s=getComputedStyle(e);
+    return b.width>0&&b.height>0&&s.visibility!=='hidden'&&s.display!=='none'&&b.right>0&&b.left<innerWidth;
+  });
+  return {expanded:side?.getAttribute('aria-expanded'),right:r?.right??null,width:r?.width??null,
+          expand:!!expand,viewport:innerWidth};
+ },sidebarExpandSelector);
+}
+async function ensureSidebarOpen(p){
+ const deadline=Date.now()+30000;
+ while(Date.now()<deadline){
+  const remaining=Math.max(1,deadline-Date.now());
+  const handle=await p.waitForFunction(selector=>{
+   const s=document.querySelector('[data-testid="stSidebar"]');
+   const r=s?.getBoundingClientRect();
+   if(s?.getAttribute('aria-expanded')==='true'&&r.right>100&&r.width>100)return 'open';
+   if(s?.getAttribute('aria-expanded')==='false'&&[...document.querySelectorAll(selector)].some(e=>{
+      const b=e.getBoundingClientRect(),c=getComputedStyle(e);
+      return b.width>0&&b.height>0&&b.right>0&&b.left<innerWidth&&c.visibility!=='hidden'&&c.display!=='none';
+   }))return 'collapsed';
+   return false;
+  },sidebarExpandSelector,{timeout:remaining});
+  const state=await handle.jsonValue();await handle.dispose();
+  if(state==='open'){await trigger(p).scrollIntoViewIfNeeded({timeout:remaining});await wait(p,trigger(p));return;}
+  // A native breakpoint transition may remove the button between observation
+  // and click. Re-read state instead of waiting 30s for an absent control.
+  try{await p.locator(sidebarExpandSelector).filter({visible:true}).first().click({timeout:Math.min(2000,remaining)});}
+  catch(e){if(!String(e).includes('Timeout'))throw e;}
  }
+ throw Error('Sidebar did not become open: '+JSON.stringify(await sidebarState(p)));
+}
+async function ensureSidebarClosed(p){
+ const side=p.getByTestId('stSidebar');
+ if(await side.getAttribute('aria-expanded')==='true'){
+   const collapse=p.getByTestId('stSidebarCollapseButton');
+   // The native control may be styled for pointer hover; use the actual button.
+   await side.hover();
+   if(await collapse.isVisible())await collapse.click();
+   else {
+     const fallback=side.locator('[data-testid="stSidebarHeader"] button').filter({visible:true});
+     assert.equal(await fallback.count(),1,'Expected a native sidebar close control');
+     await fallback.click();
+   }
+ }
+ await p.waitForFunction(()=>{
+   const s=document.querySelector('[data-testid="stSidebar"]');
+   return !!s&&s.getAttribute('aria-expanded')==='false'&&s.getBoundingClientRect().right<=10;
+ },{},{timeout:30000});
+}
+async function setLocale(p,code,expected=code){
+ await ensureSidebarOpen(p);
  const b=p.locator('.st-key-_ige_i18n_choose_'+code+' button');
  if(!(await b.isVisible()))await trigger(p).click();
  await b.click();
  await p.waitForFunction(c=>localStorage.getItem('ige.climate-analyzer.language.v1')===c,code,{timeout:90000});
  await locale(p,expected);
  if(await b.isVisible())await p.keyboard.press('Escape');
- if(p.viewportSize().width<600){
-   const collapse=p.getByTestId('stSidebarCollapseButton');
-   if(await collapse.isVisible())await collapse.click();
-   else {
-     const fallback=side.locator('[data-testid="stSidebarHeader"] button').filter({visible:true});
-     if(await fallback.count()===1)await fallback.click();
-   }
-   await p.waitForFunction(()=>{const s=document.querySelector('[data-testid="stSidebar"]');return !s||s.getBoundingClientRect().right<=10||s.getAttribute('aria-expanded')==='false';},{},{timeout:30000});
- }
+ if(p.viewportSize().width<600)await ensureSidebarClosed(p);
 }
 async function mode(p,key,loc){
  const l=p.getByText(cats[loc]['source.mode.'+key],{exact:true}).filter({visible:true});
@@ -659,6 +704,48 @@ async function assertMeasuredVariable(p,key,value){
  assert.ok(receipt.selected.includes(code),'Selected variable not persisted: '+code);
  return receipt;
 }
+const responsiveChecked=new WeakSet();
+async function qualifyResponsiveVariableTable(p,prefix,token,key,code,language){
+ if(responsiveChecked.has(p))return;
+ responsiveChecked.add(p);
+ const old=p.viewportSize();
+ const transitions={before:await sidebarState(p)};
+ const grid=p.locator('.st-key-'+prefix+'_r237_responsive_grid');
+ try {
+  await p.setViewportSize({width:390,height:900});
+  await grid.waitFor({state:'visible',timeout:30000});
+  // Exercise native mobile language controls before resizing back to desktop.
+  await setLocale(p,language==='de'?'en':'de');await fileIdle(p);
+  assert.ok((await measuredVariableReceipt(p,key)).selected.includes(code));
+  await setLocale(p,language);await fileIdle(p);
+  assert.ok((await measuredVariableReceipt(p,key)).selected.includes(code));
+  transitions.mobile=await sidebarState(p);
+  const result=await grid.evaluate(el=>{
+   const blocks=[...el.querySelectorAll('[data-testid="stHorizontalBlock"]')];
+   const rects=blocks.slice(0,2).map(b=>[...b.querySelectorAll(':scope > [data-testid="stColumn"]')].map(c=>{const r=c.getBoundingClientRect();return {x:r.x,w:r.width};}));
+   return {rects,width:el.clientWidth,scroll:el.scrollWidth,page:document.documentElement.scrollWidth,viewport:innerWidth};
+  });
+  assert.ok(result.rects.length===2&&result.rects.every(r=>r.length===6),JSON.stringify(result));
+  assert.ok(result.rects[0].every((r,i)=>Math.abs(r.x-result.rects[1][i].x)<2&&Math.abs(r.w-result.rects[1][i].w)<2),JSON.stringify(result));
+  assert.ok(result.scroll>result.width&&result.width<=390,JSON.stringify(result));
+  const label=grid.locator('.st-key-'+prefix+'_v_'+token+' label');
+  await label.click();await fileIdle(p);
+  assert.ok(!(await measuredVariableReceipt(p,key)).selected.includes(code));
+  await label.click();await fileIdle(p);
+  assert.ok((await measuredVariableReceipt(p,key)).selected.includes(code));
+  await grid.screenshot({path:out+'/r237-hf1-mobile-'+prefix+'.png'});
+  await fs.writeFile(out+'/r237-hf1-mobile-'+prefix+'.json',JSON.stringify(result,null,2));
+ }finally{
+  await p.setViewportSize(old);
+  await p.waitForFunction(w=>innerWidth===w,old.width,{timeout:30000});
+  transitions.afterResize=await sidebarState(p);
+ }
+ await ensureSidebarOpen(p);
+ await locale(p,language);
+ assert.ok((await measuredVariableReceipt(p,key)).selected.includes(code));
+ transitions.desktopRestored=await sidebarState(p);
+ await fs.writeFile(out+'/r237-hf2-sidebar-'+prefix+'.json',JSON.stringify(transitions,null,2));
+}
 async function chooseMeasuredVariable(p,key,l,value){
  const prefix=key.replace(/_variables$/,'');
  const code=value.split(' [')[0];
@@ -674,6 +761,7 @@ async function chooseMeasuredVariable(p,key,l,value){
  assert.ok(receipt.flags.length===0,'QC must be off by default');
  const meta=receipt.rows.find(r=>r.code===code);
  assert.ok(meta&&meta.name&&meta.name!==code&&meta.unit&&meta.statistic);
+ if(process.env.IGE_R237_HF1_MOBILE==='1')await qualifyResponsiveVariableTable(p,prefix,token,key,code,l);
 }
 async function qualifyOptionalQC(p,key,l,value){
  const prefix=key.replace(/_variables$/,'');const code=value.split(' [')[0];
