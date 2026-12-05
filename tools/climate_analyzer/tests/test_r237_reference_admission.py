@@ -169,3 +169,67 @@ def test_hourly_export_unchanged_after_monthly_and_native_profile_rendering():
     assert table.columns.tolist()==["reference_label",f.quantity]
     assert pd.DatetimeIndex(pd.to_datetime(table.reference_label,utc=True)).equals(idx)
     np.testing.assert_allclose(table[f.quantity],f.values,equal_nan=True)
+
+def test_final_default_profile_and_explicit_rollback():
+    from epw_climate_analyzer import measured_release_profile as profile
+    env={}
+    assert profile.configure(env,default=True)
+    assert env["IGE_R237_CANONICAL"]=="1"
+    assert env["IGE_R236_STARTUP"]=="1"
+    rollback={"IGE_R235_RELEASE_PROFILE":"1","IGE_R237_CANONICAL":"0"}
+    assert profile.configure(rollback)
+    assert rollback["IGE_R237_CANONICAL"]=="0"
+    disabled={"IGE_R235_RELEASE_PROFILE":"0"}
+    assert not profile.configure(disabled,default=True)
+    assert "IGE_R237_CANONICAL" not in disabled
+
+def test_measured_heatmap_geometry_exact_source_cell_and_gap_parity():
+    from dataclasses import replace
+    from epw_climate_analyzer.measured_science import heatmap_matrix
+    from epw_climate_analyzer.charts import temporal_heatmap_chart
+    from epw_climate_analyzer.chart_presentation import ChartPresentationSettings,apply_chart_presentation
+    f=field()
+    idx=pd.to_datetime(["2024-12-30T00:00Z","2024-12-30T01:00Z","2025-01-01T00:00Z","2025-01-01T01:00Z"],utc=True)
+    f=replace(f,values=pd.Series([1.,np.nan,3.,4.],index=idx))
+    x=project(f)
+    raw,_=heatmap_matrix(f)
+    p=admission(f,x)
+    assert p.matrix.shape==(24,3)
+    assert list(p.matrix.index)==list(range(24))
+    assert list(p.matrix.columns)==["2024-12-30","2024-12-31","2025-01-01"]
+    np.testing.assert_allclose(p.matrix[raw.index].to_numpy(),raw.T.to_numpy(),equal_nan=True)
+    assert p.matrix["2024-12-31"].isna().all()
+    assert len(x)==4
+    fig=temporal_heatmap_chart(x,f.quantity,"day","Hour of day","Mean","Test heat map",f.unit,matrix_override=p.matrix)
+    for mode in ("Tiles","Contours"):
+        apply_chart_presentation(fig,ChartPresentationSettings(heatmap_mode=mode))
+        assert fig.layout.xaxis.type=="date"
+        assert fig.layout.yaxis.type=="linear"
+        assert list(fig.layout.yaxis.range)==[23.5,-.5]
+        assert list(fig.data[0].x)==list(p.matrix.columns)
+        assert list(fig.data[0].y)==list(range(24))
+        np.testing.assert_allclose(np.asarray(fig.data[0].z,dtype=float),p.matrix.to_numpy(),equal_nan=True)
+
+@pytest.mark.parametrize("years",[1,15])
+def test_reference_heatmap_full_resolution_cell_conservation(years):
+    from dataclasses import replace
+    from epw_climate_analyzer.measured_science import heatmap_matrix
+    from epw_climate_analyzer.charts import temporal_heatmap_chart
+    from epw_climate_analyzer.chart_presentation import ChartPresentationSettings,apply_chart_presentation
+    from time import perf_counter
+    f=field()
+    idx=pd.date_range("2010-01-01",pd.Timestamp("2010-01-01")+pd.DateOffset(years=years),inclusive="left",freq="h",tz="UTC")
+    t=np.arange(len(idx))
+    v=10.+12.*np.sin(2*np.pi*t/(365.25*24))+4.*np.sin(2*np.pi*t/24)
+    v[::137]=np.nan
+    f=replace(f,values=pd.Series(v,index=idx))
+    start=perf_counter()
+    x=project(f);p=admission(f,x);raw,_=heatmap_matrix(f)
+    assert p.matrix.shape==(24,len(idx)//24)
+    np.testing.assert_allclose(p.matrix.to_numpy(),raw.T.to_numpy(),equal_nan=True)
+    fig=temporal_heatmap_chart(x,f.quantity,"day","Hour of day","Mean","Temperature",f.unit,matrix_override=p.matrix)
+    apply_chart_presentation(fig,ChartPresentationSettings(heatmap_mode="Tiles"))
+    assert fig.layout.xaxis.type=="date" and fig.layout.yaxis.type=="linear"
+    np.testing.assert_allclose(np.asarray(fig.data[0].z,dtype=float),p.matrix.to_numpy(),equal_nan=True)
+    assert np.isfinite(np.asarray(fig.data[0].z,dtype=float)).sum()==np.isfinite(v).sum()
+    assert perf_counter()-start<15., "Server-side reference heatmap build exceeded 15 s"

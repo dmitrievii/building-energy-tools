@@ -61,6 +61,23 @@ class ReferencePolicy:
             result+=f" {t[4]}: {v.min():.2f} {self.unit}; {t[5]}: {v.max():.2f} {self.unit}; {t[6]}: {v.mean():.2f} {self.unit}."
         return result
 
+def canonical_heatmap_layout(native_matrix):
+    """Adapt only display geometry, never change measured values.
+
+    Missing calendar dates are all-NaN display columns, not inserted
+    source records. Dates are x, 0..23 are y, as in the EPW explorer.
+    """
+    dates=pd.DatetimeIndex(pd.to_datetime(native_matrix.index,format="%Y-%m-%d"))
+    if dates.empty or dates.hasnans or dates.has_duplicates:
+        raise ValueError("Invalid measured calendar grid")
+    if not dates.is_monotonic_increasing:
+        raise ValueError("Unordered measured calendar grid")
+    expected=pd.date_range(dates[0],dates[-1],freq="D").strftime("%Y-%m-%d")
+    matrix=native_matrix.T.reindex(index=range(24),columns=expected)
+    matrix.index.name="hour"
+    matrix.columns.name="date"
+    return matrix
+
 def admission(field,frame):
     circular="direction" in field.quantity or field.statistic in ("direction","paired_max_direction")
     fixed=field.resolution in ("10min","hourly")
@@ -76,8 +93,12 @@ def admission(field,frame):
             # distinction. The canonical heatmap kernel consumes this matrix.
             selected=replace(field,values=frame[field.quantity],
                 bounds=None if field.bounds is None else field.bounds.loc[frame.index])
-            matrix,mode=science.heatmap_matrix(selected)
-            if not matrix.empty:charts.append("Heat map")
+            native_matrix,mode=science.heatmap_matrix(selected)
+            if not native_matrix.empty:
+                # Provider operator: date rows × hour columns. Canonical
+                # renderer: hour rows × date columns. Do not mix the axes.
+                matrix=canonical_heatmap_layout(native_matrix)
+                charts.append("Heat map")
         except ValueError:
             matrix=mode=None
         charts.extend(("Duration curve","Histogram"))

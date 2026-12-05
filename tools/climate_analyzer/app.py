@@ -2903,7 +2903,7 @@ def render_generic_variable_page(
             heatmap_period = localized_selectbox(st,st.session_state,display("Heat-map aggregation"),["Day","Week","Month"],format_func=display,index=0,key=scope+"_heatmap_period")
             compare_options = ["Hour of day"] if time_basis(df) == CHRONOLOGICAL else ["Hour of day", "Year"]
         compare_across = localized_selectbox(st,st.session_state,display("Compare across"),compare_options,format_func=display,index=0,key=scope+"_compare_across")
-        if time_basis(df) == CHRONOLOGICAL and is_multiyear(df):
+        if reference_policy is None and time_basis(df) == CHRONOLOGICAL and is_multiyear(df):
             st.caption(ui_text("chronological_heatmap",solar_locale,"Chronological heat maps keep every real day, week or month in sequence across years. Switch Time basis to Calendar profile to align equivalent calendar periods and compare years directly."))
         from epw_climate_analyzer.aggregations import heatmap_scope_statistics,heatmap_has_single_observation_cells
         from epw_climate_analyzer.charts import TEMPERATURE_HEATMAP_COLUMNS

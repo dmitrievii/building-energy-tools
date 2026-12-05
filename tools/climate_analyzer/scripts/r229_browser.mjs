@@ -1089,8 +1089,11 @@ async function waitExplorerFigure(p,view,resolution,{aggregation='Native'}={}){
          const ticks=axis.ticktext||[];
          if(axis.type!=='date'||axis.title?.text!=='Year'||!ticks.length||!ticks.every(x=>/^\d{4}$/.test(String(x))))return null;
        }
+       const heat=(g._fullData||g.data).find(t=>t.type==='heatmap');
        return {title,types,axisType:axis.type,axisTitle:axis.title?.text,ticktext:Array.from(axis.ticktext||[]).slice(0,20),
-         yAxisTitle:l.yaxis?.title?.text,chart:view,aggregation,resolution};
+         yAxisTitle:l.yaxis?.title?.text,yAxisType:l.yaxis?.type,
+         ...(heat?{heatmapRows:heat.y?.length,heatmapColumns:heat.x?.length,hourRange:Array.from(l.yaxis?.range||[])}:{}),
+         chart:view,aggregation,resolution};
      },{view,aggregation,resolution});
      if(proof){
        // The next interaction must target a live, enabled native control,
@@ -1423,8 +1426,21 @@ async function integratedBrowser(country){
      const views=['Time series / Profile','Heat map','Duration curve','Histogram','Monthly boxplot','Monthly violin plot'];
      const proof=[];
      for(const view of views){
+       const started=performance.now();
        const evidence=await selectExplorerOption(p,control,view,()=>waitExplorerFigure(p,view,'hourly'));
-       proof.push({view,status:'PASS',figure:evidence});
+       const elapsed_ms=performance.now()-started;
+       if(view==='Heat map'&&process.env.IGE_R237_FINAL==='1'){
+         // Wall clock includes actual widget interaction, rerun,
+         // serialization and browser completion, including renderer stalls.
+         assert.equal(evidence.axisType,'date','Calendar dates must be on x');
+         assert.equal(evidence.yAxisTitle,'Hour of day');
+         assert.equal(evidence.yAxisType,'linear');
+         assert.deepEqual(evidence.hourRange,[23.5,-0.5]);
+         assert.equal(evidence.heatmapRows,24,'Canonical grid must have 24 hour rows');
+         assert.ok(evidence.heatmapColumns>=365,'Expected at least one year of daily columns');
+         assert.ok(elapsed_ms<=15000,'One-year heatmap activation exceeds 15 s: '+elapsed_ms+' ms');
+       }
+       proof.push({view,status:'PASS',figure:evidence,elapsed_ms});
        await fs.writeFile(out+'/r237-hourly-DEU-progress.json',JSON.stringify(proof,null,2));
      }
      await selectExplorerOption(p,control,'Time series / Profile',()=>waitExplorerFigure(p,'Time series / Profile','hourly'));

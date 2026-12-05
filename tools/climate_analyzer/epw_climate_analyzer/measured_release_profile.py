@@ -16,4 +16,6 @@ def configure(environ=None,*,default=False):
     for k in FLAGS:env[k]="1"
     # Preserve the R2.35 profile/manifest contract and explicit R2.36 rollback.
     env.setdefault("IGE_R236_STARTUP","1")
+    # Independent rollback retains the qualified legacy provider route.
+    env.setdefault("IGE_R237_CANONICAL","1")
     return True
