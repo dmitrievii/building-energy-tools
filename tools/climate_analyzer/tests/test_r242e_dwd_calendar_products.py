@@ -67,7 +67,11 @@ def test_native_product_chart_and_coverage(key,p):
         assert "Histogram" in policy.charts and "Duration curve" in policy.charts
         assert policy.periods==("Native",)
         assert ("Heat map" in policy.charts)==(res=="monthly")
-        assert ("Total" in policy.heatmap_statistics(f.quantity,"Month","Year"))==(res=="monthly" and spec.statistic=="sum")
+        if res=="monthly":
+            assert policy.heatmap_dimensions()==("Year",)
+            assert policy.heatmap_statistics(f.quantity,"Month","Year")==("Mean",)
+        else:
+            assert not policy.heatmap_dimensions()
         if spec.statistic=="sum":assert aggregation_semantics_for(f.quantity)=="sum"
         with pytest.raises(ValueError):exact_hourly(f)
         assert len(normalized_export(x,f))>0
