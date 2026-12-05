@@ -933,7 +933,7 @@ def _feature_station_id(feature: Mapping[str, Any]) -> str:
 
 def parse_station_data_response(
     payload: Mapping[str, Any], station_id: str, provider_parameters: Iterable[str],
-    *, strict_identity: bool = False,
+    *, strict_identity: bool = False, native_token_fields=(),
 ) -> pd.DataFrame:
     timestamps = payload.get("timestamps")
     features = payload.get("features")
@@ -978,7 +978,9 @@ def parse_station_data_response(
             raise ValueError(f"GeoSphere parameter '{name}' has {len(values)} values for {len(frame)} timestamps.")
         # Gust time is a published token, not a scalar observation. Preserve
         # exact string/number representation (including leading zeros).
-        if name=="zeitx":
+        if name=="zeitx" or name in native_token_fields:
+            if any(v is not None and not isinstance(v,(str,int,float,bool)) for v in values):
+                raise ValueError(f"GeoSphere parameter '{name}' contains unsupported composite tokens")
             frame[name]=pd.Series(values,index=frame.index,dtype=object)
         else:
             frame[name] = pd.to_numeric(pd.Series(values, index=frame.index), errors="coerce")

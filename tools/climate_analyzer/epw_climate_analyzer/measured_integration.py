@@ -162,8 +162,12 @@ def load_at(adapter,key,station_id,selected,first,last,*,quality_flags=()):
                     "native_id":f.variable.native_id}
                 for f in bound.fields}
     from .observation_coverage import attach
+    from .geosphere_extra_fields import native_token_fields
+    tokens=set(native_token_fields(params,selected))
+    token_columns=tuple(f.output_column for f in bound.fields if f.variable.native_id in tokens)
+    if token_columns:ds.data.attrs["r242a_native_token_columns"]=token_columns
     attach(ds.data, ((f.variable.native_id,f.output_column) for f in bound.fields),
-           key.resolution.value,start,stop,allow_native_text="zeitx" in selected)
+           key.resolution.value,start,stop,native_token_columns=token_columns)
     return ds
 
 def render_at_details(st,row):

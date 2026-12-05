@@ -96,7 +96,7 @@ def calendar_batches(request,parameters,*,max_datapoints=geo.DEFAULT_BATCH_DATAP
         start=end
 
 
-def _read_batch(spec,request,parameters,start,stop,*,timeout_s,depth=0):
+def _read_batch(spec,request,parameters,start,stop,*,timeout_s,depth=0,native_tokens=()):
     query=_query(spec,request.station.native_id,parameters,start,stop)
     last_error=None
     payload=None
@@ -117,10 +117,11 @@ def _read_batch(spec,request,parameters,start,stop,*,timeout_s,depth=0):
         if n<2 or depth>=geo.MAX_ADAPTIVE_SPLIT_DEPTH:
             raise RuntimeError("Calendar request failed within bounded retry/split policy") from last_error
         split=_advance(spec,start,n//2)
-        return (_read_batch(spec,request,parameters,start,split,timeout_s=timeout_s,depth=depth+1)
-                +_read_batch(spec,request,parameters,split,stop,timeout_s=timeout_s,depth=depth+1))
+        return (_read_batch(spec,request,parameters,start,split,timeout_s=timeout_s,depth=depth+1,native_tokens=native_tokens)
+                +_read_batch(spec,request,parameters,split,stop,timeout_s=timeout_s,depth=depth+1,native_tokens=native_tokens))
     frame=geo.parse_station_data_response(payload,request.station.native_id,parameters,
-                                         strict_identity=True)
+                                         strict_identity=True,
+                                         **({"native_token_fields":native_tokens} if native_tokens else {}))
     # The legacy parser converts nonnumeric tokens to NaN. Do not silently
     # lose source observations (e.g. clock strings or categorical labels).
     native_entries=payload["features"][0]["properties"]["parameters"]
@@ -129,7 +130,7 @@ def _read_batch(spec,request,parameters,start,stop,*,timeout_s,depth=0):
         raw=entry.get("data") if isinstance(entry,dict) else None
         if isinstance(raw,list):
             for value in raw:
-                if value is not None and not isinstance(value,(int,float,bool)):
+                if value is not None and not isinstance(value,(int,float,bool)) and not (field in native_tokens and isinstance(value,str)):
                     raise ValueError(f"Native parameter {field} contains nonnumeric source tokens; "
                                      "typed categorical preservation is not qualified")
     labels=payload["timestamps"]
@@ -229,12 +230,14 @@ class GeoSphereCalendarAdapter(GeoSphereAdapter):
         station=self._station(request.station)
         meta=self.metadata(request.station.collection)
         variables,parameters=self._calendar_query(request)
+        from .geosphere_extra_fields import native_token_fields
+        native_tokens=native_token_fields(geo.parse_parameters(meta),request.variable_ids)
         plans=list(calendar_batches(request,parameters))
         batches=[]
         for i,(a,b,query) in enumerate(plans,1):
             geo._emit_progress(self._progress_callback,event="batch_start",
                 completed_batches=i-1,total_batches=len(plans),batch_number=i,query=query)
-            batches.extend(_read_batch(spec,request,parameters,a,b,timeout_s=self._timeout_s))
+            batches.extend(_read_batch(spec,request,parameters,a,b,timeout_s=self._timeout_s,native_tokens=native_tokens))
             geo._emit_progress(self._progress_callback,event="batch_complete",
                 completed_batches=i,total_batches=len(plans),batch_number=i,query=query)
         frame=pd.concat([f for f,_ in batches]).sort_index(kind="mergesort")
@@ -244,7 +247,9 @@ class GeoSphereCalendarAdapter(GeoSphereAdapter):
         if pd.Index(bins).has_duplicates:
             raise ValueError("Duplicate calendar period across batches")
         selected=list(request.variable_ids)
-        if not np.isfinite(frame[selected].apply(pd.to_numeric,errors="coerce").to_numpy(dtype=float,na_value=np.nan)).any():
+        numeric=[c for c in selected if c not in native_tokens]
+        if not (np.isfinite(frame[numeric].apply(pd.to_numeric,errors="coerce").to_numpy(dtype=float,na_value=np.nan)).any()
+                or frame[list(native_tokens)].notna().to_numpy().any()):
             raise ValueError("No finite native climate observations")
         # No missing-period fabrication, no edge trimming, no unit conversion.
         # Preserve provider codes and the original source timestamp string.

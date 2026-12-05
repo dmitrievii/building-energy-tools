@@ -42,3 +42,20 @@ def exact(resource,code,parameter):
     norm=lambda s:" ".join(str(s).split()).casefold()
     if norm(parameter.description)!=norm(e.description) or norm(parameter.unit)!=norm(e.unit):
         raise ValueError("Unreconciled GeoSphere R2.42A source metadata: "+resource+"/"+code)
+
+def is_count(code,unit,desc):
+    # The official descriptions explicitly state counts, not dates.
+    return (unit in ("","d","Anzahl") and code.startswith("tage_")
+            and any(s in desc.casefold() for s in ("zahl der","anzahl","zahl von")))
+
+def is_native_token(code,unit,desc="",code_list_ref=""):
+    """Clock/date/nominal tokens, not a scalar climate measurement."""
+    if code.endswith("_flag"):return False
+    if code=="zeitx":return True
+    if is_count(code,unit,desc):return False
+    return bool(code_list_ref) or unit in ("code","bool","hhmm") or (
+        unit in ("","d") and (code.startswith("tag_") or bool(desc) and unit==""))
+
+def native_token_fields(parameters,selected):
+    return tuple(c for c in selected if c in parameters and
+        is_native_token(c,parameters[c].unit,parameters[c].description,parameters[c].code_list_ref))

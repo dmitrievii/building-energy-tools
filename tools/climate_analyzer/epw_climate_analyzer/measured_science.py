@@ -244,8 +244,12 @@ def _at_native_scalar(dataset,code,m,res):
             x["native_id"]==code and x["output_column"]==code for x in binding.get("fields",())):
         raise ValueError("No exact native source binding")
     unit=m.get("unit");desc=m.get("description","");label=m.get("long_name") or desc
-    if unit not in NATIVE_SCALAR_UNITS or not desc or not label or m.get("code_list_ref"):
+    from .geosphere_extra_fields import is_count,is_native_token
+    count=is_count(code,unit,desc)
+    if ((unit not in NATIVE_SCALAR_UNITS and not count) or not desc or not label
+            or is_native_token(code,unit,desc,m.get("code_list_ref",""))):
         raise ValueError("Native code, clock, date or unqualified scalar unit; no arithmetic diagram")
+    if count and not unit:unit="count"
     from .measured_parameter_order import physical_key
     from .measured_variable_table import Row
     rank=physical_key(Row(code,unit,"","provider_defined",label,sort_description=label+" "+desc))[0]
