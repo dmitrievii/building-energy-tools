@@ -29,8 +29,8 @@ def labels(res):
         freq={"10min":"10min","hourly":"h","daily":"D","monthly":"MS","annual":"YS"}[res],tz="UTC")
 def dataset(id,frame):
     return SimpleNamespace(climate_id=id,data=frame)
-def row(provider,collection,code,res,**kw):
-    return dict(provider=provider,collection=collection,source_code=code,source_resolution=res,**kw)
+def row(provider,collection,source_code,res,**kw):
+    return dict(provider=provider,collection=collection,source_code=source_code,source_resolution=res,**kw)
 def describe(provider,collection,source_code,res,field,reason=None):
     if field is None:return row(provider,collection,source_code,res,status="not_admitted",reason=str(reason),charts=[])
     info=field_contract(field,check_hourly=True)

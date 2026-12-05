@@ -202,9 +202,15 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
     locale=get_locale(st.session_state);t=TEXT.get(locale,TEXT["en"]);l=labels(st)
     from .analytical_coverage import field_group,render_depth_panel
     available={c:f for c,f in fields.items() if field_group(f)==page and f.values.notna().any()}
+    from .measured_parameter_order import physical_key
+    available=dict(sorted(available.items(),key=lambda cf:physical_key(Row(cf[0],cf[1].unit,cf[1].quantity,cf[1].statistic,cf[1].native_title or cf[1].display_name or cf[1].evidence))))
     if not available:st.info(l[14]);return
     state=st.session_state
     def physical_name(f):
+        if f.display_name:return f.display_name
+        from .dwd_hourly_registry import BY_QUANTITY
+        if f.quantity in BY_QUANTITY and f.code.split(":",1)[0] in ("cloud_type","cloudiness","dew_point","moisture","visibility","weather_phenomena","wind_synop","pressure","soil_temperature","solar","precipitation"):
+            return name(Row(f.code,f.unit,f.quantity,f.statistic,BY_QUANTITY[f.quantity].label),locale)
         for label,(quantity,unit) in variables.items():
             if (quantity,unit)==(f.quantity,f.unit):return option_label(label,locale)
         return name(Row(f.code,f.unit,f.quantity,f.statistic,f.native_title or f.quantity.replace("_"," ")),locale)

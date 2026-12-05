@@ -29,8 +29,15 @@ sea_level_pressure_qff_pa|Sea-level pressure (QFF)|Luftdruck auf Meereshöhe (QF
 sea_level_pressure_qnh_pa|Sea-level pressure (QNH)|Luftdruck auf Meereshöhe (QNH)|Presión al nivel del mar (QNH)|Давление на уровне моря (QNH)
 vapour_pressure_pa|Water vapour pressure|Wasserdampfdruck|Presión de vapor de agua|Парциальное давление водяного пара
 dew_point_temperature_c|Dew-point temperature|Taupunkttemperatur|Temperatura de rocío|Температура точки росы
+dwd_calculated_dew_point_temperature_c|Calculated dew point (DWD)|Berechnete Taupunkttemperatur (DWD)|Punto de rocío calculado (DWD)|Расчётная точка росы (DWD)
+wind_speed_min_m_s|Minimum wind speed|Minimale Windgeschwindigkeit|Velocidad mínima del viento|Минимальная скорость ветра
+wind_speed_max_minute_mean_of_3s_maxima_m_s|Maximum of 1-minute means of 3-second wind maxima|Maximum der Minutenmittel der 3-Sekunden-Maxima|Máximo de medias de un minuto de máximos de 3 segundos|Максимум минутных средних трёхсекундных максимумов ветра
+dwd_precipitation_indicator|Precipitation report code (DWD)|Niederschlagsindikator (DWD)|Código de precipitación (DWD)|Исходный индикатор осадков (DWD)
 wet_bulb_temperature_c|Wet-bulb temperature|Feuchtkugeltemperatur|Temperatura de bulbo húmedo|Температура влажного термометра
 wind_speed_m_s|Wind speed|Windgeschwindigkeit|Velocidad del viento|Скорость ветра
+wind_vector_mean_speed_m_s|Vector-mean wind speed at 10 m|Vektoriell gemittelte Windgeschwindigkeit in 10 m|Velocidad vectorial media del viento a 10 m|Векторная средняя скорость ветра на высоте 10 м
+sea_level_pressure_provider_reduced_pa|Reduced air pressure (provider method)|Reduzierter Luftdruck (Anbietermethode)|Presión reducida (método del proveedor)|Приведённое давление (методика поставщика)
+air_temperature_0_05m_provider_reference_c|Air temperature at 5 cm (published tsmin)|Lufttemperatur in 5 cm (Originalwert tsmin)|Temperatura del aire a 5 cm (valor tsmin)|Температура воздуха на высоте 5 см (исходный tsmin)
 wind_direction_deg|Wind direction|Windrichtung|Dirección del viento|Направление ветра
 wind_gust_speed_m_s|Peak wind gust|Spitzenböe|Ráfaga máxima|Максимальный порыв ветра
 wind_gust_direction_deg|Direction of peak gust|Richtung der Spitzenböe|Dirección de ráfaga máxima|Направление максимального порыва
@@ -99,6 +106,47 @@ class Row:
     description_de:str=""
     sort_description:str=""
 
+_HOURLY_TRANSLATIONS={
+"sea_level_pressure_dwd_pa":["Luftdruck auf Meereshöhe (DWD P)","Presión a nivel del mar (DWD P)","Давление на уровне моря (DWD P)"],
+"dwd_hourly_precipitation_indicator":["Niederschlagsindikator (RS_IND)","Indicador de precipitación (RS_IND)","Индикатор осадков (RS_IND)"],
+"dwd_hourly_precipitation_form":["Niederschlagsform (WRTR)","Forma de precipitación (WRTR)","Форма осадков (WRTR)"],
+"dwd_solar_sunshine_duration_s":["Sonnenscheindauer (ST)","Duración de insolación (ST)","Продолжительность солнечного сияния (ST)"],
+"dwd_solar_zenith_deg":["Sonnenzenitwinkel","Ángulo cenital solar","Зенитный угол Солнца"],
+"dry_bulb_temperature_dwd_td_c":["Lufttemperatur (TD)","Temperatura del aire (TD)","Температура воздуха (TD)"],
+"absolute_humidity_dwd_calculated_g_m3":["Berechnete absolute Feuchte (TF)","Humedad absoluta calculada (TF)","Расчётная абсолютная влажность (TF)"],
+"vapour_pressure_dwd_calculated_pa":["Berechneter Dampfdruck (TF)","Presión de vapor calculada (TF)","Расчётное давление пара (TF)"],
+"wet_bulb_temperature_dwd_calculated_c":["Berechnete Feuchtkugeltemperatur (TF)","Temperatura de bulbo húmedo calculada (TF)","Расчётная температура влажного термометра (TF)"],
+"dwd_moisture_barometric_pressure_pa":["Barometerdruck (TF)","Presión barométrica (TF)","Барометрическое давление (TF)"],
+"dry_bulb_temperature_dwd_tf_c":["Lufttemperatur (TF)","Temperatura del aire (TF)","Температура воздуха (TF)"],
+"relative_humidity_dwd_tf_pct":["Relative Feuchte (TF)","Humedad relativa (TF)","Относительная влажность (TF)"],
+"dew_point_temperature_dwd_tf_c":["Taupunkt (TF)","Punto de rocío (TF)","Точка росы (TF)"],
+"dwd_visibility_m":["Sichtweite","Visibilidad","Дальность видимости"],
+"dwd_visibility_observation_method":["Sichtweiten-Messmethode","Método de medición de visibilidad","Метод определения видимости"],
+"dwd_weather_phenomenon_code":["Wettercode (WW)","Código de tiempo (WW)","Код погодного явления (WW)"],
+"dwd_weather_phenomenon_text":["Originale Wetterbeschreibung","Descripción original del tiempo","Исходное описание погоды"],
+"wind_speed_dwd_synop_m_s":["Synoptische Windgeschwindigkeit","Velocidad del viento sinóptico","Синоптическая скорость ветра"],
+"wind_direction_dwd_synop_deg":["Synoptische Windrichtung","Dirección del viento sinóptico","Синоптическое направление ветра"],
+"dwd_cloudiness_total_sky_cover_tenths":["Gesamtbedeckung (cloudiness)","Nubosidad total (cloudiness)","Общая облачность (cloudiness)"],
+"dwd_cloudiness_cloud_observation_method":["Wolkenmessmethode (cloudiness)","Método de observación (cloudiness)","Метод наблюдения облаков (cloudiness)"],
+"dwd_cloud_type_total_sky_cover_tenths":["Gesamtbedeckung (cloud_type)","Nubosidad total (cloud_type)","Общая облачность (cloud_type)"],
+"dwd_cloud_type_cloud_observation_method":["Wolkenmessmethode (cloud_type)","Método de observación (cloud_type)","Метод наблюдения облаков (cloud_type)"],
+"dwd_cloud_layer_1_cover_tenths":["Schicht 1: Bedeckung","Capa 1: Cobertura","Слой 1: Облачность"],
+"dwd_cloud_layer_1_base_height_m":["Schicht 1: Untergrenze","Capa 1: Altura de base","Слой 1: Высота нижней границы"],
+"dwd_cloud_layer_1_type_code":["Schicht 1: Wolkenart (Code)","Capa 1: Tipo de nube (código)","Слой 1: Тип облаков (код)"],
+"dwd_cloud_layer_1_type_abbreviation":["Schicht 1: Wolkenart (Kürzel)","Capa 1: Abreviatura","Слой 1: Тип облаков (сокращение)"],
+"dwd_cloud_layer_2_cover_tenths":["Schicht 2: Bedeckung","Capa 2: Cobertura","Слой 2: Облачность"],
+"dwd_cloud_layer_2_base_height_m":["Schicht 2: Untergrenze","Capa 2: Altura de base","Слой 2: Высота нижней границы"],
+"dwd_cloud_layer_2_type_code":["Schicht 2: Wolkenart (Code)","Capa 2: Tipo de nube (código)","Слой 2: Тип облаков (код)"],
+"dwd_cloud_layer_2_type_abbreviation":["Schicht 2: Wolkenart (Kürzel)","Capa 2: Abreviatura","Слой 2: Тип облаков (сокращение)"],
+"dwd_cloud_layer_3_cover_tenths":["Schicht 3: Bedeckung","Capa 3: Cobertura","Слой 3: Облачность"],
+"dwd_cloud_layer_3_base_height_m":["Schicht 3: Untergrenze","Capa 3: Altura de base","Слой 3: Высота нижней границы"],
+"dwd_cloud_layer_3_type_code":["Schicht 3: Wolkenart (Code)","Capa 3: Tipo de nube (código)","Слой 3: Тип облаков (код)"],
+"dwd_cloud_layer_3_type_abbreviation":["Schicht 3: Wolkenart (Kürzel)","Capa 3: Abreviatura","Слой 3: Тип облаков (сокращение)"],
+"dwd_cloud_layer_4_cover_tenths":["Schicht 4: Bedeckung","Capa 4: Cobertura","Слой 4: Облачность"],
+"dwd_cloud_layer_4_base_height_m":["Schicht 4: Untergrenze","Capa 4: Altura de base","Слой 4: Высота нижней границы"],
+"dwd_cloud_layer_4_type_code":["Schicht 4: Wolkenart (Code)","Capa 4: Tipo de nube (código)","Слой 4: Тип облаков (код)"],
+"dwd_cloud_layer_4_type_abbreviation":["Schicht 4: Wolkenart (Kürzel)","Capa 4: Abreviatura","Слой 4: Тип облаков (сокращение)"]
+}
 def name(row,locale):
     i=LANGS.index(locale) if locale in LANGS else 0
     q=row.quantity
@@ -107,6 +155,9 @@ def name(row,locale):
     if q in BY_QUANTITY:return BY_QUANTITY[q].names[i]
     from .dwd_calendar_products import BY_QUANTITY as CALENDAR_QUANTITIES
     if q in CALENDAR_QUANTITIES:return CALENDAR_QUANTITIES[q].names[i]
+    if q in _HOURLY_TRANSLATIONS:
+        from .dwd_hourly_registry import BY_QUANTITY
+        return (BY_QUANTITY[q].label,*_HOURLY_TRANSLATIONS[q])[i]
     match=re.fullmatch(r"ground_temperature_(\d+)_(\d+)m_c",q)
     if match:
         depth=float(match[1]+"."+match[2])
@@ -133,6 +184,11 @@ def at_rows(key,variables,params):
         flag=code+"_flag"
         quality=flag if flag in params and params[flag].unit.strip().lower()=="code" else ""
         desc=p.long_name or p.description or code
+        from .geosphere_extra_fields import EXTRA
+        e=EXTRA.get(key.collection,{}).get(code)
+        if e is not None:
+            q="" if e.native_only else e.output
+            s={"sample":"sample","vector_mean":"mean"}.get(e.statistic,e.statistic)
         out.append(Row(code,p.unit,q,s,desc,quality,quality,desc,
                        " ".join(dict.fromkeys((desc,getattr(p,"description","") or "")))))
     return tuple(out)
@@ -149,7 +205,13 @@ def dwd_rows(key,variables):
             if q in ("total_precipitation_depth_mm","sunshine_duration_s","precipitation_duration_min") or q.endswith("_wh_m2"):s="sum"
             elif q=="wind_gust_speed_m_s":s="max"
             elif q=="wind_direction_deg":s="direction"
-            out.append(Row(code,v.native_unit,q,s,q or code,product,"QN* · "+product))
+            from .dwd_hourly_registry import F as HOURLY_EXTRA
+            from .dwd_10min_registry import FIELDS as EXTRA_10MIN
+            extra=HOURLY_EXTRA.get((product,field)) if FIXED[key.resolution]==60 else None
+            ten=EXTRA_10MIN.get(field) if FIXED[key.resolution]==10 else None
+            if extra:s=extra.statistic
+            if ten:s=ten.statistic
+            out.append(Row(code,v.native_unit,q,s,extra.label if extra else ten.description if ten else q or code,product,"QN* · "+product))
         elif key.resolution.value=="daily" and ":" in code:
             from .dwd_daily import spec,product_for,field_qgroup
             f=spec(code);qc=field_qgroup(product_for(code),f)

@@ -7,12 +7,12 @@ import pandas as pd
 GROUPS=(
 ("dry_bulb_temperature","mean_daily_temperature","air_temperature_","wet_bulb_temperature","dwd_count_tropical_nights","dwd_count_frost_days","dwd_count_ice_days","dwd_count_summer_days","dwd_count_hot_days"),
 ("ground_temperature_",),
-("relative_humidity","dew_point_temperature","vapour_pressure","absolute_humidity","humidity_ratio"),
-("atmospheric_station_pressure","sea_level_pressure_qff","sea_level_pressure_qnh","sea_level_pressure"),
-("wind_speed","wind_direction","wind_gust_speed","wind_gust_direction","wind_force"),
+("relative_humidity","dew_point_temperature","dwd_calculated_dew_point_temperature","vapour_pressure","absolute_humidity","humidity_ratio"),
+("atmospheric_station_pressure","sea_level_pressure_qff","sea_level_pressure_qnh","sea_level_pressure","dwd_moisture_barometric_pressure"),
+("wind_speed","wind_vector_mean_speed","wind_direction","wind_gust_speed","wind_gust_direction","wind_force"),
 ("global_horizontal_radiation","direct_normal_radiation","diffuse_horizontal_radiation","horizontal_infrared_radiation"),
-("total_sky_cover","sunshine_duration","dwd_daily_solar_sunshine_duration"),
-("total_precipitation","liquid_precipitation","calendar_day_precipitation","maximum_daily_precipitation","precipitation_duration","precipitation_form","dwd_daily_kl_precipitation_form","dwd_daily_rr_precipitation_depth","dwd_daily_rr_precipitation_form","dwd_daily_event","dwd_daily_rr_event","dwd_calendar_rr_precipitation_total","dwd_calendar_rr_precipitation_max","dwd_count_precip_ge","dwd_count_event"),
+("total_sky_cover","sunshine_duration","dwd_daily_solar_sunshine_duration","dwd_cloudiness_total_sky_cover","dwd_cloud_type_total_sky_cover","dwd_cloud_layer","dwd_cloudiness_cloud_observation_method","dwd_cloud_type_cloud_observation_method","dwd_solar_sunshine_duration","dwd_visibility"),
+("total_precipitation","liquid_precipitation","calendar_day_precipitation","maximum_daily_precipitation","precipitation_duration","precipitation_form","dwd_daily_kl_precipitation_form","dwd_daily_rr_precipitation_depth","dwd_daily_rr_precipitation_form","dwd_daily_event","dwd_daily_rr_event","dwd_calendar_rr_precipitation_total","dwd_calendar_rr_precipitation_max","dwd_count_precip_ge","dwd_count_event","dwd_precipitation_indicator","dwd_hourly_precipitation_indicator","dwd_hourly_precipitation_form","dwd_weather_phenomenon"),
 ("snow_depth","automatic_snow_depth","manual_snow_depth","dwd_daily_rr_snow_depth","dwd_daily_wa_snow_depth","snow_sample_depth","snow_water","snow_sample_water","fresh_snow","dwd_calendar_rr_fresh_snow_total","dwd_calendar_rr_snow_depth_sum","dwd_count_snow_ge"),
 ("fao_reference_evaporation","evaporation","evapotranspiration"),
 )
@@ -57,6 +57,11 @@ def physical_key(row):
         m=DEPTH.fullmatch(q)
         depth=_metres(m) if m else _length(desc)
         sub=0
+    if group==6 and q.startswith("dwd_cloud_layer_"):
+        layer=re.match(r"dwd_cloud_layer_(\d+)_",q)
+        if layer:
+            # Keep each reported layer together; cover, height, type, abbreviation.
+            sub=10+int(layer[1])*10+next((i for i,s in enumerate(("cover_tenths","base_height_m","type_code","type_abbreviation")) if q.endswith(s)),9)
     if group==0:
         m=HEIGHT.match(q)
         height=2. if q.startswith("dry_bulb_temperature") or q.startswith("mean_daily_temperature") else _metres(m) if m else _length(desc)

@@ -48,7 +48,7 @@ def swiss_native_field(network,code,norm,audit):
 
 def field_group(field):
     from . import measured_science as science
-    return field.domain or science.GROUPS.get(field.quantity)
+    return science.group_for(field)
 
 _DEPTH=re.compile(r"ground_temperature_(\d+)_(\d+)m_c")
 def ground_depth(quantity):
