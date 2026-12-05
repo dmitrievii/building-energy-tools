@@ -164,7 +164,7 @@ class InterannualHeatmap064UiContractTests(unittest.TestCase):
 
     def test_generic_heatmap_exposes_orthogonal_controls(self) -> None:
         self.assertIn('localized_selectbox(st,st.session_state,display("Heat-map aggregation"),["Day","Week","Month"]', self.source)
-        self.assertIn('compare_options = ["Hour of day"] if time_basis(df) == CHRONOLOGICAL else ["Hour of day", "Year"]', self.source)
+        self.assertIn('compare_options = ["Hour of day", "Year"]', self.source)
         self.assertIn('localized_selectbox(st,st.session_state,display("Compare across"),compare_options', self.source)
         self.assertIn("Chronological heat maps keep every real day, week or month in sequence across years", self.source)
         self.assertRegex(self.source,r'display\("Statistic"\),\s*statistic_options')
@@ -186,7 +186,7 @@ class InterannualHeatmap064UiContractTests(unittest.TestCase):
 
     def test_natural_ventilation_heatmap_uses_same_dimensions(self) -> None:
         self.assertIn('row_group = st.radio(display("Heat-map aggregation"), ["Day", "Week", "Month"]', self.source)
-        self.assertIn('compare_options = ["Hour of day"] if time_basis(df_nv) == CHRONOLOGICAL else ["Hour of day", "Year"]', self.source)
+        self.assertIn('compare_options = ["Hour of day", "Year"]', self.source)
         self.assertIn('compare_across = st.radio(display("Compare across"), compare_options', self.source)
         self.assertIn("Switch Time basis to Calendar profile", self.source)
         self.assertIn('key="nv_heatmap_statistic"', self.source)

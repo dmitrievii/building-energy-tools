@@ -2897,26 +2897,29 @@ def render_generic_variable_page(
             st.caption(rain_msg("all_note",locale))
     if chart_type == "Heat map":
         if reference_policy:
-            heatmap_period = localized_selectbox(st,st.session_state,display("Heat-map aggregation"),["Day"],format_func=display,index=0,key=scope+"_heatmap_period")
-            compare_options = ["Hour of day"]
+            compare_options = list(reference_policy.heatmap_dimensions())
+            compare_across = localized_selectbox(st,st.session_state,display("Compare across"),compare_options,format_func=display,index=0,key=scope+"_compare_across")
+            heatmap_period = localized_selectbox(st,st.session_state,display("Heat-map aggregation"),list(reference_policy.heatmap_periods(compare_across)),format_func=display,index=0,key=scope+"_heatmap_period")
         else:
             heatmap_period = localized_selectbox(st,st.session_state,display("Heat-map aggregation"),["Day","Week","Month"],format_func=display,index=0,key=scope+"_heatmap_period")
-            compare_options = ["Hour of day"] if time_basis(df) == CHRONOLOGICAL else ["Hour of day", "Year"]
-        compare_across = localized_selectbox(st,st.session_state,display("Compare across"),compare_options,format_func=display,index=0,key=scope+"_compare_across")
-        if reference_policy is None and time_basis(df) == CHRONOLOGICAL and is_multiyear(df):
-            st.caption(ui_text("chronological_heatmap",solar_locale,"Chronological heat maps keep every real day, week or month in sequence across years. Switch Time basis to Calendar profile to align equivalent calendar periods and compare years directly."))
+            compare_options = ["Hour of day", "Year"]
+            compare_across = localized_selectbox(st,st.session_state,display("Compare across"),compare_options,format_func=display,index=0,key=scope+"_compare_across")
+        if reference_policy is None and compare_across=="Hour of day" and time_basis(df) == CHRONOLOGICAL and is_multiyear(df):
+            st.caption(ui_text("chronological_heatmap",solar_locale,"Chronological heat maps keep every real day, week or month in sequence across years. Switch Time basis to Calendar profile to align equivalent calendar periods within hour-of-day maps.").split(" Switch Time basis")[0])
         from epw_climate_analyzer.aggregations import heatmap_scope_statistics,heatmap_has_single_observation_cells
         from epw_climate_analyzer.charts import TEMPERATURE_HEATMAP_COLUMNS
-        single=True if reference_policy else heatmap_has_single_observation_cells(df,heatmap_period,compare_across)
-        statistic_options = ["Mean"] if reference_policy else list(heatmap_scope_statistics(df,column,heatmap_period,compare_across))
-        default_statistic = "Mean" if reference_policy else heatmap_default_statistic(column)
+        single=reference_policy.heatmap_single(heatmap_period,compare_across) if reference_policy else heatmap_has_single_observation_cells(df,heatmap_period,compare_across)
+        statistic_options = list(reference_policy.heatmap_statistics(column,heatmap_period,compare_across)) if reference_policy else list(heatmap_scope_statistics(df,column,heatmap_period,compare_across))
+        preferred=heatmap_default_statistic(column)
+        default_statistic = preferred if preferred in statistic_options else statistic_options[0]
         statistic_labels = {
             "P05": "Lower 5% boundary (P05)",
             "P95": "Upper 5% boundary (P95)",
         }
         if single:
             statistic=default_statistic
-            st.caption(ui_text("single_cell",solar_locale,"One source observation per occupied day–hour cell; no statistical reduction is needed."))
+            if not reference_policy or compare_across=="Hour of day":
+                st.caption(ui_text("single_cell",solar_locale,"One source observation per occupied day–hour cell; no statistical reduction is needed."))
         elif len(statistic_options)==1:
             statistic=statistic_options[0]
         else:
@@ -2929,7 +2932,9 @@ def render_generic_variable_page(
                 help=(tr("sky.cell_help",locale=locale) if sky and locale!="en" else ui_text("cell_help",solar_locale,"The statistic reduces all source observations contributing to a cell. P05–P95 describes the middle 90% of observations. Extensive variables default to Total; state variables default to Mean.")),
             )
         cell_label="Observed value" if single else statistic
-        if compare_across == "Year":
+        if reference_policy:
+            st.caption(reference_policy.heatmap_note(locale,compare_across,statistic))
+        elif compare_across == "Year":
             st.caption(
                 ui_text("year_comparison",solar_locale,"Year comparison preserves real calendar years from the current Data filter even when the global Time basis is Calendar profile.")
             )
@@ -2956,7 +2961,7 @@ def render_generic_variable_page(
             f"{title_prefix}: {variable_label} {heatmap_period.lower()} × {compare_across.lower()} heat map · {cell_label}",
             unit,
             temperature_thresholds=temperature_thresholds if column in TEMPERATURE_HEATMAP_COLUMNS else None,
-            **({"matrix_override": reference_policy.matrix} if reference_policy else {}),
+            **({"matrix_override": reference_policy.heatmap_matrix_for(df,column,heatmap_period,compare_across,statistic)} if reference_policy else {}),
         )
     else:
         if chart_type=="Time series / Profile":
@@ -2986,9 +2991,9 @@ def render_generic_variable_page(
         from epw_climate_analyzer.i18n.scientific import mark_narrative
         if chart_type!="Time series / Profile":
             mark_explorer(fig,locale=locale,quantity=variable_label,chart_type=chart_type,
-                period="Day" if chart_type=="Heat map" else None,
-                comparison="Hour of day" if chart_type=="Heat map" else None,
-                statistic="Observed value" if chart_type=="Heat map" else None)
+                period=heatmap_period if chart_type=="Heat map" else None,
+                comparison=compare_across if chart_type=="Heat map" else None,
+                statistic=cell_label if chart_type=="Heat map" else None)
         if chart_type=="Histogram":
             fig.update_yaxes(title_text=reference_policy.record_label(locale))
         mark_narrative(fig,locale)
@@ -4620,7 +4625,7 @@ def render_temporal_shading(df,*,geometry,has_energy):
                 st.session_state[period_saved]=period_label
                 period=period_label.lower()
                 dim_key="shading_calendar_dimension"
-                dimensions=["Hour of day"] if time_basis(data)==CHRONOLOGICAL else ["Hour of day","Year"]
+                dimensions=["Hour of day","Year"]
                 if st.session_state.get(dim_key) not in dimensions:st.session_state[dim_key]=dimensions[0]
                 dim=st.radio(label("Compare across"),dimensions,horizontal=True,key=dim_key,format_func=label)
                 stats=shading_statistics(frame,metric,period,dim)
@@ -5482,9 +5487,9 @@ def render_natural_ventilation(df: pd.DataFrame, pressure_pa: float, *, referenc
         st.caption(local_nv.ext("direction_method",locale))
     elif chart_group == "Heat map":
         row_group = st.radio(display("Heat-map aggregation"), ["Day", "Week", "Month"], horizontal=True,key="r223_nv_heat_period",format_func=display)
-        compare_options = ["Hour of day"] if time_basis(df_nv) == CHRONOLOGICAL else ["Hour of day", "Year"]
+        compare_options = ["Hour of day", "Year"]
         compare_across = st.radio(display("Compare across"), compare_options, horizontal=True,key="r223_nv_heat_compare",format_func=display)
-        if time_basis(df_nv) == CHRONOLOGICAL and is_multiyear(df_nv):
+        if compare_across=="Hour of day" and time_basis(df_nv) == CHRONOLOGICAL and is_multiyear(df_nv):
             st.caption(tr("nv.audit.chronological",locale=locale))
         from epw_climate_analyzer.aggregations import heatmap_scope_statistics,heatmap_has_single_observation_cells
         single=heatmap_has_single_observation_cells(df_nv,row_group,compare_across)

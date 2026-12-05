@@ -1152,7 +1152,7 @@ async function selectExplorerOption(p,widget,value,committed){
  await opt.click();
  return await committed();
 }
-async function waitExplorerFigure(p,view,resolution,{aggregation='Native'}={}){
+async function waitExplorerFigure(p,view,resolution,{aggregation='Native',comparison=null,heatmapPeriod=null}={}){
  const deadline=Date.now()+120000;
  const receipt=p.locator('.st-key-_r237_canonical_receipt').filter({visible:true});
  const token=view+' | '+resolution+' | record_statistics';
@@ -1160,7 +1160,7 @@ async function waitExplorerFigure(p,view,resolution,{aggregation='Native'}={}){
    const exceptions=p.getByTestId('stException').filter({visible:true});
    assert.equal(await exceptions.count(),0,'Application exception: '+(await exceptions.allTextContents()).join('\n'));
    if(await receipt.count()===1&&(await receipt.innerText()).includes(token)){
-     const proof=await p.evaluate(({view,aggregation,resolution})=>{
+     const proof=await p.evaluate(({view,aggregation,resolution,comparison,heatmapPeriod})=>{
        const graphs=[...document.querySelectorAll('[data-testid="stPlotlyChart"] .js-plotly-plot')].filter(el=>el.getBoundingClientRect().width>0&&el.getBoundingClientRect().height>0&&el._fullLayout&&el.data?.length);
        if(graphs.length!==1)return null;
        const g=graphs[0],l=g._fullLayout,types=g.data.map(t=>t.type||'scatter');
@@ -1173,6 +1173,8 @@ async function waitExplorerFigure(p,view,resolution,{aggregation='Native'}={}){
          view==='Monthly violin plot'?types.includes('violin'):
          view==='Duration curve'?types.includes('scatter')&&String(axis.title?.text||'').includes('frequency'):false;
        if(!valid)return null;
+       if(comparison&&l.yaxis?.title?.text!==comparison)return null;
+       if(heatmapPeriod==='Month'&&g.data.find(t=>t.type==='heatmap')?.x?.length!==12)return null;
        if(view==='Time series / Profile'&&aggregation==='Native'&&resolution==='annual'){
          const ticks=axis.ticktext||[];
          if(axis.type!=='date'||axis.title?.text!=='Year'||!ticks.length||!ticks.every(x=>/^\d{4}$/.test(String(x))))return null;
@@ -1182,7 +1184,7 @@ async function waitExplorerFigure(p,view,resolution,{aggregation='Native'}={}){
          yAxisTitle:l.yaxis?.title?.text,yAxisType:l.yaxis?.type,
          ...(heat?{heatmapRows:heat.y?.length,heatmapColumns:heat.x?.length,hourRange:Array.from(l.yaxis?.range||[])}:{}),
          chart:view,aggregation,resolution};
-     },{view,aggregation,resolution});
+     },{view,aggregation,resolution,comparison,heatmapPeriod});
      if(proof){
        // The next interaction must target a live, enabled native control,
        // not an outgoing Streamlit element. The chart and receipt are both
@@ -1530,6 +1532,18 @@ async function integratedBrowser(country){
        }
        proof.push({view,status:'PASS',figure:evidence,elapsed_ms});
        await fs.writeFile(out+'/r237-hourly-DEU-progress.json',JSON.stringify(proof,null,2));
+     }
+     if(process.env.IGE_R239_BROWSER==='1'){
+       await selectExplorerOption(p,control,'Heat map',()=>waitExplorerFigure(p,'Heat map','hourly',{comparison:'Hour of day'}));
+       const dimension=p.locator('.st-key-explorer_temperature_compare_across__i18n_en').filter({visible:true});
+       const period=p.locator('.st-key-explorer_temperature_heatmap_period__i18n_en').filter({visible:true});
+       await selectExplorerOption(p,dimension,'Year',()=>waitExplorerFigure(p,'Heat map','hourly',{comparison:'Year'}));
+       const year=await selectExplorerOption(p,period,'Month',()=>waitExplorerFigure(p,'Heat map','hourly',{comparison:'Year',heatmapPeriod:'Month'}));
+       assert.ok(year.heatmapRows>=1&&year.heatmapColumns===12);
+       proof.push({view:'Month × Year',status:'PASS',figure:year});
+       await p.screenshot({path:out+'/r239-hourly-year-DEU.png',fullPage:true});
+       await selectExplorerOption(p,dimension,'Hour of day',()=>waitExplorerFigure(p,'Heat map','hourly',{comparison:'Hour of day'}));
+       await selectExplorerOption(p,period,'Day',()=>waitExplorerFigure(p,'Heat map','hourly',{comparison:'Hour of day'}));
      }
      await selectExplorerOption(p,control,'Time series / Profile',()=>waitExplorerFigure(p,'Time series / Profile','hourly'));
      const periods=p.locator('.st-key-explorer_temperature_aggregation').filter({visible:true});

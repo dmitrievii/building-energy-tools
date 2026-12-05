@@ -24,7 +24,9 @@ def test_hourly_dwd_reference_has_canonical_explorer_without_physical_hours():
 def test_calendar_reference_no_hourly_reconstruction_or_unqualified_aggregation(res):
     f=field(res,stat="mean");x=project(f);p=admission(f,x)
     assert p.periods==("Native",)
-    assert "Heat map" not in p.charts
+    assert ("Heat map" in p.charts)==(res!="annual")
+    assert p.matrix is None
+    assert p.heatmap_dimensions()==(() if res=="annual" else ("Year",))
     assert len(x)==len(f.values)
 
 def test_total_precipitation_stays_total_and_never_promoted_to_liquid():
@@ -43,7 +45,9 @@ def test_direction_excludes_scalar_mean_and_distribution():
 
 def test_approximate_hour_labels_not_admitted_to_heatmap():
     f=field(ref="approximate nearest-hour label")
-    assert "Heat map" not in admission(f,project(f)).charts
+    p=admission(f,project(f))
+    assert p.matrix is None
+    assert p.heatmap_dimensions()==("Year",) # label statistics only
 
 def test_record_count_kernels_do_not_compute_duration(monkeypatch):
     from epw_climate_analyzer import aggregations,charts
