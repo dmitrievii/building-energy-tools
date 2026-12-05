@@ -134,10 +134,20 @@ def render_depth_panel(st,fields,labels,render_plot,locale,namespace):
     t=TEXT.get(locale,TEXT["en"])
     with st.expander(t[0],expanded=False):
         st.caption(t[3])
+        active={"en":"Show measured depth profiles","de":"Gemessene Tiefenprofile anzeigen",
+                "es":"Mostrar perfiles medidos de profundidad","ru":"Показать измеренные профили по глубинам"}
+        if not st.checkbox(active.get(locale,active["en"]),value=False,key=namespace+"_active"):return
         keys=list(groups)
         key=localized_selectbox(st,st.session_state,t[1],keys,key=namespace+"_group",
             format_func=lambda k:k[0]+" · "+stat(groups[k][0].field,locale))
-        sensors=groups[key];frame=depth_frame(sensors,labels)
+        sensors=groups[key]
+        if len(labels)*len(sensors)>200000:
+            warning={"en":"Narrow the Data filter: at most 200,000 native plot cells.",
+                     "de":"Datenfilter eingrenzen: höchstens 200.000 native Diagrammzellen.",
+                     "es":"Reduzca el filtro: máximo 200 000 celdas nativas.",
+                     "ru":"Сузьте фильтр данных: не более 200 000 исходных ячеек диаграммы."}
+            st.warning(warning.get(locale,warning["en"]));return
+        frame=depth_frame(sensors,labels)
         valid=frame.dropna(how="all")
         if valid.empty:st.info(t[7]);return
         if len(valid)<=500:
@@ -169,4 +179,5 @@ def field_contract(field,*,check_hourly=False):
         "native_only":field.native_only,"charts":list(charts),"heatmap_dimensions":list(dims),
         "numeric":numeric,"circular":circular,"valid_records":int(field.values.notna().sum()),
         "exact_hourly_possible":False if field.native_only or field.resolution in ("daily","monthly","annual") else None,
+        "comparison_mode":"same native source identity" if field.native_only else "reference label comparison; physical equivalence gated separately",
         "cross_provider_identity":not field.native_only,"evidence":field.evidence}
