@@ -25,8 +25,10 @@ def enabled():
 
 def project(field):
     """One exact field, no invented rows, no source-interval metadata."""
-    values=pd.to_numeric(field.values,errors="coerce").astype(float)
-    values=values.where(np.isfinite(values))
+    if field.statistic=="category":values=field.values.astype("string")
+    else:
+        values=pd.to_numeric(field.values,errors="coerce").astype(float)
+        values=values.where(np.isfinite(values))
     frame=values.rename(field.quantity).to_frame()
     frame.attrs={"r237_reference_resolution":field.resolution,
         "r237_reference_statistic":field.statistic,"r237_reference":field.reference}
@@ -53,7 +55,7 @@ class ReferencePolicy:
     def heatmap_dimensions(self):
         # The existing scientific hour gate remains authoritative. Calendar
         # comparison needs only valid native reference labels, not hours.
-        if self.circular or self.resolution=="annual":return ()
+        if self.circular or self.source_statistic=="category" or self.resolution=="annual":return ()
         return (("Hour of day","Year") if self.matrix is not None else ("Year",))
     def heatmap_periods(self,comparison):
         if comparison not in self.heatmap_dimensions():raise ValueError("Unadmitted heatmap dimension")
@@ -111,7 +113,7 @@ class ReferencePolicy:
         v=pd.to_numeric(values,errors="coerce").dropna()
         v=v[np.isfinite(v)]
         result=f"{t[3]}: {len(v):,}. {t[1]}"
-        if len(v) and not self.circular:
+        if len(v) and not self.circular and self.source_statistic!="category":
             result+=f" {t[4]}: {v.min():.2f} {self.unit}; {t[5]}: {v.max():.2f} {self.unit}; {t[6]}: {v.mean():.2f} {self.unit}."
         return result
 
@@ -135,11 +137,11 @@ def canonical_heatmap_layout(native_matrix):
 def admission(field,frame):
     circular="direction" in field.quantity or field.statistic in ("direction","paired_max_direction")
     fixed=field.resolution in ("10min","hourly")
-    scalar=not circular
+    scalar=not circular and field.statistic!="category"
     state=field.quantity in SCALAR_STATE or field.quantity.startswith("ground_temperature_")
     descriptive=fixed and scalar and state and field.statistic in SCALAR_STATS
     periods=("Native","Daily","Weekly","Monthly","Seasonal","Annual") if descriptive else ("Native",)
-    charts=["Time series / Profile"]
+    charts=["Time series / Profile"] if field.statistic!="category" else ["Category time series","Category frequency"]
     matrix=mode=None
     if scalar:
         try:
@@ -182,6 +184,9 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
     if not available:st.info(l[14]);return
     state=st.session_state
     def physical_name(f):
+        from .dwd_hourly_registry import BY_QUANTITY
+        if f.quantity in BY_QUANTITY and f.code.split(":",1)[0] in ("cloud_type","cloudiness","dew_point","moisture","visibility","weather_phenomena","wind_synop","pressure","soil_temperature","solar","precipitation"):
+            return name(Row(f.code,f.unit,f.quantity,f.statistic,BY_QUANTITY[f.quantity].label),locale)
         for label,(quantity,unit) in variables.items():
             if (quantity,unit)==(f.quantity,f.unit):return option_label(label,locale)
         return name(Row(f.code,f.unit,f.quantity,f.statistic,f.quantity.replace("_"," ")),locale)
@@ -209,8 +214,29 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
           "time basis":frame.attrs.get("climate_time_basis","Chronological"),
           "statistics basis":"valid source records; no physical duration"})
     label=next((k for k,v in variables.items() if v==(field.quantity,field.unit)),physical_name(field))
-    view=explorer(frame,[label],label,prefix,fixed_variable_label=label,
-        reference_policy=policy,variable_specs={label:(field.quantity,field.unit)})
+    if field.statistic=="category":
+        import plotly.graph_objects as go
+        texts={
+            "en":("Chart type","Category time series","Category frequency","Category","Number of observations"),
+            "de":("Diagrammtyp","Kategorien-Zeitreihe","Kategorienhäufigkeit","Kategorie","Anzahl der Beobachtungen"),
+            "es":("Tipo de gráfico","Serie temporal categórica","Frecuencia de categorías","Categoría","Número de observaciones"),
+            "ru":("Тип диаграммы","Временной ряд категорий","Частота категорий","Категория","Количество наблюдений")}
+        labels=texts.get(locale,texts["en"])
+        view=localized_selectbox(st,state,labels[0],list(policy.charts),key="explorer_"+prefix.lower().replace(" ","_")+"_category_chart",
+            format_func=dict(zip(policy.charts,labels[1:3])).get)
+        observed=frame[field.quantity].dropna().astype(str)
+        if view=="Category frequency":
+            counts=observed.value_counts().sort_index()
+            fig=go.Figure(go.Bar(x=counts.index,y=counts.to_numpy()))
+            fig.update_xaxes(type="category",title=labels[3]);fig.update_yaxes(title=labels[4])
+        else:
+            fig=go.Figure(go.Scatter(x=observed.index,y=observed,mode="markers",connectgaps=False))
+            fig.update_yaxes(type="category",categoryorder="category ascending",title=labels[3])
+        fig.update_layout(title=physical_name(field))
+        render_plot(fig,field.evidence)
+    else:
+        view=explorer(frame,[label],label,prefix,fixed_variable_label=label,
+            reference_policy=policy,variable_specs={label:(field.quantity,field.unit)})
     if view=="Heat map" and policy.heatmap_reference and state.get("explorer_"+prefix.lower().replace(" ","_")+"_compare_across")=="Hour of day":st.caption(policy.heatmap_reference)
     # Preserve the pre-existing strictly admitted psychrometric operator,
     # independent of the descriptive chart selection.

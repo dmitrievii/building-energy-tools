@@ -61,6 +61,7 @@ max|Maximum|Maximum|Máximo|Максимум
 sum|Sum|Summe|Suma|Сумма
 sample|Instantaneous / sampled|Momentan-/Terminwert|Instantáneo / muestra|Мгновенное / срочное значение
 duration|Duration|Dauer|Duración|Продолжительность
+category|Category code / label|Kategoriecode / Bezeichnung|Código / etiqueta categórica|Код / название категории
 direction|Direction|Richtung|Dirección|Направление
 paired_max_direction|Direction at maximum|Richtung beim Maximum|Dirección en el máximo|Направление при максимуме
 energy_from_mean|Mean irradiance|Mittlere Bestrahlungsstärke|Irradiancia media|Средняя облучённость
@@ -131,7 +132,10 @@ def dwd_rows(key,variables):
             if q in ("total_precipitation_depth_mm","sunshine_duration_s","precipitation_duration_min") or q.endswith("_wh_m2"):s="sum"
             elif q=="wind_gust_speed_m_s":s="max"
             elif q=="wind_direction_deg":s="direction"
-            out.append(Row(code,v.native_unit,q,s,q or code,product,"QN* · "+product))
+            from .dwd_hourly_registry import F as HOURLY_EXTRA
+            extra=HOURLY_EXTRA.get((product,field)) if FIXED[key.resolution]==60 else None
+            if extra:s=extra.statistic
+            out.append(Row(code,v.native_unit,q,s,extra.label if extra else q or code,product,"QN* · "+product))
         else:
             f=FIELDS[key.resolution.value][code]
             q=DWD_CAL[key.resolution.value].get(code,"precipitation_form" if code=="RSKF" else "")

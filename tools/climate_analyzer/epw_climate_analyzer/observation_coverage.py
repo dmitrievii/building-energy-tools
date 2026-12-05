@@ -39,7 +39,7 @@ def expected_labels(resolution,start,stop,*,calendar="utc_reference"):
         return pos+int(t>boundary)
     return before(stop)-before(start)
 
-def attach(frame,fields,resolution,start,stop,*,absent_columns=(),allow_native_text=False,calendar="utc_reference"):
+def attach(frame,fields,resolution,start,stop,*,absent_columns=(),allow_native_text=False,calendar="utc_reference",native_token_columns=()):
     """Attach immutable-sized, per-field counts to the original source frame.
 
     'native_only' means a returned nonnumeric native observation, not an
@@ -63,6 +63,9 @@ def attach(frame,fields,resolution,start,stop,*,absent_columns=(),allow_native_t
         numeric=pd.to_numeric(source,errors="coerce")
         finite=np.isfinite(numeric.to_numpy(dtype=float,na_value=np.nan))
         native=(source.notna() & numeric.isna()).to_numpy(dtype=bool) if allow_native_text else np.zeros(len(source),dtype=bool)
+        if col in native_token_columns:
+            finite=np.zeros(len(source),dtype=bool)
+            native=source.notna().to_numpy(dtype=bool)
         present=finite|native
         count=int(finite.sum());text_count=int(native.sum());total=count+text_count
         denominator=expected if expected is not None and expected>=total else None

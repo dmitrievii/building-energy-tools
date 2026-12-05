@@ -60,6 +60,8 @@ PRODUCTS = {
     }),
 }
 
+from .dwd_hourly_registry import mapping as hourly_mapping, CATEGORICAL as HOURLY_CATEGORIES, parse_token
+
 # Native hourly DWD products. Do not mix with 10-minute products or
 # use sea-level pressure P as measured station pressure P0.
 HOURLY_PRODUCTS = {
@@ -69,6 +71,7 @@ HOURLY_PRODUCTS = {
     }),
     "pressure": ("P0", "P0", {
         "P0": ("atmospheric_station_pressure_pa", 100.0),
+        **hourly_mapping("pressure"),
     }),
     "wind": ("FF", "FF", {
         "F": ("wind_speed_m_s", 1.0),
@@ -76,6 +79,7 @@ HOURLY_PRODUCTS = {
     }),
     "precipitation": ("RR", "RR", {
         "R1": ("total_precipitation_depth_mm", 1.0),
+        **hourly_mapping("precipitation"),
     }),
     "sun": ("SD", "SD", {
         "SD_SO": ("sunshine_duration_s", 60.0),
@@ -87,13 +91,18 @@ HOURLY_PRODUCTS = {
         "FG_LBERG": ("global_horizontal_radiation_wh_m2", 10000.0 / 3600.0),
         "FD_LBERG": ("diffuse_horizontal_radiation_wh_m2", 10000.0 / 3600.0),
         "ATMO_LBERG": ("horizontal_infrared_radiation_intensity_wh_m2", 10000.0 / 3600.0),
+        **hourly_mapping("solar"),
     }),
     "soil_temperature": ("EB", "EB", {
         "V_TE010": ("ground_temperature_0_10m_c", 1.0),
         "V_TE020": ("ground_temperature_0_20m_c", 1.0),
         "V_TE050": ("ground_temperature_0_50m_c", 1.0),
         "V_TE100": ("ground_temperature_1_00m_c", 1.0),
+        **hourly_mapping("soil_temperature"),
     }),
+    **{p:(code,code,hourly_mapping(p)) for p,code in (
+        ("cloud_type","CS"),("cloudiness","N"),("dew_point","TD"),("moisture","TF"),
+        ("visibility","VV"),("weather_phenomena","WW"),("wind_synop","F"))},
 }
 def products_for(minutes):
     if minutes == 10:
@@ -322,7 +331,8 @@ def _parse_hourly_fields(archive,raw,stamps,selected,spans,start,end):
         if field not in raw:
             raise ValueError("DWD field missing: "+field)
         times,admitted,zone=qualify_hourly_clock(stamps,field,spans,HOURLY_MIN_UTC)
-        values=pd.to_numeric(raw[field].str.strip(),errors="raise")
+        nominal=canonical in HOURLY_CATEGORIES
+        values=parse_token(raw[field]) if nominal else pd.to_numeric(raw[field].str.strip(),errors="raise")
         labels,offsets=align_solar_reference(times) if archive.product=="solar" else (times,None)
         valid=admitted & labels.ge(_utc(start)) & labels.le(_utc(end))
         valid &= labels.dt.minute.eq(0)
@@ -330,7 +340,7 @@ def _parse_hourly_fields(archive,raw,stamps,selected,spans,start,end):
         frame=pd.DataFrame(index=pd.DatetimeIndex(labels.loc[valid]))
         if frame.index.has_duplicates:
             raise ValueError("Conflicting DWD hourly reference labels; no automatic merge")
-        frame[canonical]=(values.loc[valid].mask(values.loc[valid].eq(-999))*factor).to_numpy()
+        frame[canonical]=(values.loc[valid] if nominal else values.loc[valid].mask(values.loc[valid].eq(-999))*factor).to_numpy()
         prefix="dwd_"+archive.product+"_"+field
         frame["dwd_reference_zone__"+prefix]=zone.loc[valid].to_numpy()
         for q in rows.columns:
@@ -342,7 +352,7 @@ def _parse_hourly_fields(archive,raw,stamps,selected,spans,start,end):
             for col in ("MESS_DATUM","MESS_DATUM_WOZ","ZENIT","SD_LBERG"):
                 if col in rows:
                     frame["dwd_native__"+field+"_"+col]=rows[col].str.strip().to_numpy()
-        if archive.product=="precipitation" and "RS_IND" in rows:
+        if archive.product=="precipitation" and field=="R1" and "RS_IND" in rows:
             v=pd.to_numeric(rows["RS_IND"].str.strip(),errors="raise")
             frame["dwd_precipitation_indicator"]=v.mask(v.eq(-999)).to_numpy()
         frames.append(frame)
@@ -356,6 +366,7 @@ def fetch_station_dataset(station, archives, start, end, canonical_variables, ge
         raise ValueError("DWD end date precedes start date")
     specs = products_for(minutes)
     station_id = str(station["station_id"])
+    canonical_variables=tuple(canonical_variables)
     requested = set(canonical_variables)
     products = available_products(archives, station_id, minutes)
     supported = {v[0] for p in products for v in specs[p][2].values()}
@@ -394,8 +405,8 @@ def fetch_station_dataset(station, archives, start, end, canonical_variables, ge
     absent = tuple(c for c in canonical_variables if c not in data)
     for c in absent:
         data[c] = np.nan
-    if not any(np.isfinite(pd.to_numeric(data[c], errors="coerce").to_numpy(
-            dtype=float, na_value=np.nan)).any() for c in requested):
+    if not any(data[c].notna().any() if minutes==60 and c in HOURLY_CATEGORIES else
+            np.isfinite(pd.to_numeric(data[c],errors="coerce").to_numpy(dtype=float,na_value=np.nan)).any() for c in requested):
         raise ValueError("No numeric DWD observations for any requested variable in selected interval")
     if absent:
         data.attrs["dwd_no_archive_columns"] = absent

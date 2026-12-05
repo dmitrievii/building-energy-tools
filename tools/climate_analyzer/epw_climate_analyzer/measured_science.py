@@ -82,6 +82,10 @@ UNITS.update({TOTAL:"mm","calendar_day_precipitation_mm":"mm","maximum_daily_pre
  "air_temperature_0_05m_c":"°C","air_temperature_0_05m_min_c":"°C","mean_daily_temperature_max_c":"°C",
  "mean_daily_temperature_min_c":"°C","vapour_pressure_pa":"Pa","wind_force_beaufort":"Bft",
  "automatic_snow_depth_cm":"cm","manual_snow_depth_cm":"cm"})
+from .dwd_hourly_registry import F as HOURLY_EXTRA, BY_QUANTITY as HOURLY_QUANTITIES, project_values as hourly_values
+GROUPS.update({q:f.group for q,f in HOURLY_QUANTITIES.items()})
+UNITS.update({q:f.unit for q,f in HOURLY_QUANTITIES.items()})
+
 # Source-exact descriptions recovered from official census artifact 15745351937.
 # These describe published values only; not cross-provider aggregation approval.
 AT_ROWS = """
@@ -196,11 +200,16 @@ def _dwd(dataset):
                 elif q=="wind_gust_speed_m_s":stat="max"
                 elif q=="wind_direction_deg":stat="direction"
                 else:stat="provider_reference_value"
+                extra=HOURLY_EXTRA.get((native_id.split(":",1)[0],field)) if minutes==60 else None
+                if extra:stat=extra.statistic
                 reference="DWD stored reference label; exact measurement windows not inferred"
-                if field in ("FG_LBERG","FD_LBERG","ATMO_LBERG"):
+                if native_id.startswith("solar:") and minutes==60:
                     reference="DWD ST approximate nearest-hour reference"
-                out[code]=_field(native_id,q,stat,res,reference,f[code],
-                                  evidence=m.get("description",""))
+                if extra:
+                    out[code]=Field(native_id,q,extra.unit,stat,res,reference,hourly_values(q,f[code]),
+                                    evidence=extra.label+"; "+m.get("description",""))
+                else:
+                    out[code]=_field(native_id,q,stat,res,reference,f[code],evidence=m.get("description",""))
             else:
                 q=DWD_CAL[res][code];spec=kl.FIELDS[res][code]
                 if m["unit"]!=spec.unit or m["statistic"]!=spec.statistic:
@@ -268,8 +277,8 @@ def heatmap_matrix(field):
     """Hourly native labels or fully qualified Swiss hour windows only."""
     if field.resolution not in ("10min","hourly"):
         raise ValueError("Calendar values cannot make a day-hour heat map")
-    if field.quantity=="wind_direction_deg":
-        raise ValueError("Direction requires a cyclic rather than scalar heat map")
+    if "direction" in field.quantity or field.statistic in ("direction","paired_max_direction","category"):
+        raise ValueError("Circular or categorical observations require a non-scalar heat map")
     if field.bounds is not None:
         # Fixed interval statistics may become hourly only by exact reduction.
         try:
@@ -315,6 +324,6 @@ def psychrometric_mean_state(fields):
 def report(fields,refused):
     rows=[dict(code=f.code,quantity=f.quantity,unit=f.unit,statistic=f.statistic,resolution=f.resolution,
         reference=f.reference,valid_records=int(f.values.notna().sum()),evidence=f.evidence,
-        admission="native physical diagram") for f in fields.values()]
+        admission="native categorical diagram" if f.statistic=="category" else "native physical diagram") for f in fields.values()]
     rows.extend(dict(code=c,admission="native only",evidence=why) for c,why in refused.items())
     return pd.DataFrame(rows)
