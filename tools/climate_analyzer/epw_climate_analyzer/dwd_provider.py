@@ -40,6 +40,10 @@ FIXED_UNITS = {
     "FG_LBERG":"J/cm²","FD_LBERG":"J/cm²","ATMO_LBERG":"J/cm²",
     "V_TE010":"°C","V_TE020":"°C","V_TE050":"°C","V_TE100":"°C",
 }
+from .dwd_hourly_registry import F as HOURLY_EXTRA, BY_QUANTITY as HOURLY_QUANTITIES
+FIXED_UNITS.update({c:f.native_unit for (_,c),f in HOURLY_EXTRA.items()})
+from .dwd_10min_registry import FIELDS as EXTRA_10MIN, BY_QUANTITY as EXTRA_QUANTITIES
+FIXED_UNITS.update({c:f.unit for c,f in EXTRA_10MIN.items()})
 UTC=timezone.utc
 
 def _label(day):
@@ -83,6 +87,9 @@ def fetch_kl_catalogue(resolution,get=_get_kl):
 def _canonical_unit(name):
     if name=="total_precipitation_depth_mm":
         return "mm"
+    if name in HOURLY_QUANTITIES:return HOURLY_QUANTITIES[name].unit
+    if name in EXTRA_QUANTITIES:
+        return "deg" if name=="wind_gust_direction_deg" else EXTRA_QUANTITIES[name].unit
     return CANONICAL_VARIABLES[name].unit
 
 def _fixed_range(request):
@@ -183,7 +190,10 @@ class DWDProviderAdapter:
         out=[]
         for product in products:
             for field,(canonical,factor) in legacy.products_for(minutes)[product][2].items():
-                out.append(Variable(product+":"+field,FIXED_UNITS[field],Statistic.PROVIDER_DEFINED,
+                extra=HOURLY_EXTRA.get((product,field)) if minutes==60 else None
+                ten=EXTRA_10MIN.get(field) if minutes==10 else None
+                stat=({"sample":Statistic.INSTANT,"min":Statistic.MIN,"max":Statistic.MAX,"paired_max_direction":Statistic.PAIRED_MAX_DIRECTION}.get(ten.statistic,Statistic.PROVIDER_DEFINED) if ten else Statistic.SUM if extra and extra.statistic=="sum" else Statistic.PROVIDER_DEFINED)
+                out.append(Variable(product+":"+field,extra.native_unit if extra else FIXED_UNITS[field],stat,
                                     ReferenceRole.PROVIDER_REFERENCE,canonical,
                                     legacy.CDC_BASE+("10_minutes/" if minutes==10 else "hourly/")+product+"/"))
         return tuple(out)

@@ -61,8 +61,12 @@ def attach(frame,fields,resolution,start,stop,*,absent_columns=(),allow_native_t
     for code,col in fields:
         source=frame[col]
         numeric=pd.to_numeric(source,errors="coerce")
-        finite=np.isfinite(numeric.to_numpy(dtype=float,na_value=np.nan))
-        native=(source.notna() & numeric.isna()).to_numpy(dtype=bool) if allow_native_text else np.zeros(len(source),dtype=bool)
+        if col in native_token_columns:
+            finite=np.zeros(len(source),dtype=bool)
+            native=source.notna().to_numpy(dtype=bool)
+        else:
+            finite=np.isfinite(numeric.to_numpy(dtype=float,na_value=np.nan))
+            native=(source.notna() & numeric.isna()).to_numpy(dtype=bool) if allow_native_text else np.zeros(len(source),dtype=bool)
         if col in native_token_columns:
             finite=np.zeros(len(source),dtype=bool)
             native=source.notna().to_numpy(dtype=bool)

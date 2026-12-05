@@ -3813,11 +3813,10 @@ def render_temperature(
         "dry_bulb_temperature_c" in df.columns
         and pd.to_numeric(df["dry_bulb_temperature_c"], errors="coerce").notna().any()
     )
-    from epw_climate_analyzer.analytical_coverage import ground_depth
+    from epw_climate_analyzer.ground_temperature import measured_ground_depths
     has_ground_measurement = any(
-        ground_depth(column) is not None
-        and pd.to_numeric(measured_ground_source[column], errors="coerce").notna().any()
-        for column in measured_ground_source.columns
+        pd.to_numeric(measured_ground_source[column], errors="coerce").notna().any()
+        for column,_ in measured_ground_depths(measured_ground_source.columns)
     )
 
     chart_options: list[str] = []
@@ -6402,6 +6401,16 @@ def render_canonical_climate_analysis(dataset) -> None:
     def ht(value):return historical_text(state,value)
     def hm(key,**values):return historical_message(state,key,**values)
     historical_pages = available_historical_pages(dataset.data)
+    standard_pages=historical_pages
+    extra_fields={}
+    if dataset.data.attrs.get("r242a_extended_fixed"):
+        from epw_climate_analyzer import measured_science as source_science
+        from epw_climate_analyzer.geosphere_extra_fields import EXTRA
+        source_fields,_=source_science.fields(dataset)
+        extra_codes=set(EXTRA.get(dataset.data.attrs["geosphere_resource_id"],{}))
+        extra_fields={c:f for c,f in source_fields.items() if c in extra_codes and f.values.notna().any()}
+        pages=set(historical_pages)|{source_science.group_for(f) for f in extra_fields.values()}
+        historical_pages=tuple(p for p in NAVIGATION_PAGES if p in pages)
     if NAVIGATION_KEY not in st.session_state or st.session_state[NAVIGATION_KEY] not in historical_pages:
         preferred = "Overview" if "Overview" in historical_pages else "Time Series and Overlay"
         st.session_state[NAVIGATION_KEY] = preferred
@@ -6413,6 +6422,24 @@ def render_canonical_climate_analysis(dataset) -> None:
 
     from epw_climate_analyzer.observation_coverage import render as render_coverage
     render_coverage(st,dataset.data.attrs,table=page in ("Overview","Data Quality"))
+    # Keep the existing hourly physics/threshold/ground/comfort analyses
+    # available in mixed requests. New reference statistics use the same
+    # canonical variable explorer without inventing hourly equivalence.
+    if extra_fields and any(source_science.group_for(f)==page for f in extra_fields.values()):
+        from epw_climate_analyzer.i18n import get_locale
+        loc=get_locale(st.session_state)
+        labels={"en":("Analysis","Existing analyses","Measured variable explorer"),
+                "de":("Analyse","Bestehende Analysen","Messgrößen-Explorer"),
+                "es":("Análisis","Análisis existentes","Explorador de variables medidas"),
+                "ru":("Анализ","Существующие анализы","Анализ измеряемых величин")}
+        lab=labels.get(loc,labels["en"])
+        modes=("standard","reference") if page in standard_pages else ("reference",)
+        mode=st.selectbox(lab[0],modes,index=len(modes)-1,
+            format_func=dict(zip(("standard","reference"),lab[1:])).get,
+            key="r242a_analysis_"+page)
+        if mode=="reference":
+            _r237_render_measured_domain(dataset,page,source_fields)
+            return
 
     pressure_mode,custom_pressure=_sidebar_layout.pressure_selection(st,page,[
                 "Measured station pressure with fallback median",
@@ -6948,6 +6975,22 @@ def _r237_render_measured_domain(dataset,page,fields):
     """Reuse the actual EPW explorer, never the canonical hourly-physics route."""
     from epw_climate_analyzer.measured_canonical import render_domain
     _ensure_analysis_dependencies(include_solar=False,include_comparison=False)
+    if page=="Temperature" and dataset.climate_id.startswith("geosphere:"):
+        from epw_climate_analyzer.ground_temperature import native_monthly_ground_frame
+        ground=native_monthly_ground_frame(dataset)
+        if not ground.empty and ground.notna().any().any():
+            from epw_climate_analyzer.i18n import get_locale,tr
+            loc=get_locale(st.session_state)
+            opts={"en":("Measured variable explorer","Ground temperature"),"de":("Messgrößen-Explorer","Bodentemperatur"),
+                  "es":("Explorador de variables medidas","Temperatura del suelo"),"ru":("Анализ измеряемых величин","Температура грунта")}
+            labels=opts.get(loc,opts["en"])
+            mode=st.selectbox(tr("common.analysis_type",locale=loc),("explorer","ground"),
+                format_func=dict(zip(("explorer","ground"),labels)).get,key="r242a_monthly_temperature_analysis")
+            if mode=="ground":
+                filtered=sidebar_filters(ground)
+                # Existing measured-only depth plot; no harmonic reconstruction.
+                render_ground_temperature_page(filtered,source_label=dataset.display_name,native_df=filtered)
+                return
     return render_domain(st,dataset,page,fields,sidebar_filters,render_generic_variable_page,VARIABLES,render_plot)
 
 def _execute_page():

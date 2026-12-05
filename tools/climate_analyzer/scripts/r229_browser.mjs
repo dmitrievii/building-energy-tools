@@ -1544,6 +1544,33 @@ async function integratedBrowser(country){
    await fs.writeFile(out+'/r235-'+country+'.json',JSON.stringify(results,null,2));
    await p.screenshot({path:out+'/r235-'+country+'-loaded.png',fullPage:true});
    await qualifyPhysicalDomain(p,country,csv);
+   if(country==='AUT'&&process.env.IGE_R242A_BROWSER==='1'){
+     const source=p.locator('.st-key-_r219_nav_Climate_source_button button').filter({visible:true});
+     await wait(p,source);await source.click();await fileIdle(p);await picker(p,'geosphere','en');
+     const hourly=key+'_klima-v2-1h';
+     await selectNative(p.locator('.st-key-'+key+'_resolution__i18n_en').filter({visible:true}),'Hourly');
+     await chooseMeasuredFilter(p,hourly+'_variables','en','pred [hPa]');
+     await p.locator('.st-key-'+hourly+'_load button').click();await fileIdle(p);
+     const download=p.getByRole('button',{name:'Download native CSV',exact:true}).filter({visible:true});
+     await wait(p,download);
+     const pending=p.waitForEvent('download',{timeout:120000});await download.click();
+     const raw=await pending;await raw.saveAs(out+'/r242a-hourly-pred.csv');
+     assert.ok((await fs.readFile(out+'/r242a-hourly-pred.csv','utf8')).split(/\r?\n/)[0].includes('sea_level_pressure_provider_reduced_pa'));
+     const group=p.locator('.st-key-_r219_group_Climate button').filter({visible:true});
+     const page=p.locator('.st-key-_r220_page_Humidity_and_Psychrometrics button').filter({visible:true});
+     if(!await page.isVisible()){await wait(p,group);await group.click();await fileIdle(p);}
+     await wait(p,page);await page.click();await fileIdle(p);
+     const proof=p.locator('.st-key-_r235b_science_receipt').filter({visible:true});
+     await wait(p,proof);
+     assert.ok((await proof.innerText()).includes('pred | sea_level_pressure_provider_reduced_pa | sample | hourly'));
+     const control=p.locator('.st-key-explorer_humidity_chart_type__i18n_en').filter({visible:true});
+     const figures=[];
+     for(const view of ['Time series / Profile','Histogram','Duration curve','Monthly boxplot','Monthly violin plot','Heat map']){
+       figures.push(await selectExplorerOption(p,control,view,()=>waitExplorerFigure(p,view,'hourly')));
+     }
+     await fs.writeFile(out+'/r242a-hourly-pred.json',JSON.stringify({figures,source:'pred'},null,2));
+     await p.screenshot({path:out+'/r242a-hourly-pred.png',fullPage:true});
+   }
    if(country==='DEU'&&process.env.IGE_R237_CANONICAL==='1'){
      // Use the same live DWD station already qualified for all five resolutions.
      // This is a separate real hourly load, not an annual proxy or an invented EPW.

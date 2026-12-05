@@ -181,13 +181,46 @@ def monthly_ground_profile(
 
 
 def measured_ground_depths(columns):
-    """Discover exact canonical soil-temperature IDs in numeric depth order."""
-    from .analytical_coverage import ground_depth
-    return tuple(sorted(((c,ground_depth(c)) for c in columns if ground_depth(c) is not None),
-                        key=lambda pair:(pair[1],pair[0])))
+    """Discover explicit canonical soil depths, not substrings or modeled depths."""
+    import re
+    found={}
+    for col in columns:
+        match=re.fullmatch(r"ground_temperature_(\d+)_(\d+)m_c",str(col))
+        if match:
+            depth=float(match[1]+"."+match[2])
+            if depth not in found:found[depth]=col
+    return tuple((found[d],d) for d in sorted(found))
+
+def native_monthly_ground_frame(dataset):
+    """Display-only projection of exact published monthly soil means.
+
+    Do not identify concrete temperature with soil, and never reconstruct
+    hourly observations or fit a physical model to monthly air temperatures.
+    """
+    f=dataset.data
+    a=f.attrs;out=pd.DataFrame(index=f.index)
+    if a.get("canonical_native_resolution")!="monthly" or not dataset.climate_id.startswith("geosphere:"):
+        return out
+    meta=a.get("geosphere_parameter_metadata",{})
+    binding=a.get("r235_provider_binding",{})
+    allowed={v["native_id"] for v in binding.get("fields",()) if v["native_id"]==v["output_column"]}
+    for depth in (0,2,5,10,15,20,30,40,50,70,100,110,200):
+        code="gras0" if depth==0 else f"tb{depth}_mittel"
+        desc="Erdbodentemperatur in der Tiefe 0 cm, Mittel aller Stundenwerte" if depth==0 else f"Erdbodentemperatur in {depth} cm Tiefe, Monats-Mittelwert aller Stundenwerte"
+        m=meta.get(code,{})
+        norm=lambda x:" ".join(str(x).split()).casefold()
+        if code in allowed and code in f and m.get("unit")=="°C" and norm(m.get("description",""))==norm(desc):
+            value=pd.to_numeric(f[code],errors="coerce")
+            out[f"ground_temperature_{depth//100}_{depth%100:02d}m_c"]=value.where(np.isfinite(value)&(value>=-273.15))
+    out.attrs.update(f.attrs)
+    if not out.empty:
+        out.attrs["r237_reference_resolution"]="monthly"
+        from .analysis_clock import add_calendar_columns
+        out=add_calendar_columns(out)
+    return out
 
 def measured_monthly_ground(df: pd.DataFrame) -> pd.DataFrame:
-    """Return monthly record means at explicit measured depths."""
+    """Return monthly means at all explicitly identified sensor depths."""
     rows: list[dict[str, float | int]] = []
     for column, depth in measured_ground_depths(df.columns):
         if column not in df.columns:

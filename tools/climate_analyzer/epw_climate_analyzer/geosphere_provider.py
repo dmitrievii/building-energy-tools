@@ -118,7 +118,7 @@ class GeoSphereAdapter:
                                  meaning, Statistic.PROVIDER_DEFINED)
             result.append(Variable(native_id, parameters[native_id].unit or "unknown",
                                    statistic, ReferenceRole.PROVIDER_REFERENCE,
-                                   None if is_monthly else spec.canonical_name,
+                                   None if is_monthly or native_id=="zeitx" else spec.canonical_name,
                                    geo.resource_spec(station.collection.collection).dataset_page))
         return tuple(result)
 
@@ -238,7 +238,13 @@ class GeoSphereAdapter:
                 request_count=len(references))
             dataset.data.attrs["canonical_requested_start"] = start.isoformat()
             dataset.data.attrs["canonical_requested_end"] = end.isoformat()
-            dataset = trim_empty_measured_edges(dataset)
+            from .geosphere_extra_fields import EXTRA
+            if set(request.variable_ids).intersection(EXTRA.get(resource,{})):
+                # Retain all selected native fields, even if none is an
+                # EPW canonical physical input. Flags do not admit a request.
+                dataset=trim_empty_measured_edges(dataset,columns=tuple(mapping[v].canonical_name for v in request.variable_ids))
+            else:
+                dataset = trim_empty_measured_edges(dataset)
         if dataset.data.attrs.get("geosphere_resource_id") != resource:
             raise ValueError("Returned GeoSphere resource mismatch")
         if dataset.climate_id != f"geosphere:{resource}:{station.station_id}":

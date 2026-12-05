@@ -40,11 +40,17 @@ GROUPS={
 }
 for k in CANONICAL_VARIABLES:
     if k.startswith("ground_temperature_"):GROUPS[k]=PAGES[0]
-GROUPS.update({"air_temperature_0_05m_max_c":PAGES[0],
+GROUPS.update({"air_temperature_0_05m_provider_reference_c":PAGES[0],"sea_level_pressure_provider_reduced_pa":PAGES[1],"wind_vector_mean_speed_m_s":PAGES[4],"air_temperature_0_05m_max_c":PAGES[0],
                "sea_level_pressure_qff_pa":PAGES[1],"sea_level_pressure_qnh_pa":PAGES[1],
                "geopotential_height_700hpa_m":PAGES[1],"geopotential_height_850hpa_m":PAGES[1],
                "wind_gust_direction_deg":PAGES[4],"fao_reference_evaporation_mm":PAGES[5],
                "ground_temperature_0_05m_c":PAGES[0]})
+GROUPS.update({
+    "air_temperature_0_05m_max_c":PAGES[0],
+    "air_temperature_0_05m_provider_reference_c":PAGES[0],
+    "sea_level_pressure_provider_reduced_pa":PAGES[1],
+    "wind_vector_mean_speed_m_s":PAGES[4],
+})
 
 @dataclass(frozen=True)
 class Field:
@@ -61,11 +67,16 @@ class Field:
     native_title:str=""
     native_only:bool=False
     calendar:str="utc_reference"
+    page:str=""
+    display_name:str=""
     def __post_init__(self):
         if not self.values.index.is_unique or self.values.index.tz is None:
             raise ValueError("Unique aware reference labels required")
         if self.bounds is not None and not self.bounds.index.equals(self.values.index):
             raise ValueError("Physical bounds must match source labels")
+
+def group_for(field):
+    return field.domain or field.page or GROUPS.get(field.quantity)
 
 # Exact DWD KL identity; means of daily extrema are NOT period extrema;
 # Beaufort scale remains Beaufort; total precipitation is not liquid-only.
@@ -103,6 +114,17 @@ GROUPS.update({q:f.group for q,f in DAILY_QUANTITIES.items()})
 GROUPS["dwd_daily_kl_precipitation_form"]=PAGES[5]
 UNITS.update({q:f.target for q,f in DAILY_QUANTITIES.items()})
 UNITS["dwd_daily_kl_precipitation_form"]="code"
+
+from .geosphere_extra_fields import NUMERIC_UNITS
+UNITS.update(NUMERIC_UNITS)
+
+from .dwd_hourly_registry import F as HOURLY_EXTRA, BY_QUANTITY as HOURLY_QUANTITIES, project_values as hourly_values
+GROUPS.update({q:f.group for q,f in HOURLY_QUANTITIES.items()})
+UNITS.update({q:f.unit for q,f in HOURLY_QUANTITIES.items()})
+
+from .dwd_10min_registry import FIELDS as EXTRA_10MIN, BY_QUANTITY as EXTRA_QUANTITIES
+GROUPS.update({q:f.group for q,f in EXTRA_QUANTITIES.items()})
+UNITS.update({q:("deg" if q=="wind_gust_direction_deg" else f.unit) for q,f in EXTRA_QUANTITIES.items()})
 
 # Source-exact descriptions recovered from official census artifact 15745351937.
 # These describe published values only; not cross-provider aggregation approval.
@@ -144,9 +166,15 @@ def _text(x):return " ".join(str(x).split()).casefold()
 def enabled():
     return os.environ.get("IGE_R235_MEASURED")=="1" and os.environ.get("IGE_R235B_SCIENCE")=="1"
 
+def extended_fixed_only(dataset):
+    a=dataset.data.attrs
+    return bool(a.get("r242a_extended_fixed")) and not any(
+        pd.to_numeric(dataset.data[c],errors="coerce").notna().any()
+        for c in dataset.available_canonical_variables)
+
 def applicable(dataset):
     a=dataset.data.attrs
-    return enabled() and (a.get("r233c3_native_only") is True or
+    return enabled() and (extended_fixed_only(dataset) or a.get("r233c3_native_only") is True or
         a.get("native_observation_capability_only") is True or
         a.get("native_calendar_capability_only") is True or
         (a.get("r235_provider_binding",{}).get("provider")=="geosphere" and
@@ -156,7 +184,8 @@ def _physical(values,q):
     v=pd.to_numeric(values,errors="coerce").astype(float)
     v=v.where(np.isfinite(v))
     if q=="relative_humidity_pct":v=v.where(v.between(0,100))
-    elif q=="wind_direction_deg":v=v.where(v.between(0,360))
+    elif q in ("wind_direction_deg","wind_gust_direction_deg"):v=v.where(v.between(0,360))
+    elif q=="dwd_precipitation_indicator":v=v.where(v.isin((0,1,2,3)))
     elif q=="total_sky_cover_tenths":v=v.where(v.between(0,10))
     elif q=="atmospheric_station_pressure_pa":v=v.where(v.between(30000,120000))
     elif q=="wind_force_beaufort":v=v.where(v.between(0,12))
@@ -226,11 +255,17 @@ def _dwd(dataset):
                 elif q=="wind_gust_speed_m_s":stat="max"
                 elif q=="wind_direction_deg":stat="direction"
                 else:stat="provider_reference_value"
+                extra=HOURLY_EXTRA.get((native_id.split(":",1)[0],field)) if minutes==60 else None
+                if extra:stat=extra.statistic
+                if minutes==10 and field in EXTRA_10MIN:stat=EXTRA_10MIN[field].statistic
                 reference="DWD stored reference label; exact measurement windows not inferred"
-                if field in ("FG_LBERG","FD_LBERG","ATMO_LBERG"):
+                if native_id.startswith("solar:") and minutes==60:
                     reference="DWD ST approximate nearest-hour reference"
-                out[code]=_field(native_id,q,stat,res,reference,f[code],
-                                  evidence=m.get("description",""))
+                if extra:
+                    out[code]=Field(native_id,q,extra.unit,stat,res,reference,hourly_values(q,f[code]),
+                                    evidence=extra.label+"; "+m.get("description",""))
+                else:
+                    out[code]=_field(native_id,q,stat,res,reference,f[code],evidence=(EXTRA_10MIN[field].description+"; " if minutes==10 and field in EXTRA_10MIN else "")+m.get("description",""))
             elif res=="daily" and ":" in code:
                 spec=daily_spec(code)
                 if m["unit"]!=spec.unit or m["statistic"]!=spec.statistic or m.get("product")!=code.split(":",1)[0]:
@@ -262,11 +297,43 @@ def _dwd(dataset):
         except (ValueError,KeyError) as exc:refused[code]=str(exc)
     return out,refused
 
+# Safe source-native scalar presentation is deliberately distinct from a
+# harmonized physical alias. Unknown units, categorical values, dates and
+# clock tokens do not enter arithmetic charts.
+NATIVE_SCALAR_UNITS=frozenset(("°C","hPa","%","1/10","1/100","mm","cm","m","Beaufort","m/s","J/cm²","h","g/m³","kJ/kg","Anzahl"))
+
+def _at_native_scalar(dataset,code,m,res):
+    f=dataset.data
+    binding=f.attrs.get("r235_provider_binding",{})
+    if binding.get("provider")!="geosphere" or binding.get("resolution")!=res or not any(
+            x["native_id"]==code and x["output_column"]==code for x in binding.get("fields",())):
+        raise ValueError("No exact native source binding")
+    unit=m.get("unit");desc=m.get("description","");label=m.get("long_name") or desc
+    from .geosphere_extra_fields import is_count,is_native_token
+    count=is_count(code,unit,desc)
+    if ((unit not in NATIVE_SCALAR_UNITS and not count) or not desc or not label
+            or is_native_token(code,unit,desc,m.get("code_list_ref",""))):
+        raise ValueError("Native code, clock, date or unqualified scalar unit; no arithmetic diagram")
+    if count and not unit:unit="count"
+    from .measured_parameter_order import physical_key
+    from .measured_variable_table import Row
+    rank=physical_key(Row(code,unit,"","provider_defined",label,sort_description=label+" "+desc))[0]
+    groups={0:PAGES[0],1:PAGES[0],2:PAGES[1],3:PAGES[1],4:PAGES[4],5:PAGES[2],6:PAGES[3],7:PAGES[5],8:PAGES[5]}
+    # Unique source identity: no inferred cross-provider alias or sum.
+    values=pd.to_numeric(f[code],errors="coerce").astype(float)
+    values=values.where(np.isfinite(values))
+    return Field(code,"geosphere_native_"+res+"_"+code,unit,"provider_reference_value",res,
+        "Published native labels; source units and original statistic; descriptive records only",
+        values,evidence=desc,page=groups.get(rank,"Time Series and Overlay"),display_name=label,native_only=True,native_title=label)
+
 def _at(dataset):
     f=dataset.data;a=f.attrs;res=a["canonical_native_resolution"]
     meta=a.get("geosphere_parameter_metadata",{});out={};refused={}
     for code,m in meta.items():
         try:
+            if (res,code) not in AT_CAL:
+                out[code]=_at_native_scalar(dataset,code,m,res)
+                continue
             q,unit,stat,desc=AT_CAL[res,code]
             if m["unit"]!=unit or _text(m["description"])!=_text(desc):
                 raise ValueError("Official GeoSphere description/unit changed")
@@ -281,7 +348,11 @@ def _at(dataset):
 def fields(dataset):
     if dataset.data.attrs.get("r233c3_native_only"):return _swiss(dataset)
     if dataset.climate_id.startswith("dwd:"):return _dwd(dataset)
-    if dataset.climate_id.startswith("geosphere:"):return _at(dataset)
+    if dataset.climate_id.startswith("geosphere:"):
+        if dataset.data.attrs.get("r235_provider_binding",{}).get("resolution") in ("10min","hourly"):
+            from .measured_comparison import _at_fixed
+            return _at_fixed(dataset)
+        return _at(dataset)
     return {},{}
 
 def pages(fields):

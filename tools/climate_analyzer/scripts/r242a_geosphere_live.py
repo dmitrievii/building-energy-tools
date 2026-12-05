@@ -1,0 +1,71 @@
+"""Live R2.42A: official census, real source samples and canonical chart receipts."""
+from datetime import date
+from pathlib import Path
+import json
+import pandas as pd
+from epw_climate_analyzer import geosphere as geo
+from epw_climate_analyzer.geosphere_calendar import GeoSphereCalendarAdapter
+from epw_climate_analyzer.geosphere_extra_fields import EXTRA,is_native_token
+from epw_climate_analyzer.measured_integration import AT_KEYS,load_at,at_variables
+from epw_climate_analyzer.provider_contract import StationKey
+from epw_climate_analyzer.observation_coverage import ATTR
+from epw_climate_analyzer.measured_science import fields
+from epw_climate_analyzer.measured_canonical import project,admission
+from scripts.r241_parameter_census import at_census,write
+
+def run(out):
+    out.mkdir(parents=True,exist_ok=True)
+    adapter=GeoSphereCalendarAdapter()
+    result={"resources":{},"errors":[]}
+    for key in AT_KEYS:
+        try:
+            meta=adapter.metadata(key)
+            rows=at_census(key,meta)
+            physical=[r for r in rows if r["state"]!="qc"]
+            missing=[r["code"] for r in physical if r["state"]!="integrated"]
+            write(out/(key.collection+"-metadata.json"),rows)
+            info={"official_fields":len(physical),"registered":len(physical)-len(missing),"unregistered":missing,
+                  "samples":[],"witnessed":[]}
+            result["resources"][key.collection]=info
+            if missing:raise ValueError("Unregistered official fields: "+str(missing))
+            fixed=key.collection in EXTRA
+            selected=tuple(EXTRA[key.collection]) if fixed else tuple(r["code"] for r in physical)
+            candidates=[s.key.native_id for s in adapter.stations(key)]
+            preferred=[x for x in ("105","112","139","140","150","110") if x in candidates]
+            if not preferred:preferred=candidates[:3]
+            witnessed=set()
+            for sid in preferred[:4] if fixed else preferred[:1]:
+                try:
+                    sk=StationKey(key,sid);allowed=at_variables(adapter,sk)
+                    codes=tuple(c for c in selected if c in allowed)
+                    if not codes:continue
+                    ds=load_at(adapter,key,sid,codes,date(2024,6,1) if fixed else date(2024,1,1),
+                               date(2024,6,3) if fixed else date(2024,12,31))
+                    cov=ds.data.attrs[ATTR]
+                    observed={r["code"] for r in cov["fields"] if r["numeric"]+r["native_text"]>0}
+                    witnessed.update(observed)
+                    fs,refused=fields(ds)
+                    charts={}
+                    for code,f in fs.items():
+                        if f.values.notna().any():
+                            p=admission(f,project(f))
+                            charts[code]={"quantity":f.quantity,"unit":f.unit,"statistic":f.statistic,
+                                "charts":list(p.charts),"heatmap_dimensions":list(p.heatmap_dimensions())}
+                    info["samples"].append({"station":sid,"requested":len(codes),"observed":sorted(observed),
+                         "charts":charts,"refused":refused,"coverage":cov})
+                    if fixed and set(selected)<=witnessed:break
+                except Exception as exc:info["samples"].append({"station":sid,"error":str(exc)})
+            info["witnessed"]=sorted(witnessed)
+            info["unobserved_sample_fields"]=sorted(set(selected)-witnessed)
+            if fixed and set(selected)-witnessed:
+                raise ValueError("No live sample witness for some residual fields: "+str(info["unobserved_sample_fields"]))
+            if not fixed and not witnessed:
+                raise ValueError("No live native calendar sample")
+        except Exception as exc:result["errors"].append({"resource":key.collection,"error":str(exc)})
+        write(out/"summary.json",result)
+    print(json.dumps({k:{x:y for x,y in v.items() if x!="samples"} for k,v in result["resources"].items()},ensure_ascii=False,indent=2))
+    print("Errors:",result["errors"])
+    return not result["errors"]
+
+if __name__=="__main__":
+    raise SystemExit(0 if run(Path("artifacts/r242a-geosphere")) else 1)

@@ -120,6 +120,9 @@ def load_dataset(adapter,key,station_id,selected,first,last,*,quality_flags=()):
     categories=tuple(dict.fromkeys((*dataset.data.attrs.get("dwd_daily_category_columns",()),
         *(("RSKF",) if key.resolution==Resolution.DAILY and "RSKF" in selected else ()))))
     if categories:dataset.data.attrs["dwd_daily_category_columns"]=categories
+    from .dwd_hourly_registry import CATEGORICAL
+    categories=tuple(f.output_column for f in bound.fields if key.resolution==Resolution.HOURLY and f.output_column in CATEGORICAL)
+    if categories:dataset.data.attrs["dwd_hourly_category_columns"]=categories
     attach(dataset.data, ((f.variable.native_id,f.output_column) for f in bound.fields),
            key.resolution.value,start,stop,
            absent_columns=dataset.data.attrs.get("dwd_no_archive_columns",()),native_token_columns=categories)
