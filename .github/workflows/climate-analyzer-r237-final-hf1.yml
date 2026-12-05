@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.37 FINAL HF1 responsive table qualification
+name: Climate Analyzer R2.37 FINAL HF2 responsive sidebar and table qualification
 on:
   push:
     branches: [climate-analyzer-r237-final-hf1]
