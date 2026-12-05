@@ -178,10 +178,14 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
     from .measured_science_ui import labels
     from .p6_report import set_context
     locale=get_locale(st.session_state);t=TEXT.get(locale,TEXT["en"]);l=labels(st)
-    available={c:f for c,f in fields.items() if science.GROUPS.get(f.quantity)==page and f.values.notna().any()}
+    available={c:f for c,f in fields.items() if science.group_for(f)==page and f.values.notna().any()}
+    from .measured_parameter_order import physical_key
+    available=dict(sorted(available.items(),key=lambda cf:physical_key(
+        Row(cf[0],cf[1].unit,cf[1].quantity,cf[1].statistic,cf[1].display_name or cf[1].evidence))))
     if not available:st.info(l[14]);return
     state=st.session_state
     def physical_name(f):
+        if f.display_name:return f.display_name
         for label,(quantity,unit) in variables.items():
             if (quantity,unit)==(f.quantity,f.unit):return option_label(label,locale)
         return name(Row(f.code,f.unit,f.quantity,f.statistic,f.quantity.replace("_"," ")),locale)

@@ -45,6 +45,8 @@ def _at_fixed(dataset):
     if binding.get("station_id")!=dataset.location.station_id:
         raise ValueError("GeoSphere station binding mismatch")
     specs=resource_spec(resource).field_by_provider
+    from .geosphere_extra_fields import EXTRA
+    extras=EXTRA.get(resource,{})
     out={};refused={}
     for b in binding["fields"]:
         code=b["native_id"];q=b["output_column"]
@@ -56,6 +58,9 @@ def _at_fixed(dataset):
         # state/mean description is not proof of a physical averaging window.
         stat={"minimum":"min","maximum":"max",
               "mean irradiance converted to interval irradiation":"sum"}.get(spec.interval_semantics,"provider_reference_value")
+        if code in extras:
+            e=extras[code]
+            stat={"provider_defined":"provider_reference_value"}.get(e.statistic,e.statistic)
         out[code]=science._field(code,q,stat,binding["resolution"],
               "GeoSphere provider reference labels; exact common windows not asserted",
               dataset.data[q],evidence=spec.description+"; "+spec.interval_semantics)

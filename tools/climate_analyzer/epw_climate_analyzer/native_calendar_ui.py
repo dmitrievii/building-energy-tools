@@ -227,7 +227,8 @@ def render_analysis(legacy,dataset):
     data=dataset.data
     from .observation_coverage import render as render_coverage
     render_coverage(st,data.attrs,table=page in ("Overview","Data Quality"))
-    if page in science.PAGES and science.applicable(dataset):
+    if (page in science.PAGES or (page=="Time Series and Overlay" and
+            any(science.group_for(f)==page and f.values.notna().any() for f in physical.values()))) and science.applicable(dataset):
         shared=getattr(legacy,"render_measured_domain",None)
         if shared is not None:shared(dataset,page,physical)
         else:
@@ -247,17 +248,23 @@ def render_analysis(legacy,dataset):
                 render_report(st,physical,refused)
     else:
         parameters={c:m for c,m in parameter_metadata(data).items()
-                    if c in data and pd.to_numeric(data[c],errors="coerce").notna().any()}
+                    if c in data and data[c].notna().any()}
         if not parameters:
             st.info(text("notice"));return
         native=localized_selectbox(st,state,text("variable"),tuple(parameters),
             key=f"r234c_series_{dataset.climate_id}",
             format_func=lambda name: f"{parameters[name]['long_name'] or name} [{parameters[name]['unit']}]")
         meta=parameters[native]
-        fig=go.Figure(go.Scatter(x=data.index,y=data[native],mode="markers",
-                                 connectgaps=False,name=native))
-        fig.update_layout(yaxis_title=meta["unit"],title=meta["long_name"] or native)
-        st.plotly_chart(fig,use_container_width=True)
+        # Clock codes, categories and other unqualified statistics stay
+        # source tokens. Never apply scalar arithmetic or a linear clock axis.
+        if (native=="geosphere_gust_time_native" or native=="zeitx" or
+                meta.get("unit") in ("code","bool","hhmm","") or meta.get("code_list_ref")):
+            st.dataframe(data[[native]],use_container_width=True)
+        else:
+            fig=go.Figure(go.Scatter(x=data.index,y=data[native],mode="markers",
+                                     connectgaps=False,name=native))
+            fig.update_layout(yaxis_title=meta["unit"],title=meta["long_name"] or native)
+            st.plotly_chart(fig,use_container_width=True)
         st.caption(meta["description"])
     st.download_button(text("export"),data.to_csv(index=True).encode("utf-8-sig"),
         file_name=f"{dataset.climate_id.replace(':','_')}.csv",mime="text/csv")

@@ -17,7 +17,7 @@ def labels(st):return TEXT.get(get_locale(st.session_state),TEXT["en"])
 def render_domain(st,dataset,page,fields):
     import plotly.graph_objects as go
     l=labels(st);state=st.session_state
-    available={c:f for c,f in fields.items() if science.GROUPS[f.quantity]==page and f.values.notna().any()}
+    available={c:f for c,f in fields.items() if science.group_for(f)==page and f.values.notna().any()}
     if not available:st.info(l[14]);return
     st.caption(l[5])
     code=localized_selectbox(st,state,l[0],list(available),key="r235b_"+dataset.climate_id+"_"+page,
