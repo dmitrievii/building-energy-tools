@@ -146,6 +146,11 @@ def run(out,live):
             try:
                 base=kl.BASE+("10_minutes" if resolution=="10min" else resolution)+"/"
                 listing,digest=links(base);products=sorted({x.rstrip("/") for x in listing if re.fullmatch(r"[a-z0-9_]+/",x)})
+                if resolution in ("monthly","annual") and "climate_indices" in products:
+                    children,_=links(base+"climate_indices/")
+                    products.remove("climate_indices")
+                    products.extend("climate_indices/"+h.rstrip("/") for h in children if re.fullmatch(r"[a-z0-9_]+/",h))
+                    products.sort()
                 if not products:raise ValueError("No official DWD products")
                 with ThreadPoolExecutor(max_workers=4) as pool:
                     evidence=list(pool.map(lambda p:product_census(base,p,registry),products))

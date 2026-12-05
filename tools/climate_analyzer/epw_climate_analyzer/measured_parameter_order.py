@@ -5,15 +5,15 @@ import re
 import pandas as pd
 
 GROUPS=(
-("dry_bulb_temperature","mean_daily_temperature","air_temperature_","wet_bulb_temperature"),
+("dry_bulb_temperature","mean_daily_temperature","air_temperature_","wet_bulb_temperature","dwd_count_tropical_nights","dwd_count_frost_days","dwd_count_ice_days","dwd_count_summer_days","dwd_count_hot_days"),
 ("ground_temperature_",),
 ("relative_humidity","dew_point_temperature","vapour_pressure","absolute_humidity","humidity_ratio"),
 ("atmospheric_station_pressure","sea_level_pressure_qff","sea_level_pressure_qnh","sea_level_pressure"),
 ("wind_speed","wind_direction","wind_gust_speed","wind_gust_direction","wind_force"),
 ("global_horizontal_radiation","direct_normal_radiation","diffuse_horizontal_radiation","horizontal_infrared_radiation"),
 ("total_sky_cover","sunshine_duration","dwd_daily_solar_sunshine_duration"),
-("total_precipitation","liquid_precipitation","calendar_day_precipitation","maximum_daily_precipitation","precipitation_duration","precipitation_form","dwd_daily_kl_precipitation_form","dwd_daily_rr_precipitation_depth","dwd_daily_rr_precipitation_form","dwd_daily_event","dwd_daily_rr_event"),
-("snow_depth","automatic_snow_depth","manual_snow_depth","dwd_daily_rr_snow_depth","dwd_daily_wa_snow_depth","snow_sample_depth","snow_water","snow_sample_water","fresh_snow"),
+("total_precipitation","liquid_precipitation","calendar_day_precipitation","maximum_daily_precipitation","precipitation_duration","precipitation_form","dwd_daily_kl_precipitation_form","dwd_daily_rr_precipitation_depth","dwd_daily_rr_precipitation_form","dwd_daily_event","dwd_daily_rr_event","dwd_calendar_rr_precipitation_total","dwd_calendar_rr_precipitation_max","dwd_count_precip_ge","dwd_count_event"),
+("snow_depth","automatic_snow_depth","manual_snow_depth","dwd_daily_rr_snow_depth","dwd_daily_wa_snow_depth","snow_sample_depth","snow_water","snow_sample_water","fresh_snow","dwd_calendar_rr_fresh_snow_total","dwd_calendar_rr_snow_depth_sum","dwd_count_snow_ge"),
 ("fao_reference_evaporation","evaporation","evapotranspiration"),
 )
 PATTERNS=(
@@ -69,6 +69,9 @@ def physical_key(row):
     if "_min_c" in q or q.startswith("mean_daily_temperature_min"):stat=2 if not q.startswith("mean_daily") else 4
     if "_max_c" in q or q.startswith("mean_daily_temperature_max"):stat=3 if not q.startswith("mean_daily") else 5
     coordinate=depth if depth is not None else -height if height is not None else float("inf")
+    # Threshold families sort by numeric threshold, not lexical source code.
+    threshold=re.search(r"dwd_count_(?:precip|snow)_ge_(\d+)_(\d+)_",q)
+    if threshold:coordinate=float(threshold[1]+"."+threshold[2])
     return (group,coordinate,sub,stat,row.code.casefold(),row.code)
 def ordered(rows):
     return tuple(sorted(rows,key=physical_key))
