@@ -3813,10 +3813,11 @@ def render_temperature(
         "dry_bulb_temperature_c" in df.columns
         and pd.to_numeric(df["dry_bulb_temperature_c"], errors="coerce").notna().any()
     )
+    from epw_climate_analyzer.analytical_coverage import ground_depth
     has_ground_measurement = any(
-        column in measured_ground_source.columns
+        ground_depth(column) is not None
         and pd.to_numeric(measured_ground_source[column], errors="coerce").notna().any()
-        for column in ("ground_temperature_0_10m_c", "ground_temperature_0_20m_c", "ground_temperature_0_50m_c")
+        for column in measured_ground_source.columns
     )
 
     chart_options: list[str] = []

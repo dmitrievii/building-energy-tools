@@ -147,14 +147,26 @@ def canonical_heatmap_layout(native_matrix):
     matrix.columns.name="date"
     return matrix
 
+def chart_options(field):
+    circular="direction" in field.quantity or field.statistic in ("direction","paired_max_direction")
+    if field.statistic=="category":return ("Category time series","Category frequency")
+    charts=["Time series / Profile"]
+    if not circular:
+        if field.resolution in ("10min","hourly","daily","monthly"):
+            charts.append("Heat map")
+        charts.extend(("Duration curve","Histogram"))
+        if field.resolution in ("10min","hourly","daily"):
+            charts.extend(("Monthly boxplot","Monthly violin plot"))
+    return tuple(charts)
+
 def admission(field,frame):
     circular="direction" in field.quantity or field.statistic in ("direction","paired_max_direction")
     fixed=field.resolution in ("10min","hourly")
     scalar=not circular and field.statistic!="category"
     state=field.quantity in SCALAR_STATE or field.quantity.startswith("ground_temperature_")
-    descriptive=fixed and scalar and state and field.statistic in SCALAR_STATS
+    descriptive=not field.native_only and fixed and scalar and state and field.statistic in SCALAR_STATS
     periods=("Native","Daily","Weekly","Monthly","Seasonal","Annual") if descriptive else ("Native",)
-    charts=["Time series / Profile"] if field.statistic!="category" else ["Category time series","Category frequency"]
+    charts=chart_options(field)
     matrix=mode=None
     if scalar:
         try:
@@ -169,11 +181,6 @@ def admission(field,frame):
                 matrix=canonical_heatmap_layout(native_matrix)
         except ValueError:
             matrix=mode=None
-        if field.resolution in ("10min","hourly","daily","monthly"):
-            charts.append("Heat map")
-        charts.extend(("Duration curve","Histogram"))
-        if field.resolution in ("10min","hourly","daily"):
-            charts.extend(("Monthly boxplot","Monthly violin plot"))
     return ReferencePolicy(tuple(charts),periods,matrix,mode,circular,field.unit,field.resolution,field.statistic)
 
 def domain_title(page,field):
@@ -193,13 +200,14 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
     from .measured_science_ui import labels
     from .p6_report import set_context
     locale=get_locale(st.session_state);t=TEXT.get(locale,TEXT["en"]);l=labels(st)
-    available={c:f for c,f in fields.items() if science.GROUPS.get(f.quantity)==page and f.values.notna().any()}
+    from .analytical_coverage import field_group,render_depth_panel
+    available={c:f for c,f in fields.items() if field_group(f)==page and f.values.notna().any()}
     if not available:st.info(l[14]);return
     state=st.session_state
     def physical_name(f):
         for label,(quantity,unit) in variables.items():
             if (quantity,unit)==(f.quantity,f.unit):return option_label(label,locale)
-        return name(Row(f.code,f.unit,f.quantity,f.statistic,f.quantity.replace("_"," ")),locale)
+        return name(Row(f.code,f.unit,f.quantity,f.statistic,f.native_title or f.quantity.replace("_"," ")),locale)
     # Native IDs disambiguate provider quantities and statistics that share a
     # physical name. Never collapse mean, min, max or total-precipitation IDs.
     code=localized_selectbox(st,state,t[9],list(available),key="r237_field_"+page,
@@ -249,6 +257,8 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
                 fig=go.Figure(go.Scatter(x=psych.dry_bulb_temperature_c,y=psych.humidity_ratio_g_kg,mode="markers"))
                 fig.update_layout(title=l[8],xaxis_title="°C",yaxis_title="g/kg dry air")
                 render_plot(fig,l[8])
+    if page=="Temperature":
+        render_depth_panel(st,available,frame.index,render_plot,locale,"r242f_ground_"+dataset.climate_id)
     n=int(frame[field.quantity].notna().sum())
     st.caption(f"{l[6]}: {n} · {l[7]}: {len(frame)-n}")
     aliases={"Time series / Profile":"series","Heat map":"heatmap","Duration curve":"frequency","Histogram":"histogram","Monthly boxplot":"boxplot","Monthly violin plot":"violin","Category time series":"category_series","Category frequency":"category_frequency"}

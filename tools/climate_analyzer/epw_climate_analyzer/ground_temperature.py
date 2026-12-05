@@ -180,10 +180,16 @@ def monthly_ground_profile(
     return frame
 
 
+def measured_ground_depths(columns):
+    """Discover exact canonical soil-temperature IDs in numeric depth order."""
+    from .analytical_coverage import ground_depth
+    return tuple(sorted(((c,ground_depth(c)) for c in columns if ground_depth(c) is not None),
+                        key=lambda pair:(pair[1],pair[0])))
+
 def measured_monthly_ground(df: pd.DataFrame) -> pd.DataFrame:
-    """Return GeoSphere measured monthly means by fixed sensor depth."""
+    """Return monthly record means at explicit measured depths."""
     rows: list[dict[str, float | int]] = []
-    for column, depth in MEASURED_GROUND_DEPTHS_M.items():
+    for column, depth in measured_ground_depths(df.columns):
         if column not in df.columns:
             continue
         values = pd.to_numeric(df[column], errors="coerce")

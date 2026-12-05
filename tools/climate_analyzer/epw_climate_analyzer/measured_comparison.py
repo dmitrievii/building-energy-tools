@@ -124,7 +124,7 @@ def _same_method(records,fields):
     # No cross-provider scientific equivalence is inferred from common units
     # or coincident nominal timestamps. Even within a provider, differing
     # networks/collections or native codes may have different methods.
-    return len({(e.provider,e.collection,f.code,f.statistic,f.reference)
+    return len({(e.provider,e.collection,f.code,f.statistic,f.reference,f.calendar)
                 for e,f in zip(records,fields)})==1
 
 def align(entries,selected,key):
@@ -145,7 +145,7 @@ def align(entries,selected,key):
     # Keep common label rows with missing values, so gaps remain explicit.
     equal_method=_same_method([entries[k] for k in slots],fields)
     exact=False
-    if equal_method and key[2] in ("10min","hourly") and fields[0].statistic in ("mean","sum","min","max") and not common_valid.empty:
+    if equal_method and not any(f.native_only for f in fields) and len({f.calendar for f in fields})==1 and key[2] in ("10min","hourly") and fields[0].statistic in ("mean","sum","min","max") and not common_valid.empty:
         try:
             # Require independently qualified aligned physical intervals, not
             # just a label collision or a date-bucket approximation.

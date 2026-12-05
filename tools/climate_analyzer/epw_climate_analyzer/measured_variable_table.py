@@ -71,6 +71,19 @@ mean_of_daily_means|Mean of daily means|Mittel der Tagesmittel|Media de medias d
 mean_of_daily_extrema|Mean of daily extrema|Mittel der Tagesextrema|Media de extremos diarios|Среднее суточных экстремумов
 provider_mean|Provider-defined mean|Anbieterspezifischer Mittelwert|Media según el proveedor|Среднее по методике поставщика
 provider_reference_value|Provider reference value|Anbieterbezugswert|Valor de referencia del proveedor|Опорное значение поставщика
+event_count|Number of days/events|Anzahl Tage/Ereignisse|Número de días/eventos|Количество дней/событий
+longest_run|Longest sequence|Längste Folge|Secuencia más larga|Наибольшая непрерывная последовательность
+provider_degree_index|Published degree index|Veröffentlichter Gradindex|Índice de grados publicado|Исходный градусный индекс
+provider_index_duration|Published index duration|Veröffentlichte Indexdauer|Duración del índice publicado|Исходная продолжительность индекса
+relative_to_norm|Relative to reference normal|Verhältnis zur Klimanorm|Relativo a la normal climática|Отношение к климатической норме
+deviation_from_norm|Deviation from reference normal|Abweichung von der Klimanorm|Desviación de la normal climática|Отклонение от климатической нормы
+relative_sunshine|Relative sunshine duration|Relative Sonnenscheindauer|Duración relativa de insolación|Относительная продолжительность сияния
+published_evaporation|Published evaporation|Veröffentlichte Verdunstung|Evaporación publicada|Исходное испарение
+total|Published total|Veröffentlichte Summe|Total publicado|Исходная сумма
+maximum|Maximum|Maximum|Máximo|Максимум
+minimum|Minimum|Minimum|Mínimo|Минимум
+snapshot|Snapshot|Momentanwert|Valor instantáneo|Мгновенное значение
+categorical|Category code / label|Kategoriecode / Bezeichnung|Código / etiqueta categórica|Код / название категории
 provider_defined|Provider-defined|Anbieterdefiniert|Definida por el proveedor|По методике поставщика""".splitlines():
     k,*v=line.split("|");STATS[k]=tuple(v)
 

@@ -69,8 +69,11 @@ def render(st,active,render_editor):
     if len(records)<2:st.info(l[7]);return
     keys=compare.choices(records)
     if not keys:st.warning(l[8]);return
+    def quantity_title(k):
+        f=next(f for e in records.values() for f in e.fields if (f.quantity,f.unit,f.resolution)==k)
+        return f"{f.native_title or k[0]} [{k[1]}] · {k[2]}"
     key=localized_selectbox(st,state,l[9],keys,key="r235c_quantity",
-        format_func=lambda k:f"{k[0]} [{k[1]}] · {k[2]}")
+        format_func=quantity_title)
     selected={}
     for k,e in records.items():
         fields=compare.options(e,key)
