@@ -1981,12 +1981,11 @@ async function epwReleaseBrowser(){
    // tree before ANY follow-up click; never retry a failed source request.
    await download.click({timeout:90000});
    await checkpoint('download-clicked');
-   // Wait for the actual activation receipt, not a particular navigation
-   // button during a rerun. Provenance and active state are asserted below.
-   const expectedActive=cats.en['source.current'].replace('{name}',selected.id+'.epw');
-   await wait(p,p.getByText(expectedActive,{exact:true}).filter({visible:true}));
+   // The Q1 failure artifact proves activation succeeded and the app
+   // navigated to Overview. The active source text is only on Climate source.
    await wait(p,overview);
    await fileIdle(p);
+   await wait(p,source);
    await checkpoint('active-navigation-committed');
    await source.click();await fileIdle(p);
    const expected=cats.en['source.current'].replace('{name}',selected.id+'.epw');

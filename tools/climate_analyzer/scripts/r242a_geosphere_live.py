@@ -76,6 +76,19 @@ def run(out):
                             sk=StationKey(key,sid);allowed=at_variables(adapter,sk)
                             codes=tuple(c for c in selected if c not in witnessed and c in allowed)
                             if not codes:continue
+                            first=pd.Timestamp(f"{year}-01-15",tz="UTC")
+                            end=first+pd.Timedelta(days=3)-pd.Timedelta(minutes=10 if key.resolution.value=="10min" else 60)
+                            # Probe the exact original values before normalization.
+                            # A simultaneously requested station pressure is a control,
+                            # never a substitute for provider-reduced pressure.
+                            raw,refs=geo.fetch_station_provider_frame(station_id=sid,start=first,end=end,
+                                provider_parameters=tuple(dict.fromkeys((*codes,"p"))),resource_id=key.collection,
+                                strict_identity=True)
+                            counts={c:int(pd.to_numeric(raw[c],errors="coerce").notna().sum()) if c in raw else 0
+                                for c in (*codes,"p")}
+                            info["samples"].append({"station":sid,"year":year,"raw_source_counts":counts,
+                                "raw_source_rows":len(raw),"source_references":refs})
+                            if not any(counts[c] for c in codes):continue
                             ds=load_at(adapter,key,sid,codes,date(year,1,15),date(year,1,17))
                             fs,refused=fields(ds)
                             observed=set();charts={}

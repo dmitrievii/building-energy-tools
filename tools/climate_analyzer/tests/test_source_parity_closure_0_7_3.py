@@ -16,19 +16,29 @@ DOC = ROOT / "CLIMATE_CORE_0_7_3.md"
 EXPECTED_MAPPED = {
     "cglo", "chim", "dd", "ddx", "ffam", "ffx", "p", "rf", "rr", "rrm", "sh", "so", "tb10", "tb20", "tb50", "tl", "tlmax", "tlmin"
 }
-EXPLICITLY_DEFERRED = {"ff", "pred", "ts", "tsmax", "tsmin", "zeitx"}
+HISTORICALLY_DEFERRED = {"ff", "pred", "ts", "tsmax", "tsmin", "zeitx"}
 
 
 from localized_legacy_contract import assert_catalog_label
 
 
 class SourceParityClosure073Tests(unittest.TestCase):
-    def test_priority_a_mapping_boundary_is_closed_and_secondary_fields_remain_explicitly_deferred(self) -> None:
-        self.assertEqual(set(FIELD_SPEC_BY_PROVIDER), EXPECTED_MAPPED)
-        self.assertTrue(EXPLICITLY_DEFERRED.isdisjoint(FIELD_SPEC_BY_PROVIDER))
+    def test_priority_a_boundary_and_explicit_r242a_extensions(self) -> None:
+        from epw_climate_analyzer.geosphere_extra_fields import EXTRA
+        from epw_climate_analyzer.geosphere import resource_spec
+        self.assertEqual(set(FIELD_SPEC_BY_PROVIDER), EXPECTED_MAPPED | HISTORICALLY_DEFERRED)
+        self.assertEqual(set(EXTRA["klima-v2-10min"]),HISTORICALLY_DEFERRED)
+        # Historical documents still accurately describe the old release.
         doc = DOC.read_text(encoding="utf-8")
-        for provider_name in sorted(EXPLICITLY_DEFERRED):
+        for provider_name in sorted(HISTORICALLY_DEFERRED):
             self.assertIn(f"`{provider_name}`", doc)
+        fixed=resource_spec("klima-v2-10min").field_by_provider
+        for code,extra in EXTRA["klima-v2-10min"].items():
+            self.assertEqual(fixed[code].canonical_name,extra.output)
+            self.assertEqual(fixed[code].scale,extra.factor)
+        self.assertNotEqual(fixed["pred"].canonical_name,fixed["p"].canonical_name)
+        self.assertNotEqual(fixed["ff"].canonical_name,fixed["ffam"].canonical_name)
+        self.assertTrue(EXTRA["klima-v2-10min"]["zeitx"].native_only)
 
     def test_remaining_page_gaps_are_source_contract_decisions_not_silent_failures(self) -> None:
         index = pd.date_range("2026-01-01", periods=24, freq="h", tz="UTC")

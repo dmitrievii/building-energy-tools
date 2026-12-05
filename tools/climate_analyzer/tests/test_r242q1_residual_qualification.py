@@ -40,3 +40,17 @@ def test_partial_persistent_does_not_evict_complete_seed_index(tmp_path,monkeypa
         assert a is b and second["index_cache"]["hit"]
         assert first["index_cache"]["builds"]==second["index_cache"]["builds"]
     finally:cache.clear()
+
+
+def test_hourly_witness_does_not_stop_on_old_unqualified_clock():
+    archive=SimpleNamespace(start=pd.Timestamp("1990-01-01",tz="UTC"),
+        end=pd.Timestamp("2024-12-31",tz="UTC"),station_id="00044",minutes=60)
+    raw=BytesIO()
+    with ZipFile(raw,"w") as z:
+        z.writestr("produkt_test.txt","STATIONS_ID;MESS_DATUM;V_TE002;eor\n"
+            "44;1990010100;12;eor\n"
+            "44;2024010100;3;eor\n")
+    d={}
+    got=candidate_windows(archive,raw.getvalue(),("V_TE002",),diagnostics=d)
+    assert str(got["V_TE002"][0])=="2023-12-31"
+    assert d["V_TE002"]=={"raw_nonmissing":2,"clock_admitted":1,"clock_refused":1}

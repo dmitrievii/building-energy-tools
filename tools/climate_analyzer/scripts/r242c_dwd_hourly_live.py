@@ -69,7 +69,10 @@ def qualify(product,rows,archives):
             if not set(mapping)-witnessed:break
             try:
                 payload=dwd._get(a.url)
-                windows=candidate_windows(a,payload,set(mapping)-witnessed)
+                discovery={}
+                windows=candidate_windows(a,payload,set(mapping)-witnessed,diagnostics=discovery)
+                info["samples"].append({"station":a.station_id,"archive":a.url,"sha256":sha256(payload).hexdigest(),
+                    "discovery":discovery,"candidate_dates":{k:[str(v[0]),str(v[1])] for k,v in windows.items()}})
                 adapter=DWDProviderAdapter(catalogue_loader=lambda _:(rows,(a,)),fixed_get=lambda _:payload)
                 for code,(first,last) in windows.items():
                     ds=load_dataset(adapter,COLLECTIONS[1],a.station_id,(product+":"+code,),first,last)
