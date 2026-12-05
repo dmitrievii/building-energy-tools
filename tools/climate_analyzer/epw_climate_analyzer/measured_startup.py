@@ -322,17 +322,22 @@ def catalogue_gaps(snapshot):
 
 def get_browser_index():
     began=perf_counter();snapshot=None;source="none";local_errors=[];index_cache={}
+    # Rank by the tiny validated manifest before decoding the large index.
+    # This preserves one retained index and avoids evicting it on each rerun.
+    choices=[]
     for p,label in ((path(),"persistent"),(seed_path(),"bundled")):
         try:
-            candidate,receipt=_index(p,with_receipt=True)
-            # Do not let an incomplete persistent generation hide a complete
-            # bundled provider catalogue after a failed cloud acquisition.
-            complete=set(candidate["catalogues"])==set(candidate["providers"]) and not candidate["errors"]
-            if snapshot is None or complete:
-                snapshot,index_cache,source=candidate,receipt,label
-            if complete:break
+            with _connect(p) as db:manifest=_manifest(db)
+            complete=set(manifest["counts"])==set(at.provider_specs()) and not manifest["errors"]
+            choices.append((not complete,label!="persistent",p,label))
         except Exception as exc:
             if p.exists():local_errors.append(type(exc).__name__+": "+str(exc))
+    for _,_,p,label in sorted(choices,key=lambda x:x[:2]):
+        try:
+            snapshot,index_cache=_index(p,with_receipt=True);source=label
+            break
+        except Exception as exc:
+            local_errors.append(type(exc).__name__+": "+str(exc))
     age=None if snapshot is None else max(0,time()-snapshot["created"])
     stale=snapshot is None or age>=TTL or bool(snapshot["errors"])
     if snapshot is not None:

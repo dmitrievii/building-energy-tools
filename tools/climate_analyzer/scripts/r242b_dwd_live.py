@@ -50,7 +50,7 @@ def run(out):
                 if first>last:continue
                 ds=load_dataset(local,key,a.station_id,selected,first,last)
                 cov=ds.data.attrs[ATTR]
-                found={r["code"].split(":")[1] for r in cov["fields"] if r["numeric"]}
+                found={r["code"].split(":")[1] for r in cov["fields"] if r["numeric"]+r["native_text"]}
                 fs,refused=fields(ds)
                 if refused:raise ValueError("Unqualified chart bindings: "+str(refused))
                 charts={}
@@ -64,6 +64,25 @@ def run(out):
                     "header":header,"observed":sorted(found),"charts":charts,"coverage":cov})
                 if witnessed==set(mapping):break
             except Exception as exc:info["samples"].append({"station":a.station_id,"error":str(exc)})
+        if set(mapping)-witnessed:
+            from scripts.r242q1_witness import candidate_windows,diverse_archives
+            for a in diverse_archives([a for a in archives if a.product==product],24):
+                if not set(mapping)-witnessed:break
+                try:
+                    payload=dwd._get(a.url)
+                    windows=candidate_windows(a,payload,set(mapping)-witnessed)
+                    local=DWDProviderAdapter(catalogue_loader=lambda _:(rows,(a,)),fixed_get=lambda _:payload)
+                    for code,(first,last) in windows.items():
+                        ds=load_dataset(local,key,a.station_id,(product+":"+code,),first,last)
+                        fs,refused=fields(ds)
+                        if refused:raise ValueError(str(refused))
+                        f=next(iter(fs.values()))
+                        if not f.values.notna().any():continue
+                        policy=admission(f,project(f))
+                        witnessed.add(code)
+                        info["samples"].append({"station":a.station_id,"archive":a.url,"sha256":sha256(payload).hexdigest(),
+                            "date_range":[str(first),str(last)],"observed":[code],"charts":list(policy.charts),"coverage":ds.data.attrs[ATTR]})
+                except Exception as exc:info["samples"].append({"station":a.station_id,"archive":a.url,"error":str(exc)})
         info["witnessed"]=sorted(witnessed)
         info["unobserved"]=sorted(set(mapping)-witnessed)
         if info["unobserved"]:report["errors"].append({"product":product,"unobserved":info["unobserved"]})

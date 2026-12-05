@@ -63,6 +63,25 @@ def qualify(product,rows,archives):
                 if witnessed==set(mapping):break
             except Exception as exc:info["samples"].append({"station":a.station_id,"year":year,"error":str(exc)})
         if witnessed==set(mapping):break
+    if set(mapping)-witnessed:
+        from scripts.r242q1_witness import candidate_windows,diverse_archives
+        for a in diverse_archives(all_files,32):
+            if not set(mapping)-witnessed:break
+            try:
+                payload=dwd._get(a.url)
+                windows=candidate_windows(a,payload,set(mapping)-witnessed)
+                adapter=DWDProviderAdapter(catalogue_loader=lambda _:(rows,(a,)),fixed_get=lambda _:payload)
+                for code,(first,last) in windows.items():
+                    ds=load_dataset(adapter,COLLECTIONS[1],a.station_id,(product+":"+code,),first,last)
+                    fs,refused=fields(ds)
+                    if refused:raise ValueError(str(refused))
+                    f=next(iter(fs.values()))
+                    if not f.values.notna().any():continue
+                    policy=admission(f,project(f))
+                    witnessed.add(code)
+                    info["samples"].append({"station":a.station_id,"archive":a.url,"sha256":sha256(payload).hexdigest(),
+                        "date_range":[str(first),str(last)],"observed":[code],"charts":list(policy.charts),"coverage":ds.data.attrs[ATTR]})
+            except Exception as exc:info["samples"].append({"station":a.station_id,"archive":a.url,"error":str(exc)})
     info["witnessed"]=sorted(witnessed)
     info["unobserved"]=sorted(set(mapping)-witnessed)
     return product,info

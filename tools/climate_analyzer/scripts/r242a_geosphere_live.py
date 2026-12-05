@@ -55,6 +55,38 @@ def run(out):
                          "charts":charts,"refused":refused,"coverage":cov})
                     if fixed and set(selected)<=witnessed:break
                 except Exception as exc:info["samples"].append({"station":sid,"error":str(exc)})
+            # Previous qualification used only four stations in June 2024.
+            # Search independent station epochs, prioritising low elevations
+            # for reduced pressure, and keep each exact source receipt.
+            if fixed and set(selected)-witnessed:
+                stations=geo.station_catalog(meta).copy()
+                stations=stations.sort_values(["elevation_m","station_id"],na_position="last")
+                attempts=0
+                for year in (2024,2020,2010,2000,1990):
+                    if not set(selected)-witnessed or attempts>=60:break
+                    stamp=pd.Timestamp(f"{year}-01-15",tz="UTC")
+                    lo=pd.to_datetime(stations.valid_from,utc=True,errors="coerce")
+                    hi=pd.to_datetime(stations.valid_to,utc=True,errors="coerce")
+                    active=stations.loc[(lo.isna()|lo.le(stamp))&(hi.isna()|hi.ge(stamp))]
+                    # Diverse low-elevation sites and historic station IDs.
+                    for sid in active.station_id.astype(str).head(12):
+                        if not set(selected)-witnessed or attempts>=60:break
+                        attempts+=1
+                        try:
+                            sk=StationKey(key,sid);allowed=at_variables(adapter,sk)
+                            codes=tuple(c for c in selected if c not in witnessed and c in allowed)
+                            if not codes:continue
+                            ds=load_at(adapter,key,sid,codes,date(year,1,15),date(year,1,17))
+                            fs,refused=fields(ds)
+                            observed=set();charts={}
+                            for code,f in fs.items():
+                                if not f.values.notna().any():continue
+                                p=admission(f,project(f));observed.add(code)
+                                charts[code]=list(p.charts)
+                            witnessed.update(observed)
+                            info["samples"].append({"station":sid,"year":year,"observed":sorted(observed),
+                                "charts":charts,"refused":refused,"coverage":ds.data.attrs[ATTR]})
+                        except Exception as exc:info["samples"].append({"station":sid,"year":year,"error":str(exc)})
             info["witnessed"]=sorted(witnessed)
             info["unobserved_sample_fields"]=sorted(set(selected)-witnessed)
             if fixed and set(selected)-witnessed:

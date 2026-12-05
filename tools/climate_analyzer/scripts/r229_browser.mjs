@@ -1213,7 +1213,10 @@ async function waitExplorerFigure(p,view,resolution,{aggregation='Native',compar
  while(Date.now()<deadline){
    const exceptions=p.getByTestId('stException').filter({visible:true});
    assert.equal(await exceptions.count(),0,'Application exception: '+(await exceptions.allTextContents()).join('\n'));
-   if(await receipt.count()===1&&(await receipt.innerText()).includes(token)){
+   // Take one DOM snapshot: a rerun can insert an outgoing and incoming
+   // element between count() and innerText(). Never accept duplicate receipts.
+   const texts=await receipt.allInnerTexts();
+   if(texts.length===1&&texts[0].includes(token)){
      const proof=await p.evaluate(({view,aggregation,resolution,comparison,heatmapPeriod})=>{
        const graphs=[...document.querySelectorAll('[data-testid="stPlotlyChart"] .js-plotly-plot')].filter(el=>el.getBoundingClientRect().width>0&&el.getBoundingClientRect().height>0&&el._fullLayout&&el.data?.length);
        if(graphs.length!==1)return null;
@@ -1276,8 +1279,7 @@ async function qualifyPhysicalDomain(p,country,sourceCsv=null){
  assert.ok(value.includes(' | annual | series'),'Incorrect native annual diagram route: '+value);
  if(process.env.IGE_R237_CANONICAL==='1'){
    const canonical=p.locator('.st-key-_r237_canonical_receipt').filter({visible:true});
-   await wait(p,canonical);
-   assert.ok((await canonical.innerText()).includes('Time series / Profile | annual | record_statistics'));
+   await p.waitForFunction(()=>{const nodes=[...document.querySelectorAll('.st-key-_r237_canonical_receipt')].filter(e=>e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0);return nodes.length===1&&nodes[0].innerText.includes('Time series / Profile | annual | record_statistics')},null,{timeout:120000});
    const scope=country==='DEU'?'precipitation':'temperature';
    const control=p.locator('.st-key-explorer_'+scope+'_chart_type__i18n_en').filter({visible:true});
    await wait(p,control);
@@ -1979,6 +1981,10 @@ async function epwReleaseBrowser(){
    // tree before ANY follow-up click; never retry a failed source request.
    await download.click({timeout:90000});
    await checkpoint('download-clicked');
+   // Wait for the actual activation receipt, not a particular navigation
+   // button during a rerun. Provenance and active state are asserted below.
+   const expectedActive=cats.en['source.current'].replace('{name}',selected.id+'.epw');
+   await wait(p,p.getByText(expectedActive,{exact:true}).filter({visible:true}));
    await wait(p,overview);
    await fileIdle(p);
    await checkpoint('active-navigation-committed');

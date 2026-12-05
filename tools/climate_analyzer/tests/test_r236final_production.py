@@ -19,6 +19,7 @@ def test_real_index_receipt_reuses_public_index(tmp_path,monkeypatch):
     target=tmp_path/"measured.sqlite"
     startup.write_snapshot(target,fixture(),require_complete=False)
     monkeypatch.setattr(startup,"path",lambda:target)
+    monkeypatch.setattr(startup,"seed_path",lambda:tmp_path/"no-bundled-fixture.sqlite")
     monkeypatch.setattr(startup,"request_refresh",lambda:False)
     monkeypatch.setenv("IGE_R236_STARTUP","1")
     cache=pool("r236_public_catalogue_index",16*MIB,1);cache.clear()
