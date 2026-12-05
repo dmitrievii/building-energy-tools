@@ -226,8 +226,11 @@ def render_analysis(legacy,dataset):
     st.caption(f"{dataset.location.city} · {dataset.provenance.dataset} · {text(dataset.data.attrs['canonical_native_resolution'])}")
     data=dataset.data
     if page in science.PAGES and science.applicable(dataset):
-        from .measured_science_ui import render_domain
-        render_domain(st,dataset,page,physical)
+        shared=getattr(legacy,"render_measured_domain",None)
+        if shared is not None:shared(dataset,page,physical)
+        else:
+            from .measured_science_ui import render_domain
+            render_domain(st,dataset,page,physical)
     elif page in ("Overview","Data Quality"):
         table=coverage_table(dataset).rename(columns={
             "Variable":text("variable"),"Unit":text("unit"),"Numeric":text("native_count"),

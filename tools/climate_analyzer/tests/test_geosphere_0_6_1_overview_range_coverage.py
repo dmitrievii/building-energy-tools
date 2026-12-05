@@ -104,7 +104,9 @@ class GeoSphere061RuntimeCapabilityTests(unittest.TestCase):
     def test_generic_explorer_filters_to_actual_numeric_columns(self) -> None:
         source = APP.read_text(encoding="utf-8")
         self.assertIn("available_labels = [", source)
-        self.assertIn("VARIABLES[label][0] in df.columns", source)
+        self.assertIn("specs=VARIABLES if variable_specs is None else variable_specs", source)
+        self.assertIn("specs[label][0] in df.columns", source)
+        self.assertIn('pd.to_numeric(df[specs[label][0]], errors="coerce").notna().any()', source)
         self.assertIn("selected_default = default_variable if default_variable in available_labels", source)
 
     def test_temperature_only_historical_preparation_is_valid_without_psychrometrics(self) -> None:

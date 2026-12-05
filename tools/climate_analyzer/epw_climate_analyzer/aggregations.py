@@ -564,11 +564,12 @@ def monthly_hour_matrix(df: pd.DataFrame, column: str, aggfunc: str = "mean") ->
     ).T
 
 
-def duration_curve(df: pd.DataFrame, column: str, ascending: bool = False) -> pd.DataFrame:
+def duration_curve(df: pd.DataFrame, column: str, ascending: bool = False, *, record_counts: bool = False) -> pd.DataFrame:
     """Return a sorted duration curve with both record rank and physical duration."""
     values = df[column].dropna().sort_values(ascending=ascending).reset_index(drop=True)
     out = pd.DataFrame({"rank_hour": range(1, len(values) + 1), column: values})
-    out["duration_hours"] = out["rank_hour"].astype(float) * native_interval_hours(df)
+    if not record_counts:
+        out["duration_hours"] = out["rank_hour"].astype(float) * native_interval_hours(df)
     out["exceedance_fraction"] = out["rank_hour"] / max(len(out), 1)
     return out
 

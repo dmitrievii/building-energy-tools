@@ -239,7 +239,7 @@ def render_controls(st,bundle,row,activate,*,widget_prefix=""):
             st.error(str(exc))
 
 PAGES=("Climate File Source","Overview","Time Series and Overlay","Data Quality")
-def render_analysis(st,dataset,render_source,nav_area=None):
+def render_analysis(st,dataset,render_source,nav_area=None,*,render_measured_domain=None):
     from .sidebar_layout import render_navigation
     import plotly.graph_objects as go
     state=st.session_state;label,_=labels(st);f=dataset.data
@@ -256,8 +256,10 @@ def render_analysis(st,dataset,render_source,nav_area=None):
     st.download_button(label[5],f.to_csv(index_label="reference_timestamp_utc").encode("utf-8"),
         file_name=f"meteoswiss_{n}_{sid}_{res}.csv",mime="text/csv",key="r233c3_native_download")
     if page in science.PAGES and science.applicable(dataset):
-        from .measured_science_ui import render_domain
-        render_domain(st,dataset,page,physical)
+        if render_measured_domain is not None:render_measured_domain(dataset,page,physical)
+        else:
+            from .measured_science_ui import render_domain
+            render_domain(st,dataset,page,physical)
         return
     if page in ("Overview","Data Quality"):
         st.subheader(label[11])

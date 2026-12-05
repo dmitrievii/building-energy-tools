@@ -628,7 +628,8 @@ async function fileIdle(p){
  let quiet=0;
  await p.waitForTimeout(350);
  while(Date.now()<deadline){
-   assert.equal(await p.getByTestId('stException').filter({visible:true}).count(),0);
+   const exceptions=p.getByTestId('stException').filter({visible:true});
+   assert.equal(await exceptions.count(),0,'Application exception: '+(await exceptions.allTextContents()).join('\n'));
    const busy=await p.locator('[data-testid="stStatusWidget"]').filter({visible:true}).count();
    if(!busy){if(++quiet>=5)return;}else quiet=0;
    await p.waitForTimeout(200);
@@ -1042,6 +1043,71 @@ async function swissBrowser(){
    throw e;
  }finally{await context.close();}
 }
+
+// R2.37: qualify the committed native selector and the rendered scientific
+// figure, rather than a global busy indicator that includes chart UI work.
+async function selectExplorerOption(p,widget,value,committed){
+ await wait(p,widget);
+ const opt=p.getByRole('option',{name:value,exact:true}).filter({visible:true});
+ const combo=widget.getByRole('combobox').filter({visible:true});
+ const openers=[
+   async()=>{const b=widget.locator('button[aria-haspopup="listbox"]').filter({visible:true});if(await b.count()===1&&await b.getAttribute('aria-expanded')!=='true')await b.click({timeout:5000});},
+   async()=>{await combo.focus();await combo.press('ArrowDown');},
+   async()=>{await combo.click({timeout:5000});},
+   async()=>{const b=widget.locator('[data-baseweb="select"]').filter({visible:true});if(await b.count()===1)await b.click({timeout:5000});}
+ ];
+ for(const action of openers){
+   if(await opt.count()===1)break;
+   try{await action();await opt.waitFor({state:'visible',timeout:3500});}catch(e){if(!/Timeout|detached/i.test(String(e)))throw e;}
+ }
+ assert.equal(await opt.count(),1,'Explorer native option not uniquely available: '+value);
+ await opt.click();
+ return await committed();
+}
+async function waitExplorerFigure(p,view,resolution,{aggregation='Native'}={}){
+ const deadline=Date.now()+120000;
+ const receipt=p.locator('.st-key-_r237_canonical_receipt').filter({visible:true});
+ const token=view+' | '+resolution+' | record_statistics';
+ while(Date.now()<deadline){
+   const exceptions=p.getByTestId('stException').filter({visible:true});
+   assert.equal(await exceptions.count(),0,'Application exception: '+(await exceptions.allTextContents()).join('\n'));
+   if(await receipt.count()===1&&(await receipt.innerText()).includes(token)){
+     const proof=await p.evaluate(({view,aggregation,resolution})=>{
+       const graphs=[...document.querySelectorAll('[data-testid="stPlotlyChart"] .js-plotly-plot')].filter(el=>el.getBoundingClientRect().width>0&&el.getBoundingClientRect().height>0&&el._fullLayout&&el.data?.length);
+       if(graphs.length!==1)return null;
+       const g=graphs[0],l=g._fullLayout,types=g.data.map(t=>t.type||'scatter');
+       const title=String(l.title?.text||'');
+       const axis=l.xaxis||{};
+       const valid=view==='Time series / Profile'?types.includes('scatter')&&title.includes(' · '+aggregation+' · '):
+         view==='Heat map'?types.some(x=>x==='heatmap'||x==='contour'):
+         view==='Histogram'?types.includes('histogram'):
+         view==='Monthly boxplot'?types.includes('box'):
+         view==='Monthly violin plot'?types.includes('violin'):
+         view==='Duration curve'?types.includes('scatter')&&String(axis.title?.text||'').includes('frequency'):false;
+       if(!valid)return null;
+       if(view==='Time series / Profile'&&aggregation==='Native'&&resolution==='annual'){
+         const ticks=axis.ticktext||[];
+         if(axis.type!=='date'||axis.title?.text!=='Year'||!ticks.length||!ticks.every(x=>/^\d{4}$/.test(String(x))))return null;
+       }
+       const heat=(g._fullData||g.data).find(t=>t.type==='heatmap');
+       return {title,types,axisType:axis.type,axisTitle:axis.title?.text,ticktext:Array.from(axis.ticktext||[]).slice(0,20),
+         yAxisTitle:l.yaxis?.title?.text,yAxisType:l.yaxis?.type,
+         ...(heat?{heatmapRows:heat.y?.length,heatmapColumns:heat.x?.length,hourRange:Array.from(l.yaxis?.range||[])}:{}),
+         chart:view,aggregation,resolution};
+     },{view,aggregation,resolution});
+     if(proof){
+       // The next interaction must target a live, enabled native control,
+       // not an outgoing Streamlit element. The chart and receipt are both
+       // verified above; an exception is still a hard failure.
+       assert.equal(await exceptions.count(),0);
+       console.log('R237 EXPLORER FIGURE '+JSON.stringify(proof));
+       return proof;
+     }
+   }
+   await p.waitForTimeout(100);
+ }
+ throw Error('Canonical chart did not commit and render: '+token+' / '+aggregation);
+}
 async function qualifyPhysicalDomain(p,country,sourceCsv=null){
  if(process.env.IGE_R235B_SCIENCE!=='1')return;
  const spec=country==='DEU'?{page:'Precipitation and Snow',code:'JA_RR',quantity:'total_precipitation_depth_mm'}:
@@ -1064,6 +1130,18 @@ async function qualifyPhysicalDomain(p,country,sourceCsv=null){
  const value=(await receipt.innerText()).trim();
  assert.ok(value.includes(spec.code+' | '+spec.quantity+' | '),'Incorrect normalized source binding: '+value);
  assert.ok(value.includes(' | annual | series'),'Incorrect native annual diagram route: '+value);
+ if(process.env.IGE_R237_CANONICAL==='1'){
+   const canonical=p.locator('.st-key-_r237_canonical_receipt').filter({visible:true});
+   await wait(p,canonical);
+   assert.ok((await canonical.innerText()).includes('Time series / Profile | annual | record_statistics'));
+   const scope=country==='DEU'?'precipitation':'temperature';
+   const control=p.locator('.st-key-explorer_'+scope+'_chart_type__i18n_en').filter({visible:true});
+   await wait(p,control);
+   const evidence=[await waitExplorerFigure(p,'Time series / Profile','annual')];
+   evidence.push(await selectExplorerOption(p,control,'Histogram',()=>waitExplorerFigure(p,'Histogram','annual')));
+   evidence.push(await selectExplorerOption(p,control,'Time series / Profile',()=>waitExplorerFigure(p,'Time series / Profile','annual')));
+   await fs.writeFile(out+'/r237-annual-'+country+'-figures.json',JSON.stringify(evidence,null,2));
+ }
  const plot=p.getByTestId('stPlotlyChart').filter({visible:true});
  await wait(p,plot);
  // Explicit negative admission at the parent level: merely hiding children
@@ -1322,6 +1400,92 @@ async function integratedBrowser(country){
    await fs.writeFile(out+'/r235-'+country+'.json',JSON.stringify(results,null,2));
    await p.screenshot({path:out+'/r235-'+country+'-loaded.png',fullPage:true});
    await qualifyPhysicalDomain(p,country,csv);
+   if(country==='DEU'&&process.env.IGE_R237_CANONICAL==='1'){
+     // Use the same live DWD station already qualified for all five resolutions.
+     // This is a separate real hourly load, not an annual proxy or an invented EPW.
+     const source=p.locator('.st-key-_r219_nav_Climate_source_button button').filter({visible:true});
+     await wait(p,source);await source.click();await fileIdle(p);await picker(p,'geosphere','en');
+     const hourly=key+'_cdc-hourly';
+     await selectNative(p.locator('.st-key-'+key+'_resolution__i18n_en').filter({visible:true}),'Hourly');
+     await chooseMeasuredFilter(p,hourly+'_variables','en','air_temperature:TT_TU [°C]');
+     await p.locator('.st-key-'+hourly+'_load button').click();await fileIdle(p);
+     const download=p.getByRole('button',{name:'Download native CSV',exact:true}).filter({visible:true});await wait(p,download);
+     const pending=p.waitForEvent('download',{timeout:120000});await download.click();
+     const raw=await pending;await raw.saveAs(out+'/r237-hourly-DEU-source.csv');
+     const rawCsv=await fs.readFile(out+'/r237-hourly-DEU-source.csv','utf8');
+     assert.ok(rawCsv.split(/\r?\n/)[0].includes('dry_bulb_temperature_c'));
+     const group=p.locator('.st-key-_r219_group_Climate button').filter({visible:true});
+     const page=p.locator('.st-key-_r220_page_Temperature button').filter({visible:true});
+     if(!await page.isVisible()){await wait(p,group);await group.click();await fileIdle(p);}
+     await wait(p,page);await page.click();await fileIdle(p);
+     const receipt=p.locator('.st-key-_r235b_science_receipt').filter({visible:true});
+     const canonical=p.locator('.st-key-_r237_canonical_receipt').filter({visible:true});
+     await wait(p,receipt);await wait(p,canonical);
+     assert.ok((await receipt.innerText()).includes('air_temperature:TT_TU | dry_bulb_temperature_c | provider_reference_value | hourly'));
+     const control=p.locator('.st-key-explorer_temperature_chart_type__i18n_en').filter({visible:true});
+     const views=['Time series / Profile','Heat map','Duration curve','Histogram','Monthly boxplot','Monthly violin plot'];
+     const proof=[];
+     for(const view of views){
+       const started=performance.now();
+       const evidence=await selectExplorerOption(p,control,view,()=>waitExplorerFigure(p,view,'hourly'));
+       const elapsed_ms=performance.now()-started;
+       if(view==='Heat map'&&process.env.IGE_R237_FINAL==='1'){
+         // Wall clock includes actual widget interaction, rerun,
+         // serialization and browser completion, including renderer stalls.
+         assert.equal(evidence.axisType,'date','Calendar dates must be on x');
+         assert.equal(evidence.yAxisTitle,'Hour of day');
+         assert.equal(evidence.yAxisType,'linear');
+         assert.deepEqual(evidence.hourRange,[23.5,-0.5]);
+         assert.equal(evidence.heatmapRows,24,'Canonical grid must have 24 hour rows');
+         assert.ok(evidence.heatmapColumns>=365,'Expected at least one year of daily columns');
+         assert.ok(elapsed_ms<=15000,'One-year heatmap activation exceeds 15 s: '+elapsed_ms+' ms');
+       }
+       proof.push({view,status:'PASS',figure:evidence,elapsed_ms});
+       await fs.writeFile(out+'/r237-hourly-DEU-progress.json',JSON.stringify(proof,null,2));
+     }
+     await selectExplorerOption(p,control,'Time series / Profile',()=>waitExplorerFigure(p,'Time series / Profile','hourly'));
+     const periods=p.locator('.st-key-explorer_temperature_aggregation').filter({visible:true});
+     const monthly=await selectExplorerOption(p,periods,'Monthly',()=>waitExplorerFigure(p,'Time series / Profile','hourly',{aggregation:'Monthly'}));
+     proof.push({view:'Monthly descriptive profile',status:'PASS',figure:monthly});
+     // Native is the internal enum, not the accessible English option.
+     // HF2 actually opened the menu and found "Native observations".
+     const nativeLabel=cats.en['explorer.native'];
+     assert.ok(nativeLabel&&nativeLabel!=='Native','Missing localized native aggregation label');
+     const native=await selectExplorerOption(p,periods,nativeLabel,()=>waitExplorerFigure(p,'Time series / Profile','hourly'));
+     proof.push({view:'Monthly → Native',status:'PASS',displayLabel:nativeLabel,figure:native});
+     await fs.writeFile(out+'/r237-hourly-DEU-progress.json',JSON.stringify(proof,null,2));
+     const normalized=p.getByRole('button',{name:'Normalized value',exact:true}).filter({visible:true});
+     await wait(p,normalized);
+     const normalizedPending=p.waitForEvent('download',{timeout:120000});await normalized.click();
+     const result=await normalizedPending;await result.saveAs(out+'/r237-hourly-DEU-normalized.csv');
+     const normalizedCsv=await fs.readFile(out+'/r237-hourly-DEU-normalized.csv','utf8');
+     function values(csv,normalized){
+       const lines=csv.replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/);
+       const header=lines.shift().split(',');const i=header.indexOf('dry_bulb_temperature_c');
+       assert.ok(i>=1);
+       assert.equal(header[0],normalized?'reference_label':'MESS_DATUM');
+       if(normalized)assert.deepEqual(header,['reference_label','dry_bulb_temperature_c'],'Internal calendar or provenance columns leaked into normalized CSV');
+       const seen=new Set();
+       return lines.map(line=>{
+         const cells=line.split(',');
+         assert.equal(cells.length,header.length,'Malformed source CSV row');
+         const label=cells[0];
+         assert.match(label,/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\+00:00$/);
+         const t=Date.parse(label);assert.ok(Number.isFinite(t)&&!seen.has(t),'Invalid or duplicate native reference label');
+         seen.add(t);
+         const v=cells[i]===''?null:Number(cells[i]);
+         assert.ok(v===null||Number.isFinite(v),'Nonfinite temperature');
+         return [label,v];
+       });
+     }
+     const original=values(rawCsv,false),selected=values(normalizedCsv,true);
+     assert.ok(original.length>24);assert.deepEqual(selected,original,'Hourly source record labels or values changed');
+     const valid=original.filter(([,v])=>v!==null).length;
+     const missing=original.length-valid;
+     assert.ok(valid>0);
+     await fs.writeFile(out+'/r237-hourly-DEU.json',JSON.stringify({station:spec.id,records:original.length,valid,missing,sourceIdentity:'air_temperature:TT_TU',sourceParity:true,exactReferenceLabels:true,first:original[0][0],last:original.at(-1)[0],proof},null,2));
+     await p.screenshot({path:out+'/r237-hourly-DEU.png',fullPage:true});
+   }
  }catch(e){
    await p.screenshot({path:out+'/r235-'+country+'-failure.png',fullPage:true});
    await fs.writeFile(out+'/r235-'+country+'-failure.json',JSON.stringify({error:String(e),body:(await p.locator('body').innerText()).slice(0,20000),popups:await p.getByRole('option').allTextContents()},null,2));

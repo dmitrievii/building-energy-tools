@@ -198,6 +198,17 @@ def _format_profile_period(fig,df,aggregation):
     from .calendar_heatmap_axes import set_period_axis_scope,apply_monthly_axes
     from .period_display import format_plotted_time
     set_period_axis_scope(fig,df,aggregation=aggregation)
+    reference=df.attrs.get("r237_reference_resolution") if aggregation=="Native" else None
+    formats={"annual":"%Y","monthly":"%Y-%m","daily":"%Y-%m-%d"}
+    if reference in formats:
+        meta=dict(fig.layout.meta or {})
+        meta["r237_native_reference_axis"]=reference
+        fig.update_layout(meta=meta)
+        for trace in fig.data:
+            hover=str(trace.hovertemplate or "")
+            token="%{x|"+formats[reference]+"}"
+            trace.hovertemplate=hover.replace("%{x}",token) if "%{x}" in hover else token+"<br>"+hover
+        return apply_monthly_axes(fig)
     if aggregation=="Daily":
         for trace in fig.data:
             xs=getattr(trace,"x",None)
@@ -218,10 +229,11 @@ def _format_profile_period(fig,df,aggregation):
             if xs is None or len(xs)==0 or not isinstance(xs[0],(pd.Timestamp,np.datetime64,datetime,date)):
                 continue
             hover=str(trace.hovertemplate or "")
+            token="%{x|%Y-%m-%d %H:%M}" if reference in ("hourly","10min") else "%{x|%d.%m at %H:%M}"
             if "%{x}" in hover:
-                trace.hovertemplate=hover.replace("%{x}","%{x|%d.%m at %H:%M}")
+                trace.hovertemplate=hover.replace("%{x}",token)
             else:
-                trace.hovertemplate="%{x|%d.%m at %H:%M}<br>"+hover
+                trace.hovertemplate=token+"<br>"+hover
     return apply_monthly_axes(fig)
 
 
@@ -593,21 +605,23 @@ def duration_chart(df: pd.DataFrame, column: str, title: str, unit: str, ascendi
             apply_duration_axis(fig,endpoint)
     return fig
 
-def histogram_chart(df: pd.DataFrame, column: str, title: str, unit: str, bins: int = 40) -> go.Figure:
-    """Create an interactive histogram weighted by physical source-record duration."""
+def histogram_chart(df: pd.DataFrame, column: str, title: str, unit: str, bins: int = 40, *, record_counts: bool = False) -> go.Figure:
+    """Histogram weighted by proven duration, or explicitly by record count."""
     data = df[[column]].dropna().copy()
-    data["_duration_hours"] = native_interval_hours(df)
+    weight = "_record_count" if record_counts else "_duration_hours"
+    axis_label = "Number of observations" if record_counts else "Hours"
+    data[weight] = 1 if record_counts else native_interval_hours(df)
     fig = px.histogram(
         data,
         x=column,
-        y="_duration_hours",
+        y=weight,
         histfunc="sum",
         nbins=bins,
         title=title,
-        labels={column: unit, "_duration_hours": "Hours"},
+        labels={column: unit, weight: axis_label},
         color_discrete_sequence=[metric_color(column)],
     )
-    fig.update_layout(template=PLOT_TEMPLATE, yaxis_title="Hours", margin=dict(l=40, r=20, t=70, b=45))
+    fig.update_layout(template=PLOT_TEMPLATE, yaxis_title=axis_label, margin=dict(l=40, r=20, t=70, b=45))
     lo, hi = _axis_limits_for_column(column, data[column], pad_fraction=0.03)
     if lo is not None or hi is not None:
         fig.update_xaxes(range=[lo, hi], autorangeoptions=dict(minallowed=lo, maxallowed=hi))
