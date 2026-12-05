@@ -300,37 +300,43 @@ def request_refresh(target=None,builder=None,*,now=None):
         _last_attempt=moment;_future=_executor.submit(_refresh,target,builder)
         return True
 
+def catalogue_gaps(snapshot):
+    """Report all missing providers, native resolutions and product archives."""
+    from .dwd import products_for
+    from .dwd_daily import PRODUCTS as DAILY
+    from .dwd_calendar_products import PRODUCTS as CALENDAR
+    manifest=snapshot.get("manifest",{})
+    gaps={}
+    missing=sorted(set(snapshot["providers"])-set(snapshot["catalogues"]))
+    if missing:gaps["providers"]=missing
+    expected={"10min":set(products_for(10)),"hourly":set(products_for(60)),
+        "daily":set(DAILY),"monthly":set(CALENDAR),"annual":set(CALENDAR)}
+    actual={"10min":manifest.get("dwd_10min_products",()),
+        "hourly":manifest.get("dwd_hourly_products",()),
+        "daily":manifest.get("dwd_daily_products",()),
+        **manifest.get("dwd_calendar_products",{})}
+    for res,products in expected.items():
+        absent=sorted(products-set(actual.get(res,())))
+        if absent:gaps["dwd/"+res]=absent
+    return gaps
+
 def get_browser_index():
     began=perf_counter();snapshot=None;source="none";local_errors=[];index_cache={}
     for p,label in ((path(),"persistent"),(seed_path(),"bundled")):
-        try:snapshot,index_cache=_index(p,with_receipt=True);source=label;break
+        try:
+            candidate,receipt=_index(p,with_receipt=True)
+            # Do not let an incomplete persistent generation hide a complete
+            # bundled provider catalogue after a failed cloud acquisition.
+            complete=set(candidate["catalogues"])==set(candidate["providers"]) and not candidate["errors"]
+            if snapshot is None or complete:
+                snapshot,index_cache,source=candidate,receipt,label
+            if complete:break
         except Exception as exc:
             if p.exists():local_errors.append(type(exc).__name__+": "+str(exc))
     age=None if snapshot is None else max(0,time()-snapshot["created"])
     stale=snapshot is None or age>=TTL or bool(snapshot["errors"])
-    if snapshot is not None and "dwd" in snapshot["catalogues"]:
-        catalog=snapshot["catalogues"]["dwd"]
-        if any("daily" in x for x in catalog.get("available_resolutions",()) if isinstance(x,(tuple,list))):
-            from .dwd_daily import PRODUCTS
-            stale=stale or not set(PRODUCTS)<=set(snapshot["manifest"].get("dwd_daily_products",()))
-    if snapshot is not None and "dwd" in snapshot["catalogues"]:
-        from .dwd_calendar_products import PRODUCTS as CALENDAR_PRODUCTS
-        for res in ("monthly","annual"):
-            if any(res in x for x in snapshot["catalogues"]["dwd"].get("available_resolutions",()) if isinstance(x,(tuple,list))):
-                stale=stale or not set(CALENDAR_PRODUCTS)<=set(snapshot["manifest"].get("dwd_calendar_products",{}).get(res,()))
-    if snapshot is not None and "dwd" in snapshot["catalogues"]:
-        catalog=snapshot["catalogues"]["dwd"]
-        if any("hourly" in x for x in catalog.get("available_resolutions",()) if isinstance(x,(tuple,list))):
-            from .dwd import products_for
-            stale=stale or not set(products_for(60))<=set(snapshot["manifest"].get("dwd_hourly_products",()))
-    # Old compatible seed stays visible while newly admitted products are
-    # acquired by the existing nonblocking refresh. No provider work on typing.
-    if snapshot is not None and "dwd" in snapshot["catalogues"]:
-        catalog=snapshot["catalogues"]["dwd"]
-        has_ten=any("10min" in x for x in catalog.get("available_resolutions",()) if isinstance(x,(tuple,list)))
-        if has_ten:
-            from .dwd import products_for
-            stale=stale or not set(products_for(10))<=set(snapshot["manifest"].get("dwd_10min_products",()))
+    if snapshot is not None:
+        stale=stale or bool(catalogue_gaps(snapshot))
     if stale:request_refresh()
     with _lock:running=_future is not None and not _future.done();error=_last_error
     return snapshot,dict(source=source,snapshot_id=None if snapshot is None else snapshot["id"],

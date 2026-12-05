@@ -67,9 +67,6 @@ def attach(frame,fields,resolution,start,stop,*,absent_columns=(),allow_native_t
         else:
             finite=np.isfinite(numeric.to_numpy(dtype=float,na_value=np.nan))
             native=(source.notna() & numeric.isna()).to_numpy(dtype=bool) if allow_native_text else np.zeros(len(source),dtype=bool)
-        if col in native_token_columns:
-            finite=np.zeros(len(source),dtype=bool)
-            native=source.notna().to_numpy(dtype=bool)
         present=finite|native
         count=int(finite.sum());text_count=int(native.sum());total=count+text_count
         denominator=expected if expected is not None and expected>=total else None

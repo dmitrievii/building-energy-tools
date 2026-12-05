@@ -45,12 +45,6 @@ GROUPS.update({"air_temperature_0_05m_provider_reference_c":PAGES[0],"sea_level_
                "geopotential_height_700hpa_m":PAGES[1],"geopotential_height_850hpa_m":PAGES[1],
                "wind_gust_direction_deg":PAGES[4],"fao_reference_evaporation_mm":PAGES[5],
                "ground_temperature_0_05m_c":PAGES[0]})
-GROUPS.update({
-    "air_temperature_0_05m_max_c":PAGES[0],
-    "air_temperature_0_05m_provider_reference_c":PAGES[0],
-    "sea_level_pressure_provider_reduced_pa":PAGES[1],
-    "wind_vector_mean_speed_m_s":PAGES[4],
-})
 
 @dataclass(frozen=True)
 class Field:
@@ -76,7 +70,9 @@ class Field:
             raise ValueError("Physical bounds must match source labels")
 
 def group_for(field):
-    return field.domain or field.page or GROUPS.get(field.quantity)
+    if field.domain or field.page:return field.domain or field.page
+    if field.quantity.startswith("ground_temperature_"):return PAGES[0]
+    return GROUPS.get(field.quantity)
 
 # Exact DWD KL identity; means of daily extrema are NOT period extrema;
 # Beaufort scale remains Beaufort; total precipitation is not liquid-only.
@@ -264,6 +260,9 @@ def _dwd(dataset):
                 if extra:
                     out[code]=Field(native_id,q,extra.unit,stat,res,reference,hourly_values(q,f[code]),
                                     evidence=extra.label+"; "+m.get("description",""))
+                elif stat=="category":
+                    values=_physical(f[code],q).map(lambda v:str(int(v)) if pd.notna(v) and float(v).is_integer() else pd.NA).astype("string")
+                    out[code]=Field(native_id,q,_unit(q),stat,res,reference,values,evidence=EXTRA_10MIN[field].description)
                 else:
                     out[code]=_field(native_id,q,stat,res,reference,f[code],evidence=(EXTRA_10MIN[field].description+"; " if minutes==10 and field in EXTRA_10MIN else "")+m.get("description",""))
             elif res=="daily" and ":" in code:
@@ -329,8 +328,19 @@ def _at_native_scalar(dataset,code,m,res):
 def _at(dataset):
     f=dataset.data;a=f.attrs;res=a["canonical_native_resolution"]
     meta=a.get("geosphere_parameter_metadata",{});out={};refused={}
+    from .ground_temperature import native_monthly_ground_frame
+    ground=native_monthly_ground_frame(dataset) if res=="monthly" else pd.DataFrame()
     for code,m in meta.items():
         try:
+            import re
+            match=re.fullmatch(r"tb(\d+)_mittel",code)
+            depth=0 if code=="gras0" else int(match[1]) if match else None
+            if depth is not None:
+                q=f"ground_temperature_{depth//100}_{depth%100:02d}m_c"
+                if q in ground:
+                    out[code]=Field(code,q,"°C","mean",res,"Published monthly soil mean; no common physical observation window",ground[q],
+                        evidence=m["description"],domain=PAGES[0])
+                    continue
             if (res,code) not in AT_CAL:
                 out[code]=_at_native_scalar(dataset,code,m,res)
                 continue

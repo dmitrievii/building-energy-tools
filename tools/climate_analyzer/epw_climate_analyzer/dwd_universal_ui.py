@@ -120,9 +120,13 @@ def load_dataset(adapter,key,station_id,selected,first,last,*,quality_flags=()):
     categories=tuple(dict.fromkeys((*dataset.data.attrs.get("dwd_daily_category_columns",()),
         *(("RSKF",) if key.resolution==Resolution.DAILY and "RSKF" in selected else ()))))
     if categories:dataset.data.attrs["dwd_daily_category_columns"]=categories
-    from .dwd_hourly_registry import CATEGORICAL
-    categories=tuple(f.output_column for f in bound.fields if key.resolution==Resolution.HOURLY and f.output_column in CATEGORICAL)
-    if categories:dataset.data.attrs["dwd_hourly_category_columns"]=categories
+    from .dwd_hourly_registry import CATEGORICAL as HOURLY_CATEGORIES
+    from .dwd_10min_registry import CATEGORICAL as TEN_CATEGORIES
+    hourly=tuple(f.output_column for f in bound.fields if key.resolution==Resolution.HOURLY and f.output_column in HOURLY_CATEGORIES)
+    ten=tuple(f.output_column for f in bound.fields if key.resolution==Resolution.TEN_MINUTE and f.output_column in TEN_CATEGORIES)
+    if hourly:dataset.data.attrs["dwd_hourly_category_columns"]=hourly
+    if ten:dataset.data.attrs["dwd_10min_category_columns"]=ten
+    categories=tuple(dict.fromkeys((*categories,*hourly,*ten)))
     attach(dataset.data, ((f.variable.native_id,f.output_column) for f in bound.fields),
            key.resolution.value,start,stop,
            absent_columns=dataset.data.attrs.get("dwd_no_archive_columns",()),native_token_columns=categories)

@@ -55,7 +55,11 @@ def test_full_native_source_and_chart_binding(product):
         assert f.quantity==spec.quantity and f.statistic==spec.statistic
         assert f.values.isna().iloc[-1]
         p=admission(f,project(f))
-        if f.statistic in ("paired_max_direction","category"):
+        if f.statistic=="category":
+            assert p.charts==("Category time series","Category frequency")
+            assert f.values.iloc[:2].tolist()==["0","3"]
+            assert not p.heatmap_dimensions()
+        elif f.statistic=="paired_max_direction":
             assert p.charts==("Time series / Profile",)
             assert not p.heatmap_dimensions()
         else:

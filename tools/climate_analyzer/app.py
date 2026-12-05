@@ -6975,22 +6975,6 @@ def _r237_render_measured_domain(dataset,page,fields):
     """Reuse the actual EPW explorer, never the canonical hourly-physics route."""
     from epw_climate_analyzer.measured_canonical import render_domain
     _ensure_analysis_dependencies(include_solar=False,include_comparison=False)
-    if page=="Temperature" and dataset.climate_id.startswith("geosphere:"):
-        from epw_climate_analyzer.ground_temperature import native_monthly_ground_frame
-        ground=native_monthly_ground_frame(dataset)
-        if not ground.empty and ground.notna().any().any():
-            from epw_climate_analyzer.i18n import get_locale,tr
-            loc=get_locale(st.session_state)
-            opts={"en":("Measured variable explorer","Ground temperature"),"de":("Messgrößen-Explorer","Bodentemperatur"),
-                  "es":("Explorador de variables medidas","Temperatura del suelo"),"ru":("Анализ измеряемых величин","Температура грунта")}
-            labels=opts.get(loc,opts["en"])
-            mode=st.selectbox(tr("common.analysis_type",locale=loc),("explorer","ground"),
-                format_func=dict(zip(("explorer","ground"),labels)).get,key="r242a_monthly_temperature_analysis")
-            if mode=="ground":
-                filtered=sidebar_filters(ground)
-                # Existing measured-only depth plot; no harmonic reconstruction.
-                render_ground_temperature_page(filtered,source_label=dataset.display_name,native_df=filtered)
-                return
     return render_domain(st,dataset,page,fields,sidebar_filters,render_generic_variable_page,VARIABLES,render_plot)
 
 def _execute_page():

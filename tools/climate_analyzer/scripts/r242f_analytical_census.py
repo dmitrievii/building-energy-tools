@@ -122,10 +122,11 @@ def at_rows(seed):
                 out.append(describe("geosphere",key.collection,code,res,field));continue
             if not fixed:
                 f=pd.DataFrame({code:[1.,2.,3.]},index=labels(res))
-                f.attrs.update(canonical_native_resolution=res,geosphere_parameter_metadata={code:dict(unit=p.unit,description=p.description)})
+                f.attrs.update(canonical_native_resolution=res,geosphere_parameter_metadata={code:dict(unit=p.unit,description=p.description,long_name=p.long_name,code_list_ref=p.code_list_ref)},
+                    r235_provider_binding={"provider":"geosphere","resolution":res,"fields":[{"native_id":code,"output_column":code}]})
                 admitted,rejected=science.fields(dataset("geosphere:fixture",f))
                 out.append(describe("geosphere",key.collection,code,res,admitted.get(code),rejected.get(code)))
-            else:out.append(row("geosphere",key.collection,code,res,status="not_admitted",reason="Independent R2.42A source integration not consolidated",charts=[]))
+            else:out.append(row("geosphere",key.collection,code,res,status="not_admitted",reason="Source fixed field not registered or metadata unresolved",charts=[]))
     return out
 
 def run(out):
