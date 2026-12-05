@@ -92,6 +92,8 @@ def name(row,locale):
     if q in NAMES:return NAMES[q][i]
     from .dwd_daily import BY_QUANTITY
     if q in BY_QUANTITY:return BY_QUANTITY[q].names[i]
+    from .dwd_calendar_products import BY_QUANTITY as CALENDAR_QUANTITIES
+    if q in CALENDAR_QUANTITIES:return CALENDAR_QUANTITIES[q].names[i]
     match=re.fullmatch(r"ground_temperature_(\d+)_(\d+)m_c",q)
     if match:
         depth=float(match[1]+"."+match[2])
@@ -138,6 +140,10 @@ def dwd_rows(key,variables):
         elif key.resolution.value=="daily" and ":" in code:
             from .dwd_daily import spec,product_for,field_qgroup
             f=spec(code);qc=field_qgroup(product_for(code),f)
+            out.append(Row(code,f.unit,f.quantity,f.statistic,f.names[0],qc,qc,f.names[1]))
+        elif key.resolution.value in ("monthly","annual") and ":" in code:
+            from .dwd_calendar_products import spec,product_for,qgroup
+            f=spec(key.resolution.value,code);qc=qgroup(product_for(code),f.quality_group)
             out.append(Row(code,f.unit,f.quantity,f.statistic,f.names[0],qc,qc,f.names[1]))
         else:
             f=FIELDS[key.resolution.value][code]

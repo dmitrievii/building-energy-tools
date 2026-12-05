@@ -83,6 +83,9 @@ UNITS.update({TOTAL:"mm","calendar_day_precipitation_mm":"mm","maximum_daily_pre
  "mean_daily_temperature_min_c":"°C","vapour_pressure_pa":"Pa","wind_force_beaufort":"Bft",
  "automatic_snow_depth_cm":"cm","manual_snow_depth_cm":"cm"})
 from .dwd_daily import BY_QUANTITY as DAILY_QUANTITIES, spec as daily_spec
+from .dwd_calendar_products import BY_QUANTITY as CALENDAR_QUANTITIES, spec as calendar_spec
+GROUPS.update({q:f.group for q,f in CALENDAR_QUANTITIES.items()})
+UNITS.update({q:f.target for q,f in CALENDAR_QUANTITIES.items()})
 GROUPS.update({q:f.group for q,f in DAILY_QUANTITIES.items()})
 GROUPS["dwd_daily_kl_precipitation_form"]=PAGES[5]
 UNITS.update({q:f.target for q,f in DAILY_QUANTITIES.items()})
@@ -215,6 +218,14 @@ def _dwd(dataset):
                 if spec.statistic!="category":values=_physical(values,spec.quantity)
                 out[code]=Field(code,spec.quantity,spec.target,spec.statistic,res,
                     "DWD published daily reference date; no physical day window inferred",values,evidence=spec.names[0])
+            elif res in ("monthly","annual") and ":" in code:
+                spec=calendar_spec(res,code)
+                if m["unit"]!=spec.unit or m["statistic"]!=spec.statistic or m.get("product")!=code.split(":",1)[0]:
+                    raise ValueError("Calendar product binding identity mismatch")
+                values=pd.to_numeric(f[code],errors="coerce").astype(float)
+                out[code]=Field(code,spec.quantity,spec.target,spec.statistic,res,
+                    "DWD published calendar reference period; no physical observation window inferred",
+                    values,evidence=spec.names[0])
             elif res=="daily" and code=="RSKF":
                 if m["unit"]!="code" or m["statistic"]!="provider_defined":raise ValueError("KL code identity mismatch")
                 values=f[code].map(lambda v: str(int(v)) if pd.notna(v) and float(v).is_integer() else pd.NA).astype("string")

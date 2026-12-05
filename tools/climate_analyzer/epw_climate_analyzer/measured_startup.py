@@ -134,7 +134,10 @@ def write_snapshot(target,snapshot,*,require_complete=True):
     generation=sha256(json.dumps({k:v[0] for k,v in records.items()},sort_keys=True).encode()).hexdigest()
     daily_products=sorted({a.product for k,(_,archives) in snapshot.get("de_meta",{}).items()
                             if k.resolution.value=="daily" for a in archives})
+    calendar_products={res:sorted({a.product for k,(_,archives) in snapshot.get("de_meta",{}).items()
+                            if k.resolution.value==res for a in archives}) for res in ("monthly","annual")}
     receipt={"schema":SCHEMA,"id":generation,"fetched_at":time(),"errors":snapshot["errors"],
+             "dwd_calendar_products":calendar_products,
              "dwd_daily_products":daily_products,
              "build_seconds":snapshot["build_seconds"],"counts":{k:len(v) for k,v in compact.items()},
              "record_hashes":{k:v[0] for k,v in records.items()}}
@@ -304,6 +307,11 @@ def get_browser_index():
         if any("daily" in x for x in catalog.get("available_resolutions",()) if isinstance(x,(tuple,list))):
             from .dwd_daily import PRODUCTS
             stale=stale or not set(PRODUCTS)<=set(snapshot["manifest"].get("dwd_daily_products",()))
+    if snapshot is not None and "dwd" in snapshot["catalogues"]:
+        from .dwd_calendar_products import PRODUCTS as CALENDAR_PRODUCTS
+        for res in ("monthly","annual"):
+            if any(res in x for x in snapshot["catalogues"]["dwd"].get("available_resolutions",()) if isinstance(x,(tuple,list))):
+                stale=stale or not set(CALENDAR_PRODUCTS)<=set(snapshot["manifest"].get("dwd_calendar_products",{}).get(res,()))
     if stale:request_refresh()
     with _lock:running=_future is not None and not _future.done();error=_last_error
     return snapshot,dict(source=source,snapshot_id=None if snapshot is None else snapshot["id"],

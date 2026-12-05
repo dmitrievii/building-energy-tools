@@ -50,6 +50,10 @@ def de_registry(key):
     if key.resolution.value=="daily":
         from epw_climate_analyzer.dwd_daily import FIELDS
         out.update({p:[{"code":c,"unit":f.unit,"statistic":f.statistic,"description":f.names[0]} for c,f in fs.items()] for p,fs in FIELDS.items()})
+    if key.resolution.value in ("monthly","annual"):
+        from epw_climate_analyzer.dwd_calendar_products import FIELDS,PATHS
+        out.update({PATHS[p]:[{"code":c,"unit":f.unit,"statistic":f.statistic,"description":f.names[0]} for c,f in fs.items()]
+                    for p,fs in FIELDS[key.resolution.value].items()})
     return out
 
 class Links(HTMLParser):
