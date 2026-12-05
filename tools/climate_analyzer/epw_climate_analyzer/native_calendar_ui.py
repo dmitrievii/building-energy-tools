@@ -196,7 +196,7 @@ def coverage_table(dataset):
     rows=[]
     for native,meta in parameter_metadata(data).items():
         values=pd.to_numeric(data[native],errors="coerce").to_numpy(dtype=float,na_value=np.nan)
-        valid=int(np.isfinite(values).sum())
+        valid=0 if native in data.attrs.get("dwd_hourly_category_columns",()) else int(np.isfinite(values).sum())
         if valid>expected:
             raise ValueError("More numeric observations than reference periods")
         rows.append({"Variable":native,"Unit":meta["unit"],"Numeric":valid,

@@ -28,7 +28,7 @@ def render_domain(st,dataset,page,fields):
     frame=field.values.rename(field.quantity).to_frame()
     frame.attrs["canonical_native_interval_minutes"]=dataset.temporal.native_interval_minutes
     options=["series"]
-    if field.quantity!="wind_direction_deg":options.append("frequency")
+    if "direction" not in field.quantity and field.statistic not in ("direction","paired_max_direction","category"):options.append("frequency")
     try:
         matrix,mode=science.heatmap_matrix(field)
         options.append("heatmap")
@@ -44,7 +44,10 @@ def render_domain(st,dataset,page,fields):
     title=field.code+" · "+field.statistic
     if view=="series":
         # The existing Native profile path does not resample or aggregate.
-        fig=profile_line_chart(frame,field.quantity,"Native",title,field.unit)
+        if field.statistic=="category":
+            fig=go.Figure(go.Scatter(x=field.values.index,y=field.values,mode="markers"))
+            fig.update_yaxes(type="category")
+        else:fig=profile_line_chart(frame,field.quantity,"Native",title,field.unit)
         fig.update_xaxes(title_text=l[10])
     elif view=="frequency":
         # Reuse the canonical empirical probability kernel, never its physical-hours output.

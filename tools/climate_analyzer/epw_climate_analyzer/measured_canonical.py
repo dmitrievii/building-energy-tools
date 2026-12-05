@@ -38,6 +38,20 @@ def project(field):
     from .analysis_clock import add_calendar_columns
     return add_calendar_columns(frame)
 
+def categorical_figure(frame,field,view,labels):
+    """Use original nominal labels; count records, never magnitudes."""
+    import plotly.graph_objects as go
+    observed=frame[field.quantity].dropna().astype(str)
+    if view=="Category frequency":
+        counts=observed.value_counts().sort_index()
+        fig=go.Figure(go.Bar(x=counts.index,y=counts.to_numpy()))
+        fig.update_xaxes(type="category",title=labels[0]);fig.update_yaxes(title=labels[1])
+    elif view=="Category time series":
+        fig=go.Figure(go.Scatter(x=observed.index,y=observed,mode="markers",connectgaps=False))
+        fig.update_yaxes(type="category",categoryorder="category ascending",title=labels[0])
+    else:raise ValueError("Unknown categorical chart")
+    return fig
+
 def normalized_export(frame,field):
     """Export precisely the selected source quantity and its original labels."""
     return frame[[field.quantity]].to_csv(index_label="reference_label").encode("utf-8")
@@ -224,14 +238,7 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
         labels=texts.get(locale,texts["en"])
         view=localized_selectbox(st,state,labels[0],list(policy.charts),key="explorer_"+prefix.lower().replace(" ","_")+"_category_chart",
             format_func=dict(zip(policy.charts,labels[1:3])).get)
-        observed=frame[field.quantity].dropna().astype(str)
-        if view=="Category frequency":
-            counts=observed.value_counts().sort_index()
-            fig=go.Figure(go.Bar(x=counts.index,y=counts.to_numpy()))
-            fig.update_xaxes(type="category",title=labels[3]);fig.update_yaxes(title=labels[4])
-        else:
-            fig=go.Figure(go.Scatter(x=observed.index,y=observed,mode="markers",connectgaps=False))
-            fig.update_yaxes(type="category",categoryorder="category ascending",title=labels[3])
+        fig=categorical_figure(frame,field,view,labels[3:5])
         fig.update_layout(title=physical_name(field))
         render_plot(fig,field.evidence)
     else:

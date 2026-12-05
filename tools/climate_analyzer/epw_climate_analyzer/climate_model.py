@@ -202,7 +202,7 @@ def aggregation_semantics_for(column: str) -> AggregationSemantics:
     if column in ("shading_intercepted_kwh_m2","shading_available_kwh_m2"):return "sum"
     # Provider-native precipitation depths are extensive, but must never
     # become EPW liquid-only precipitation or maximum daily precipitation.
-    if column in ("total_precipitation_depth_mm","calendar_day_precipitation_mm"):return "sum"
+    if column in ("total_precipitation_depth_mm","calendar_day_precipitation_mm","dwd_solar_sunshine_duration_s"):return "sum"
     variable = canonical_variable(column)
     return variable.aggregation if variable is not None else "mean"
 

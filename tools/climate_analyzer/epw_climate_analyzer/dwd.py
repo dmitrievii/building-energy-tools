@@ -274,8 +274,11 @@ def parse_product_zip(archive, payload, selected, start, end):
             raise ValueError("Unexpected or oversized DWD product file")
         spans=read_time_spans(z,archive.station_id) if archive.minutes==60 else ()
         with z.open(members[0]) as source:
-            raw = pd.read_csv(source, sep=";", dtype=str, encoding="latin-1")
+            raw = pd.read_csv(source, sep=";", dtype=str, encoding="latin-1",
+                **({"keep_default_na":False,"na_values":[""]} if archive.minutes==60 else {}))
     raw.columns = raw.columns.str.strip()
+    if archive.minutes==60:raw.columns=raw.columns.str.upper()
+    if raw.columns.has_duplicates:raise ValueError("Duplicate DWD source columns")
     if not {"STATIONS_ID", "MESS_DATUM"}.issubset(raw.columns):
         raise ValueError("DWD station/time columns missing")
     ids = raw["STATIONS_ID"].str.strip().str.zfill(5)
