@@ -166,7 +166,10 @@ def render_controls(st,adapter,station_id,activate,*,widget_prefix=""):
     st.caption(start.date().isoformat()+" → "+(stop-pd.Timedelta(days=1)).date().isoformat())
     variables={v.native_id:v for v in adapter.variables(station)}
     from .measured_variable_table import render,dwd_rows
-    selected,flags=render(st,dwd_rows(key,variables),prefix,archive_quality=True)
+    from .measured_parameter_order import dwd_availability
+    rows=dwd_rows(key,variables)
+    selected,flags=render(st,rows,prefix,archive_quality=True,
+        availability=dwd_availability(adapter,station,rows,first,last))
     request_receipt(st,prefix,first,last,selected)
     if st.button(labels[4],type="primary",key=prefix+"_load"):
         if not selected:

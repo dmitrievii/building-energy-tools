@@ -235,7 +235,9 @@ def render_controls(st,bundle,row,activate,*,widget_prefix=""):
     first=date_control(a,state,label[1],default_start,min_value=low,max_value=high,key=k+"_from")
     last=date_control(b,state,label[2],high,min_value=low,max_value=high,key=k+"_through")
     from .measured_variable_table import render,swiss_rows
-    selected,flags=render(st,swiss_rows(n.key,variables),k)
+    from .measured_parameter_order import swiss_availability
+    rows=swiss_rows(n.key,variables)
+    selected,flags=render(st,rows,k,availability=swiss_availability(rows,windows,first,last))
     request_receipt(st,k,first,last,selected)
     if st.button(label[4],type="primary",key=k+"_load"):
         if not selected:

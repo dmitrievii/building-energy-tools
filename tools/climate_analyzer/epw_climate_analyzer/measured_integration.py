@@ -109,9 +109,9 @@ def resolve_dates(key,first,last):
         stop=pd.Timestamp(last,tz="UTC").replace(month=1,day=1)+pd.offsets.YearBegin(1)
     return start,stop
 
-def at_variables(adapter,station):
+def at_variables(adapter,station,coverage_rows=None):
     # Resource-supported is not a claim of per-station numeric availability.
-    coverage={c.variable_id for c in adapter.coverage(station) if c.variable_id is not None}
+    coverage={c.variable_id for c in (adapter.coverage(station) if coverage_rows is None else coverage_rows) if c.variable_id is not None}
     return {v.native_id:v for v in adapter.variables(station) if v.native_id in coverage}
 
 def load_at(adapter,key,station_id,selected,first,last,*,quality_flags=()):
@@ -176,7 +176,8 @@ def render_at_controls(st,adapter,row,activate,*,widget_prefix=""):
     if not widget_prefix and key.resolution==Resolution.HOURLY:
         from .station_year_ui import render_station_year
         render_station_year(st,actual,metadata)
-    params=geo.parse_parameters(metadata);variables=at_variables(adapter,station)
+    params=geo.parse_parameters(metadata);coverage_rows=adapter.coverage(station)
+    variables=at_variables(adapter,station,coverage_rows)
     if not variables:st.warning(label[13]);return
     today=pd.Timestamp.now(tz="UTC").date()
     if key in CALENDAR_COLLECTIONS:
@@ -197,7 +198,9 @@ def render_at_controls(st,adapter,row,activate,*,widget_prefix=""):
     first=date_control(a,state,label[1],default_start,min_value=low,max_value=high,key=prefix+"_from")
     last=date_control(b,state,label[2],default_end,min_value=low,max_value=high,key=prefix+"_through")
     from .measured_variable_table import render,at_rows
-    selected,flags=render(st,at_rows(key,variables,params),prefix)
+    from .measured_parameter_order import at_availability
+    rows=at_rows(key,variables,params)
+    selected,flags=render(st,rows,prefix,availability=at_availability(rows,coverage_rows))
     request_receipt(st,prefix,first,last,selected)
     if st.button(label[4],type="primary",key=prefix+"_load"):
         if not selected:st.warning(label[7]);return
