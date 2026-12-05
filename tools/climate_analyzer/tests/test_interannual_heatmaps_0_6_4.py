@@ -188,7 +188,7 @@ class InterannualHeatmap064UiContractTests(unittest.TestCase):
         self.assertIn('row_group = st.radio(display("Heat-map aggregation"), ["Day", "Week", "Month"]', self.source)
         self.assertIn('compare_options = ["Hour of day", "Year"]', self.source)
         self.assertIn('compare_across = st.radio(display("Compare across"), compare_options', self.source)
-        self.assertIn("Switch Time basis to Calendar profile", self.source)
+        self.assertIn("Calendar profile aligns equivalent periods within hour-of-day maps.", self.source)
         self.assertIn('key="nv_heatmap_statistic"', self.source)
 
 

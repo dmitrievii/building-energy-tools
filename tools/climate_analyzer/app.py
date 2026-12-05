@@ -2905,7 +2905,7 @@ def render_generic_variable_page(
             compare_options = ["Hour of day", "Year"]
             compare_across = localized_selectbox(st,st.session_state,display("Compare across"),compare_options,format_func=display,index=0,key=scope+"_compare_across")
         if reference_policy is None and compare_across=="Hour of day" and time_basis(df) == CHRONOLOGICAL and is_multiyear(df):
-            st.caption(ui_text("chronological_heatmap",solar_locale,"Chronological heat maps keep every real day, week or month in sequence across years. Switch Time basis to Calendar profile to align equivalent calendar periods within hour-of-day maps.").split(" Switch Time basis")[0])
+            st.caption(ui_text("chronological_heatmap",solar_locale,"Chronological heat maps keep every real day, week or month in sequence across years. Calendar profile aligns equivalent periods within hour-of-day maps."))
         from epw_climate_analyzer.aggregations import heatmap_scope_statistics,heatmap_has_single_observation_cells
         from epw_climate_analyzer.charts import TEMPERATURE_HEATMAP_COLUMNS
         single=reference_policy.heatmap_single(heatmap_period,compare_across) if reference_policy else heatmap_has_single_observation_cells(df,heatmap_period,compare_across)

@@ -48,8 +48,8 @@ class UxCleanup074C3Tests(unittest.TestCase):
     def test_natural_ventilation_removes_redundant_month_hour_route(self) -> None:
         block = function_block(self.source, "render_natural_ventilation", "render_hvac_passive")
         self.assertNotIn('"Month × hour suitability"', block)
-        self.assertIn('compare_options = ["Hour of day"] if time_basis(df_nv) == CHRONOLOGICAL', block)
-        assert_catalog_label(self,block,"nv.audit.chronological","Chronological natural-ventilation heat maps keep real periods in sequence across years. Choose Calendar profile to compare equivalent calendar periods by year.")
+        self.assertIn('compare_options = ["Hour of day", "Year"]', block)
+        assert_catalog_label(self,block,"nv.audit.chronological","Chronological natural-ventilation hour maps keep real periods in sequence across years. Year comparison is available directly.")
 
     def test_humidity_is_canonical_for_moisture_thresholds_and_hvac_has_no_duplicate_routes(self) -> None:
         humidity = function_block(self.source, "render_humidity", "render_wind")

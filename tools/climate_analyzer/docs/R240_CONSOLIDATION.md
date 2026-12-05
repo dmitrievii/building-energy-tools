@@ -1,0 +1,6 @@
+# R2.40 — R2.38/R2.39 consolidation
+
+Both candidate histories retained; R2.37 FINAL HF2 baseline unchanged.
+R2.38 passed 10/13, R2.39 passed 8/13. R2.39 live DWD day/year and month/year passed (2 x 366 and 2 x 12). Two numerical regression failures came from missing Total admission for published precipitation depth and an obsolete UI assertion. Source-native total and calendar-day precipitation depths now have exact extensive aggregation semantics, without registration as liquid-only EPW values. Native reference statistics still require explicitly published sums. Native browser retries use visible, hit-testable controls, settle viewport transitions, and recover detached dropdowns; figure and language receipts remain mandatory. No bypass of tests or forced clicks.
+
+Preserve R2.38 partial-loading tests, R2.39 geometry and missing-year tests, and HF2 mobile matrix. Add combined partial-loading and interannual tests, explicit extensive/nonextensive gates. Update stale natural-ventilation and solar hints in four languages. Qualification targets 13 integrated jobs, including actual live DWD year comparison in the cloud runtime. No production merge until qualification review. Browser changes are in the interaction qualification harness, not a demonstrated product-side sidebar fix.

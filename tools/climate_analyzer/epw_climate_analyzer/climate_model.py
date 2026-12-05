@@ -200,6 +200,9 @@ def canonical_variable(column: str) -> CanonicalVariable | None:
 def aggregation_semantics_for(column: str) -> AggregationSemantics:
     # Internal shading ledger quantities are extensive interval energies.
     if column in ("shading_intercepted_kwh_m2","shading_available_kwh_m2"):return "sum"
+    # Provider-native precipitation depths are extensive, but must never
+    # become EPW liquid-only precipitation or maximum daily precipitation.
+    if column in ("total_precipitation_depth_mm","calendar_day_precipitation_mm"):return "sum"
     variable = canonical_variable(column)
     return variable.aggregation if variable is not None else "mean"
 
