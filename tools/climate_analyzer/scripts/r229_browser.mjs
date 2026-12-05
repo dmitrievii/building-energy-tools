@@ -46,7 +46,16 @@ async function ensureSidebarOpen(p){
    return false;
   },sidebarExpandSelector,{timeout:remaining});
   const state=await handle.jsonValue();await handle.dispose();
-  if(state==='open'){await trigger(p).scrollIntoViewIfNeeded({timeout:remaining});await wait(p,trigger(p));return;}
+  if(state==='open'){
+   // The resize breakpoint can dispatch a delayed collapse. Require
+   // hit-testable native geometry before handing control to setLocale.
+   try{
+    await trigger(p).scrollIntoViewIfNeeded({timeout:Math.min(2500,remaining)});
+    await trigger(p).click({trial:true,timeout:Math.min(2500,remaining)});
+    if((await sidebarState(p)).expanded==='true')return;
+   }catch(e){if(!/Timeout|detached/i.test(String(e)))throw e;}
+   continue;
+  }
   // A native breakpoint transition may remove the button between observation
   // and click. Re-read state instead of waiting 30s for an absent control.
   try{await p.locator(sidebarExpandSelector).filter({visible:true}).first().click({timeout:Math.min(2000,remaining)});}
@@ -73,10 +82,28 @@ async function ensureSidebarClosed(p){
  },{},{timeout:30000});
 }
 async function setLocale(p,code,expected=code){
- await ensureSidebarOpen(p);
  const b=p.locator('.st-key-_ige_i18n_choose_'+code+' button');
- if(!(await b.isVisible()))await trigger(p).click();
- await b.click();
+ const deadline=Date.now()+90000;
+ let activated=false,lastError;
+ while(Date.now()<deadline&&!activated){
+  await fileIdle(p);
+  try{
+   await ensureSidebarOpen(p);
+   if(!(await b.isVisible())){
+    if(await trigger(p).getAttribute('aria-expanded')!=='true')
+      await trigger(p).click({timeout:4000});
+   }
+   await b.click({timeout:5000});
+   activated=true;
+  }catch(e){
+   if(!/Timeout|detached|Sidebar did not become open/i.test(String(e)))throw e;
+   lastError=String(e);
+   // Native callback may have committed just before the old element detached.
+   activated=await p.evaluate(c=>localStorage.getItem('ige.climate-analyzer.language.v1')===c,code);
+   if(!activated)await p.keyboard.press('Escape');
+  }
+ }
+ assert.ok(activated,'Native language control did not commit: '+code+' '+lastError+' '+JSON.stringify(await sidebarState(p)));
  await p.waitForFunction(c=>localStorage.getItem('ige.climate-analyzer.language.v1')===c,code,{timeout:90000});
  await locale(p,expected);
  if(await b.isVisible())await p.keyboard.press('Escape');
@@ -713,6 +740,9 @@ async function qualifyResponsiveVariableTable(p,prefix,token,key,code,language){
  const grid=p.locator('.st-key-'+prefix+'_r237_responsive_grid');
  try {
   await p.setViewportSize({width:390,height:900});
+  await p.waitForFunction(()=>innerWidth===390,{},{timeout:30000});
+  // Streamlit's sidebar breakpoint and 300 ms transition must settle.
+  await p.waitForTimeout(350);
   await grid.waitFor({state:'visible',timeout:30000});
   // Exercise native mobile language controls before resizing back to desktop.
   await setLocale(p,language==='de'?'en':'de');await fileIdle(p);
@@ -738,6 +768,7 @@ async function qualifyResponsiveVariableTable(p,prefix,token,key,code,language){
  }finally{
   await p.setViewportSize(old);
   await p.waitForFunction(w=>innerWidth===w,old.width,{timeout:30000});
+  await p.waitForTimeout(350);
   transitions.afterResize=await sidebarState(p);
  }
  await ensureSidebarOpen(p);
@@ -1135,24 +1166,47 @@ async function swissBrowser(){
 // R2.37: qualify the committed native selector and the rendered scientific
 // figure, rather than a global busy indicator that includes chart UI work.
 async function selectExplorerOption(p,widget,value,committed){
- await wait(p,widget);
+ const deadline=Date.now()+60000;
  const opt=p.getByRole('option',{name:value,exact:true}).filter({visible:true});
  const combo=widget.getByRole('combobox').filter({visible:true});
+ const selected=async()=>await widget.evaluate((el,v)=>{
+   // The closed control, not a stale portal option, owns the selection.
+   const controls=[...el.querySelectorAll('button[aria-haspopup="listbox"],[role="combobox"],[data-baseweb="select"]')];
+   return controls.some(c=>c.getAttribute('aria-expanded')!=='true'&&
+      (String(c.value??'').trim()===v||[...c.querySelectorAll('*')].some(n=>n.childElementCount===0&&n.textContent.trim()===v)||c.textContent.trim()===v));
+ },value).catch(()=>false);
  const openers=[
-   async()=>{const b=widget.locator('button[aria-haspopup="listbox"]').filter({visible:true});if(await b.count()===1&&await b.getAttribute('aria-expanded')!=='true')await b.click({timeout:5000});},
+   async()=>{const b=widget.locator('button[aria-haspopup="listbox"]').filter({visible:true});if(await b.count()===1&&await b.getAttribute('aria-expanded')!=='true')await b.click({timeout:4000});},
    async()=>{await combo.focus();await combo.press('ArrowDown');},
-   async()=>{await combo.click({timeout:5000});},
-   async()=>{const b=widget.locator('[data-baseweb="select"]').filter({visible:true});if(await b.count()===1)await b.click({timeout:5000});}
+   async()=>{await combo.click({timeout:4000});},
+   async()=>{const b=widget.locator('[data-baseweb="select"]').filter({visible:true});if(await b.count()===1)await b.click({timeout:4000});}
  ];
- for(const action of openers){
+ let lastError;
+ while(Date.now()<deadline){
+  await wait(p,widget);
+  if(await selected())return await committed();
+  for(const action of openers){
    if(await opt.count()===1)break;
-   try{await action();await opt.waitFor({state:'visible',timeout:3500});}catch(e){if(!/Timeout|detached/i.test(String(e)))throw e;}
+   try{await action();await opt.waitFor({state:'visible',timeout:2500});}
+   catch(e){if(!/Timeout|detached/i.test(String(e)))throw e;lastError=String(e);}
+  }
+  try{
+   if(await opt.count()===1){
+    await opt.click({timeout:4000});
+    return await committed();
+   }
+  }catch(e){
+   if(!/Timeout|detached/i.test(String(e))||String(e).includes('Canonical chart did not commit'))throw e;
+   lastError=String(e);
+  }
+  // Recover a disappearing React-Aria portal through the native control;
+  // no forced clicks, no session-state writes, no bypass of figure receipt.
+  await p.keyboard.press('Escape');
+  await fileIdle(p);
  }
- assert.equal(await opt.count(),1,'Explorer native option not uniquely available: '+value);
- await opt.click();
- return await committed();
+ throw Error('Native explorer option did not commit: '+value+' '+lastError);
 }
-async function waitExplorerFigure(p,view,resolution,{aggregation='Native'}={}){
+async function waitExplorerFigure(p,view,resolution,{aggregation='Native',comparison=null,heatmapPeriod=null}={}){
  const deadline=Date.now()+120000;
  const receipt=p.locator('.st-key-_r237_canonical_receipt').filter({visible:true});
  const token=view+' | '+resolution+' | record_statistics';
@@ -1160,7 +1214,7 @@ async function waitExplorerFigure(p,view,resolution,{aggregation='Native'}={}){
    const exceptions=p.getByTestId('stException').filter({visible:true});
    assert.equal(await exceptions.count(),0,'Application exception: '+(await exceptions.allTextContents()).join('\n'));
    if(await receipt.count()===1&&(await receipt.innerText()).includes(token)){
-     const proof=await p.evaluate(({view,aggregation,resolution})=>{
+     const proof=await p.evaluate(({view,aggregation,resolution,comparison,heatmapPeriod})=>{
        const graphs=[...document.querySelectorAll('[data-testid="stPlotlyChart"] .js-plotly-plot')].filter(el=>el.getBoundingClientRect().width>0&&el.getBoundingClientRect().height>0&&el._fullLayout&&el.data?.length);
        if(graphs.length!==1)return null;
        const g=graphs[0],l=g._fullLayout,types=g.data.map(t=>t.type||'scatter');
@@ -1173,6 +1227,8 @@ async function waitExplorerFigure(p,view,resolution,{aggregation='Native'}={}){
          view==='Monthly violin plot'?types.includes('violin'):
          view==='Duration curve'?types.includes('scatter')&&String(axis.title?.text||'').includes('frequency'):false;
        if(!valid)return null;
+       if(comparison&&l.yaxis?.title?.text!==comparison)return null;
+       if(heatmapPeriod==='Month'&&g.data.find(t=>t.type==='heatmap')?.x?.length!==12)return null;
        if(view==='Time series / Profile'&&aggregation==='Native'&&resolution==='annual'){
          const ticks=axis.ticktext||[];
          if(axis.type!=='date'||axis.title?.text!=='Year'||!ticks.length||!ticks.every(x=>/^\d{4}$/.test(String(x))))return null;
@@ -1182,7 +1238,7 @@ async function waitExplorerFigure(p,view,resolution,{aggregation='Native'}={}){
          yAxisTitle:l.yaxis?.title?.text,yAxisType:l.yaxis?.type,
          ...(heat?{heatmapRows:heat.y?.length,heatmapColumns:heat.x?.length,hourRange:Array.from(l.yaxis?.range||[])}:{}),
          chart:view,aggregation,resolution};
-     },{view,aggregation,resolution});
+     },{view,aggregation,resolution,comparison,heatmapPeriod});
      if(proof){
        // The next interaction must target a live, enabled native control,
        // not an outgoing Streamlit element. The chart and receipt are both
@@ -1530,6 +1586,18 @@ async function integratedBrowser(country){
        }
        proof.push({view,status:'PASS',figure:evidence,elapsed_ms});
        await fs.writeFile(out+'/r237-hourly-DEU-progress.json',JSON.stringify(proof,null,2));
+     }
+     if(process.env.IGE_R239_BROWSER==='1'){
+       await selectExplorerOption(p,control,'Heat map',()=>waitExplorerFigure(p,'Heat map','hourly',{comparison:'Hour of day'}));
+       const dimension=p.locator('.st-key-explorer_temperature_compare_across__i18n_en').filter({visible:true});
+       const period=p.locator('.st-key-explorer_temperature_heatmap_period__i18n_en').filter({visible:true});
+       await selectExplorerOption(p,dimension,'Year',()=>waitExplorerFigure(p,'Heat map','hourly',{comparison:'Year'}));
+       const year=await selectExplorerOption(p,period,'Month',()=>waitExplorerFigure(p,'Heat map','hourly',{comparison:'Year',heatmapPeriod:'Month'}));
+       assert.ok(year.heatmapRows>=1&&year.heatmapColumns===12);
+       proof.push({view:'Month × Year',status:'PASS',figure:year});
+       await p.screenshot({path:out+'/r239-hourly-year-DEU.png',fullPage:true});
+       await selectExplorerOption(p,dimension,'Hour of day',()=>waitExplorerFigure(p,'Heat map','hourly',{comparison:'Hour of day'}));
+       await selectExplorerOption(p,period,'Day',()=>waitExplorerFigure(p,'Heat map','hourly',{comparison:'Hour of day'}));
      }
      await selectExplorerOption(p,control,'Time series / Profile',()=>waitExplorerFigure(p,'Time series / Profile','hourly'));
      const periods=p.locator('.st-key-explorer_temperature_aggregation').filter({visible:true});

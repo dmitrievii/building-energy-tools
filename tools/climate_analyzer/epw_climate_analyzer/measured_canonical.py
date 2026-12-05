@@ -48,6 +48,60 @@ class ReferencePolicy:
     heatmap_reference:str|None
     circular:bool
     unit:str
+    resolution:str="hourly"
+    source_statistic:str="provider_reference_value"
+    def heatmap_dimensions(self):
+        # The existing scientific hour gate remains authoritative. Calendar
+        # comparison needs only valid native reference labels, not hours.
+        if self.circular or self.resolution=="annual":return ()
+        return (("Hour of day","Year") if self.matrix is not None else ("Year",))
+    def heatmap_periods(self,comparison):
+        if comparison not in self.heatmap_dimensions():raise ValueError("Unadmitted heatmap dimension")
+        return ("Month",) if self.resolution=="monthly" else ("Day","Week","Month")
+    def heatmap_statistics(self,column,period,comparison):
+        from .aggregations import heatmap_statistic_options
+        if comparison=="Hour of day" and period=="Day":
+            return ("Mean",)
+        if comparison=="Year" and ((self.resolution=="daily" and period=="Day") or self.resolution=="monthly"):
+            return ("Mean",) # native cell identity, not a resampled mean
+        # Published values support descriptive statistics. Totals are only
+        # sums of explicitly extensive published source values, never hours
+        # or a completeness claim. Hour cells already passed the exact gate.
+        allowed=heatmap_statistic_options(column)
+        stats=tuple(s for s in allowed if s!="Total" or self.source_statistic=="sum")
+        return stats or ("Mean",)
+    def heatmap_single(self,period,comparison):
+        return (comparison=="Hour of day" and period=="Day") or (comparison=="Year" and
+            ((self.resolution=="daily" and period=="Day") or self.resolution=="monthly"))
+    def heatmap_matrix_for(self,frame,column,period,comparison,statistic):
+        from .aggregations import temporal_heatmap_matrix
+        from .temporal_filtering import with_time_basis,CHRONOLOGICAL
+        if period not in self.heatmap_periods(comparison) or statistic not in self.heatmap_statistics(column,period,comparison):
+            raise ValueError("Unadmitted reference heatmap configuration")
+        if comparison=="Hour of day":
+            if period=="Day":return self.matrix
+            # Reuse only occupied, previously qualified hour cells. No
+            # inference of an hour from unqualified sub-hourly observations.
+            occupied=self.matrix.T.stack()
+            idx=pd.DatetimeIndex(pd.to_datetime(occupied.index.get_level_values(0),format="%Y-%m-%d",utc=True))+pd.to_timedelta(occupied.index.get_level_values(1),unit="h")
+            data=pd.DataFrame({column:occupied.to_numpy()},index=idx)
+            data=with_time_basis(data,CHRONOLOGICAL,copy=False)
+            matrix=temporal_heatmap_matrix(data,column,period.lower(),comparison,statistic)
+            return matrix.reindex(index=range(24))
+        # Year dimension uses original native labels, not the hourly projection.
+        matrix=temporal_heatmap_matrix(frame,column,period.lower(),comparison,statistic)
+        if matrix.empty:return matrix
+        idx=pd.DatetimeIndex(frame.index)
+        years=idx.isocalendar().year if period=="Week" else idx.year
+        return matrix.reindex(index=range(int(min(years)),int(max(years))+1))
+    def heatmap_note(self,locale,comparison,statistic):
+        notes={
+          "en":("Year comparison uses published reference labels (ISO week-year for weeks). Statistics describe available records, not complete periods.","Total is the sum of available published values, not a verified full-period total.","Hour comparison uses qualified hourly cells; no hourly reconstruction from calendar records."),
+          "de":("Jahresvergleich nach veröffentlichten Bezugszeitpunkten (ISO-Wochenjahr bei Wochen). Statistik verfügbarer Werte, keine vollständigen Perioden.","Summe verfügbarer Originalwerte, keine bestätigte vollständige Periodensumme.","Stundenvergleich aus qualifizierten Stundenzellen; keine Stundenrekonstruktion aus Kalenderwerten."),
+          "es":("Comparación anual por etiquetas publicadas (año ISO para semanas). Estadísticas de registros disponibles, no de períodos completos.","Suma de valores publicados disponibles, no un total completo verificado.","Comparación horaria de celdas calificadas; sin reconstrucción horaria de registros de calendario."),
+          "ru":("Сравнение по опубликованным меткам (для недель — год ISO). Статистика доступных наблюдений, а не полных периодов.","Сумма доступных опубликованных значений, не подтверждённая сумма полного периода.","Сравнение по квалифицированным часовым ячейкам; без восстановления часов из календарных данных.")}
+        n=notes.get(locale,notes["en"])
+        return (n[0] if comparison=="Year" else n[2])+(" "+n[1] if statistic=="Total" else "")
     def description(self,locale):
         return TEXT.get(locale,TEXT["en"])[1]
     def record_label(self,locale):
@@ -98,13 +152,14 @@ def admission(field,frame):
                 # Provider operator: date rows × hour columns. Canonical
                 # renderer: hour rows × date columns. Do not mix the axes.
                 matrix=canonical_heatmap_layout(native_matrix)
-                charts.append("Heat map")
         except ValueError:
             matrix=mode=None
+        if field.resolution in ("10min","hourly","daily","monthly"):
+            charts.append("Heat map")
         charts.extend(("Duration curve","Histogram"))
         if field.resolution in ("10min","hourly","daily"):
             charts.extend(("Monthly boxplot","Monthly violin plot"))
-    return ReferencePolicy(tuple(charts),periods,matrix,mode,circular,field.unit)
+    return ReferencePolicy(tuple(charts),periods,matrix,mode,circular,field.unit,field.resolution,field.statistic)
 
 def domain_title(page,field):
     if page=="Solar and Radiation":return "Solar radiation"
@@ -156,7 +211,7 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
     label=next((k for k,v in variables.items() if v==(field.quantity,field.unit)),physical_name(field))
     view=explorer(frame,[label],label,prefix,fixed_variable_label=label,
         reference_policy=policy,variable_specs={label:(field.quantity,field.unit)})
-    if view=="Heat map" and policy.heatmap_reference:st.caption(policy.heatmap_reference)
+    if view=="Heat map" and policy.heatmap_reference and state.get("explorer_"+prefix.lower().replace(" ","_")+"_compare_across")=="Hour of day":st.caption(policy.heatmap_reference)
     # Preserve the pre-existing strictly admitted psychrometric operator,
     # independent of the descriptive chart selection.
     if page=="Humidity and Psychrometrics":

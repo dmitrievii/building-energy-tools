@@ -146,6 +146,9 @@ def load_at(adapter,key,station_id,selected,first,last,*,quality_flags=()):
             "quality_column":f.quality_column} for f in bound.fields)}
     if key.resolution in (Resolution.TEN_MINUTE,Resolution.HOURLY):
         ds.data.attrs[PROVIDER_TO_CANONICAL_ATTR]={f.variable.native_id:f.output_column for f in bound.fields}
+    from .observation_coverage import attach
+    attach(ds.data, ((f.variable.native_id,f.output_column) for f in bound.fields),
+           key.resolution.value,start,stop)
     return ds
 
 def render_at_details(st,row):

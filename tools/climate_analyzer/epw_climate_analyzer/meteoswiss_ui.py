@@ -139,15 +139,24 @@ def load_dataset(bundle,station_id,resolution,first,last,selected,*,fetch=None):
     raw=load_network_period(n,assets,station_id,resolution,lo,hi,fetch=fetch)
     if raw.attrs.get("station_id")!=station_id or raw.attrs.get("network")!=n.key:
         raise ValueError("Source identity mismatch")
-    # Selected field codes only; never silently replace a missing column.
-    if not set(selected)<=set(raw.columns):
-        raise ValueError("Requested variables absent in archive: "+", ".join(sorted(set(selected)-set(raw.columns))))
-    frame=raw[list(selected)].copy()
+    # Inventory and dictionary already admitted every requested code.
+    # A missing optional observation column is distinct from invalid archive
+    # identity/schema. Preserve it as missing on existing reference labels.
+    # Mixed archive schema/identity and overlap conflicts still fail upstream.
+    absent=tuple(c for c in selected if c not in raw.columns)
+    frame=raw.reindex(columns=list(selected)).copy()
     frame.attrs.update(raw.attrs)
+    from .observation_coverage import attach
+    attach(frame, ((c,c) for c in selected), resolution,lo,hi+pd.Timedelta(seconds=1),
+           absent_columns=absent, allow_native_text=True, calendar=n.calendar)
     audits={k:variables[k] for k in selected}
     selected_windows={k:windows[k] for k in selected}
     diagnostics=[];normalized={}
     for code in selected:
+        if code in absent:
+            diagnostics.append({"code":code,"raw_nonmissing":0,"normalized_nonmissing":0,
+                "status":"not_returned","unit":audits[code]["unit"],"reason":"No source column in returned archives"})
+            continue
         try:
             v=normalize_field(frame,n.key,code,audits,selected_windows)
             diagnostics.append({"code":code,"raw_nonmissing":int(frame[code].notna().sum()),
@@ -249,6 +258,8 @@ def render_analysis(st,dataset,render_source,nav_area=None,*,render_measured_dom
     if page=="Climate File Source":
         render_source();return
     st.header(dataset.display_name)
+    from .observation_coverage import render as render_coverage
+    render_coverage(st,dataset.data.attrs,table=page in ("Overview","Data Quality"))
     st.caption(label[6]);st.caption(label[12])
     n=f.attrs["network"];res=f.attrs["resolution"];sid=dataset.location.station_id
     audit=f.attrs["source_parameter_audit"];windows=f.attrs["inventory_windows"]
@@ -274,7 +285,10 @@ def render_analysis(st,dataset,render_source,nav_area=None,*,render_measured_dom
                 from .measured_science_ui import render_report
                 render_report(st,physical,refused)
             return
-    code=localized_selectbox(st,state,label[3],list(f.columns),key="r233c3_analysis_"+dataset.climate_id,
+    available=[c for c in f.columns if f[c].notna().any()]
+    if not available:
+        st.info(label[13]);return
+    code=localized_selectbox(st,state,label[3],available,key="r233c3_analysis_"+dataset.climate_id,
         format_func=lambda c:f"{c} [{audit[c]['unit']}]")
     y=f[code]
     fig=go.Figure(go.Scatter(x=f.index,y=y,mode="lines+markers" if len(y)<300 else "lines",
