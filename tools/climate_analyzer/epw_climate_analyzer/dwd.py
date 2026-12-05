@@ -13,6 +13,7 @@ from io import BytesIO
 import re
 from zipfile import ZipFile
 
+import numpy as np
 import pandas as pd
 import requests
 
@@ -386,8 +387,18 @@ def fetch_station_dataset(station, archives, start, end, canonical_variables, ge
     data = pd.concat(frames, axis=1).sort_index()
     if data.columns.has_duplicates:
         raise ValueError("Duplicate DWD canonical variables across products")
-    if any(c not in data or not data[c].notna().any() for c in requested):
-        raise ValueError("No numeric DWD observations for one or more requested variables")
+    # Catalogue support is not evidence that each product overlaps this
+    # request. Preserve the requested schema on the union of real labels.
+    # An absent product is not an absent mandatory field inside a ZIP:
+    # parse_product_zip still rejects damaged/incorrect archive schemas.
+    absent = tuple(c for c in canonical_variables if c not in data)
+    for c in absent:
+        data[c] = np.nan
+    if not any(np.isfinite(pd.to_numeric(data[c], errors="coerce").to_numpy(
+            dtype=float, na_value=np.nan)).any() for c in requested):
+        raise ValueError("No numeric DWD observations for any requested variable in selected interval")
+    if absent:
+        data.attrs["dwd_no_archive_columns"] = absent
     solar_reference=minutes==60 and any(c.startswith("dwd_reference_offset_min__") for c in data)
     data.attrs.update(dwd_solar_reference_alignment="nearest_hour_approximate" if solar_reference else "not_applicable",
                       canonical_analysis_timezone_name="Europe/Berlin",

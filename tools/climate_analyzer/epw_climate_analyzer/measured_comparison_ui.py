@@ -50,6 +50,9 @@ def render(st,active,render_editor):
         a.write(f"**{k}** · "+(e.name+" · "+e.station if e else l[20]))
         if e and b.button(l[6],key="r235c_remove_"+k):
             compare.remove(state,k);st.rerun()
+        if e and e.observation_coverage:
+            from .observation_coverage import render as render_coverage
+            render_coverage(st,{"r238_observation_coverage":e.observation_coverage},table=False)
     if active is not None and st.button(l[5],key="r235c_add_active"):
         try:compare.put(state,slot,compare.entry(active));st.rerun()
         except ValueError as exc:st.error(str(exc))

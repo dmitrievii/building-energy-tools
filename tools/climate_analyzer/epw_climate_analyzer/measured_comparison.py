@@ -29,6 +29,7 @@ class Entry:
     source_reference:str
     fields:tuple
     refused:tuple
+    observation_coverage:dict|None=None
 
 def _compact(f):
     v=f.values.copy()
@@ -76,7 +77,8 @@ def entry(dataset):
     if not fields:raise ValueError("No qualified numeric physical fields in selection")
     station=provider+":"+str(dataset.location.station_id)
     return Entry(station,dataset.display_name,provider,dataset.provenance.dataset,
-                 dataset.provenance.source_reference,fields,tuple(refused.items()))
+                 dataset.provenance.source_reference,fields,tuple(refused.items()),
+                 a.get("r238_observation_coverage"))
 
 def visit_draft(state,slot,provider,station):
     from .measured_session import request_prefix

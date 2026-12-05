@@ -225,6 +225,8 @@ def render_analysis(legacy,dataset):
         st.caption("DWD ST: approximate nearest-hour reference labels; not exact UTC-hour integrals.")
     st.caption(f"{dataset.location.city} · {dataset.provenance.dataset} · {text(dataset.data.attrs['canonical_native_resolution'])}")
     data=dataset.data
+    from .observation_coverage import render as render_coverage
+    render_coverage(st,data.attrs,table=page in ("Overview","Data Quality"))
     if page in science.PAGES and science.applicable(dataset):
         shared=getattr(legacy,"render_measured_domain",None)
         if shared is not None:shared(dataset,page,physical)
@@ -244,7 +246,10 @@ def render_analysis(legacy,dataset):
                 from .measured_science_ui import render_report
                 render_report(st,physical,refused)
     else:
-        parameters=parameter_metadata(data)
+        parameters={c:m for c,m in parameter_metadata(data).items()
+                    if c in data and pd.to_numeric(data[c],errors="coerce").notna().any()}
+        if not parameters:
+            st.info(text("notice"));return
         native=localized_selectbox(st,state,text("variable"),tuple(parameters),
             key=f"r234c_series_{dataset.climate_id}",
             format_func=lambda name: f"{parameters[name]['long_name'] or name} [{parameters[name]['unit']}]")
