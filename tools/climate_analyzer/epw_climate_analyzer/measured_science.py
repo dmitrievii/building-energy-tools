@@ -82,6 +82,12 @@ UNITS.update({TOTAL:"mm","calendar_day_precipitation_mm":"mm","maximum_daily_pre
  "air_temperature_0_05m_c":"°C","air_temperature_0_05m_min_c":"°C","mean_daily_temperature_max_c":"°C",
  "mean_daily_temperature_min_c":"°C","vapour_pressure_pa":"Pa","wind_force_beaufort":"Bft",
  "automatic_snow_depth_cm":"cm","manual_snow_depth_cm":"cm"})
+from .dwd_daily import BY_QUANTITY as DAILY_QUANTITIES, spec as daily_spec
+GROUPS.update({q:f.group for q,f in DAILY_QUANTITIES.items()})
+GROUPS["dwd_daily_kl_precipitation_form"]=PAGES[5]
+UNITS.update({q:f.target for q,f in DAILY_QUANTITIES.items()})
+UNITS["dwd_daily_kl_precipitation_form"]="code"
+
 # Source-exact descriptions recovered from official census artifact 15745351937.
 # These describe published values only; not cross-provider aggregation approval.
 AT_ROWS = """
@@ -201,6 +207,18 @@ def _dwd(dataset):
                     reference="DWD ST approximate nearest-hour reference"
                 out[code]=_field(native_id,q,stat,res,reference,f[code],
                                   evidence=m.get("description",""))
+            elif res=="daily" and ":" in code:
+                spec=daily_spec(code)
+                if m["unit"]!=spec.unit or m["statistic"]!=spec.statistic or m.get("product")!=code.split(":",1)[0]:
+                    raise ValueError("Daily product binding identity mismatch")
+                values=f[code].astype("string") if spec.statistic=="category" else pd.to_numeric(f[code],errors="coerce").astype(float)*spec.factor
+                if spec.statistic!="category":values=_physical(values,spec.quantity)
+                out[code]=Field(code,spec.quantity,spec.target,spec.statistic,res,
+                    "DWD published daily reference date; no physical day window inferred",values,evidence=spec.names[0])
+            elif res=="daily" and code=="RSKF":
+                if m["unit"]!="code" or m["statistic"]!="provider_defined":raise ValueError("KL code identity mismatch")
+                values=f[code].map(lambda v: str(int(v)) if pd.notna(v) and float(v).is_integer() else pd.NA).astype("string")
+                out[code]=Field(code,"dwd_daily_kl_precipitation_form","code","category",res,"Published KL calendar label",values,evidence="Original precipitation form code; no arithmetic interpretation")
             else:
                 q=DWD_CAL[res][code];spec=kl.FIELDS[res][code]
                 if m["unit"]!=spec.unit or m["statistic"]!=spec.statistic:
@@ -268,8 +286,8 @@ def heatmap_matrix(field):
     """Hourly native labels or fully qualified Swiss hour windows only."""
     if field.resolution not in ("10min","hourly"):
         raise ValueError("Calendar values cannot make a day-hour heat map")
-    if field.quantity=="wind_direction_deg":
-        raise ValueError("Direction requires a cyclic rather than scalar heat map")
+    if "direction" in field.quantity or field.statistic in ("direction","paired_max_direction","category"):
+        raise ValueError("Circular or categorical observations require a non-scalar heat map")
     if field.bounds is not None:
         # Fixed interval statistics may become hourly only by exact reduction.
         try:

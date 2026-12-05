@@ -61,6 +61,7 @@ max|Maximum|Maximum|Máximo|Максимум
 sum|Sum|Summe|Suma|Сумма
 sample|Instantaneous / sampled|Momentan-/Terminwert|Instantáneo / muestra|Мгновенное / срочное значение
 duration|Duration|Dauer|Duración|Продолжительность
+category|Category code / label|Kategoriecode / Bezeichnung|Código / etiqueta categórica|Код / название категории
 direction|Direction|Richtung|Dirección|Направление
 paired_max_direction|Direction at maximum|Richtung beim Maximum|Dirección en el máximo|Направление при максимуме
 energy_from_mean|Mean irradiance|Mittlere Bestrahlungsstärke|Irradiancia media|Средняя облучённость
@@ -89,6 +90,8 @@ def name(row,locale):
     i=LANGS.index(locale) if locale in LANGS else 0
     q=row.quantity
     if q in NAMES:return NAMES[q][i]
+    from .dwd_daily import BY_QUANTITY
+    if q in BY_QUANTITY:return BY_QUANTITY[q].names[i]
     match=re.fullmatch(r"ground_temperature_(\d+)_(\d+)m_c",q)
     if match:
         depth=float(match[1]+"."+match[2])
@@ -132,10 +135,14 @@ def dwd_rows(key,variables):
             elif q=="wind_gust_speed_m_s":s="max"
             elif q=="wind_direction_deg":s="direction"
             out.append(Row(code,v.native_unit,q,s,q or code,product,"QN* · "+product))
+        elif key.resolution.value=="daily" and ":" in code:
+            from .dwd_daily import spec,product_for,field_qgroup
+            f=spec(code);qc=field_qgroup(product_for(code),f)
+            out.append(Row(code,f.unit,f.quantity,f.statistic,f.names[0],qc,qc,f.names[1]))
         else:
             f=FIELDS[key.resolution.value][code]
             q=DWD_CAL[key.resolution.value].get(code,"precipitation_form" if code=="RSKF" else "")
-            s="mean_of_daily_extrema" if q.startswith("mean_daily_temperature_") else f.statistic
+            s="category" if code=="RSKF" else "mean_of_daily_extrema" if q.startswith("mean_daily_temperature_") else f.statistic
             out.append(Row(code,f.unit,q,s,f.description,f.quality_group or "",f.quality_group or ""))
     return tuple(out)
 
@@ -166,8 +173,8 @@ def dwd_retained_columns(data,key,groups):
         quality=[c for c in data.columns if str(c).startswith("quality_flag__dwd_")]
         keep=[c for c in quality if any(str(c).startswith("quality_flag__dwd_"+g+"_") for g in groups)]
     else:
-        quality=[c for c in data.columns if re.fullmatch(r"QN(?:_[0-9]+)?",str(c))]
-        keep=[c for c in quality if c in groups]
+        quality=[c for c in data.columns if re.fullmatch(r"(?:[a-z_]+:)?QN(?:_[0-9]+)?",str(c))]
+        keep=[c for c in quality if c in groups or (":" in c and c.split(":",1)[0]+":QN*" in groups)]
     return tuple(quality),tuple(keep)
 
 def _toggle(state,key,item,view):

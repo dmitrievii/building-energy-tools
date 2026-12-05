@@ -117,9 +117,10 @@ def load_dataset(adapter,key,station_id,selected,first,last,*,quality_flags=()):
                 "description":field.variable.semantics_reference}
                 for field in bound.fields})
     from .observation_coverage import attach
+    categories=dataset.data.attrs.get("dwd_daily_category_columns",())
     attach(dataset.data, ((f.variable.native_id,f.output_column) for f in bound.fields),
            key.resolution.value,start,stop,
-           absent_columns=dataset.data.attrs.get("dwd_no_archive_columns",()))
+           absent_columns=dataset.data.attrs.get("dwd_no_archive_columns",()),native_token_columns=categories)
     # Retain source validation in the adapter; project only the owned UI dataset.
     quality,keep=dwd_retained_columns(dataset.data,key,flags)
     dataset.data.drop(columns=[c for c in quality if c not in keep],inplace=True)

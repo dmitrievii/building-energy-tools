@@ -111,9 +111,9 @@ def dwd_availability(adapter,station,rows,first,last):
     groups={}
     fixed=station.collection.resolution in FIXED
     for archive in adapter._archives(station):
-        group=archive.product if fixed else "kl"
+        group=archive.product if fixed or station.collection.resolution.value=="daily" else "kl"
         groups.setdefault(group,[]).append((archive.start,archive.end))
-    return {r.code:windows_status(groups.get(r.code.split(":",1)[0] if fixed else "kl",()),start.date(),last,"archive") for r in rows}
+    return {r.code:windows_status(groups.get(r.code.split(":",1)[0] if fixed or ":" in r.code else "kl",()),start.date(),last,"archive") for r in rows}
 
 def swiss_availability(rows,windows,first,last):
     return {r.code:windows_status(windows.get(r.code,()),first,last,"inventory") for r in rows}

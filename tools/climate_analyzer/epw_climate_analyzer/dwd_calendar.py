@@ -78,6 +78,7 @@ class Archive:
     start: date
     end: date
     url: str
+    product: str = "kl"
 
 def directory(resolution):
     if resolution not in NAMES:

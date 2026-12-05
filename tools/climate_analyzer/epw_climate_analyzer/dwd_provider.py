@@ -13,6 +13,7 @@ import requests
 
 from . import dwd as legacy
 from . import dwd_calendar as kl
+from . import dwd_daily as daily
 from .climate_model import (CANONICAL_VARIABLES, CanonicalClimateDataset,
                             ClimateLocation, ClimateTemporalMetadata, ClimateProvenance)
 from .dataset_binding import BoundClimateDataset, FieldBinding
@@ -105,6 +106,7 @@ class DWDProviderAdapter:
     def __init__(self,*,fixed_get=None,calendar_get=None,catalogue_loader=None):
         self._fixed_get=fixed_get or legacy._get
         self._calendar_get=calendar_get or _get_kl
+        self._daily_get=calendar_get or daily.get
         self._catalogue_loader=catalogue_loader
         self._catalogues={}
 
@@ -119,6 +121,8 @@ class DWDProviderAdapter:
                 rows,archives=self._catalogue_loader(key)
             elif key.resolution in FIXED:
                 rows,archives=legacy.fetch_catalogue(self._fixed_get,FIXED[key.resolution])
+            elif key.resolution==Resolution.DAILY:
+                rows,archives=daily.fetch_catalogue(self._daily_get)
             else:
                 rows,archives=fetch_kl_catalogue(key.resolution.value,self._calendar_get)
             if rows.station_id.astype(str).duplicated().any():
@@ -148,6 +152,17 @@ class DWDProviderAdapter:
         files=self._archives(station)
         if not files:
             return ()
+        if station.collection.resolution==Resolution.DAILY:
+            out=[]
+            products={a.product for a in files}
+            if "kl" in products:
+                out.extend(Variable(c,f.unit,Statistic(f.statistic),ReferenceRole.PROVIDER_REFERENCE,None,kl.BASE+"daily/kl/") for c,f in kl.DAILY.items())
+            for p,fields in daily.FIELDS.items():
+                if p not in products:continue
+                for c,f in fields.items():
+                    stat=Statistic.SUM if f.statistic=="sum" else Statistic.PROVIDER_DEFINED
+                    out.append(Variable(daily.variable_id(p,c),f.unit,stat,ReferenceRole.PROVIDER_REFERENCE,None,daily.BASE+p+"/"))
+            return tuple(out)
         if station.collection.resolution not in FIXED:
             resolution=station.collection.resolution.value
             source=kl.BASE+resolution+"/kl/"
@@ -213,6 +228,9 @@ class DWDProviderAdapter:
             # All legacy flags and time diagnostics remain in the original frame.
             return BoundClimateDataset(dataset,request,tuple(FieldBinding(v,c) for v,c in zip(variables,columns)))
         resolution,start,stop=_calendar_range(request)
+        if resolution=="daily" and any(":" in c for c in request.variable_ids):
+            return self._fetch_daily_products(request,station,files,variables,start,stop)
+        files=tuple(a for a in files if a.product=="kl")
         merged={}
         receipts=[]
         for archive in files:
@@ -268,6 +286,69 @@ class DWDProviderAdapter:
                      metadata[v.native_id]["quality_group"] if metadata[v.native_id]["quality_group"] in data else None)
                      for v in variables)
         return BoundClimateDataset(dataset,request,fields)
+
+    def _fetch_daily_products(self,request,station,files,variables,start,stop):
+        """Union independent product calendars, never equate their day windows."""
+        selected={}
+        for v in variables:selected.setdefault(daily.product_for(v.native_id),[]).append(v.native_id)
+        frames=[];receipts=[];absent=[]
+        for p,codes in selected.items():
+            native=[c.split(":",1)[-1] for c in codes]
+            merged={}
+            for a in files:
+                if a.product!=p or a.end<start or a.start>=stop:continue
+                rows,receipt=daily.read_archive(a,self._daily_get(a.url),native,start,stop)
+                receipts.append(dict(receipt,product=p))
+                for label,row in rows.items():
+                    if label in merged and merged[label]!=row:raise ValueError("Conflicting overlapping daily archives")
+                    merged[label]=row
+            if not merged:
+                absent.extend(codes);continue
+            part=pd.DataFrame.from_dict(merged,orient="index").sort_index()
+            part.index=pd.DatetimeIndex(pd.to_datetime(part.index,utc=True),name="timestamp")
+            rename={c:daily.variable_id(p,c) for c in native}
+            rename.update({c:daily.qgroup(p,c) for c in part if re.fullmatch(r"QN(?:_[0-9]+)?",c)})
+            rename.update({c:(c if p=="kl" else p+":"+c) for c in ("MESS_DATUM","_declared_complete_label_period")})
+            frames.append(part.rename(columns=rename))
+        if not frames:raise ValueError("No native daily records in request")
+        data=pd.concat(frames,axis=1).sort_index()
+        if data.columns.has_duplicates:raise ValueError("Duplicate daily source columns")
+        for c in absent:data[c]=np.nan
+        if not any(data[c].notna().any() for c in request.variable_ids):raise ValueError("No selected daily observations")
+        metadata={};categories=[]
+        for v in variables:
+            code=v.native_id;p=daily.product_for(code)
+            if p=="kl":
+                f=kl.DAILY[code];label=f.description;stat=f.statistic;quality=f.quality_group
+                if code=="RSKF":categories.append(code)
+            else:
+                f=daily.spec(code);label=f.names[0];stat=f.statistic;quality=daily.field_qgroup(p,f)
+                if stat=="category":categories.append(code)
+            metadata[code]={"long_name":label,"unit":f.unit,"description":label,
+                "statistic":stat,"quality_group":quality,"product":p,"aggregation_admitted":False,
+                "measurement_bounds_known":False}
+        qcols=tuple(c for c in data if re.fullmatch(r"(?:[a-z_]+:)?QN(?:_[0-9]+)?",c))
+        data.attrs.update(canonical_native_resolution="daily",canonical_analysis_resolution="daily",
+            canonical_frame_role="native-daily",canonical_requested_start=_label(start).isoformat(),
+            canonical_requested_end_exclusive=_label(stop).isoformat(),native_parameter_metadata=metadata,
+            native_calendar_capability_only=True,dwd_daily_products=True,dwd_daily_category_columns=tuple(categories),
+            dwd_no_archive_columns=tuple(absent),provider_reference_label_columns=tuple(c for c in data if c.endswith("MESS_DATUM")),
+            dwd_archive_receipts=tuple(receipts),dwd_period_label_clock="calendar index; not measurement UTC",
+            dwd_quality_columns=qcols)
+        dataset=CanonicalClimateDataset(climate_id=f"dwd:cdc-daily-kl:{request.station.native_id}",
+            display_name=str(station["name"])+" — DWD daily",data=data,
+            location=ClimateLocation(float(station["latitude"]),float(station["longitude"]),float(station["elevation_m"]),
+                 str(station["name"]),str(station["state"]),"Germany",request.station.native_id),
+            temporal=ClimateTemporalMetadata(1440,"historical","UTC","unknown",tuple(sorted(set(data.index.year)))),
+            provenance=ClimateProvenance("Deutscher Wetterdienst (DWD)",request.station.collection.collection,
+                "DWD CDC native daily product ZIPs",str(station["name"]),"\n".join(r["url"] for r in receipts),
+                request.station.native_id,datetime.now(UTC).isoformat(),
+                ("Original daily labels retained; no common physical observation window inferred.",
+                 "Solar row archive is a separate published product, not the historical KL quality regime.",
+                 "Duplicate source quantities are kept separately; missing records are not filled.",
+                 "Current station coordinates do not establish historic site homogeneity.")))
+        return BoundClimateDataset(dataset,request,tuple(FieldBinding(v,v.native_id,
+            metadata[v.native_id]["quality_group"] if metadata[v.native_id]["quality_group"] in data else None) for v in variables))
 
     def fetch(self,request):
         return self.fetch_bound(request).dataset

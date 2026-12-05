@@ -45,8 +45,12 @@ def de_registry(key):
     if key.resolution in FIXED:
         return {product:[{"code":code,"canonical_id":spec[0],"scale":spec[1]} for code,spec in p[2].items()]
                 for product,p in dwd.products_for(FIXED[key.resolution]).items()}
-    return {"kl":[{"code":code,"unit":f.unit,"statistic":f.statistic,"description":f.description}
+    out={"kl":[{"code":code,"unit":f.unit,"statistic":f.statistic,"description":f.description}
                   for code,f in kl.FIELDS[key.resolution.value].items()]}
+    if key.resolution.value=="daily":
+        from epw_climate_analyzer.dwd_daily import FIELDS
+        out.update({p:[{"code":c,"unit":f.unit,"statistic":f.statistic,"description":f.names[0]} for c,f in fs.items()] for p,fs in FIELDS.items()})
+    return out
 
 class Links(HTMLParser):
     def __init__(self):super().__init__();self.links=[]

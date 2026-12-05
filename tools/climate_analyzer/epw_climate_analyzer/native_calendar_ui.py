@@ -247,7 +247,7 @@ def render_analysis(legacy,dataset):
                 render_report(st,physical,refused)
     else:
         parameters={c:m for c,m in parameter_metadata(data).items()
-                    if c in data and pd.to_numeric(data[c],errors="coerce").notna().any()}
+                    if c in data and (data[c].notna().any() if c in data.attrs.get("dwd_daily_category_columns",()) else pd.to_numeric(data[c],errors="coerce").notna().any())}
         if not parameters:
             st.info(text("notice"));return
         native=localized_selectbox(st,state,text("variable"),tuple(parameters),
@@ -256,6 +256,7 @@ def render_analysis(legacy,dataset):
         meta=parameters[native]
         fig=go.Figure(go.Scatter(x=data.index,y=data[native],mode="markers",
                                  connectgaps=False,name=native))
+        if native in data.attrs.get("dwd_daily_category_columns",()):fig.update_yaxes(type="category")
         fig.update_layout(yaxis_title=meta["unit"],title=meta["long_name"] or native)
         st.plotly_chart(fig,use_container_width=True)
         st.caption(meta["description"])
