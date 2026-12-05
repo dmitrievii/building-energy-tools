@@ -31,6 +31,9 @@ vapour_pressure_pa|Water vapour pressure|Wasserdampfdruck|Presión de vapor de a
 dew_point_temperature_c|Dew-point temperature|Taupunkttemperatur|Temperatura de rocío|Температура точки росы
 wet_bulb_temperature_c|Wet-bulb temperature|Feuchtkugeltemperatur|Temperatura de bulbo húmedo|Температура влажного термометра
 wind_speed_m_s|Wind speed|Windgeschwindigkeit|Velocidad del viento|Скорость ветра
+wind_vector_mean_speed_m_s|Vector-mean wind speed at 10 m|Vektoriell gemittelte Windgeschwindigkeit in 10 m|Velocidad vectorial media del viento a 10 m|Векторная средняя скорость ветра на высоте 10 м
+sea_level_pressure_provider_reduced_pa|Reduced air pressure (provider method)|Reduzierter Luftdruck (Anbietermethode)|Presión reducida (método del proveedor)|Приведённое давление (методика поставщика)
+air_temperature_0_05m_provider_reference_c|Air temperature at 5 cm (published tsmin)|Lufttemperatur in 5 cm (Originalwert tsmin)|Temperatura del aire a 5 cm (valor tsmin)|Температура воздуха на высоте 5 см (исходный tsmin)
 wind_direction_deg|Wind direction|Windrichtung|Dirección del viento|Направление ветра
 wind_gust_speed_m_s|Peak wind gust|Spitzenböe|Ráfaga máxima|Максимальный порыв ветра
 wind_gust_direction_deg|Direction of peak gust|Richtung der Spitzenböe|Dirección de ráfaga máxima|Направление максимального порыва
@@ -115,6 +118,11 @@ def at_rows(key,variables,params):
         flag=code+"_flag"
         quality=flag if flag in params and params[flag].unit.strip().lower()=="code" else ""
         desc=p.long_name or p.description or code
+        from .geosphere_extra_fields import EXTRA
+        e=EXTRA.get(key.collection,{}).get(code)
+        if e is not None:
+            q="" if e.native_only else e.output
+            s={"sample":"sample","vector_mean":"mean"}.get(e.statistic,e.statistic)
         out.append(Row(code,p.unit,q,s,desc,quality,quality,desc,
                        " ".join(dict.fromkeys((desc,getattr(p,"description","") or "")))))
     return tuple(out)

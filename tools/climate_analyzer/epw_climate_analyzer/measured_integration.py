@@ -146,9 +146,24 @@ def load_at(adapter,key,station_id,selected,first,last,*,quality_flags=()):
             "quality_column":f.quality_column} for f in bound.fields)}
     if key.resolution in (Resolution.TEN_MINUTE,Resolution.HOURLY):
         ds.data.attrs[PROVIDER_TO_CANONICAL_ATTR]={f.variable.native_id:f.output_column for f in bound.fields}
+        from .geosphere_extra_fields import EXTRA,NUMERIC_UNITS
+        extra=EXTRA.get(key.collection,{})
+        if any(c in extra for c in selected):
+            from .climate_model import CANONICAL_VARIABLES
+            ds.data.attrs["r242a_extended_fixed"]=True
+            ds.data.attrs["canonical_native_resolution"]=key.resolution.value
+            ds.data.attrs["canonical_requested_start"]=start.isoformat()
+            ds.data.attrs["canonical_requested_end_exclusive"]=stop.isoformat()
+            ds.data.attrs["native_parameter_metadata"]={
+                f.output_column:{"long_name":params[f.variable.native_id].long_name,
+                    "description":params[f.variable.native_id].description,
+                    "unit":NUMERIC_UNITS.get(f.output_column,
+                        CANONICAL_VARIABLES[f.output_column].unit if f.output_column in CANONICAL_VARIABLES else params[f.variable.native_id].unit),
+                    "native_id":f.variable.native_id}
+                for f in bound.fields}
     from .observation_coverage import attach
     attach(ds.data, ((f.variable.native_id,f.output_column) for f in bound.fields),
-           key.resolution.value,start,stop)
+           key.resolution.value,start,stop,allow_native_text="zeitx" in selected)
     return ds
 
 def render_at_details(st,row):
