@@ -213,6 +213,10 @@ def native_monthly_ground_frame(dataset):
             value=pd.to_numeric(f[code],errors="coerce")
             out[f"ground_temperature_{depth//100}_{depth%100:02d}m_c"]=value.where(np.isfinite(value)&(value>=-273.15))
     out.attrs.update(f.attrs)
+    if not out.empty:
+        out.attrs["r237_reference_resolution"]="monthly"
+        from .analysis_clock import add_calendar_columns
+        out=add_calendar_columns(out)
     return out
 
 def measured_monthly_ground(df: pd.DataFrame) -> pd.DataFrame:
