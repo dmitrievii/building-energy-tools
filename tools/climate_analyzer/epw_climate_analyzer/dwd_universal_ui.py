@@ -117,7 +117,9 @@ def load_dataset(adapter,key,station_id,selected,first,last,*,quality_flags=()):
                 "description":field.variable.semantics_reference}
                 for field in bound.fields})
     from .observation_coverage import attach
-    categories=dataset.data.attrs.get("dwd_daily_category_columns",())
+    categories=tuple(dict.fromkeys((*dataset.data.attrs.get("dwd_daily_category_columns",()),
+        *(("RSKF",) if key.resolution==Resolution.DAILY and "RSKF" in selected else ()))))
+    if categories:dataset.data.attrs["dwd_daily_category_columns"]=categories
     attach(dataset.data, ((f.variable.native_id,f.output_column) for f in bound.fields),
            key.resolution.value,start,stop,
            absent_columns=dataset.data.attrs.get("dwd_no_archive_columns",()),native_token_columns=categories)

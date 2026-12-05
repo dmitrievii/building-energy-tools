@@ -11,9 +11,9 @@ GROUPS=(
 ("atmospheric_station_pressure","sea_level_pressure_qff","sea_level_pressure_qnh","sea_level_pressure"),
 ("wind_speed","wind_direction","wind_gust_speed","wind_gust_direction","wind_force"),
 ("global_horizontal_radiation","direct_normal_radiation","diffuse_horizontal_radiation","horizontal_infrared_radiation"),
-("total_sky_cover","sunshine_duration"),
-("total_precipitation","liquid_precipitation","calendar_day_precipitation","maximum_daily_precipitation","precipitation_duration","precipitation_form"),
-("snow_depth","automatic_snow_depth","manual_snow_depth","snow_water","fresh_snow"),
+("total_sky_cover","sunshine_duration","dwd_daily_solar_sunshine_duration"),
+("total_precipitation","liquid_precipitation","calendar_day_precipitation","maximum_daily_precipitation","precipitation_duration","precipitation_form","dwd_daily_kl_precipitation_form","dwd_daily_rr_precipitation_depth","dwd_daily_rr_precipitation_form","dwd_daily_event","dwd_daily_rr_event"),
+("snow_depth","automatic_snow_depth","manual_snow_depth","dwd_daily_rr_snow_depth","dwd_daily_wa_snow_depth","snow_sample_depth","snow_water","snow_sample_water","fresh_snow"),
 ("fao_reference_evaporation","evaporation","evapotranspiration"),
 )
 PATTERNS=(

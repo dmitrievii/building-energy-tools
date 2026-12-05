@@ -251,7 +251,7 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
                 render_plot(fig,l[8])
     n=int(frame[field.quantity].notna().sum())
     st.caption(f"{l[6]}: {n} · {l[7]}: {len(frame)-n}")
-    aliases={"Time series / Profile":"series","Heat map":"heatmap","Duration curve":"frequency","Histogram":"histogram","Monthly boxplot":"boxplot","Monthly violin plot":"violin"}
+    aliases={"Time series / Profile":"series","Heat map":"heatmap","Duration curve":"frequency","Histogram":"histogram","Monthly boxplot":"boxplot","Monthly violin plot":"violin","Category time series":"category_series","Category frequency":"category_frequency"}
     with st.container(key="_r235b_science_receipt"):
         st.caption(field.code+" | "+field.quantity+" | "+field.statistic+" | "+field.resolution+" | "+aliases.get(view,"unavailable"))
     with st.container(key="_r237_canonical_receipt"):

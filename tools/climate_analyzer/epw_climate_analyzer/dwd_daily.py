@@ -151,10 +151,10 @@ def read_archive(a,payload,selected,start,stop):
         candidates=[]
         for m in z.infolist():
             name=PurePosixPath(m.filename).name.lower()
-            if not name.endswith(".txt") or name.startswith(("metadaten","beschreibung","hinweis","liesmich")):continue
+            if not name.endswith((".txt",".csv")) or name.startswith(("metadaten","beschreibung","hinweis","liesmich")):continue
             if m.file_size>kl.MAX_TEXT:raise ValueError("Oversized daily member")
             with z.open(m) as f:
-                header=[x.strip().upper() for x in next(csv.reader([f.readline(65536).decode("latin-1")],delimiter=";"))]
+                header=[x.strip().upper() for x in next(csv.reader([f.readline(65536).decode("latin-1")],delimiter=";"),[])]
             if {"STATIONS_ID","MESS_DATUM",*selected}<=set(header):candidates.append((m,header))
         if len(candidates)!=1:raise ValueError("Required daily columns missing or ambiguous product member")
         m,header=candidates[0]
