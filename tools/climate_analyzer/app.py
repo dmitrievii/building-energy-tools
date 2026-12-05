@@ -6410,6 +6410,9 @@ def render_canonical_climate_analysis(dataset) -> None:
         render_climate_file_source()
         return
 
+    from epw_climate_analyzer.observation_coverage import render as render_coverage
+    render_coverage(st,dataset.data.attrs,table=page in ("Overview","Data Quality"))
+
     pressure_mode,custom_pressure=_sidebar_layout.pressure_selection(st,page,[
                 "Measured station pressure with fallback median",
                 "Normal pressure: 101325 Pa",
