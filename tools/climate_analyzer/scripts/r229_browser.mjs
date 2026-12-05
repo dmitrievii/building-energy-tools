@@ -659,6 +659,32 @@ async function assertMeasuredVariable(p,key,value){
  assert.ok(receipt.selected.includes(code),'Selected variable not persisted: '+code);
  return receipt;
 }
+const responsiveChecked=new WeakSet();
+async function qualifyResponsiveVariableTable(p,prefix,token,key,code){
+ if(responsiveChecked.has(p))return;
+ responsiveChecked.add(p);
+ const old=p.viewportSize();
+ const grid=p.locator('.st-key-'+prefix+'_r237_responsive_grid');
+ try {
+  await p.setViewportSize({width:390,height:900});
+  await grid.waitFor({state:'visible',timeout:30000});
+  const result=await grid.evaluate(el=>{
+   const blocks=[...el.querySelectorAll('[data-testid="stHorizontalBlock"]')];
+   const rects=blocks.slice(0,2).map(b=>[...b.querySelectorAll(':scope > [data-testid="stColumn"]')].map(c=>{const r=c.getBoundingClientRect();return {x:r.x,w:r.width};}));
+   return {rects,width:el.clientWidth,scroll:el.scrollWidth,page:document.documentElement.scrollWidth,viewport:innerWidth};
+  });
+  assert.ok(result.rects.length===2&&result.rects.every(r=>r.length===6),JSON.stringify(result));
+  assert.ok(result.rects[0].every((r,i)=>Math.abs(r.x-result.rects[1][i].x)<2&&Math.abs(r.w-result.rects[1][i].w)<2),JSON.stringify(result));
+  assert.ok(result.scroll>result.width&&result.width<=390,JSON.stringify(result));
+  const label=grid.locator('.st-key-'+prefix+'_v_'+token+' label');
+  await label.click();await fileIdle(p);
+  assert.ok(!(await measuredVariableReceipt(p,key)).selected.includes(code));
+  await label.click();await fileIdle(p);
+  assert.ok((await measuredVariableReceipt(p,key)).selected.includes(code));
+  await grid.screenshot({path:out+'/r237-hf1-mobile-'+prefix+'.png'});
+  await fs.writeFile(out+'/r237-hf1-mobile-'+prefix+'.json',JSON.stringify(result,null,2));
+ }finally{await p.setViewportSize(old);}
+}
 async function chooseMeasuredVariable(p,key,l,value){
  const prefix=key.replace(/_variables$/,'');
  const code=value.split(' [')[0];
@@ -674,6 +700,7 @@ async function chooseMeasuredVariable(p,key,l,value){
  assert.ok(receipt.flags.length===0,'QC must be off by default');
  const meta=receipt.rows.find(r=>r.code===code);
  assert.ok(meta&&meta.name&&meta.name!==code&&meta.unit&&meta.statistic);
+ if(process.env.IGE_R237_HF1_MOBILE==='1')await qualifyResponsiveVariableTable(p,prefix,token,key,code);
 }
 async function qualifyOptionalQC(p,key,l,value){
  const prefix=key.replace(/_variables$/,'');const code=value.split(' [')[0];

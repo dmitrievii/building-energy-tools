@@ -182,6 +182,29 @@ def _checkbox(area,state,key,item,view,*,disabled=False,help=None):
     area.checkbox(" ",key=view,disabled=disabled,label_visibility="collapsed",
                   help=help,on_change=_toggle,args=(state,key,item,view))
 
+# Local table viewport. Do not override ordinary responsive forms.
+TABLE_STYLE = """
+<style>
+[class*="st-key-"][class*="_r237_responsive_grid"] {
+    width: 100%; max-width: 100%; min-width: 0;
+    overflow-x: auto !important; overscroll-behavior-x: contain;
+}
+[class*="st-key-"][class*="_r237_responsive_grid"] [data-testid="stHorizontalBlock"] {
+    display: grid !important;
+    grid-template-columns: minmax(0,.8fr) minmax(0,3.8fr) minmax(0,1.65fr)
+                           minmax(0,1fr) minmax(0,2.1fr) minmax(0,1.35fr);
+    gap: 1rem; width: 100%; min-width: 880px; align-items: center;
+}
+[class*="st-key-"][class*="_r237_responsive_grid"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+    width: auto !important; min-width: 0 !important; max-width: none !important;
+    overflow-wrap: anywhere;
+}
+[class*="st-key-"][class*="_r237_responsive_grid"] [data-testid="stMarkdownContainer"] {
+    overflow-wrap: anywhere;
+}
+</style>
+"""
+
 PAGE_SIZE=20
 def render(st,rows,prefix,*,archive_quality=False):
     """Paginated native checkbox table. Canonical request keys survive locales."""
@@ -209,23 +232,25 @@ def render(st,rows,prefix,*,archive_quality=False):
         pgkey=prefix+"_var_page"
         if not 1<=state.get(pgkey,1)<=pages:state[pgkey]=1
         page=st.number_input(l[7],min_value=1,max_value=pages,step=1,key=pgkey,disabled=pages==1)
-        widths=[.8,3.8,1.65,1.0,2.1,1.35]
-        for area,heading in zip(st.columns(widths),l[:6]):area.markdown("**"+heading+"**")
-        for r in matches[(page-1)*PAGE_SIZE:page*PAGE_SIZE]:
-            with st.container(key=prefix+"_row_"+r.code.encode().hex()):
-                a,b,c,d,e,f=st.columns(widths,vertical_alignment="center")
-                token=r.code.encode().hex()
-                _checkbox(a,state,key,r.code,prefix+"_v_"+token,help=r.description)
-                b.write(name(r,locale))
-                c.write(r.code)
-                d.write(r.unit)
-                e.write(stat(r,locale))
-                if r.quality:
-                    # Shared group is shown on every affected selected row.
-                    _checkbox(f,state,qkey,r.quality,prefix+"_q_"+token,
-                              disabled=r.code not in selected,help=r.quality_label)
-                    f.caption(r.quality_label)
-                else:f.caption("—",help=l[14])
+        st.html(TABLE_STYLE)
+        with st.container(key=prefix+"_r237_responsive_grid"):
+            widths=[.8,3.8,1.65,1.0,2.1,1.35]
+            for area,heading in zip(st.columns(widths),l[:6]):area.markdown("**"+heading+"**")
+            for r in matches[(page-1)*PAGE_SIZE:page*PAGE_SIZE]:
+                with st.container(key=prefix+"_row_"+r.code.encode().hex()):
+                    a,b,c,d,e,f=st.columns(widths,vertical_alignment="center")
+                    token=r.code.encode().hex()
+                    _checkbox(a,state,key,r.code,prefix+"_v_"+token,help=r.description)
+                    b.write(name(r,locale))
+                    c.write(r.code)
+                    d.write(r.unit)
+                    e.write(stat(r,locale))
+                    if r.quality:
+                        # Shared group is shown on every affected selected row.
+                        _checkbox(f,state,qkey,r.quality,prefix+"_q_"+token,
+                                  disabled=r.code not in selected,help=r.quality_label)
+                        f.caption(r.quality_label)
+                    else:f.caption("—",help=l[14])
         selected,flags=admitted(rows,state[key],state[qkey])
         st.caption(f"{l[12]}: {len(selected)} / {len(rows)} · {l[13]}: {len(flags)}")
         if any(os.environ.get(k) for k in ("IGE_R235HF1_BROWSER","IGE_R235_BROWSER_COUNTRY","IGE_R235A_BROWSER","IGE_R235C_BROWSER","IGE_R233C3_BROWSER","IGE_R235Q_CLOUD_BROWSER")):

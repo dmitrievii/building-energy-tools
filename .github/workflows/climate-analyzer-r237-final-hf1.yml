@@ -1,0 +1,310 @@
+name: Climate Analyzer R2.37 FINAL HF1 responsive table qualification
+on:
+  push:
+    branches: [climate-analyzer-r237-final-hf1]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: r237-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  official-seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: python -m pip install -r requirements.txt
+      - name: Validate committed official seed (no provider acquisition)
+        run: |
+          echo '8535a5bbbbaf342fb2445b00c11ec19561ff18ac72b050e1a485dbcda75ac8c2  epw_climate_analyzer/data/measured-v1.sqlite' | sha256sum -c -
+          python - <<'PY'
+          from epw_climate_analyzer import measured_startup as s
+          x=s.read_index(s.seed_path())
+          assert x['id']=='caad6fec072a243169730437216585ad61963bf3c4bc30e0cae89a85803bce27'
+          assert not x['errors'] and len(x['measured'])==4208
+          assert set(x['catalogues'])==set(x['providers'])
+          for p in x['catalogues']:s.read_details(x,p)
+          PY
+  contracts:
+    needs: official-seed
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12','3.14']
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -r requirements.txt pytest
+      - run: python -m compileall -q app.py epw_climate_analyzer tests
+      - run: python -m pytest -v tests/test_r233*.py tests/test_r234*.py tests/test_r235*.py tests/test_r236*.py tests/test_r237*.py tests/test_ige_h1_station_year_ui.py tests/test_geosphere_0_6_1_overview_range_coverage.py tests/test_interannual_heatmaps_0_6_4.py tests/test_pressure_precipitation_contract.py --junitxml=artifacts/r235-contract.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r235-contract-${{ matrix.python }}
+          path: tools/climate_analyzer/artifacts/r235-contract.xml
+  full-regression:
+    needs: official-seed
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12','3.14']
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - run: python -m pip install -r requirements.txt pytest
+      - run: python -m pytest -q tests --junitxml=artifacts/r235-full.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r235-regression-${{ matrix.python }}
+          path: tools/climate_analyzer/artifacts/r235-full.xml
+  shared-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: official-seed
+    strategy:
+      fail-fast: false
+      matrix:
+        country: [AUT, DEU, CHE]
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    env:
+      IGE_R237_HF1_MOBILE: '1'
+      IGE_R235_BROWSER_COUNTRY: ${{ matrix.country }}
+      IGE_R236_PERFORMANCE_ACCEPTED: '1'
+      IGE_R235HF1_BROWSER: '1'
+      IGE_R235HF3_BROWSER: '1'
+      IGE_R232_SEARCH_QUALIFICATION: '1'
+      IGE_R236_CATALOGUE: ${{ github.workspace }}/tools/climate_analyzer/artifacts/r236-empty/measured-v1.sqlite
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: |
+          python -m pip install -r requirements.txt
+          npm install --no-save playwright-core@1.55.0
+      - run: node --check scripts/r229_browser.mjs
+      - name: Real unified measured provider browser
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/r229
+          python -m streamlit run app.py --server.headless true --server.port 8513 > artifacts/r229/streamlit.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8513/_stcore/health; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8513/_stcore/health
+          IGE_R235B_SCIENCE=1 IGE_R237_CANONICAL=1 IGE_R237_FINAL=1 node scripts/r229_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r235-browser-${{ matrix.country }}
+          path: tools/climate_analyzer/artifacts/r229
+  comparison-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: official-seed
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    env:
+      IGE_R235_MEASURED: '1'
+      IGE_R235B_SCIENCE: '1'
+      IGE_R237_CANONICAL: '1'
+      IGE_R235C_COMPARE: '1'
+      IGE_R235C_BROWSER: '1'
+      IGE_R235HF1_BROWSER: '1'
+      IGE_R235HF3_BROWSER: '1'
+      IGE_R232_SEARCH_QUALIFICATION: '1'
+      IGE_R236_STARTUP: '1'
+      IGE_R236_CATALOGUE: ${{ github.workspace }}/tools/climate_analyzer/artifacts/r236-empty/measured-v1.sqlite
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: |
+          python -m pip install -r requirements.txt pytest
+          npm install --no-save playwright-core@1.55.0
+      - run: python -m pytest -v tests/test_r235c*.py
+      - run: node --check scripts/r229_browser.mjs
+      - name: Real three-provider measured comparison, export and locale persistence
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/r229
+          python -m streamlit run app.py --server.headless true --server.port 8513 > artifacts/r229/streamlit.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8513/_stcore/health; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8513/_stcore/health
+          node scripts/r229_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r235c-comparison-browser
+          path: tools/climate_analyzer/artifacts/r229
+
+  cloud-bounded-browser:
+    needs: official-seed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build clean Python 3.12 runtime
+        run: |
+          set -euo pipefail
+          docker build -t r235q-runtime -f - . <<'DOCKER'
+          FROM python:3.12-slim
+          COPY tools/climate_analyzer/requirements.txt tools/climate_analyzer/requirements-cloud-constraints.txt /tmp/
+          RUN test -s /tmp/requirements.txt && test -s /tmp/requirements-cloud-constraints.txt && pip install --no-cache-dir -r /tmp/requirements.txt && pip check
+          WORKDIR /repo
+          DOCKER
+      - name: Repository root, enforced 1536 MiB app cgroup, live comparison and session isolation
+        run: |
+          set -euo pipefail
+          export EVIDENCE="$PWD/tools/climate_analyzer/artifacts/r229"
+          mkdir -p "$EVIDENCE"
+          cd tools/climate_analyzer
+          npm install --no-save playwright-core@1.55.0
+          node --check scripts/r229_browser.mjs
+          cd ../..
+          docker run -d --name r235q-cloud --memory=1536m --memory-swap=1536m --network host \
+            -v "$PWD:/repo" -w /repo \
+            -e IGE_R235Q_CLOUD_BROWSER=1 -e IGE_R235HF1_BROWSER=1 \
+            -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 \
+            r235q-runtime python -m streamlit run tools/climate_analyzer/app.py --server.port=8513
+          trap 'docker logs r235q-cloud > "$EVIDENCE/cloud.log" 2>&1 || true; docker inspect r235q-cloud > "$EVIDENCE/docker-inspect.json" || true; docker rm -f r235q-cloud >/dev/null || true' EXIT
+          docker exec r235q-cloud python -m pip list --format=json > "$EVIDENCE/cloud-packages.json"
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8513/_stcore/health
+          cd tools/climate_analyzer
+          IGE_R235C_BROWSER=1 IGE_R235Q_CLOUD_BROWSER=1 IGE_R235HF1_BROWSER=1 IGE_R236_FINAL_CLOUD=1 node scripts/r229_browser.mjs
+          mkdir -p "$EVIDENCE/comparison"
+          find "$EVIDENCE" -maxdepth 1 -type f ! -name 'cloud-packages.json' -exec mv {} "$EVIDENCE/comparison/" \;
+          IGE_R235_BROWSER_COUNTRY=DEU IGE_R235B_SCIENCE=1 IGE_R237_CANONICAL=1 IGE_R237_FINAL=1 IGE_R235HF1_BROWSER=1 node scripts/r229_browser.mjs
+          docker stats --no-stream --format '{{json .}}' r235q-cloud > "$EVIDENCE/cloud-stats.json"
+          test "$(docker inspect -f '{{.State.OOMKilled}}' r235q-cloud)" = false
+          test "$(docker inspect -f '{{.State.Running}}' r235q-cloud)" = true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r237-final-cloud-bounded-browser
+          path: tools/climate_analyzer/artifacts/r229/
+
+  epw-release-browser:
+    needs: official-seed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      IGE_R235Q_EPW_BROWSER: '1'
+      IGE_GEOGRAPHIC_CACHE_DIR: /tmp/r235q-geographic-cache
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: python -m pip install -r tools/climate_analyzer/requirements.txt
+      - name: EPW native download, original comparison route and measured switching
+        run: |
+          set -euo pipefail
+          cd tools/climate_analyzer
+          npm install --no-save playwright-core@1.55.0
+          mkdir -p artifacts/r229
+          python - <<'PY'
+          import csv,json
+          from pathlib import Path
+          with open('epw_climate_analyzer/data/station_catalog.csv',encoding='utf-8-sig',newline='') as source:
+              rows=[]
+              for row in csv.DictReader(source):
+                  lat,lon=float(row['latitude']),float(row['longitude'])
+                  if abs(lat-48.2085)<1 and abs(lon-16.3721)<1:
+                      rows.append(dict(name=row['name'],station_id=row['station_id'],download_url=row['download_url'],latitude=lat,longitude=lon))
+          assert rows
+          Path('artifacts/r229/catalog-file-fixture.json').write_text(json.dumps(rows,ensure_ascii=False),encoding='utf-8')
+          PY
+          cd ../..
+          python -m streamlit run tools/climate_analyzer/app.py --server.port=8513 > tools/climate_analyzer/artifacts/r229/root.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8513/_stcore/health
+          cd tools/climate_analyzer
+          node scripts/r229_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r237-final-epw-release-browser
+          path: tools/climate_analyzer/artifacts/r229/
+
+  responsive-table:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        theme: [light, dark]
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    env:
+      IGE_R235HF1_BROWSER: '1'
+      TABLE_THEME: ${{ matrix.theme }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: |
+          python -m pip install -r requirements.txt
+          npm install --no-save playwright-core@1.55.0
+      - name: Inventory responsive table candidates
+        run: python scripts/r237_hf1_table_audit.py
+      - name: Real Streamlit renderer responsive and interaction matrix
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/r237-hf1
+          node --check scripts/r237_hf1_mobile.mjs
+          python -m streamlit run scripts/r237_hf1_table_fixture.py --server.headless true --server.port 8517 --theme.base "$TABLE_THEME" > artifacts/r237-hf1/streamlit.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8517/_stcore/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8517/_stcore/health
+          node scripts/r237_hf1_mobile.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r237-hf1-responsive-${{ matrix.theme }}
+          path: tools/climate_analyzer/artifacts/r237-hf1
