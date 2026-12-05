@@ -274,8 +274,8 @@ def heatmap_matrix(field):
     """Hourly native labels or fully qualified Swiss hour windows only."""
     if field.resolution not in ("10min","hourly"):
         raise ValueError("Calendar values cannot make a day-hour heat map")
-    if field.quantity=="wind_direction_deg":
-        raise ValueError("Direction requires a cyclic rather than scalar heat map")
+    if "direction" in field.quantity or field.statistic in ("direction","paired_max_direction","category"):
+        raise ValueError("Circular or categorical observations require a non-scalar heat map")
     if field.bounds is not None:
         # Fixed interval statistics may become hourly only by exact reduction.
         try:

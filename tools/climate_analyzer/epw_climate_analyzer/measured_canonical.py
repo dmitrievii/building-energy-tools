@@ -53,7 +53,7 @@ class ReferencePolicy:
     def heatmap_dimensions(self):
         # The existing scientific hour gate remains authoritative. Calendar
         # comparison needs only valid native reference labels, not hours.
-        if self.circular or self.resolution=="annual":return ()
+        if self.circular or self.source_statistic=="category" or self.resolution=="annual":return ()
         return (("Hour of day","Year") if self.matrix is not None else ("Year",))
     def heatmap_periods(self,comparison):
         if comparison not in self.heatmap_dimensions():raise ValueError("Unadmitted heatmap dimension")
@@ -111,7 +111,7 @@ class ReferencePolicy:
         v=pd.to_numeric(values,errors="coerce").dropna()
         v=v[np.isfinite(v)]
         result=f"{t[3]}: {len(v):,}. {t[1]}"
-        if len(v) and not self.circular:
+        if len(v) and not self.circular and self.source_statistic!="category":
             result+=f" {t[4]}: {v.min():.2f} {self.unit}; {t[5]}: {v.max():.2f} {self.unit}; {t[6]}: {v.mean():.2f} {self.unit}."
         return result
 
