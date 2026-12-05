@@ -132,7 +132,10 @@ def write_snapshot(target,snapshot,*,require_complete=True):
     records={"catalogue":_pack(compact)}
     for provider in compact:records[provider]=_pack(_metadata(snapshot,provider))
     generation=sha256(json.dumps({k:v[0] for k,v in records.items()},sort_keys=True).encode()).hexdigest()
+    ten_products=sorted({a.product for k,(_,archives) in snapshot.get("de_meta",{}).items()
+                         if k.resolution.value=="10min" for a in archives})
     receipt={"schema":SCHEMA,"id":generation,"fetched_at":time(),"errors":snapshot["errors"],
+             "dwd_10min_products":ten_products,
              "build_seconds":snapshot["build_seconds"],"counts":{k:len(v) for k,v in compact.items()},
              "record_hashes":{k:v[0] for k,v in records.items()}}
     fd,tmp=tempfile.mkstemp(prefix=".measured-",suffix=".sqlite",dir=target.parent);os.close(fd)
@@ -296,6 +299,14 @@ def get_browser_index():
             if p.exists():local_errors.append(type(exc).__name__+": "+str(exc))
     age=None if snapshot is None else max(0,time()-snapshot["created"])
     stale=snapshot is None or age>=TTL or bool(snapshot["errors"])
+    # Old compatible seed stays visible while newly admitted products are
+    # acquired by the existing nonblocking refresh. No provider work on typing.
+    if snapshot is not None and "dwd" in snapshot["catalogues"]:
+        catalog=snapshot["catalogues"]["dwd"]
+        has_ten=any("10min" in x for x in catalog.get("available_resolutions",()) if isinstance(x,(tuple,list)))
+        if has_ten:
+            from .dwd import products_for
+            stale=stale or not set(products_for(10))<=set(snapshot["manifest"].get("dwd_10min_products",()))
     if stale:request_refresh()
     with _lock:running=_future is not None and not _future.done();error=_last_error
     return snapshot,dict(source=source,snapshot_id=None if snapshot is None else snapshot["id"],

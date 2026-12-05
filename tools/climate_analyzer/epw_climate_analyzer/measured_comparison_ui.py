@@ -82,7 +82,10 @@ def render(st,active,render_editor):
     st.subheader(l[17]);st.caption(l[25])
     st.dataframe(result["coverage"],hide_index=True,use_container_width=True)
     options=["labels"]
-    if key[0]!="wind_direction_deg":options.append("frequency")
+    from .dwd_10min_registry import CATEGORICAL,CIRCULAR
+    nominal=key[0] in CATEGORICAL
+    circular=key[0] in CIRCULAR or any(f.statistic in ("direction","paired_max_direction") for f in result["fields"])
+    if not nominal and not circular:options.append("frequency")
     if result["exact"]:options.append("difference")
     view=localized_selectbox(st,state,VIEW_LABEL.get(get_locale(state),VIEW_LABEL["en"]),options,key="r235c_view",
         format_func=dict(zip(("labels","frequency","difference"),l[11:14])).get)
@@ -99,10 +102,12 @@ def render(st,active,render_editor):
             # Use only the same jointly valid labels, not different periods.
             x,y=compare.empirical(result["joint"][k])
         else:x,y=data.index,data[k]
-        fig.add_scatter(x=x,y=y,mode="lines+markers" if len(y)<150 else "lines",
+        if nominal:y=y.map(lambda v:str(int(v)) if pd.notna(v) else None)
+        fig.add_scatter(x=x,y=y,mode="markers" if nominal or circular else "lines+markers" if len(y)<150 else "lines",
             name=k+" · "+records[k].name,connectgaps=False)
     fig.update_layout(title=dict(zip(("labels","frequency","difference"),l[11:14]))[view],
         xaxis_title="%" if view=="frequency" else l[11],yaxis_title=key[1],template="plotly_white")
+    if nominal:fig.update_yaxes(type="category",categoryorder="category ascending")
     st.plotly_chart(fig,use_container_width=True,key="r235c_plot")
     # Include field identity and original source provenance, no misleading
     # physical equivalence when the result is only aligned by reference label.

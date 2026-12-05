@@ -29,6 +29,10 @@ sea_level_pressure_qff_pa|Sea-level pressure (QFF)|Luftdruck auf Meereshöhe (QF
 sea_level_pressure_qnh_pa|Sea-level pressure (QNH)|Luftdruck auf Meereshöhe (QNH)|Presión al nivel del mar (QNH)|Давление на уровне моря (QNH)
 vapour_pressure_pa|Water vapour pressure|Wasserdampfdruck|Presión de vapor de agua|Парциальное давление водяного пара
 dew_point_temperature_c|Dew-point temperature|Taupunkttemperatur|Temperatura de rocío|Температура точки росы
+dwd_calculated_dew_point_temperature_c|Calculated dew point (DWD)|Berechnete Taupunkttemperatur (DWD)|Punto de rocío calculado (DWD)|Расчётная точка росы (DWD)
+wind_speed_min_m_s|Minimum wind speed|Minimale Windgeschwindigkeit|Velocidad mínima del viento|Минимальная скорость ветра
+wind_speed_max_minute_mean_of_3s_maxima_m_s|Maximum of 1-minute means of 3-second wind maxima|Maximum der Minutenmittel der 3-Sekunden-Maxima|Máximo de medias de un minuto de máximos de 3 segundos|Максимум минутных средних трёхсекундных максимумов ветра
+dwd_precipitation_indicator|Precipitation report code (DWD)|Niederschlagsindikator (DWD)|Código de precipitación (DWD)|Исходный индикатор осадков (DWD)
 wet_bulb_temperature_c|Wet-bulb temperature|Feuchtkugeltemperatur|Temperatura de bulbo húmedo|Температура влажного термометра
 wind_speed_m_s|Wind speed|Windgeschwindigkeit|Velocidad del viento|Скорость ветра
 wind_direction_deg|Wind direction|Windrichtung|Dirección del viento|Направление ветра
@@ -61,6 +65,7 @@ max|Maximum|Maximum|Máximo|Максимум
 sum|Sum|Summe|Suma|Сумма
 sample|Instantaneous / sampled|Momentan-/Terminwert|Instantáneo / muestra|Мгновенное / срочное значение
 duration|Duration|Dauer|Duración|Продолжительность
+category|Category code|Kategoriecode|Código de categoría|Код категории
 direction|Direction|Richtung|Dirección|Направление
 paired_max_direction|Direction at maximum|Richtung beim Maximum|Dirección en el máximo|Направление при максимуме
 energy_from_mean|Mean irradiance|Mittlere Bestrahlungsstärke|Irradiancia media|Средняя облучённость
@@ -131,7 +136,10 @@ def dwd_rows(key,variables):
             if q in ("total_precipitation_depth_mm","sunshine_duration_s","precipitation_duration_min") or q.endswith("_wh_m2"):s="sum"
             elif q=="wind_gust_speed_m_s":s="max"
             elif q=="wind_direction_deg":s="direction"
-            out.append(Row(code,v.native_unit,q,s,q or code,product,"QN* · "+product))
+            from .dwd_10min_registry import FIELDS as EXTRA_10MIN
+            extra=EXTRA_10MIN.get(field) if FIXED[key.resolution]==10 else None
+            if extra:s=extra.statistic
+            out.append(Row(code,v.native_unit,q,s,extra.description if extra else q or code,product,"QN* · "+product))
         else:
             f=FIELDS[key.resolution.value][code]
             q=DWD_CAL[key.resolution.value].get(code,"precipitation_form" if code=="RSKF" else "")

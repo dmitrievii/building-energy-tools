@@ -135,7 +135,7 @@ def canonical_heatmap_layout(native_matrix):
 def admission(field,frame):
     circular="direction" in field.quantity or field.statistic in ("direction","paired_max_direction")
     fixed=field.resolution in ("10min","hourly")
-    scalar=not circular
+    scalar=not circular and field.statistic!="category"
     state=field.quantity in SCALAR_STATE or field.quantity.startswith("ground_temperature_")
     descriptive=fixed and scalar and state and field.statistic in SCALAR_STATS
     periods=("Native","Daily","Weekly","Monthly","Seasonal","Annual") if descriptive else ("Native",)
@@ -198,6 +198,31 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
         st.info(t[2]);return
     policy=admission(field,frame)
     st.caption(policy.description(locale))
+    if field.statistic=="category":
+        # Nominal observations reuse the shared domain/filters/export, not
+        # arithmetic scalar or duration kernels. QN is optional; do not
+        # decode heating/precipitation states without the source QN context.
+        import plotly.graph_objects as go
+        labels={"en":("Original report codes","Code frequency","Number of observations","Code"),
+                "de":("Originale Meldecodes","Codehäufigkeit","Anzahl der Beobachtungen","Code"),
+                "es":("Códigos originales","Frecuencia de códigos","Número de observaciones","Código"),
+                "ru":("Исходные коды","Частота кодов","Количество наблюдений","Код")}
+        ll=labels.get(locale,labels["en"])
+        view=localized_selectbox(st,state,t[9],("series","frequency"),key="r242b_category_view",
+            format_func=dict(zip(("series","frequency"),ll[:2])).get)
+        values=frame[field.quantity].dropna().astype(int).astype(str)
+        if view=="series":
+            fig=go.Figure(go.Scatter(x=values.index,y=values,mode="markers",connectgaps=False))
+            fig.update_yaxes(type="category",categoryorder="category ascending",title=ll[3])
+        else:
+            counts=values.value_counts().sort_index()
+            fig=go.Figure(go.Bar(x=counts.index,y=counts.to_numpy()))
+            fig.update_xaxes(type="category",title=ll[3]);fig.update_yaxes(title=ll[2])
+        fig.update_layout(title=ll[0] if view=="series" else ll[1])
+        render_plot(fig,field.evidence)
+        st.download_button(l[9],normalized_export(frame,field),
+            file_name="normalized_"+field.code.replace(":","_")+".csv",mime="text/csv",key="r235b_csv_"+dataset.climate_id+"_"+page)
+        return
     # No generic hourly climate-summary or synthesis calculations are invoked
     # to build the report context for a reference-statistics figure.
     set_context(state,page=page,source=dataset.display_name,

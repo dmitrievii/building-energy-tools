@@ -34,6 +34,7 @@ MIN_UTC = pd.Timestamp("2000-01-01", tz="UTC")
 MAX_DOWNLOAD = 32 * 1024 * 1024
 MAX_PRODUCT = 128 * 1024 * 1024
 
+from .dwd_10min_registry import mapping as extra_mapping
 # Physical conversion factors from official DWD product descriptions.
 # Radiation is interval energy: J/cm² * 10000 / 3600 = Wh/m².
 PRODUCTS = {
@@ -41,8 +42,7 @@ PRODUCTS = {
         "TT_10": ("dry_bulb_temperature_c", 1.0),
         "RF_10": ("relative_humidity_pct", 1.0),
         "PP_10": ("atmospheric_station_pressure_pa", 100.0),
-        # TD_10 is provider-derived from temperature and humidity; not admitted
-        # as an independently measured dew point.
+        **extra_mapping("TM5_10","TD_10"),
     }),
     "wind": ("wind", "ff", {
         "FF_10": ("wind_speed_m_s", 1.0),
@@ -57,7 +57,10 @@ PRODUCTS = {
     "precipitation": ("nieder", "rr", {
         "RWS_10": ("total_precipitation_depth_mm", 1.0),
         "RWS_DAU_10": ("precipitation_duration_min", 1.0),
+        **extra_mapping("RWS_IND_10"),
     }),
+    "extreme_temperature": ("extrema_temp","tx",extra_mapping("TX_10","TX5_10","TN_10","TN5_10")),
+    "extreme_wind": ("extrema_wind","fx",extra_mapping("FX_10","FNX_10","FMX_10","DX_10")),
 }
 
 # Native hourly DWD products. Do not mix with 10-minute products or
@@ -356,6 +359,7 @@ def fetch_station_dataset(station, archives, start, end, canonical_variables, ge
         raise ValueError("DWD end date precedes start date")
     specs = products_for(minutes)
     station_id = str(station["station_id"])
+    canonical_variables=tuple(canonical_variables)
     requested = set(canonical_variables)
     products = available_products(archives, station_id, minutes)
     supported = {v[0] for p in products for v in specs[p][2].values()}

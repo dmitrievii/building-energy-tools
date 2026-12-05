@@ -7,12 +7,12 @@ import pandas as pd
 GROUPS=(
 ("dry_bulb_temperature","mean_daily_temperature","air_temperature_","wet_bulb_temperature"),
 ("ground_temperature_",),
-("relative_humidity","dew_point_temperature","vapour_pressure","absolute_humidity","humidity_ratio"),
+("relative_humidity","dew_point_temperature","dwd_calculated_dew_point_temperature","vapour_pressure","absolute_humidity","humidity_ratio"),
 ("atmospheric_station_pressure","sea_level_pressure_qff","sea_level_pressure_qnh","sea_level_pressure"),
 ("wind_speed","wind_direction","wind_gust_speed","wind_gust_direction","wind_force"),
 ("global_horizontal_radiation","direct_normal_radiation","diffuse_horizontal_radiation","horizontal_infrared_radiation"),
 ("total_sky_cover","sunshine_duration"),
-("total_precipitation","liquid_precipitation","calendar_day_precipitation","maximum_daily_precipitation","precipitation_duration","precipitation_form"),
+("total_precipitation","liquid_precipitation","calendar_day_precipitation","maximum_daily_precipitation","precipitation_duration","precipitation_form","dwd_precipitation_indicator"),
 ("snow_depth","automatic_snow_depth","manual_snow_depth","snow_water","fresh_snow"),
 ("fao_reference_evaporation","evaporation","evapotranspiration"),
 )

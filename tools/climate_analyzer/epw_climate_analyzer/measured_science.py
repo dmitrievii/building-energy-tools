@@ -82,6 +82,10 @@ UNITS.update({TOTAL:"mm","calendar_day_precipitation_mm":"mm","maximum_daily_pre
  "air_temperature_0_05m_c":"°C","air_temperature_0_05m_min_c":"°C","mean_daily_temperature_max_c":"°C",
  "mean_daily_temperature_min_c":"°C","vapour_pressure_pa":"Pa","wind_force_beaufort":"Bft",
  "automatic_snow_depth_cm":"cm","manual_snow_depth_cm":"cm"})
+from .dwd_10min_registry import FIELDS as EXTRA_10MIN, BY_QUANTITY as EXTRA_QUANTITIES
+GROUPS.update({q:f.group for q,f in EXTRA_QUANTITIES.items()})
+UNITS.update({q:("deg" if q=="wind_gust_direction_deg" else f.unit) for q,f in EXTRA_QUANTITIES.items()})
+
 # Source-exact descriptions recovered from official census artifact 15745351937.
 # These describe published values only; not cross-provider aggregation approval.
 AT_ROWS = """
@@ -134,7 +138,8 @@ def _physical(values,q):
     v=pd.to_numeric(values,errors="coerce").astype(float)
     v=v.where(np.isfinite(v))
     if q=="relative_humidity_pct":v=v.where(v.between(0,100))
-    elif q=="wind_direction_deg":v=v.where(v.between(0,360))
+    elif q in ("wind_direction_deg","wind_gust_direction_deg"):v=v.where(v.between(0,360))
+    elif q=="dwd_precipitation_indicator":v=v.where(v.isin((0,1,2,3)))
     elif q=="total_sky_cover_tenths":v=v.where(v.between(0,10))
     elif q=="atmospheric_station_pressure_pa":v=v.where(v.between(30000,120000))
     elif q=="wind_force_beaufort":v=v.where(v.between(0,12))
@@ -196,11 +201,12 @@ def _dwd(dataset):
                 elif q=="wind_gust_speed_m_s":stat="max"
                 elif q=="wind_direction_deg":stat="direction"
                 else:stat="provider_reference_value"
+                if minutes==10 and field in EXTRA_10MIN:stat=EXTRA_10MIN[field].statistic
                 reference="DWD stored reference label; exact measurement windows not inferred"
                 if field in ("FG_LBERG","FD_LBERG","ATMO_LBERG"):
                     reference="DWD ST approximate nearest-hour reference"
                 out[code]=_field(native_id,q,stat,res,reference,f[code],
-                                  evidence=m.get("description",""))
+                                  evidence=(EXTRA_10MIN[field].description+"; " if minutes==10 and field in EXTRA_10MIN else "")+m.get("description",""))
             else:
                 q=DWD_CAL[res][code];spec=kl.FIELDS[res][code]
                 if m["unit"]!=spec.unit or m["statistic"]!=spec.statistic:
