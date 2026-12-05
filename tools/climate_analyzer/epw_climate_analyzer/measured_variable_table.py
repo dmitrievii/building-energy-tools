@@ -83,6 +83,7 @@ class Row:
     quality:str=""
     quality_label:str=""
     description_de:str=""
+    sort_description:str=""
 
 def name(row,locale):
     i=LANGS.index(locale) if locale in LANGS else 0
@@ -114,7 +115,8 @@ def at_rows(key,variables,params):
         flag=code+"_flag"
         quality=flag if flag in params and params[flag].unit.strip().lower()=="code" else ""
         desc=p.long_name or p.description or code
-        out.append(Row(code,p.unit,q,s,desc,quality,quality,desc))
+        out.append(Row(code,p.unit,q,s,desc,quality,quality,desc,
+                       " ".join(dict.fromkeys((desc,getattr(p,"description","") or "")))))
     return tuple(out)
 
 def dwd_rows(key,variables):
@@ -267,5 +269,7 @@ def render(st,rows,prefix,*,archive_quality=False,availability=None):
         if any(os.environ.get(k) for k in ("IGE_R235HF1_BROWSER","IGE_R235_BROWSER_COUNTRY","IGE_R235A_BROWSER","IGE_R235C_BROWSER","IGE_R233C3_BROWSER","IGE_R235Q_CLOUD_BROWSER")):
             with st.container(key=prefix+"_table_receipt"):
                 st.caption(json.dumps(dict(selected=list(selected),flags=list(flags),
-                    rows=[dict(code=r.code,name=name(r,locale),unit=r.unit,statistic=stat(r,locale),quality=r.quality) for r in rows]),ensure_ascii=False,sort_keys=True))
+                    eligible=[r.code for r in eligible],visible=[r.code for r in matches],
+                    rows=[dict(code=r.code,name=name(r,locale),unit=r.unit,statistic=stat(r,locale),quality=r.quality,
+                               availability=availability[r.code].status if availability is not None and r.code in availability else None) for r in rows]),ensure_ascii=False,sort_keys=True))
     return selected,flags

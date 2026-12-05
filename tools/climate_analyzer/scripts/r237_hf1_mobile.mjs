@@ -19,6 +19,10 @@ try{
    const initial=await receipt(p);
    assert.equal(initial.selected.length,0);assert.equal(initial.flags.length,0);
    const code=initial.rows[0].code,token=Buffer.from(code).toString('hex');
+   assert.equal(initial.rows.at(-1).code,'zz_outside');
+   assert.equal(initial.rows.at(-1).availability,'outside');
+   assert.ok(!initial.eligible.includes('zz_outside')&&!initial.visible.includes('zz_outside'));
+   assert.equal(initial.rows[0].unit,'°C');
    for(const width of [1440,1024,768,430,390,360]){
     await p.setViewportSize({width,height:1000});
     const result=await grid.evaluate(el=>{
@@ -60,6 +64,15 @@ try{
    await page.fill('2');await page.press('Enter');
    await p.waitForFunction(()=>document.querySelectorAll('.st-key-fixture_r237_responsive_grid [data-testid="stHorizontalBlock"]').length===6);
    assert.deepEqual((await receipt(p)).selected,[code]);
+   const hide=p.locator('.st-key-fixture_hide_outside label');
+   await hide.click();
+   await p.waitForFunction(()=>JSON.parse(document.querySelector('.st-key-fixture_table_receipt').innerText).visible.includes('zz_outside'));
+   const outside=grid.locator('.st-key-fixture_v_'+Buffer.from('zz_outside').toString('hex')+' input');
+   await outside.waitFor({state:'attached'});
+   assert.ok(await outside.isDisabled(),'Out-of-period observation unexpectedly selectable');
+   assert.ok(!(await receipt(p)).eligible.includes('zz_outside'));
+   await hide.click();
+   await p.waitForFunction(()=>!JSON.parse(document.querySelector('.st-key-fixture_table_receipt').innerText).visible.includes('zz_outside'));
    await p.locator('.st-key-fixture_load button').click();
   }catch(e){await p.screenshot({path:out+'/'+country+'-'+lang+'-'+theme+'-failure.png',fullPage:true}).catch(()=>{});throw e;}
   finally{await context.close();await fs.writeFile(out+'/matrix-'+theme+'.json',JSON.stringify(evidence,null,2));}

@@ -41,7 +41,7 @@ def _length(desc):
     return next(iter(vals)) if len(vals)==1 else None
 def physical_key(row):
     """Native description fallback affects presentation only, never physics."""
-    q=row.quantity or "";desc=row.description or "";low=desc.casefold()
+    q=row.quantity or "";desc=row.sort_description or row.description or "";low=desc.casefold()
     group,sub=10,0
     for i,families in enumerate(GROUPS):
         for j,f in enumerate(families):
@@ -62,6 +62,10 @@ def physical_key(row):
         height=2. if q.startswith("dry_bulb_temperature") or q.startswith("mean_daily_temperature") else _metres(m) if m else _length(desc)
         if height is not None:sub=0
     stat=STATS.get(row.statistic,99)
+    if stat==99: # native descriptive ordering only
+        if re.search(r"maximum|maximal|höchst|\bmax\b",low):stat=3
+        elif re.search(r"minimum|minimal|tiefst|\bmin\b",low):stat=2
+        elif re.search(r"mean|average|mittel",low):stat=1
     if "_min_c" in q or q.startswith("mean_daily_temperature_min"):stat=2 if not q.startswith("mean_daily") else 4
     if "_max_c" in q or q.startswith("mean_daily_temperature_max"):stat=3 if not q.startswith("mean_daily") else 5
     coordinate=depth if depth is not None else -height if height is not None else float("inf")
