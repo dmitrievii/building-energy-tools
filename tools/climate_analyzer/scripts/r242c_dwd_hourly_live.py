@@ -65,14 +65,42 @@ def qualify(product,rows,archives):
         if witnessed==set(mapping):break
     if set(mapping)-witnessed:
         from scripts.r242q1_witness import candidate_windows,diverse_archives
-        for a in diverse_archives(all_files,32):
+        # DWD publishes field-specific long-series station lists. Prefer the
+        # exact historical V_TE002 inventory (2026-08-21) and eMD candidates,
+        # not another sample of recent archives with an empty 2 cm column.
+        if product=="soil_temperature" and "V_TE002" not in witnessed:
+            ids=("03988","00599","01503","03404","02147","00662","00003","00403",
+                 "02261","01639","01303","00232","00691","01018","03023","04466",
+                 "04745","02667","02522","03631","03730","05155","03093","05440",
+                 "01975","01048","00867","00591","04592","01550","00044")
+            priority=sorted((a for a in all_files if a.station_id in ids),
+                            key=lambda a:(ids.index(a.station_id),a.start))
+            candidates=list(dict.fromkeys((*priority,*diverse_archives(all_files,16))))[:64]
+        else:candidates=diverse_archives(all_files,32)
+        for a in candidates:
             if not set(mapping)-witnessed:break
             try:
                 payload=dwd._get(a.url)
                 discovery={}
                 windows=candidate_windows(a,payload,set(mapping)-witnessed,diagnostics=discovery)
+                from epw_climate_analyzer.dwd_time import read_time_spans
+                metadata_lines={}
+                with ZipFile(BytesIO(payload)) as z:
+                    spans=read_time_spans(z,a.station_id)
+                    for member in z.infolist():
+                        if "metadaten_parameter" not in member.filename.lower() or not member.filename.lower().endswith(".txt"):continue
+                        if member.file_size>2*1024*1024:continue
+                        b=z.read(member)
+                        try:txt=b.decode("utf-8-sig")
+                        except UnicodeDecodeError:txt=b.decode("latin-1")
+                        metadata_lines[member.filename]=[line for line in txt.splitlines()
+                            if any(";" + code + ";" in line.upper() for code in discovery)]
                 info["samples"].append({"station":a.station_id,"archive":a.url,"sha256":sha256(payload).hexdigest(),
-                    "discovery":discovery,"candidate_dates":{k:[str(v[0]),str(v[1])] for k,v in windows.items()}})
+                    "discovery":discovery,"candidate_dates":{k:[str(v[0]),str(v[1])] for k,v in windows.items()},
+                    "source_parameter_metadata":metadata_lines,
+                    "clock_spans":[dict(field=x.field,start=str(x.start),end=str(x.end),reference=x.reference,
+                        explicit=x.explicit_stamp,allowed_hours=x.allowed_hours,source=x.source)
+                        for x in spans if x.field in discovery]})
                 adapter=DWDProviderAdapter(catalogue_loader=lambda _:(rows,(a,)),fixed_get=lambda _:payload)
                 for code,(first,last) in windows.items():
                     ds=load_dataset(adapter,COLLECTIONS[1],a.station_id,(product+":"+code,),first,last)

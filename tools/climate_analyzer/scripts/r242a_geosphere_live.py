@@ -62,14 +62,19 @@ def run(out):
                 stations=geo.station_catalog(meta).copy()
                 stations=stations.sort_values(["elevation_m","station_id"],na_position="last")
                 attempts=0
-                for year in (2024,2020,2010,2000,1990):
+                for year in (2026,2025,2018,2005,1995):
                     if not set(selected)-witnessed or attempts>=60:break
                     stamp=pd.Timestamp(f"{year}-01-15",tz="UTC")
                     lo=pd.to_datetime(stations.valid_from,utc=True,errors="coerce")
                     hi=pd.to_datetime(stations.valid_to,utc=True,errors="coerce")
                     active=stations.loc[(lo.isna()|lo.le(stamp))&(hi.isna()|hi.ge(stamp))]
-                    # Diverse low-elevation sites and historic station IDs.
-                    for sid in active.station_id.astype(str).head(12):
+                    # Cover several elevation bands and geographic regions;
+                    # prior HF1 lowland control requests already proved null pred.
+                    low=active.loc[active.elevation_m.le(750)]
+                    near_airports=active.loc[active.name.str.contains("Flughafen|Flugplatz|Hohe Warte",case=False,na=False)]
+                    regional=low.groupby("state",sort=False,dropna=False).head(1)
+                    sites=pd.concat((near_airports.head(5),regional,active.iloc[::max(1,len(active)//5)].head(5)))
+                    for sid in sites.station_id.astype(str).drop_duplicates().head(12):
                         if not set(selected)-witnessed or attempts>=60:break
                         attempts+=1
                         try:

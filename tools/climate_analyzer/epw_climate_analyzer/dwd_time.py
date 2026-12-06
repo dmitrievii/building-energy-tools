@@ -18,6 +18,27 @@ class TimeSpan:
     reference: str
     explicit_stamp: bool
     source: str
+    allowed_hours: tuple[int,...]=()
+
+def _emd_soil_hours(field,description):
+    """Exact eMD soil-origin metadata, never a generic MEZ inference.
+
+    DWD's archived observation terms are 01/04/07/.../22 MEZ. The independent
+    Wetterdienst clock audit (GH-3029; October 2026) confirms those stored
+    labels for eMD soil records. Require the exact origin and term lists in
+    the official archive before shifting by one fixed hour.
+    """
+    if not re.fullmatch(r"V_TE(?:002|005|010|020|050|100)",field):
+        return ()
+    t=" ".join(description.upper().split())
+    if ("DATEN DER ERDBODENTEMPERATUR AUS DEM ARCHIV DES EMD" not in t
+            or "SYNOPTISCHE HAUPTTERMINE" not in t):
+        return ()
+    if not re.search(r"01\s*,\s*07\s*,\s*13\s*,\s*19\s+MEZ",t):
+        return ()
+    if not re.search(r"01\s*,\s*04\s*,\s*07\s*,\s*10\s*,\s*13\s*,\s*16\s*,\s*19\s*,\s*22\s+MEZ",t):
+        return ()
+    return (1,4,7,10,13,16,19,22)
 
 def read_time_spans(z, station_id):
     spans=[]
@@ -51,6 +72,13 @@ def read_time_spans(z, station_id):
             # Documented eMD temperature archive clock, not a generic MEZ rule.
             if field in ("TT_TU","RF_TU") and re.search(r"MEZ\s*\(MD\)",text):
                 explicit=True
+            allowed_hours=()
+            # eMD soil metadata put the source terms in the preceding column,
+            # while Zusatz-Info merely says "Stundenwerte". Never extrapolate
+            # this rule to other MEZ/MOZ historical measurement conventions.
+            if reference=="UNKNOWN" and text.strip()=="STUNDENWERTE":
+                allowed_hours=_emd_soil_hours(field,parts[-2])
+                if allowed_hours:reference="MEZ";explicit=True
             try:
                 begin=pd.to_datetime(parts[1],format="%Y%m%d",utc=True)
                 end=pd.to_datetime(parts[2],format="%Y%m%d",utc=True)+pd.Timedelta(days=1)
@@ -58,7 +86,7 @@ def read_time_spans(z, station_id):
                 continue
             if end<=begin:
                 continue
-            spans.append(TimeSpan(field,begin,end,reference,explicit,name))
+            spans.append(TimeSpan(field,begin,end,reference,explicit,name,allowed_hours))
     return tuple(spans)
 
 def qualify_hourly_clock(stamps, field, spans, modern_min):
@@ -77,7 +105,7 @@ def qualify_hourly_clock(stamps, field, spans, modern_min):
     for span in (s for s in spans if s.field==field):
         hit=stamps.ge(span.start)&stamps.lt(span.end)
         overlap=matched&hit
-        label=span.reference+("_timestamp" if span.explicit_stamp else "")
+        label=span.reference+("_timestamp" if span.explicit_stamp else "")+("_emd_soil" if span.allowed_hours else "")
         conflict=overlap&zone.ne(label)
         fresh=hit&~matched
         matched|=hit
@@ -85,6 +113,11 @@ def qualify_hourly_clock(stamps, field, spans, modern_min):
         accepted=span.reference=="UTC" or (span.reference=="MEZ" and span.explicit_stamp)
         admitted.loc[fresh]=accepted if span.reference!="UNKNOWN" else stamps.loc[fresh].ge(modern_min)
         if span.reference=="MEZ" and span.explicit_stamp:
+            if span.allowed_hours:
+                eligible=stamps.dt.hour.isin(span.allowed_hours)&stamps.dt.minute.eq(0)
+                bad=fresh&~eligible
+                admitted.loc[bad]=False
+                zone.loc[bad]="unqualified_emd_soil_term"
             shifted.loc[fresh]=stamps.loc[fresh]-pd.Timedelta(hours=1)
         admitted.loc[conflict]=False
         zone.loc[conflict]="conflict"
