@@ -221,6 +221,12 @@ def render_analysis(legacy,dataset):
     if page=="Climate File Source":
         legacy.render_climate_file_source()
         return
+    # Analytical pages must not be wrapped in provider-specific captions,
+    # diagnostics or a second export button.
+    shared=getattr(legacy,"render_measured_domain",None)
+    if page in science.PAGES and science.applicable(dataset) and shared is not None:
+        shared(dataset,page,physical)
+        return
     st.caption(text("notice"))
     if dataset.data.attrs.get("dwd_solar_reference_alignment") == "nearest_hour_approximate":
         st.caption("DWD ST: approximate nearest-hour reference labels; not exact UTC-hour integrals.")

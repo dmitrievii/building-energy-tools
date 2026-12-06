@@ -2755,6 +2755,7 @@ def render_profile_controls(df,column,unit,title,scope,default="Monthly",*,refer
     from epw_climate_analyzer.aggregations import profile_aggregations,profile_representation_options
     from epw_climate_analyzer.charts import time_series_profile_chart
     from epw_climate_analyzer.temporal_filtering import INTERANNUAL_OVERLAY
+    from epw_climate_analyzer.canonical_explorer_controls import native_period_label
     if reference_policy:
         periods=list(reference_policy.periods)
         default="Native"
@@ -2763,21 +2764,20 @@ def render_profile_controls(df,column,unit,title,scope,default="Monthly",*,refer
     if not periods:raise ValueError("No supported temporal aggregation.")
     key=scope+"_aggregation"
     if st.session_state.get(key) not in periods:st.session_state[key]=default if default in periods else periods[0]
-    aggregation=st.selectbox(display("Aggregation"),periods,key=key,format_func=display)
+    aggregation=st.selectbox(display("Aggregation"),periods,key=key,
+        format_func=lambda value:display(native_period_label(value,reference_policy)),
+        disabled=len(periods)==1)
     representations=profile_representation_options(df,column,aggregation)
     if reference_policy:
         representations=tuple(x for x in representations if x not in ("Total","Circular mean"))
         if not representations:representations=("Observed values",)
-    if len(representations)==1:
-        representation=representations[0]
-        st.caption(ui_text("displayed_stat",solar_locale,"Displayed statistic: "+representation,stat=display(representation)))
-    else:
-        key=scope+"_profile_representation"
-        if st.session_state.get(key) not in representations:st.session_state[key]=representations[0]
-        representation=st.selectbox(display("Representation"),representations,format_func=display,key=key)
-    if aggregation=="Native":st.caption(ui_text("native_scope",solar_locale,"Native observations retain their actual timestamps and are not pooled across years."))
-    elif reference_policy:
-        st.caption(reference_policy.description(locale))
+    key=scope+"_profile_representation"
+    if st.session_state.get(key) not in representations:st.session_state[key]=representations[0]
+    representation=st.selectbox(display("Representation"),representations,format_func=display,key=key,
+        disabled=len(representations)==1)
+    if reference_policy:
+        pass  # The canonical interpretation carries the scientific limitation.
+    elif aggregation=="Native":st.caption(ui_text("native_scope",solar_locale,"Native observations retain their actual timestamps and are not pooled across years."))
     elif time_basis(df)==INTERANNUAL_OVERLAY:
         st.caption(ui_text("yearly_scope",solar_locale,"Each real year is aggregated separately using canonical quantity semantics. Optional envelopes describe the distribution of those yearly values."))
     elif representation=="Total":
@@ -2801,6 +2801,7 @@ def render_generic_variable_page(
     *,
     reference_policy=None,
     variable_specs=None,
+    reference_field=None,
 ) -> None:
     """Render a generic variable explorer with chart-type and aggregation controls."""
     from epw_climate_analyzer.i18n.widgets import localized_selectbox
@@ -2815,11 +2816,14 @@ def render_generic_variable_page(
     from epw_climate_analyzer.i18n.precipitation import msg as rain_msg
     solar_locale=locale if solar or sky or rain else "en"
     specs=VARIABLES if variable_specs is None else variable_specs
+    from epw_climate_analyzer.canonical_explorer_controls import choice,heatmap_options,heatmap_dimensions_for
+    categorical=reference_field is not None and reference_field.statistic=="category"
     available_labels = [
         label
         for label in variable_labels
         if specs[label][0] in df.columns
-        and pd.to_numeric(df[specs[label][0]], errors="coerce").notna().any()
+        and (df[specs[label][0]].notna().any() if categorical else
+             pd.to_numeric(df[specs[label][0]], errors="coerce").notna().any())
     ]
     if not available_labels:
         st.info(ui_text("no_quantities",solar_locale,"No measured numeric variables required by this explorer are available in the loaded dataset."))
@@ -2842,11 +2846,12 @@ def render_generic_variable_page(
         "Monthly violin plot",
     ]
     from epw_climate_analyzer.extended_visualization import compatible_types, probability_figure, amplitude_figure, hourly_capable
-    chart_types.extend(compatible_types(df,column))
     scope = "explorer_" + title_prefix.lower().replace(" ", "_")
-    if title_prefix.startswith("Temperature") and unit in ("°C","K") and hourly_capable(df):
-        chart_types.append("Amplitude")
-    if reference_policy is not None:
+    if reference_policy is None:
+        chart_types.extend(compatible_types(df,column))
+        if title_prefix.startswith("Temperature") and unit in ("°C","K") and hourly_capable(df):
+            chart_types.append("Amplitude")
+    else:
         chart_types=list(reference_policy.charts)
     chart_key=scope+"_chart_type"
     old_type=st.session_state.get(chart_key)
@@ -2857,7 +2862,15 @@ def render_generic_variable_page(
     # The canonical key is deliberately not a Streamlit widget key. The
     # locale-specific view may be cleaned up on navigation; the selection
     # must survive independently and remain valid for the active source.
-    chart_type = localized_selectbox(st,st.session_state,display("Chart type"),chart_types,format_func=display,key=chart_key)
+    chart_type = choice(st,st.session_state,display("Chart type"),chart_types,format_func=display,key=chart_key)
+    if categorical:
+        from epw_climate_analyzer.measured_canonical import categorical_figure
+        labels={"en":("Category","Number of observations"),"de":("Kategorie","Anzahl der Beobachtungen"),
+            "es":("Categoría","Número de observaciones"),"ru":("Категория","Количество наблюдений")}
+        fig=categorical_figure(df,reference_field,chart_type,labels.get(locale,labels["en"]))
+        fig.update_layout(title=display(variable_label))
+        render_plot(fig,reference_policy.interpretation(df[column],locale))
+        return chart_type
     if chart_type=="Amplitude":
         aggregation=st.selectbox(display("Aggregation"),["Daily","Weekly","Monthly","Seasonal","Annual"],
                                  format_func=display,key=scope+"_amplitude_aggregation")
@@ -2896,14 +2909,12 @@ def render_generic_variable_page(
         else:
             st.caption(rain_msg("all_note",locale))
     if chart_type == "Heat map":
-        if reference_policy:
-            compare_options = list(reference_policy.heatmap_dimensions())
-            compare_across = localized_selectbox(st,st.session_state,display("Compare across"),compare_options,format_func=display,index=0,key=scope+"_compare_across")
-            heatmap_period = localized_selectbox(st,st.session_state,display("Heat-map aggregation"),list(reference_policy.heatmap_periods(compare_across)),format_func=display,index=0,key=scope+"_heatmap_period")
-        else:
-            heatmap_period = localized_selectbox(st,st.session_state,display("Heat-map aggregation"),["Day","Week","Month"],format_func=display,index=0,key=scope+"_heatmap_period")
-            compare_options = ["Hour of day", "Year"]
-            compare_across = localized_selectbox(st,st.session_state,display("Compare across"),compare_options,format_func=display,index=0,key=scope+"_compare_across")
+        heatmap_periods,_=heatmap_options(reference_policy)
+        heatmap_period=choice(st,st.session_state,display("Heat-map aggregation"),heatmap_periods,
+                             format_func=display,key=scope+"_heatmap_period")
+        compare_options=heatmap_dimensions_for(heatmap_period,reference_policy)
+        compare_across=choice(st,st.session_state,display("Compare across"),compare_options,
+                              format_func=display,key=scope+"_compare_across")
         if reference_policy is None and compare_across=="Hour of day" and time_basis(df) == CHRONOLOGICAL and is_multiyear(df):
             st.caption(ui_text("chronological_heatmap",solar_locale,"Chronological heat maps keep every real day, week or month in sequence across years. Calendar profile aligns equivalent periods within hour-of-day maps."))
         from epw_climate_analyzer.aggregations import heatmap_scope_statistics,heatmap_has_single_observation_cells
@@ -2933,7 +2944,7 @@ def render_generic_variable_page(
             )
         cell_label="Observed value" if single else statistic
         if reference_policy:
-            st.caption(reference_policy.heatmap_note(locale,compare_across,statistic))
+            pass  # The scientific explanation belongs to the figure interpretation.
         elif compare_across == "Year":
             st.caption(
                 ui_text("year_comparison",solar_locale,"Year comparison preserves real calendar years from the current Data filter even when the global Time basis is Calendar profile.")
@@ -2969,7 +2980,11 @@ def render_generic_variable_page(
         elif chart_type == "Duration curve":
             ascending = st.checkbox(display("Ascending order"), value=False,key=scope+"_ascending")
             direction = "ascending" if ascending else "descending"
-            axis_representation="Probability [%]" if reference_policy else st.selectbox(display("Axis representation"),["Physical hours","Probability [%]"],format_func=display,key=scope+"_duration_axis_representation")
+            axes=("Probability [%]",) if reference_policy else ("Physical hours","Probability [%]")
+            axis_key=scope+"_duration_axis_representation"
+            if st.session_state.get(axis_key) not in axes:st.session_state[axis_key]=axes[0]
+            axis_representation=st.selectbox(display("Axis representation"),axes,format_func=display,key=axis_key,
+                                             disabled=len(axes)==1)
             fig = (probability_figure(chart_df,column,unit,ascending,**({"record_counts":True} if reference_policy else {})) if axis_representation=="Probability [%]"
                    else duration_chart(chart_df, column, f"{title_prefix}: {variable_label} {direction} duration curve", unit, ascending=ascending))
             from epw_climate_analyzer.p4_design_charts import add_design_quantiles,supports_design_quantiles,duration_quantile_controls,DESIGN_NOTE
@@ -2997,7 +3012,9 @@ def render_generic_variable_page(
         if chart_type=="Histogram":
             fig.update_yaxes(title_text=reference_policy.record_label(locale))
         mark_narrative(fig,locale)
-        render_plot(fig,reference_policy.interpretation(chart_df[column],locale))
+        note=reference_policy.interpretation(chart_df[column],locale)
+        if chart_type=="Heat map":note+=" "+reference_policy.heatmap_note(locale,compare_across,statistic)
+        render_plot(fig,note)
         return chart_type
 
     from epw_climate_analyzer.i18n.scientific import admitted_locale,mark_narrative
