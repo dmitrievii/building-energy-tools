@@ -83,6 +83,29 @@ def observation_index(frame, fields, variables):
         return idx
     return idx[(idx >= min(first)) & (idx <= max(last))].sort_values()
 
+def reference_resolution(dataset, fields):
+    """Normalize source metadata before granting canonical filter controls.
+
+    MeteoSwiss publishes t/h/d/m/y, while the shared filter policy consumes
+    10min/hourly/daily/monthly/annual. A calendar alias must never unlock
+    sub-day widgets. Field identities remain the independent cross-check.
+    """
+    aliases={"t":"10min","h":"hourly","d":"daily","m":"monthly","y":"annual"}
+    attrs=dataset.data.attrs
+    declared=attrs.get("r235_provider_binding",{}).get("resolution") or attrs.get("canonical_native_resolution")
+    declared=aliases.get(declared,declared)
+    actual={f.resolution for f in fields.values()}
+    admitted={"10min","hourly","daily","monthly","annual"}
+    if declared in admitted:
+        if actual and actual!={declared}:
+            raise ValueError("Native field cadence differs from the active dataset")
+        return declared
+    if len(actual)==1 and actual<=admitted:
+        return next(iter(actual))
+    if actual:
+        raise ValueError("No unique admitted native dataset cadence")
+    return None
+
 def filter_anchor(frame, fields, variables, resolution):
     idx = observation_index(frame, fields, variables)
     anchor = pd.DataFrame({"_overlay_filter_coordinate": np.ones(len(idx), dtype=np.int8)}, index=idx)

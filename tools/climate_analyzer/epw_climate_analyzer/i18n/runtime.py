@@ -132,3 +132,15 @@ def historical_table(state, frame, *, label_columns=()):
         if col in out.columns:
             out[col]=out[col].map(lambda v:historical_text(state,v) if isinstance(v,str) else v)
     return out.rename(columns=lambda c:historical_text(state,c) if isinstance(c,str) else c)
+
+
+def historical_metadata_table(state, frame, *, label_columns=("Field",)):
+    """Display heterogeneous key/value metadata as text, not mixed Arrow objects.
+
+    This is deliberately separate from historical_table: quantitative
+    coverage tables and observation exports must retain numeric dtypes.
+    """
+    out=frame.copy()
+    if "Value" in out.columns:
+        out["Value"]=out["Value"].astype("string")
+    return historical_table(state,out,label_columns=label_columns)
