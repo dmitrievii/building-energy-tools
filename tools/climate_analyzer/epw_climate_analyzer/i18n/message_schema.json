@@ -20572,5 +20572,20 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "overlay.reference_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overlay.category_panels": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "overlay.physical_series": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

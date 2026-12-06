@@ -5747,17 +5747,25 @@ def render_hvac_passive(df: pd.DataFrame) -> None:
 
 
 
-def render_time_series_overlay(df: pd.DataFrame) -> None:
+def render_time_series_overlay(df: pd.DataFrame, *, reference_fields=None, dataset=None) -> None:
     """Render aligned variable-resolution series on one absolute time axis."""
     from epw_climate_analyzer.i18n.public_surface import message,shown,overlay_display
     from epw_climate_analyzer.i18n.widgets import localized_selectbox
+    from epw_climate_analyzer.canonical_explorer_controls import choice
+    from epw_climate_analyzer import universal_overlay as universal
+    from epw_climate_analyzer.i18n import get_locale,tr
     def m(key,**values):return message(st.session_state,key,**values)
     def label(value):return shown(st.session_state,value)
     st.header(m("overlay_header"))
+    mixed=reference_fields is not None
+    references=reference_fields or {}
+    locale=get_locale(st.session_state)
     native_minutes = native_resolution_minutes(pd.DatetimeIndex(df.index))
     native_calendar = str(df.attrs.get("canonical_native_resolution", "")).strip().lower()
-    options=["Time series overlay","Multivariate analysis"]+(["Critical event viewer"] if native_calendar!="monthly" else [])
-    view=localized_selectbox(st,st.session_state,m("analysis"),options,key="p4_overlay_analysis",format_func=label)
+    options=["Time series overlay"]
+    if not mixed or (not df.empty and universal.standard_variables(df,VARIABLES)):
+        options+=["Multivariate analysis"]+(["Critical event viewer"] if native_calendar!="monthly" else [])
+    view=choice(st,st.session_state,m("analysis"),options,key="p4_overlay_analysis",format_func=label)
     if view=="Multivariate analysis":
         from epw_climate_analyzer.p4_ui import multivariate_panel
         multivariate_panel(df,render_plot)
@@ -5766,7 +5774,9 @@ def render_time_series_overlay(df: pd.DataFrame) -> None:
         from epw_climate_analyzer.p4_ui import event_viewer
         event_viewer(df,render_plot)
         return
-    if native_calendar == "monthly":
+    if mixed:
+        st.caption(tr("overlay.reference_note",locale=locale))
+    elif native_calendar == "monthly":
         st.caption(
             m("monthly_resolution")
         )
@@ -5775,7 +5785,7 @@ def render_time_series_overlay(df: pd.DataFrame) -> None:
             m("native_resolution",minutes=str(native_minutes))
         )
 
-    index = pd.DatetimeIndex(df.index).sort_values()
+    index = universal.observation_index(df,references,VARIABLES) if mixed else pd.DatetimeIndex(df.index).sort_values()
     if index.empty:
         st.info(m("no_series"))
         return
@@ -5783,7 +5793,11 @@ def render_time_series_overlay(df: pd.DataFrame) -> None:
     default_start = pd.Timestamp(index.min())
     default_end = pd.Timestamp(index.max())
 
-    if native_calendar == "monthly":
+    if mixed:
+        # The global Data filter is the sole time-range authority for native
+        # records. A selected-series envelope is computed after selection.
+        start,selected_end,end=default_start,default_end,default_end+pd.Timedelta(minutes=1)
+    elif native_calendar == "monthly":
         month_options = list(dict.fromkeys(pd.Timestamp(value) for value in index))
         c1, c2 = st.columns(2)
         start = pd.Timestamp(c1.selectbox(
@@ -5853,18 +5867,24 @@ def render_time_series_overlay(df: pd.DataFrame) -> None:
         return
 
 
-    available_variables = [
-        label
-        for label, (column, _unit) in VARIABLES.items()
-        if column in df.columns and pd.to_numeric(df[column], errors="coerce").notna().any()
-    ]
+    standard=universal.standard_variables(df,VARIABLES)
+    reference_specs=universal.reference_specs(dataset,references,locale) if mixed else {}
+    available_variables=list(standard)+list(reference_specs)
+    def variable_display(value):
+        if value in reference_specs:return reference_specs[value][0]
+        if mixed:return label(value)+" · "+tr("overlay.physical_series",locale=locale)
+        return label(value)
     if not available_variables:
         st.info(m("no_variables"))
         return
 
-    display=localized_selectbox(st,st.session_state,m("display_mode"),["Overlaid axes","Multi-panel meteogram"],key="overlay_display_mode",format_func=label)
+    displays=["Overlaid axes","Multi-panel meteogram"]
+    if mixed and not standard and all(s[3].statistic=="category" for s in reference_specs.values()):
+        displays=["Multi-panel meteogram"]
+    display=choice(st,st.session_state,m("display_mode"),displays,key="overlay_display_mode",format_func=label)
     resolutions = available_resolution_labels(df)
-    n_series = st.slider(m("number_series"), min_value=1, max_value=6, value=2, step=1,key="overlay_number_series")
+    max_series=6 if standard or not mixed else min(6,len(available_variables))
+    n_series=1 if max_series==1 else st.slider(m("number_series"), min_value=1, max_value=max_series, value=min(2,max_series), step=1,key="overlay_number_series")
     preferred = [
         "Dry-bulb temperature",
         "Global horizontal radiation",
@@ -5880,20 +5900,28 @@ def render_time_series_overlay(df: pd.DataFrame) -> None:
     for i in range(n_series):
         col_variable, col_resolution = st.columns([3, 2])
         default_label = defaults[i] if i < len(defaults) else available_variables[min(i, len(available_variables) - 1)]
-        variable_label = localized_selectbox(col_variable,st.session_state,
+        variable_label = choice(col_variable,st.session_state,
             m("series_variable",number=str(i+1)),
             available_variables,
             index=available_variables.index(default_label),
-            key=f"overlay_variable_{i}",format_func=label,
+            key=f"overlay_variable_{i}",format_func=variable_display,
         )
-        default_resolution = "Native" if i == 0 else ("Daily" if "Daily" in resolutions else "Native")
-        resolution = localized_selectbox(col_resolution,st.session_state,
+        reference=reference_specs.get(variable_label)
+        admitted=["Native"] if reference is not None else resolutions
+        default_resolution = "Native" if i == 0 else ("Daily" if "Daily" in admitted else "Native")
+        resolution = choice(col_resolution,st.session_state,
             m("series_resolution",number=str(i+1)),
-            resolutions,
-            index=resolutions.index(default_resolution),
-            key=f"overlay_resolution_{i}",format_func=label,
+            admitted,
+            index=admitted.index(default_resolution),
+            key=f"overlay_resolution_{i}",format_func=lambda v: universal.resolution_label(v,reference,st.session_state,label),
         )
-        column, unit = VARIABLES[variable_label]
+        if reference is not None:
+            series_label,column,unit,field=reference
+            color_column=field.quantity
+        else:
+            series_label=variable_display(variable_label) if mixed else variable_label
+            column,unit=standard[variable_label]
+            color_column=column
         style_labels = ["Solid", "Dashed", "Dotted", "Dash-dot"]
         style_to_dash = {"Solid": "solid", "Dashed": "dash", "Dotted": "dot", "Dash-dot": "dashdot"}
         with st.expander(m("series_style",number=str(i+1)), expanded=False):
@@ -5914,7 +5942,7 @@ def render_time_series_overlay(df: pd.DataFrame) -> None:
             )
             line_color = style_col3.color_picker(
                 m("line_color"),
-                value=metric_color(column),
+                value=metric_color(color_column),
                 key=f"overlay_line_color_{i}",
             )
             line_opacity = style_col4.slider(
@@ -5927,7 +5955,7 @@ def render_time_series_overlay(df: pd.DataFrame) -> None:
             )
         specs.append(
             OverlaySeries(
-                variable_label,
+                series_label,
                 column,
                 unit,
                 resolution,
@@ -5937,6 +5965,17 @@ def render_time_series_overlay(df: pd.DataFrame) -> None:
                 opacity=float(line_opacity),
             )
         )
+
+    if mixed:
+        try:
+            fig,tables=universal.build(df,specs,references,display)
+        except universal.CategoricalAxesError:
+            st.info(tr("overlay.category_panels",locale=locale));return
+        except (ValueError,KeyError) as exc:
+            st.error(m("construction_error",reason=str(exc)));return
+        st.session_state["_active_filtered_export_df"]=universal.export_table(tables)
+        render_plot(overlay_display(fig,st.session_state),tr("overlay.reference_note",locale=locale))
+        return
 
     try:
         families = validate_unit_families(specs) if display=="Overlaid axes" else []
@@ -6564,9 +6603,17 @@ def render_canonical_climate_analysis(dataset) -> None:
                 pressure_override_pa=pressure_override,
             )
     except Exception as exc:
+        if page=="Time Series and Overlay":
+            st.caption(hm("prepare_error",error=exc))
+            _r243_render_reference_overlay(dataset)
+            return
         st.error(hm("prepare_error",error=exc))
         if reference is not None:
             _r237_render_measured_domain(dataset,page,source_fields)
+        return
+
+    if page=="Time Series and Overlay":
+        _r243_render_reference_overlay(dataset,physical_frame=full_df)
         return
 
     active_pressure = fallback_pressure if pressure_mode != "Measured station pressure with fallback median" else measured_median
@@ -6890,6 +6937,7 @@ def main() -> None:
         if active_canonical.data.attrs.get("r233c3_native_only"):
             from epw_climate_analyzer import meteoswiss_ui
             meteoswiss_ui.render_analysis(st,active_canonical,render_climate_file_source,_r219_nav_area,
+                render_reference_overlay=_r243_render_reference_overlay,
                 **({"render_measured_domain":measured_domain} if measured_domain else {}))
             return
         from epw_climate_analyzer import measured_science
@@ -6901,7 +6949,8 @@ def main() -> None:
             native_calendar_ui.render_analysis(SimpleNamespace(st=st,NAVIGATION_PAGES=NAVIGATION_PAGES,
                 NAVIGATION_KEY=NAVIGATION_KEY,_r219_nav_area=_r219_nav_area,
                 render_climate_file_source=render_climate_file_source,
-                render_measured_domain=measured_domain),active_canonical)
+                render_measured_domain=measured_domain,
+                render_reference_overlay=_r243_render_reference_overlay),active_canonical)
             return
         render_canonical_climate_analysis(active_canonical)
         return
@@ -7037,6 +7086,34 @@ def main() -> None:
     else:
         render_data_quality(epw, filtered_df, issues)
 
+
+
+def _r243_render_reference_overlay(dataset,fields=None,*,physical_frame=None):
+    """Render the canonical Overlay page using one global filter for every field."""
+    from epw_climate_analyzer import measured_science as science,universal_overlay as universal
+    from epw_climate_analyzer.i18n.public_surface import message
+    from epw_climate_analyzer.p6_report import set_context
+    _ensure_analysis_dependencies(include_solar=False,include_comparison=False)
+    if fields is None:fields,_=science.fields(dataset)
+    frame=physical_frame if physical_frame is not None else pd.DataFrame(index=pd.DatetimeIndex([],tz=dataset.data.index.tz))
+    resolution=dataset.data.attrs.get("r235_provider_binding",{}).get("resolution") or dataset.data.attrs.get("canonical_native_resolution")
+    if not resolution and fields:resolution=next(iter(fields.values())).resolution
+    try:
+        anchor=universal.filter_anchor(frame,fields,VARIABLES,resolution)
+        if anchor.empty:
+            st.header(message(st.session_state,"overlay_header"))
+            st.info(message(st.session_state,"no_series"));return
+        selected=sidebar_filters(anchor)
+        frame,fields=universal.restrict(frame,fields,selected.index)
+    except ValueError as exc:
+        st.error(str(exc));return
+    st.session_state.pop("_active_filtered_export_df",None)
+    set_context(st.session_state,page="Time Series and Overlay",source=dataset.display_name,
+        location=f"{dataset.location.city}, {dataset.location.country}",site=dataset.location,
+        source_id=dataset.climate_id,extra={"time basis":"Chronological",
+            "source resolution":resolution,"selected reference labels":len(selected),
+            "first timestamp":str(selected.index.min()),"last timestamp":str(selected.index.max())})
+    render_time_series_overlay(frame,reference_fields=fields,dataset=dataset)
 
 
 def _r237_render_measured_domain(dataset,page,fields,*,analysis_mode=None,standard_frame=None,standard_extras=None):

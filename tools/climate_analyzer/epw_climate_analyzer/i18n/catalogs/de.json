@@ -3738,5 +3738,8 @@
   "unified.filter": "Katalog filtern",
   "unified.filter_note": "Verfügbare Stationseinträge einschränken",
   "precip.variable_explorer": "Niederschlagsgrößen-Explorer",
-  "ground.mode.native_explorer": "Explorer für gemessene Bodentemperaturen"
+  "ground.mode.native_explorer": "Explorer für gemessene Bodentemperaturen",
+  "overlay.reference_note": "Native Reihen behalten die veröffentlichten Bezugszeitpunkte, Einheiten und Statistiken bei; es werden keine Werte interpoliert oder physikalischen Intervalle abgeleitet. Der gemeinsame Datenfilter bestimmt den chronologischen Zeitraum. Physikalische Reihen verwenden die zugelassene Aggregation; Summen beziehen sich auf die ausgewählten verfügbaren Intervalle.",
+  "overlay.category_panels": "Kategoriale Beobachtungen benötigen eigene Meteogramm-Teilgrafiken. Wählen Sie das mehrteilige Meteogramm.",
+  "overlay.physical_series": "Kanonische physikalische Reihe"
 }
