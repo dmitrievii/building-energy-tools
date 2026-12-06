@@ -19,61 +19,39 @@ async function bodyText(frame) {
   catch { return ''; }
 }
 
-async function appFrame(page, needle = 'Climate Analyzer', timeoutMs = 90_000) {
-  const started = performance.now();
-  while (performance.now() - started < timeoutMs) {
-    for (const frame of page.frames()) {
-      if ((await bodyText(frame)).includes(needle)) return frame;
-    }
-    await sleep(300);
-  }
-  throw new Error(`Timed out waiting for app text: ${needle}`);
-}
+// No page-wide caption is used to synchronize source or analysis controls.
 
-async function chooseAndWait(page, name, expectedText, timeoutMs = 45_000) {
-  const started = performance.now();
-  while (performance.now() - started < timeoutMs) {
-    let frame;
-    try { frame = await appFrame(page, 'Climate Analyzer', 8_000); }
-    catch { await sleep(350); continue; }
-    const candidates = [
-      frame.locator('label').filter({ hasText: name }).last(),
-      frame.getByText(name, { exact: true }).last(),
-      frame.getByRole('radio', { name, exact: true }).last(),
-    ];
-    for (const candidate of candidates) {
-      if (!(await candidate.count().catch(() => 0))) continue;
-      try { await candidate.click({ force: true, timeout: 5_000 }); }
-      catch { continue; }
-      try { return await appFrame(page, expectedText, 8_000); }
-      catch { /* rerun in flight */ }
+// Locate the actual canonical widget, including when the app is embedded in
+// the Streamlit Cloud iframe. Text captions are not readiness signals.
+async function widgetFrame(page,selector,timeoutMs=60000){
+  const deadline=Date.now()+timeoutMs;
+  let diagnostic=[];
+  while(Date.now()<deadline){
+    const hits=[];
+    diagnostic=[];
+    for(const frame of page.frames()){
+      try{
+        const nodes=frame.locator(selector).filter({visible:true});
+        const count=await nodes.count();
+        diagnostic.push({url:frame.url(),count});
+        if(count===1)hits.push(frame);
+        const errors=frame.getByTestId('stException').filter({visible:true});
+        if(await errors.count())throw Error('Application exception: '+(await errors.allTextContents()).join(' '));
+      }catch(e){if(!/detached|execution context was destroyed/i.test(String(e)))throw e;}
     }
-    await sleep(400);
+    if(hits.length===1){await quiet(hits[0]);if(await hits[0].locator(selector).filter({visible:true}).count()===1)return hits[0];}
+    await sleep(200);
   }
-  throw new Error(`Timed out selecting ${name}.`);
-}
-
-async function labelledInput(frame, label, timeoutMs = 60_000) {
-  const started = performance.now();
-  while (performance.now() - started < timeoutMs) {
-    const labelled = frame.getByLabel(label, { exact: true }).first();
-    if (await labelled.count().catch(() => 0) && await labelled.isVisible().catch(() => false)) return labelled;
-    const aria = frame.locator(`input[aria-label="${label}"]`).first();
-    if (await aria.count().catch(() => 0) && await aria.isVisible().catch(() => false)) return aria;
-    const labels = frame.locator('label').filter({ hasText: label });
-    const count = await labels.count().catch(() => 0);
-    for (let i = 0; i < count; i += 1) {
-      const input = labels.nth(i).locator('input').first();
-      if (await input.count().catch(() => 0) && await input.isVisible().catch(() => false)) return input;
-    }
-    await sleep(250);
-  }
-  throw new Error(`Timed out waiting for visible input: ${label}`);
+  throw Error('Canonical widget not uniquely ready: '+selector+' '+JSON.stringify(diagnostic));
 }
 
 const stationId=String(fixture.station_id);
 const prefix='r235_at_'+stationId+'_klima-v2-10min';
 const variableKey=prefix+'_variables';
+const tableSelector='.st-key-'+variableKey+'__i18n_en';
+const analysisSelector='.st-key-precipitation_analysis';
+const navSelector='section[data-testid="stSidebar"] .st-key-_r219_nav_Climate_source_button';
+const tableFrame=page=>widgetFrame(page,tableSelector);
 async function quiet(frame){
   let stable=0;const until=Date.now()+60000;
   while(Date.now()<until){
@@ -149,23 +127,28 @@ function dateValueMatches(value, iso) {
     (parts[2]===year&&parts[0]===month&&parts[1]===day));
 }
 
-async function dateControl(frame, label, timeoutMs = 60_000) {
+async function dateControl(frame,label,timeoutMs=60000){
   const suffix=label==='From date (UTC)'?'_from':'_through';
-  frame=frame.locator('.st-key-'+prefix+suffix+'__i18n_en').filter({visible:true});
-  const started = performance.now();
-  while (performance.now() - started < timeoutMs) {
-    const labelled = frame.getByLabel(label, { exact: true }).first();
-    if (await labelled.count().catch(() => 0) && await labelled.isVisible().catch(() => false)) {
-      const tag = await labelled.evaluate((node) => node.tagName.toLowerCase()).catch(() => '');
-      const role = await labelled.getAttribute('role').catch(() => null);
-      if (['input', 'textarea', 'select'].includes(tag)) return { kind: 'input', locator: labelled };
-      if (role === 'group' && await labelled.locator('[role="spinbutton"]').count().catch(() => 0) >= 3) return { kind: 'segmented', locator: labelled };
+  const base='.st-key-'+prefix+suffix;
+  const host=frame.locator(base+'__i18n_en,'+base).filter({visible:true});
+  await host.waitFor({state:'visible',timeout:timeoutMs});
+  assert.equal(await host.count(),1,'Expected one canonical date widget '+suffix);
+  const deadline=Date.now()+timeoutMs;
+  while(Date.now()<deadline){
+    // React Aria segmented dates and older native text inputs have
+    // different DOM shapes; identify the live field by widget identity.
+    const groups=host.locator('[role="group"]').filter({has:host.locator('[role="spinbutton"]')}).filter({visible:true});
+    for(let i=0;i<await groups.count();i++){
+      const group=groups.nth(i);
+      if(await group.locator('[role="spinbutton"]').count()===3)return {kind:'segmented',locator:group};
     }
-    const aria = frame.locator(`input[aria-label="${label}"]`).first();
-    if (await aria.count().catch(() => 0) && await aria.isVisible().catch(() => false)) return { kind: 'input', locator: aria };
-    await sleep(250);
+    const spin=host.locator('[role="spinbutton"]').filter({visible:true});
+    if(await spin.count()===3)return {kind:'segmented',locator:host};
+    const input=host.locator('input:not([type="hidden"])').filter({visible:true});
+    if(await input.count()===1)return {kind:'input',locator:input};
+    await sleep(200);
   }
-  throw new Error(`Timed out waiting for date control: ${label}`);
+  throw Error('Canonical date control not found: '+suffix+' '+await host.evaluate(el=>el.outerHTML.slice(0,7000)));
 }
 
 async function segmentedDateValue(group) {
@@ -215,7 +198,7 @@ async function setSegmentedDate(frame, group, iso) {
 async function setDateInput(page, label, iso) {
   let lastValue = null;
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    const frame = await appFrame(page, 'Measured variables', 20_000);
+    const frame = await tableFrame(page);
     const control = await dateControl(frame, label);
     if (control.kind === 'input') {
       const candidate = attempt === 0 ? iso.replaceAll('-', '/') : iso;
@@ -224,8 +207,8 @@ async function setDateInput(page, label, iso) {
       await control.locator.press('Enter').catch(() => {});
       await control.locator.press('Tab').catch(() => {});
     } else await setSegmentedDate(frame, control.locator, iso);
-    await sleep(1_000);
-    const refreshedFrame = await appFrame(page, 'Measured variables', 20_000);
+    await quiet(frame);
+    const refreshedFrame=await tableFrame(page);
     const refreshed = await dateControl(refreshedFrame, label);
     lastValue = refreshed.kind === 'input' ? await refreshed.locator.inputValue().catch(() => null) : await segmentedDateValue(refreshed.locator);
     if (dateValueMatches(lastValue, iso)) return lastValue;
@@ -234,7 +217,7 @@ async function setDateInput(page, label, iso) {
 }
 
 async function selectLoadProvider(page,code){
-  const frame=await appFrame(page,'Measured variables',60000);
+  const frame=await tableFrame(page);
   const table=frame.locator('.st-key-'+variableKey+'__i18n_en').filter({visible:true});
   const search=table.locator('.st-key-'+prefix+'_var_search input');
   await search.waitFor({state:'visible',timeout:60000});
@@ -251,6 +234,7 @@ async function selectLoadProvider(page,code){
   await quiet(frame);
   assert.equal(await input.isChecked(),true,'Required field not selected: '+code);
   const receipt=frame.locator('.st-key-'+prefix+'_table_receipt').filter({visible:true});
+  if(TARGET_URL.startsWith('http://127.0.0.1:'))await receipt.waitFor({state:'visible',timeout:60000});
   if(await receipt.count()===1){
     const payload=JSON.parse((await receipt.innerText()).trim());
     assert.ok(payload.selected.includes(code));assert.deepEqual(payload.flags,[]);
@@ -262,7 +246,7 @@ async function currentDate(frame,label){
   return c.kind==='input'?await c.locator.inputValue():await segmentedDateValue(c.locator);
 }
 async function chartProof(page,titlePattern){
-  const frame=await appFrame(page,'Precipitation and snow',60000);
+  const frame=await widgetFrame(page,analysisSelector);
   await quiet(frame);
   const deadline=Date.now()+60000;let snapshot=[];
   while(Date.now()<deadline){
@@ -308,7 +292,7 @@ async function sidebarNavigation(page,name) {
   const started=performance.now();
   let lastError=null;
   while(performance.now()-started<120000) {
-    const frame=await appFrame(page,'Climate Analyzer',10000);
+    const frame=await widgetFrame(page,navSelector,10000);
     try {
       const contract=await clickGroupedNavigation(frame,name);
       report.navigation_contract=contract;
@@ -321,87 +305,69 @@ async function sidebarNavigation(page,name) {
   throw new Error(`Sidebar navigation item not found: ${name}; last error: ${lastError}`);
 }
 
-async function analysisCombo(frame, timeoutMs = 30_000) {
-  const started = performance.now();
-  while (performance.now() - started < timeoutMs) {
-    const host=frame.locator('.st-key-precipitation_analysis').filter({visible:true});
-    const byLabel = host.getByLabel('Analysis type', { exact: true }).first();
-    if (await byLabel.count().catch(() => 0) && await byLabel.isVisible().catch(() => false)) return byLabel;
-    const control = host.getByRole('combobox', { name: 'Analysis type' }).first();
-    if (await control.count().catch(() => 0) && await control.isVisible().catch(() => false)) return control;
-    await sleep(250);
-  }
-  throw new Error('Timed out waiting for visible Analysis type selectbox.');
+async function analysisCombo(frame,timeoutMs=30000){
+  const host=frame.locator(analysisSelector).filter({visible:true});
+  await host.waitFor({state:'visible',timeout:timeoutMs});
+  assert.equal(await host.count(),1,'Multiple canonical analysis controls');
+  const control=host.getByRole('combobox').filter({visible:true});
+  await control.waitFor({state:'visible',timeout:timeoutMs});
+  assert.equal(await control.count(),1);
+  return control;
 }
-
-async function analysisOptions(page, expected, timeoutMs = 20_000) {
-  const started = performance.now();
-  let lastValues = [];
-  while (performance.now() - started < timeoutMs) {
-    let frame; let control;
-    try {
-      frame = await appFrame(page, 'Precipitation and snow', 10_000);
-      control = await analysisCombo(frame, 5_000);
-    } catch {
-      await sleep(300);
-      continue;
-    }
-    let values = await visibleOptionTexts(page, frame);
-    if (!values.length) {
-      const expanded = await control.getAttribute('aria-expanded').catch(() => null);
-      if (expanded !== 'true') {
-        await control.press('ArrowDown').catch(()=>{});
-        if(await control.getAttribute('aria-expanded')!=='true')await control.click({ timeout: 10_000 }).catch(() => {});
-      }
-      await sleep(350);
-      values = await visibleOptionTexts(page, frame);
-    }
-    if (values.length) lastValues = [...new Set([...lastValues, ...values])];
-    if (expected.every((value) => lastValues.includes(value))) {
-      await page.keyboard.press('Escape').catch(() => {});
-      return lastValues;
-    }
-    // Streamlit/BaseWeb virtualizes long dropdowns. ArrowDown scrolls the
-    // active option into view without selecting it; gather each visible page.
-    await control.press('ArrowDown').catch(() => {});
-    await sleep(150);
-  }
-  await page.keyboard.press('Escape').catch(() => {});
-  return lastValues;
+async function analysisSelected(frame,value){
+  return frame.locator(analysisSelector).filter({visible:true}).evaluate((el,v)=>{
+    const controls=[...el.querySelectorAll('button[aria-haspopup="listbox"],[role="combobox"],[data-baseweb="select"]')];
+    return controls.some(c=>c.getAttribute('aria-expanded')!=='true'&&
+      (String(c.value??'').trim()===v||[...c.querySelectorAll('*')].some(n=>n.childElementCount===0&&n.textContent.trim()===v)||c.textContent.trim()===v));
+  },value).catch(()=>false);
 }
-
-async function selectAnalysis(page, name) {
-  const started = performance.now();
-  while (performance.now() - started < 30_000) {
-    let frame; let control;
-    try {
-      frame = await appFrame(page, 'Precipitation and snow', 10_000);
-      control = await analysisCombo(frame, 5_000);
-    } catch {
-      await sleep(300);
-      continue;
-    }
-    let option = await visibleOption(page, frame, name);
-    if (!option) {
-      const expanded = await control.getAttribute('aria-expanded').catch(() => null);
-      if (expanded !== 'true') {
-        await control.press('ArrowDown').catch(()=>{});
-        if(await control.getAttribute('aria-expanded')!=='true')await control.click({ timeout: 10_000 }).catch(() => {});
-      }
-      await sleep(250);
-      option = await visibleOption(page, frame, name);
-    }
-    if (option) {
-      await option.click({ timeout: 10_000 });
-      await quiet(frame);
-      const current=await analysisCombo(frame);
-      assert.equal(await current.inputValue().catch(()=>name),name,'Analysis choice not committed');
+async function openAnalysis(frame){
+  const control=await analysisCombo(frame);
+  const host=frame.locator(analysisSelector).filter({visible:true});
+  const button=host.locator('button[aria-haspopup="listbox"]').filter({visible:true});
+  if(await visibleOptionTexts(frame.page(),frame).then(x=>x.length))return control;
+  const actions=[
+    async()=>{if(await button.count()===1&&await button.getAttribute('aria-expanded')!=='true')await button.click({timeout:4000});},
+    async()=>{await control.focus();await control.press('ArrowDown');},
+    async()=>{await control.click({timeout:4000});}
+  ];
+  for(const action of actions){
+    try{await action();}catch(e){if(!/timeout|detached/i.test(String(e)))throw e;}
+    for(let i=0;i<10;i++){if((await visibleOptionTexts(frame.page(),frame)).length)return control;await sleep(150);}
+  }
+  throw Error('Canonical analysis popup did not open');
+}
+async function analysisOptions(page,expected,timeoutMs=30000){
+  const frame=await widgetFrame(page,analysisSelector);
+  const control=await openAnalysis(frame);
+  const values=new Set(),deadline=Date.now()+timeoutMs;
+  let stable=0;
+  while(Date.now()<deadline){
+    const previous=values.size;
+    for(const value of await visibleOptionTexts(page,frame))values.add(value);
+    stable=values.size===previous?stable+1:0;
+    if(stable>=8&&expected.every(v=>values.has(v)))break;
+    await control.press('ArrowDown').catch(()=>{});await sleep(150);
+  }
+  await page.keyboard.press('Escape');await quiet(frame);
+  return [...values];
+}
+async function selectAnalysis(page,name){
+  const frame=await widgetFrame(page,analysisSelector);
+  if(await analysisSelected(frame,name))return;
+  const control=await openAnalysis(frame);
+  const deadline=Date.now()+30000;
+  while(Date.now()<deadline){
+    const option=await visibleOption(page,frame,name);
+    if(option){
+      await option.click({timeout:10000});await quiet(frame);
+      const refreshed=await widgetFrame(page,analysisSelector);
+      assert.ok(await analysisSelected(refreshed,name),'Analysis choice not committed: '+name);
       return;
     }
-    await control.press('ArrowDown').catch(() => {});
-    await sleep(150);
+    await control.press('ArrowDown').catch(()=>{});await sleep(150);
   }
-  throw new Error(`Analysis option not found: ${name}`);
+  throw Error('Analysis option not found: '+name);
 }
 
 async function openPrecipitationPage(page) {
@@ -411,7 +377,7 @@ async function openPrecipitationPage(page) {
   const started = performance.now();
   while (performance.now() - started < 90_000) {
     try {
-      frame = await appFrame(page, 'Precipitation and snow', 10_000);
+      frame = await widgetFrame(page,analysisSelector,10000);
       const heading=frame.getByRole('heading',{name:'Precipitation and snow',exact:true}).first();
       if (!(await heading.isVisible().catch(()=>false))) throw new Error('Waiting for precipitation heading');
       await analysisCombo(frame, 5_000);
@@ -422,24 +388,26 @@ async function openPrecipitationPage(page) {
   throw new Error('Precipitation & snow navigation did not settle on a page with Analysis type.');
 }
 
-const report = { schema: 'climate-analyzer-r243q-precip-snow-live-smoke-v4', target_url: TARGET_URL, fixture, started_at_utc: new Date().toISOString(), checks: {}, page_errors: [], console_errors: [], http_errors: [], success: false, error: null };
+const report = { schema: 'climate-analyzer-r243q-precip-snow-live-smoke-v5', target_url: TARGET_URL, fixture, started_at_utc: new Date().toISOString(), checks: {}, page_errors: [], console_errors: [], http_errors: [], success: false, error: null };
 let browser; let page;
 try {
   if (!fixture.success) throw new Error(`Provider fixture failed: ${fixture.error ?? 'unknown'}`);
   browser = await chromium.launch({ executablePath: CHROME_PATH, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-  const context = await browser.newContext({ viewport: { width: 1440, height: 1100 }, locale: 'en-US' });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1100 }, locale: 'en-US',acceptDownloads:true });
   page = await context.newPage();
   page.on('pageerror', (error) => report.page_errors.push(String(error)));
   page.on('console', (message) => { if (message.type() === 'error') report.console_errors.push(message.text()); });
   page.on('response', (response) => { if (response.status() >= 400) report.http_errors.push({ status: response.status(), url: response.url() }); });
   await page.goto(TARGET_URL, { waitUntil: 'domcontentloaded', timeout: 60_000 });
-  let frame = await chooseAndWait(page, 'Measured Climate', 'Find measured climate data');
+  let frame=await widgetFrame(page,'.st-key-climate_source_mode__i18n_en');
+  await frame.locator('.st-key-climate_source_mode__i18n_en').getByText('Measured Climate',{exact:true}).click();
+  frame=await widgetFrame(page,' .st-key-_r233_measured_countries__i18n_en'.trim());
   const station = await selectStationByName(page, frame, fixture.station_name, stationId); frame = station.frame; report.checks.station = station.metadata;
   report.checks.resource='klima-v2-10min';
   assert.equal(await frame.locator('.st-key-geosphere_resource_id').filter({visible:true}).count(),0,'Retired provider selector is visible');
   await setDateInput(page, 'From date (UTC)', fixture.ui_start_date);
   await setDateInput(page, 'Through date (UTC)', fixture.ui_end_date);
-  frame=await appFrame(page,'Measured variables');
+  frame=await tableFrame(page);
   const fromValue=await currentDate(frame,'From date (UTC)');
   const throughValue=await currentDate(frame,'Through date (UTC)');
   assert.ok(dateValueMatches(fromValue,fixture.ui_start_date));
@@ -452,8 +420,9 @@ try {
   // Revisit each exact native row to prove the selection survived reruns.
   for(const code of fixture.required_provider_parameters)await selectLoadProvider(page,code);
   report.checks.selected_provider_parameters = selected;
-  frame = await appFrame(page, 'Measured variables', 30_000);
+  frame = await tableFrame(page);
   const receipt=frame.locator('.st-key-_r235a_request_receipt').filter({visible:true});
+  if(TARGET_URL.startsWith('http://127.0.0.1:'))await receipt.waitFor({state:'visible',timeout:60000});
   if(await receipt.count()===1){
     const request=JSON.parse((await receipt.innerText()).trim());
     assert.equal(request.prefix,prefix);assert.equal(request.from,fixture.ui_start_date);assert.equal(request.through,fixture.ui_end_date);
@@ -467,7 +436,9 @@ try {
   // Prove the provider-backed data were committed, not merely a previous
   // precipitation view. Inspect the ordinary native download on Data Quality.
   await sidebarNavigation(page,'Data — Quality & metadata');
-  frame=await appFrame(page,'Download native CSV',60000);
+  frame=await widgetFrame(page,'.st-key-_r220_page_Data_Quality');
+  const quality=frame.getByRole('button',{name:'Download native CSV',exact:true}).filter({visible:true});
+  await quality.waitFor({state:'visible',timeout:60000});
   const download=frame.getByRole('button',{name:'Download native CSV',exact:true}).filter({visible:true});
   const pending=page.waitForEvent('download',{timeout:120000});await download.click();
   const raw=await pending;
@@ -497,13 +468,26 @@ try {
     ['Snow-season indices','July–June analysis year',/^Snow-cover days \[d\]$/,'snow_season_indices']
   ];
   for(const [mode,description,title,key] of scenarios){
-    await selectAnalysis(page,mode);await appFrame(page,description,60000);
-    report.checks[key]=await chartProof(page,title);
+    await selectAnalysis(page,mode);
+    const actual=await widgetFrame(page,analysisSelector);
+    // Scientific explanatory text is a required assertion, not a page
+    // readiness gate. First prove the selected mode and rendered figure.
+    const figure=await chartProof(page,title);
+    await actual.getByText(description,{exact:false}).filter({visible:true}).first().waitFor({state:'visible',timeout:30000});
+    report.checks[key]=figure;
   }
   if (report.page_errors.length) throw new Error(`Browser page error(s): ${report.page_errors.join(' | ')}`);
   await page.screenshot({ path: path.join(OUT_DIR, 'precipitation-snow-final.png'), fullPage: true }); report.success = true;
 } catch (error) {
-  report.error = String(error?.stack || error); if (page) await page.screenshot({ path: path.join(OUT_DIR, 'precipitation-snow-failure.png'), fullPage: true }).catch(() => {}); process.exitCode = 1;
+  report.error=String(error?.stack||error);
+  if(page){
+    report.widget_diagnostics=[];
+    for(const frame of page.frames()){
+      try{report.widget_diagnostics.push({url:frame.url(),widgets:await frame.locator('[class*="st-key-"]').evaluateAll(nodes=>nodes.filter(e=>e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0).map(e=>Array.from(e.classList).filter(c=>c.startsWith('st-key-'))).flat().slice(0,300)),text:(await bodyText(frame)).slice(0,5000)});}catch{}
+    }
+    await page.screenshot({path:path.join(OUT_DIR,'precipitation-snow-failure.png'),fullPage:true}).catch(()=>{});
+  }
+  process.exitCode=1;
 } finally {
   report.completed_at_utc = new Date().toISOString(); await fs.writeFile(path.join(OUT_DIR, 'pr83-precip-snow-live-smoke.json'), JSON.stringify(report, null, 2)); console.log(JSON.stringify(report, null, 2)); if (browser) await browser.close().catch(() => {});
 }
