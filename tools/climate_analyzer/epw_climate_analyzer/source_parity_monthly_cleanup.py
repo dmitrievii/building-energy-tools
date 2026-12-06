@@ -504,7 +504,10 @@ def _install_unified_overlay(proxy: Any) -> None:
     if bool(getattr(proxy, "_MONTHLY_CANONICAL_OVERLAY_PATCHED", False)):
         return
 
-    def render(df: pd.DataFrame) -> None:
+    def render(df: pd.DataFrame, **kwargs) -> None:
+        if kwargs:
+            original(df,**kwargs)
+            return
         if str(df.attrs.get("canonical_native_resolution", "")).lower() == "monthly":
             _render_calendar_monthly_overlay(proxy, df)
             return

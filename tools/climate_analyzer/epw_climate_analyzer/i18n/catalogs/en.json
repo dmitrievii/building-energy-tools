@@ -3738,5 +3738,8 @@
   "unified.filter": "Filter catalogue",
   "unified.filter_note": "Restrict the available station records",
   "precip.variable_explorer": "Precipitation variable explorer",
-  "ground.mode.native_explorer": "Measured ground temperature explorer"
+  "ground.mode.native_explorer": "Measured ground temperature explorer",
+  "overlay.reference_note": "Native series retain published reference labels, units and statistics; no interpolation or physical interval is inferred. The shared Data filter controls the chronological range. Physical series use their admitted aggregation; totals describe selected available intervals.",
+  "overlay.category_panels": "Categorical observations require individual meteogram panels. Select Multi-panel meteogram to display these observations.",
+  "overlay.physical_series": "Canonical physical series"
 }

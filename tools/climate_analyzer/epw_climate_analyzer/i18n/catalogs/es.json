@@ -3738,5 +3738,8 @@
   "unified.filter": "Filtrar catálogo",
   "unified.filter_note": "Restringir los registros de estaciones disponibles",
   "precip.variable_explorer": "Explorador de variables de precipitación",
-  "ground.mode.native_explorer": "Explorador de temperaturas medidas del suelo"
+  "ground.mode.native_explorer": "Explorador de temperaturas medidas del suelo",
+  "overlay.reference_note": "Las series nativas conservan las etiquetas temporales, unidades y estadísticas publicadas; no se interpolan datos ni se infieren intervalos físicos. El filtro de datos común define el intervalo cronológico. Las series físicas utilizan la agregación admitida; los totales corresponden a los intervalos disponibles seleccionados.",
+  "overlay.category_panels": "Las observaciones categóricas requieren paneles independientes. Seleccione el meteograma de varios paneles para mostrarlas.",
+  "overlay.physical_series": "Serie física canónica"
 }

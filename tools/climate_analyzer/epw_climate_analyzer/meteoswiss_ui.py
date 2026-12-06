@@ -250,7 +250,7 @@ def render_controls(st,bundle,row,activate,*,widget_prefix=""):
             st.error(str(exc))
 
 PAGES=("Climate File Source","Overview","Time Series and Overlay","Data Quality")
-def render_analysis(st,dataset,render_source,nav_area=None,*,render_measured_domain=None):
+def render_analysis(st,dataset,render_source,nav_area=None,*,render_measured_domain=None,render_reference_overlay=None):
     from .sidebar_layout import render_navigation
     import plotly.graph_objects as go
     state=st.session_state;label,_=labels(st);f=dataset.data
@@ -259,6 +259,9 @@ def render_analysis(st,dataset,render_source,nav_area=None,*,render_measured_dom
     page=render_navigation(st,science.pages(physical) if science.applicable(dataset) else PAGES,nav_area)
     if page=="Climate File Source":
         render_source();return
+    if page=="Time Series and Overlay" and render_reference_overlay is not None and science.applicable(dataset):
+        render_reference_overlay(dataset,physical)
+        return
     if page in science.PAGES and science.applicable(dataset) and render_measured_domain is not None:
         render_measured_domain(dataset,page,physical)
         return

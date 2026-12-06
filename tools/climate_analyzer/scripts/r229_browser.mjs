@@ -1441,6 +1441,30 @@ async function qualifyPhysicalDomain(p,country,sourceCsv=null){
  await fs.writeFile(out+'/r235b-'+country+'.json',JSON.stringify({country,value,plot:true,canonicalPage:spec.page,
    coarseHourlyPagesBlocked:true,comparison},null,2));
  await p.screenshot({path:out+'/r235b-'+country+'-physical.png',fullPage:true});
+ if(process.env.IGE_R243HF3_BROWSER==='1'){
+   const explore=p.locator('.st-key-_r219_group_Explore button').filter({visible:true});
+   const overlay=p.locator('.st-key-_r220_page_Time_Series_and_Overlay button').filter({visible:true});
+   if(!await overlay.isVisible()){await wait(p,explore);await explore.click();await fileIdle(p);}
+   await wait(p,overlay);await overlay.click();await fileIdle(p);
+   await assertLockedControl(p,p.locator('.st-key-p4_overlay_analysis__i18n_en').filter({visible:true}),'Time series overlay');
+   const resolution=p.locator('.st-key-overlay_resolution_0__i18n_en').filter({visible:true});
+   await assertLockedControl(p,resolution,cats.en['explorer.native']+' · Annual');
+   assert.equal(await p.locator('.st-key-overlay_start_date,.st-key-overlay_start_month,.st-key-overlay_start_time').filter({visible:true}).count(),0,'Duplicate overlay time filter');
+   const variable=p.locator('.st-key-overlay_variable_0__i18n_en').filter({visible:true});
+   await wait(p,variable);
+   assert.ok((await variable.innerText()).includes(spec.code),'Native source identity missing');
+   await p.waitForFunction(()=>[...document.querySelectorAll('[data-testid="stPlotlyChart"] .js-plotly-plot')].some(g=>g.getBoundingClientRect().width>0&&g._fullLayout?.title?.text==='Climate time-series overlay'&&g.data?.length===1),null,{timeout:120000});
+   assert.equal(await p.getByTestId('stException').filter({visible:true}).count(),0);
+   const exported=await canonicalExport(p,'Filtered data · CSV');
+   const path=out+'/r243hf3-overlay-'+country+'.csv';await exported.saveAs(path);
+   const csv=(await fs.readFile(path,'utf8')).replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/);
+   for(const name of ['timestamp','source_code','time_kind','source_reference','aggregation','resolution','value'])
+     assert.ok(csv[0].split(',').includes(name),'Missing overlay provenance '+name);
+   assert.ok(csv.length>2&&csv.slice(1).every(row=>row.includes(spec.code)&&row.includes('reference_label')&&row.includes('annual')));
+   await p.screenshot({path:out+'/r243hf3-overlay-'+country+'.png',fullPage:true});
+   await fs.writeFile(out+'/r243hf3-overlay-'+country+'.json',JSON.stringify({country,source:spec.code,nativeLocked:true,duplicateFilter:false,records:csv.length-1,export:true},null,2));
+   await wait(p,page);await page.click();await fileIdle(p);
+ }
 }
 
 const startupEvidence=[];

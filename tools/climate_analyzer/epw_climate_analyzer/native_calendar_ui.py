@@ -221,6 +221,10 @@ def render_analysis(legacy,dataset):
     if page=="Climate File Source":
         legacy.render_climate_file_source()
         return
+    overlay=getattr(legacy,"render_reference_overlay",None)
+    if page=="Time Series and Overlay" and overlay is not None and science.applicable(dataset):
+        overlay(dataset,physical)
+        return
     # The canonical analytical page owns its controls and export.
     shared=getattr(legacy,"render_measured_domain",None)
     if page in science.PAGES and science.applicable(dataset) and shared is not None:

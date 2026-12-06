@@ -84,6 +84,10 @@ def available_resolution_labels(source: pd.DatetimeIndex | pd.DataFrame) -> list
         native_calendar = str(source.attrs.get("canonical_native_resolution", "")).strip().lower()
         if native_calendar == "monthly":
             return ["Native", "Monthly", "Seasonal", "Annual"]
+        if native_calendar == "annual":
+            return ["Native", "Annual"]
+        if native_calendar == "daily":
+            return ["Native", "Daily", "Weekly", "Monthly", "Seasonal", "Annual"]
         declared = source.attrs.get("canonical_native_interval_minutes")
         try:
             native = int(declared) if declared is not None else native_resolution_minutes(index)
@@ -132,6 +136,10 @@ def _interval_end(start: pd.Timestamp, resolution: str, native_minutes: int, *, 
     if resolution == "Native":
         if str(native_calendar or "").lower() == "monthly":
             return start + pd.offsets.MonthBegin(1)
+        if str(native_calendar or "").lower() == "annual":
+            return start + pd.offsets.YearBegin(1)
+        if str(native_calendar or "").lower() == "daily":
+            return start + pd.DateOffset(days=1)
         return start + pd.Timedelta(minutes=native_minutes)
     if resolution == "10 min":
         return start + pd.Timedelta(minutes=10)
@@ -180,13 +188,14 @@ def _resample_values(series: pd.Series, resolution: str) -> pd.Series:
 def _validate_resolution(df: pd.DataFrame, resolution: str) -> tuple[int, str]:
     if resolution not in RESOLUTION_BY_LABEL:
         raise ValueError(f"Unknown resolution: {resolution}")
-    native_minutes = native_resolution_minutes(pd.DatetimeIndex(df.index))
+    declared=df.attrs.get("canonical_native_interval_minutes")
+    try:
+        native_minutes=int(declared) if declared is not None else native_resolution_minutes(pd.DatetimeIndex(df.index))
+    except (TypeError,ValueError):
+        native_minutes=native_resolution_minutes(pd.DatetimeIndex(df.index))
     native_calendar = str(df.attrs.get("canonical_native_resolution", "")).strip().lower()
-    if resolution != "Native":
-        target = RESOLUTION_BY_LABEL[resolution].nominal_minutes
-        calendar_month_identity = native_calendar == "monthly" and resolution == "Monthly"
-        if target < native_minutes and not calendar_month_identity:
-            raise ValueError(f"Cannot upsample {native_minutes}-minute source data to {resolution}.")
+    if resolution not in available_resolution_labels(df):
+        raise ValueError(f"Cannot upsample {native_minutes}-minute source data to {resolution}.")
     return native_minutes, native_calendar
 
 
@@ -542,9 +551,14 @@ def build_overlay_figure(
         axis = "y" if spec.unit_family == families[0] else "y2"
         name = f"{spec.label} · {spec.resolution}"
         if spec.resolution == "Native":
-            visible = table.dropna(subset=["value"])
-            x = visible["interval_start"].tolist()
-            y = visible["value"].tolist()
+            x,y=[],[]
+            previous_end=None
+            for row in table.itertuples():
+                if previous_end is not None and row.interval_start>previous_end:
+                    x.append(None);y.append(None)
+                x.append(row.interval_start)
+                y.append(float(row.value) if pd.notna(row.value) else None)
+                previous_end=row.interval_end
         else:
             x, y = _segment_coordinates(table)
         dash = spec.dash or dash_cycle[index % len(dash_cycle)]
