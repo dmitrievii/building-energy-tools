@@ -200,7 +200,7 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
     from .i18n import get_locale,tr
     from .i18n.widgets import localized_selectbox
     from .i18n.explorer import option_label
-    from .measured_variable_table import Row,name,stat
+    from .measured_variable_table import Row,name,stat,field_row,localized_names
     from .measured_science_ui import labels
     from .p6_report import set_context
     locale=get_locale(st.session_state);t=TEXT.get(locale,TEXT["en"]);l=labels(st)
@@ -211,13 +211,12 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
     if not available:st.info(l[14]);return
     state=st.session_state
     def physical_name(f):
-        if f.display_name:return f.display_name
-        from .dwd_hourly_registry import BY_QUANTITY
-        if f.quantity in BY_QUANTITY and f.code.split(":",1)[0] in ("cloud_type","cloudiness","dew_point","moisture","visibility","weather_phenomena","wind_synop","pressure","soil_temperature","solar","precipitation"):
-            return name(Row(f.code,f.unit,f.quantity,f.statistic,BY_QUANTITY[f.quantity].label),locale)
+        row=field_row(dataset,f)
+        translated=localized_names(row)
+        if translated:return name(row,locale)
         for label,(quantity,unit) in variables.items():
             if (quantity,unit)==(f.quantity,f.unit):return option_label(label,locale)
-        return name(Row(f.code,f.unit,f.quantity,f.statistic,f.native_title or f.quantity.replace("_"," ")),locale)
+        return name(row,locale)
     # Native IDs disambiguate provider quantities and statistics that share a
     # physical name. Never collapse mean, min, max or total-precipitation IDs.
     code=localized_selectbox(st,state,t[9],list(available),key="r237_field_"+page,

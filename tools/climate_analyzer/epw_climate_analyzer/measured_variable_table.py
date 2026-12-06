@@ -55,6 +55,7 @@ calendar_day_precipitation_mm|Calendar-day precipitation|Kalendertäglicher Nied
 maximum_daily_precipitation_mm|Maximum daily precipitation|Maximaler Tagesniederschlag|Precipitación diaria máxima|Максимальное суточное количество осадков
 precipitation_duration_min|Precipitation duration|Niederschlagsdauer|Duración de precipitación|Продолжительность осадков
 precipitation_form|Precipitation form|Niederschlagsform|Forma de precipitación|Вид осадков
+dwd_daily_kl_precipitation_form|Precipitation form|Niederschlagsform|Forma de precipitación|Вид осадков
 snow_depth_cm|Snow depth|Schneehöhe|Espesor de nieve|Высота снежного покрова
 automatic_snow_depth_cm|Automatic snow depth|Automatisch gemessene Schneehöhe|Espesor de nieve automático|Высота снега (автоматическое измерение)
 manual_snow_depth_cm|Manual snow depth|Manuell gemessene Schneehöhe|Espesor de nieve manual|Высота снега (ручное измерение)
@@ -105,6 +106,8 @@ class Row:
     quality_label:str=""
     description_de:str=""
     sort_description:str=""
+    provider:str=""
+    collection:str=""
 
 _HOURLY_TRANSLATIONS={
 "sea_level_pressure_dwd_pa":["Luftdruck auf Meereshöhe (DWD P)","Presión a nivel del mar (DWD P)","Давление на уровне моря (DWD P)"],
@@ -147,23 +150,64 @@ _HOURLY_TRANSLATIONS={
 "dwd_cloud_layer_4_type_code":["Schicht 4: Wolkenart (Code)","Capa 4: Tipo de nube (código)","Слой 4: Тип облаков (код)"],
 "dwd_cloud_layer_4_type_abbreviation":["Schicht 4: Wolkenart (Kürzel)","Capa 4: Abreviatura","Слой 4: Тип облаков (сокращение)"]
 }
-def name(row,locale):
-    i=LANGS.index(locale) if locale in LANGS else 0
+def localized_names(row):
+    """Return a complete four-language label tuple, or None for audit."""
     q=row.quantity
-    if q in NAMES:return NAMES[q][i]
+    from .measured_native_names import at_names,swiss_names
+    # Source-native identities retain their source-specific qualifiers.
+    if row.provider=="geosphere" and (not q or q.startswith("geosphere_native_") or q=="geosphere_gust_time_native"):
+        names=at_names(row.description)
+        if names:return names
+    if row.provider=="meteoswiss" and (not q or q.startswith("meteoswiss:")):
+        names=swiss_names(row.description,row.description_de)
+        if names:return names
+    if q in NAMES:return NAMES[q]
     from .dwd_daily import BY_QUANTITY
-    if q in BY_QUANTITY:return BY_QUANTITY[q].names[i]
+    if q in BY_QUANTITY:return BY_QUANTITY[q].names
     from .dwd_calendar_products import BY_QUANTITY as CALENDAR_QUANTITIES
-    if q in CALENDAR_QUANTITIES:return CALENDAR_QUANTITIES[q].names[i]
+    if q in CALENDAR_QUANTITIES:return CALENDAR_QUANTITIES[q].names
     if q in _HOURLY_TRANSLATIONS:
         from .dwd_hourly_registry import BY_QUANTITY
-        return (BY_QUANTITY[q].label,*_HOURLY_TRANSLATIONS[q])[i]
+        return (BY_QUANTITY[q].label,*_HOURLY_TRANSLATIONS[q])
     match=re.fullmatch(r"ground_temperature_(\d+)_(\d+)m_c",q)
     if match:
         depth=float(match[1]+"."+match[2])
         return (f"Ground temperature at {depth:g} m",f"Bodentemperatur in {depth:g} m",
-                f"Temperatura del suelo a {depth:g} m",f"Температура грунта на глубине {depth:g} м")[i]
-    return (row.description_de if locale=="de" and row.description_de else row.description) or q or row.code
+                f"Temperatura del suelo a {depth:g} m",f"Температура грунта на глубине {depth:g} м")
+    if row.provider=="geosphere":return at_names(row.description)
+    if row.provider=="meteoswiss":return swiss_names(row.description,row.description_de)
+    return None
+
+def name(row,locale):
+    i=LANGS.index(locale) if locale in LANGS else 0
+    labels=localized_names(row)
+    if labels:return labels[i]
+    return (row.description_de if locale=="de" and row.description_de else row.description) or row.quantity or row.code
+
+def field_row(dataset,field):
+    """One presentation authority for loaded fields and the selection table."""
+    a=dataset.data.attrs
+    source=field.native_title or field.display_name or field.evidence or field.quantity
+    binding=a.get("r235_provider_binding",{})
+    if str(dataset.climate_id).startswith("geosphere:"):
+        meta=a.get("geosphere_parameter_metadata",{})
+        raw=meta.get(field.code,{})
+        if not raw:
+            raw=next((m for m in a.get("native_parameter_metadata",{}).values() if m.get("native_id")==field.code),{})
+        source=raw.get("long_name") or source
+        return Row(field.code,field.unit,field.quantity,field.statistic,source,
+                   description_de=source,provider="geosphere",collection=binding.get("collection",""))
+    if str(dataset.climate_id).startswith("meteoswiss:") or a.get("source_parameter_audit"):
+        audit=a.get("source_parameter_audit",{}).get(field.code,{})
+        md=audit.get("metadata",{})
+        source=audit.get("description") or source
+        de=next((str(md[k]) for k in ("parameter_description_de","parameter_name_de","parameter_longname_de","description_de") if md.get(k)),"")
+        return Row(field.code,field.unit,field.quantity,field.statistic,source,
+                   description_de=de,provider="meteoswiss",collection=a.get("network",""))
+    return Row(field.code,field.unit,field.quantity,field.statistic,source,provider="dwd" if str(dataset.climate_id).startswith("dwd:") else "")
+
+def field_name(dataset,field,locale):
+    return name(field_row(dataset,field),locale)
 
 def stat(row,locale):
     i=LANGS.index(locale) if locale in LANGS else 0
@@ -190,7 +234,8 @@ def at_rows(key,variables,params):
             q="" if e.native_only else e.output
             s={"sample":"sample","vector_mean":"mean"}.get(e.statistic,e.statistic)
         out.append(Row(code,p.unit,q,s,desc,quality,quality,desc,
-                       " ".join(dict.fromkeys((desc,getattr(p,"description","") or "")))))
+                       " ".join(dict.fromkeys((desc,getattr(p,"description","") or ""))),
+                       provider="geosphere",collection=key.collection))
     return tuple(out)
 
 def dwd_rows(key,variables):
@@ -238,7 +283,8 @@ def swiss_rows(network,variables):
         q=getattr(spec,"quantity","");s=getattr(spec,"statistic","provider_defined")
         md=a.get("metadata",{})
         de=next((str(md[k]) for k in ("parameter_description_de","parameter_name_de","parameter_longname_de","description_de") if md.get(k)),"")
-        out.append(Row(code,a["unit"],q,s,a["description"],description_de=de))
+        out.append(Row(code,a["unit"],q,s,a["description"],description_de=de,
+                       provider="meteoswiss",collection=network))
     return tuple(out)
 
 def admitted(rows,selected,flags):
