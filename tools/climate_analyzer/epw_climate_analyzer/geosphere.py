@@ -994,6 +994,8 @@ def provider_frame_to_canonical(
     for provider_name, spec in mapping.items():
         if provider_name not in provider_frame.columns:
             continue
+        if spec.canonical_name in canonical:
+            raise ValueError("Ambiguous GeoSphere canonical source binding: "+spec.canonical_name)
         if provider_name=="zeitx":
             canonical[spec.canonical_name]=provider_frame[provider_name].copy()
         else:
@@ -1101,7 +1103,7 @@ def fetch_station_dataset(
     else:
         requested = tuple(dict.fromkeys(str(item).strip() for item in canonical_variables if str(item).strip()))
         selected: dict[str, ProviderFieldSpec] = {}
-        by_canonical = spec.field_by_canonical
+        by_canonical = {field.canonical_name:field for field in supported.values()}
         for canonical_name in requested:
             field = by_canonical.get(canonical_name)
             if field is None:

@@ -108,15 +108,23 @@ def at_rows(seed):
         res=key.resolution.value;params=geo.parse_parameters(meta[key])
         fixed=res in ("10min","hourly")
         specs=geo.supported_parameter_mapping(meta[key],resource_id=key.collection) if fixed else {}
+        from epw_climate_analyzer.geosphere_extra_fields import record_token_kind,EXTRA
         for code,p in params.items():
             if code.endswith("_flag"):
                 out.append(row("geosphere",key.collection,code,res,status="quality_metadata",charts=[]));continue
+            token=record_token_kind(code,p.unit,p.description,p.code_list_ref)
+            if token and (not fixed or code in specs):
+                out.append(row("geosphere",key.collection,code,res,status="native_record",
+                    native_kind=token,route="native record table and CSV",charts=[],numeric=False))
+                continue
             if fixed and code in specs:
                 spec=specs[code];q=spec.canonical_name
                 if q not in science.GROUPS:
                     out.append(row("geosphere",key.collection,code,res,status="not_admitted",reason="No physical route",charts=[]));continue
                 stat={"minimum":"min","maximum":"max","sum":"sum","duration":"sum",
                     "paired with maximum gust":"paired_max_direction","mean irradiance converted to interval irradiation":"sum"}.get(spec.interval_semantics,"provider_reference_value")
+                extra=EXTRA.get(key.collection,{}).get(code)
+                if extra:stat={"provider_defined":"provider_reference_value"}.get(extra.statistic,extra.statistic)
                 field=science.Field(code,q,science._unit(q),stat,res,"Fixture; fixed source mapping",
                     pd.Series([2.,3.,4.],index=labels(res)),evidence=p.description)
                 out.append(describe("geosphere",key.collection,code,res,field));continue
@@ -144,12 +152,14 @@ def run(out):
     required_swiss={(network,code) for network,fs in NATIVE_REGISTRY.items() for code in fs}
     actual_swiss={(r["collection"],r["source_code"]) for r in rows if r["provider"]=="meteoswiss" and r["status"]=="source_native"}
     missing_swiss=sorted(required_swiss-actual_swiss)
+    at_refusals=[r for r in rows if r["provider"]=="geosphere" and r["status"]=="not_admitted"]
     report={"scope":"committed source dictionaries + deterministic chart policy fixtures; not live observation coverage",
         "seed_id":seed["id"],"summary":summary,"rows":rows,
-        "registered_dwd_refusals":failures,"native_swiss_missing":missing_swiss}
+        "registered_dwd_refusals":failures,"native_swiss_missing":missing_swiss,"geosphere_unresolved":at_refusals}
     (out/"matrix.json").write_text(json.dumps(report,indent=2,ensure_ascii=False,default=str))
     pd.DataFrame(rows).to_csv(out/"matrix.csv",index=False)
     print(json.dumps({"summary":summary,"registered_dwd_refusals":failures,"native_swiss_missing":missing_swiss},indent=2,default=str))
-    return not failures and not missing_swiss
+    print("GeoSphere unresolved:",[(r["collection"],r["source_code"],r["reason"]) for r in at_refusals])
+    return not failures and not missing_swiss and not at_refusals
 if __name__=="__main__":
     raise SystemExit(0 if run(Path("artifacts/r242f-analytical-census")) else 1)

@@ -308,7 +308,22 @@ def _at_native_scalar(dataset,code,m,res):
             x["native_id"]==code and x["output_column"]==code for x in binding.get("fields",())):
         raise ValueError("No exact native source binding")
     unit=m.get("unit");desc=m.get("description","");label=m.get("long_name") or desc
-    from .geosphere_extra_fields import is_count,is_native_token
+    from .geosphere_extra_fields import is_count,is_native_token,daily_native_kind
+    kind=daily_native_kind(code,unit,desc,m.get("code_list_ref","")) if res=="daily" else None
+    if kind:
+        q="geosphere_native_daily_"+code
+        reference="Published observation term; no common physical observation window inferred"
+        if kind=="cloud_tenths":
+            values=pd.to_numeric(f[code],errors="coerce").astype(float)
+            values=values.where(values.between(0,10)&values.mod(1).eq(0))
+            return Field(code,q,"tenths","provider_reference_value",res,reference,values,
+                evidence=desc+"; c9: 99 no information",domain=PAGES[3],native_only=True,native_title=label)
+        domain=PAGES[3] if kind=="sky_category" else PAGES[4] if kind.startswith("wind") else PAGES[5]
+        # Nominal observations retain original tokens. Do not average codes,
+        # map sector zero to north, or interpret unknown weather as absence.
+        values=f[code].astype("string")
+        return Field(code,q,unit or "code","category",res,reference,values,
+            evidence=desc,domain=domain,native_only=True,native_title=label)
     count=is_count(code,unit,desc)
     if ((unit not in NATIVE_SCALAR_UNITS and not count) or not desc or not label
             or is_native_token(code,unit,desc,m.get("code_list_ref",""))):

@@ -56,7 +56,8 @@ def _at_fixed(dataset):
             continue
         # The existing builder has already converted source units. A source
         # state/mean description is not proof of a physical averaging window.
-        stat={"minimum":"min","maximum":"max",
+        stat={"minimum":"min","maximum":"max","sum":"sum","duration":"sum",
+              "paired with maximum gust":"paired_max_direction",
               "mean irradiance converted to interval irradiation":"sum"}.get(spec.interval_semantics,"provider_reference_value")
         if code in extras:
             e=extras[code]

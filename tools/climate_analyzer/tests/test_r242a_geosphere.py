@@ -46,7 +46,8 @@ def test_exact_residual_fixed_codes_and_chart_binding(resource,monkeypatch):
         p=admission(f,project(f))
         assert {"Time series / Profile","Histogram","Duration curve","Heat map"}<=set(p.charts)
         assert "Year" in p.heatmap_dimensions()
-        assert "Total" not in p.heatmap_statistics(f.quantity,"Month","Year")
+        if f.statistic!="sum":
+            assert "Total" not in p.heatmap_statistics(f.quantity,"Month","Year")
         assert science.group_for(f) in science.PAGES
         assert len(normalized_export(project(f),f))>0
         with pytest.raises(ValueError):science.exact_hourly(f)
