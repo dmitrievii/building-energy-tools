@@ -1367,6 +1367,10 @@ async function qualifyPhysicalDomain(p,country,sourceCsv=null){
    const canonical=p.locator('.st-key-_r237_canonical_receipt').filter({visible:true});
    await p.waitForFunction(()=>{const nodes=[...document.querySelectorAll('.st-key-_r237_canonical_receipt')].filter(e=>e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0);return nodes.length===1&&nodes[0].innerText.includes('Time series / Profile | annual | record_statistics')},null,{timeout:120000});
    const scope=country==='DEU'?'precipitation':'temperature';
+   const menuKey=country==='DEU'?'precipitation_analysis':'temperature_analysis_type';
+   const menuLabel=country==='DEU'?'Precipitation variable explorer':'Temperature variable explorer';
+   await assertLockedControl(p,p.locator('.st-key-'+menuKey).filter({visible:true}),menuLabel);
+   assert.equal(await p.locator('[class*="st-key-r242a_analysis_"]').filter({visible:true}).count(),0,'Provider-specific analysis dispatcher leaked');
    const control=p.locator('.st-key-explorer_'+scope+'_chart_type__i18n_en').filter({visible:true});
    await wait(p,control);
    const evidence=[await waitExplorerFigure(p,'Time series / Profile','annual')];

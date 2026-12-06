@@ -15,6 +15,7 @@ LABELS = {
     "Annual precipitation indices": "annual",
     "Precipitation-day severity": "severity",
     "Liquid precipitation explorer": "rain_explorer",
+    "Precipitation variable explorer": "variable_explorer",
     "Wet and dry spells": "spells",
     "Precipitation accumulation": "accumulation",
     "Empirical IDF": "idf",
