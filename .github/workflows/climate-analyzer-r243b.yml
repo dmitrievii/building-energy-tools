@@ -1,0 +1,32 @@
+name: Climate Analyzer R2.43B observed plot extent qualification
+on:
+  push:
+    branches: [climate-analyzer-r243b]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12','3.14']
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - run: python -m pip install -r requirements.txt pytest
+      - run: python -m pytest -q tests/test_r243b_observed_plot_range.py tests/test_r239_interannual_reference.py tests/test_r237_reference_admission.py tests/test_r240_consolidation.py
+      - run: python -m pytest -q tests --junitxml=artifacts/r243b-regression.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r243b-regression-${{ matrix.python }}
+          path: tools/climate_analyzer/artifacts/r243b-regression.xml
