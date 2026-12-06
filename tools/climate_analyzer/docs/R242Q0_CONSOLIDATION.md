@@ -1,0 +1,7 @@
+# R2.42Q0 — Consolidated candidate
+
+A 2039d8c, B 9909636, C 03f2bca and F 345cc49 (including D/E) are preserved as ancestors. Shared conflicts resolved in source registries, temporal coverage, chart policy, UI, availability and cache manifests. Canonical nominal handling supersedes earlier separate categorical renderers; 10-minute indicator fixture now verifies original tokens and both categorical chart types rather than a scalar chart. Synthetic H1 pred metadata updated to official hourly description without relaxing the source gate.
+
+DWD registered source identities: 22 + 57 + 44 + 36 + 36 = 195 fields, not independent physical quantities or guaranteed live observations. The production seed is not modified. The consolidated catalogue CI job reacquires all providers and requires all five native resolutions and product groups, validates persisted metadata and uploads a new SQLite seed only if complete. Old compatible seed remains available during nonblocking refresh. Partial persistent data cannot hide a complete bundled provider catalogue.
+
+Known outstanding prior failures: GeoSphere pred observed samples; DWD LS_10/TX5_10 and V_TE002 samples; browser timing/duplicate UI receipts; full integrated regression and real native chart verification. Do not waive these gates or declare release admission. The independent live workflows are retained as individual parallel jobs. Production unchanged.

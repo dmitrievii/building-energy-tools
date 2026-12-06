@@ -1213,7 +1213,10 @@ async function waitExplorerFigure(p,view,resolution,{aggregation='Native',compar
  while(Date.now()<deadline){
    const exceptions=p.getByTestId('stException').filter({visible:true});
    assert.equal(await exceptions.count(),0,'Application exception: '+(await exceptions.allTextContents()).join('\n'));
-   if(await receipt.count()===1&&(await receipt.innerText()).includes(token)){
+   // Take one DOM snapshot: a rerun can insert an outgoing and incoming
+   // element between count() and innerText(). Never accept duplicate receipts.
+   const texts=await receipt.allInnerTexts();
+   if(texts.length===1&&texts[0].includes(token)){
      const proof=await p.evaluate(({view,aggregation,resolution,comparison,heatmapPeriod})=>{
        const graphs=[...document.querySelectorAll('[data-testid="stPlotlyChart"] .js-plotly-plot')].filter(el=>el.getBoundingClientRect().width>0&&el.getBoundingClientRect().height>0&&el._fullLayout&&el.data?.length);
        if(graphs.length!==1)return null;
@@ -1276,8 +1279,7 @@ async function qualifyPhysicalDomain(p,country,sourceCsv=null){
  assert.ok(value.includes(' | annual | series'),'Incorrect native annual diagram route: '+value);
  if(process.env.IGE_R237_CANONICAL==='1'){
    const canonical=p.locator('.st-key-_r237_canonical_receipt').filter({visible:true});
-   await wait(p,canonical);
-   assert.ok((await canonical.innerText()).includes('Time series / Profile | annual | record_statistics'));
+   await p.waitForFunction(()=>{const nodes=[...document.querySelectorAll('.st-key-_r237_canonical_receipt')].filter(e=>e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0);return nodes.length===1&&nodes[0].innerText.includes('Time series / Profile | annual | record_statistics')},null,{timeout:120000});
    const scope=country==='DEU'?'precipitation':'temperature';
    const control=p.locator('.st-key-explorer_'+scope+'_chart_type__i18n_en').filter({visible:true});
    await wait(p,control);
@@ -1544,6 +1546,33 @@ async function integratedBrowser(country){
    await fs.writeFile(out+'/r235-'+country+'.json',JSON.stringify(results,null,2));
    await p.screenshot({path:out+'/r235-'+country+'-loaded.png',fullPage:true});
    await qualifyPhysicalDomain(p,country,csv);
+   if(country==='AUT'&&process.env.IGE_R242A_BROWSER==='1'){
+     const source=p.locator('.st-key-_r219_nav_Climate_source_button button').filter({visible:true});
+     await wait(p,source);await source.click();await fileIdle(p);await picker(p,'geosphere','en');
+     const hourly=key+'_klima-v2-1h';
+     await selectNative(p.locator('.st-key-'+key+'_resolution__i18n_en').filter({visible:true}),'Hourly');
+     await chooseMeasuredFilter(p,hourly+'_variables','en','pred [hPa]');
+     await p.locator('.st-key-'+hourly+'_load button').click();await fileIdle(p);
+     const download=p.getByRole('button',{name:'Download native CSV',exact:true}).filter({visible:true});
+     await wait(p,download);
+     const pending=p.waitForEvent('download',{timeout:120000});await download.click();
+     const raw=await pending;await raw.saveAs(out+'/r242a-hourly-pred.csv');
+     assert.ok((await fs.readFile(out+'/r242a-hourly-pred.csv','utf8')).split(/\r?\n/)[0].includes('sea_level_pressure_provider_reduced_pa'));
+     const group=p.locator('.st-key-_r219_group_Climate button').filter({visible:true});
+     const page=p.locator('.st-key-_r220_page_Humidity_and_Psychrometrics button').filter({visible:true});
+     if(!await page.isVisible()){await wait(p,group);await group.click();await fileIdle(p);}
+     await wait(p,page);await page.click();await fileIdle(p);
+     const proof=p.locator('.st-key-_r235b_science_receipt').filter({visible:true});
+     await wait(p,proof);
+     assert.ok((await proof.innerText()).includes('pred | sea_level_pressure_provider_reduced_pa | sample | hourly'));
+     const control=p.locator('.st-key-explorer_humidity_chart_type__i18n_en').filter({visible:true});
+     const figures=[];
+     for(const view of ['Time series / Profile','Histogram','Duration curve','Monthly boxplot','Monthly violin plot','Heat map']){
+       figures.push(await selectExplorerOption(p,control,view,()=>waitExplorerFigure(p,view,'hourly')));
+     }
+     await fs.writeFile(out+'/r242a-hourly-pred.json',JSON.stringify({figures,source:'pred'},null,2));
+     await p.screenshot({path:out+'/r242a-hourly-pred.png',fullPage:true});
+   }
    if(country==='DEU'&&process.env.IGE_R237_CANONICAL==='1'){
      // Use the same live DWD station already qualified for all five resolutions.
      // This is a separate real hourly load, not an annual proxy or an invented EPW.
@@ -1952,8 +1981,11 @@ async function epwReleaseBrowser(){
    // tree before ANY follow-up click; never retry a failed source request.
    await download.click({timeout:90000});
    await checkpoint('download-clicked');
+   // The Q1 failure artifact proves activation succeeded and the app
+   // navigated to Overview. The active source text is only on Climate source.
    await wait(p,overview);
    await fileIdle(p);
+   await wait(p,source);
    await checkpoint('active-navigation-committed');
    await source.click();await fileIdle(p);
    const expected=cats.en['source.current'].replace('{name}',selected.id+'.epw');

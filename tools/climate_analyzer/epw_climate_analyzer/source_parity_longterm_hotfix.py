@@ -91,7 +91,7 @@ def chronological_aggregate_sum(df: pd.DataFrame, column: str, aggregation: str)
     return out
 
 
-def trim_empty_measured_edges(dataset: Any) -> Any:
+def trim_empty_measured_edges(dataset: Any, *, columns=None) -> Any:
     """Trim only all-empty leading/trailing rows from a canonical dataset.
 
     Interior all-missing periods remain untouched so genuine provider gaps stay
@@ -99,7 +99,7 @@ def trim_empty_measured_edges(dataset: Any) -> Any:
     the active DataFrame starts/ends at the first/last selected measured value.
     """
     data = dataset.data
-    measured_columns = [column for column in dataset.available_canonical_variables if column in data.columns]
+    measured_columns = [column for column in (dataset.available_canonical_variables if columns is None else columns) if column in data.columns]
     if not measured_columns:
         return dataset
     observed = data[measured_columns].notna().any(axis=1)

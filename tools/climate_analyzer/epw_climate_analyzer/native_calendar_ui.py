@@ -194,9 +194,10 @@ def coverage_table(dataset):
     if expected<=0:
         raise ValueError("Invalid selected period count")
     rows=[]
+    category_columns=set().union(*(data.attrs.get(k,()) for k in ("r242a_native_token_columns","dwd_daily_category_columns","dwd_hourly_category_columns","dwd_10min_category_columns")))
     for native,meta in parameter_metadata(data).items():
         values=pd.to_numeric(data[native],errors="coerce").to_numpy(dtype=float,na_value=np.nan)
-        valid=int(np.isfinite(values).sum())
+        valid=0 if native in category_columns else int(np.isfinite(values).sum())
         if valid>expected:
             raise ValueError("More numeric observations than reference periods")
         rows.append({"Variable":native,"Unit":meta["unit"],"Numeric":valid,
@@ -225,6 +226,7 @@ def render_analysis(legacy,dataset):
         st.caption("DWD ST: approximate nearest-hour reference labels; not exact UTC-hour integrals.")
     st.caption(f"{dataset.location.city} · {dataset.provenance.dataset} · {text(dataset.data.attrs['canonical_native_resolution'])}")
     data=dataset.data
+    category_columns=set().union(*(data.attrs.get(k,()) for k in ("r242a_native_token_columns","dwd_daily_category_columns","dwd_hourly_category_columns","dwd_10min_category_columns")))
     from .observation_coverage import render as render_coverage
     render_coverage(st,data.attrs,table=page in ("Overview","Data Quality"))
     if page in science.PAGES and science.applicable(dataset):
@@ -247,17 +249,34 @@ def render_analysis(legacy,dataset):
                 render_report(st,physical,refused)
     else:
         parameters={c:m for c,m in parameter_metadata(data).items()
-                    if c in data and pd.to_numeric(data[c],errors="coerce").notna().any()}
+                    if c in data and data[c].notna().any()}
         if not parameters:
             st.info(text("notice"));return
         native=localized_selectbox(st,state,text("variable"),tuple(parameters),
             key=f"r234c_series_{dataset.climate_id}",
             format_func=lambda name: f"{parameters[name]['long_name'] or name} [{parameters[name]['unit']}]")
         meta=parameters[native]
-        fig=go.Figure(go.Scatter(x=data.index,y=data[native],mode="markers",
-                                 connectgaps=False,name=native))
-        fig.update_layout(yaxis_title=meta["unit"],title=meta["long_name"] or native)
-        st.plotly_chart(fig,use_container_width=True)
+        field=physical.get(meta.get("native_id",native))
+        shared=getattr(legacy,"render_measured_domain",None)
+        if dataset.climate_id.startswith("geosphere:") and field is not None and field.values.notna().any() and shared is not None:
+            shared(dataset,science.group_for(field),{field.code:field})
+        elif (native in category_columns or
+                native=="geosphere_gust_time_native" or native=="zeitx" or
+                meta.get("unit") in ("code","bool","hhmm","") or meta.get("code_list_ref")):
+            # Raw clock/date/category values are inspectable. Categorical
+            # counts are distinct from linear numeric histograms.
+            st.dataframe(data[[native]],use_container_width=True)
+            if (native in category_columns and native not in data.attrs.get("r242a_native_token_columns",())) or meta.get("unit") in ("code","bool"):
+                counts=data[native].dropna().astype(str).value_counts(sort=False).sort_index()
+                fig=go.Figure(go.Bar(x=counts.index,y=counts.to_numpy()))
+                fig.update_layout(title=meta.get("long_name") or native,xaxis_type="category",
+                                  xaxis_title=meta.get("long_name") or native,yaxis_title="Number of observations")
+                st.plotly_chart(fig,use_container_width=True)
+        else:
+            fig=go.Figure(go.Scatter(x=data.index,y=data[native],mode="markers",
+                                     connectgaps=False,name=native))
+            fig.update_layout(yaxis_title=meta["unit"],title=meta["long_name"] or native)
+            st.plotly_chart(fig,use_container_width=True)
         st.caption(meta["description"])
     st.download_button(text("export"),data.to_csv(index=True).encode("utf-8-sig"),
         file_name=f"{dataset.climate_id.replace(':','_')}.csv",mime="text/csv")

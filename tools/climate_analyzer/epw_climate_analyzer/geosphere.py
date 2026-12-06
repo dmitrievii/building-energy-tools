@@ -160,6 +160,12 @@ def _common_specs(*, cadence_min: int, mean_wind_provider: str) -> tuple[Provide
     )
 
 
+def _r242a_extra_specs(resource):
+    from .geosphere_extra_fields import EXTRA
+    return tuple(ProviderFieldSpec(code,e.output,(e.unit,),scale=e.factor,
+        description=e.description,interval_semantics={"min":"minimum","max":"maximum"}.get(e.statistic,e.statistic))
+        for code,e in EXTRA[resource].items())
+
 GEOSPHERE_RESOURCES: dict[str, GeoSphereResourceSpec] = {
     "klima-v2-10min": GeoSphereResourceSpec(
         resource_id="klima-v2-10min",
@@ -167,7 +173,7 @@ GEOSPHERE_RESOURCES: dict[str, GeoSphereResourceSpec] = {
         native_interval_minutes=10,
         doi="https://doi.org/10.60669/8fya-7x87",
         dataset_page="https://data.hub.geosphere.at/en/dataset/klima-v2-10min",
-        field_specs=_common_specs(cadence_min=10, mean_wind_provider="ffam"),
+        field_specs=_common_specs(cadence_min=10, mean_wind_provider="ffam")+_r242a_extra_specs("klima-v2-10min"),
     ),
     "klima-v2-1h": GeoSphereResourceSpec(
         resource_id="klima-v2-1h",
@@ -178,7 +184,7 @@ GEOSPHERE_RESOURCES: dict[str, GeoSphereResourceSpec] = {
         # Hourly v2 metadata use ff for the mean wind-speed series. Every field
         # is still live-metadata gated below, so a future provider change fails
         # closed instead of silently reinterpreting another parameter.
-        field_specs=_common_specs(cadence_min=60, mean_wind_provider="ff"),
+        field_specs=_common_specs(cadence_min=60, mean_wind_provider="ff")+_r242a_extra_specs("klima-v2-1h"),
     ),
 }
 
@@ -508,6 +514,8 @@ def supported_parameter_mapping(
         parameter = parameters.get(provider_name)
         if parameter is None:
             continue
+        from .geosphere_extra_fields import exact
+        exact(resource_id,provider_name,parameter)
         unit = _normalise_unit(parameter.unit)
         expected = {_normalise_unit(item) for item in spec.expected_units}
         if unit not in expected:
@@ -925,7 +933,7 @@ def _feature_station_id(feature: Mapping[str, Any]) -> str:
 
 def parse_station_data_response(
     payload: Mapping[str, Any], station_id: str, provider_parameters: Iterable[str],
-    *, strict_identity: bool = False,
+    *, strict_identity: bool = False, native_token_fields=(),
 ) -> pd.DataFrame:
     timestamps = payload.get("timestamps")
     features = payload.get("features")
@@ -968,7 +976,14 @@ def parse_station_data_response(
             continue
         if len(values) != len(frame):
             raise ValueError(f"GeoSphere parameter '{name}' has {len(values)} values for {len(frame)} timestamps.")
-        frame[name] = pd.to_numeric(pd.Series(values, index=frame.index), errors="coerce")
+        # Gust time is a published token, not a scalar observation. Preserve
+        # exact string/number representation (including leading zeros).
+        if name=="zeitx" or name in native_token_fields:
+            if any(v is not None and not isinstance(v,(str,int,float,bool)) for v in values):
+                raise ValueError(f"GeoSphere parameter '{name}' contains unsupported composite tokens")
+            frame[name]=pd.Series(values,index=frame.index,dtype=object)
+        else:
+            frame[name] = pd.to_numeric(pd.Series(values, index=frame.index), errors="coerce")
     return frame
 
 
@@ -979,8 +994,13 @@ def provider_frame_to_canonical(
     for provider_name, spec in mapping.items():
         if provider_name not in provider_frame.columns:
             continue
-        values = pd.to_numeric(provider_frame[provider_name], errors="coerce")
-        canonical[spec.canonical_name] = values * float(spec.scale)
+        if spec.canonical_name in canonical:
+            raise ValueError("Ambiguous GeoSphere canonical source binding: "+spec.canonical_name)
+        if provider_name=="zeitx":
+            canonical[spec.canonical_name]=provider_frame[provider_name].copy()
+        else:
+            values = pd.to_numeric(provider_frame[provider_name], errors="coerce")
+            canonical[spec.canonical_name] = values * float(spec.scale)
         flag_name = f"{provider_name}_flag"
         if flag_name in provider_frame.columns:
             canonical[quality_flag_column(provider_name)] = pd.to_numeric(provider_frame[flag_name], errors="coerce")
@@ -1083,7 +1103,7 @@ def fetch_station_dataset(
     else:
         requested = tuple(dict.fromkeys(str(item).strip() for item in canonical_variables if str(item).strip()))
         selected: dict[str, ProviderFieldSpec] = {}
-        by_canonical = spec.field_by_canonical
+        by_canonical = {field.canonical_name:field for field in supported.values()}
         for canonical_name in requested:
             field = by_canonical.get(canonical_name)
             if field is None:

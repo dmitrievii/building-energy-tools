@@ -40,7 +40,7 @@ def metadata_fixture():
     for provider, binding in source.BINDINGS.items():
         parameters.extend([{"name": provider, "unit": binding[1], "description": binding[5]},
                            {"name": provider + "_flag", "unit": "code", "code_list_ref": "q21"}])
-    parameters.append({"name": "pred", "unit": "hPa", "description": "Reduzierter Luftdruck"})
+    parameters.append({"name": "pred", "unit": "hPa", "description": "Reduzierter Luftdruck: berechneter Stundenwert"})
     return {"frequency": "PT1H", "start_time": "1880-04-01T00:00:00+00:00",
         "parameters": parameters,
         "stations": [{"id": 12345, "name": "Synthetic fixture", "lat": 47.5, "lon": 14.2,

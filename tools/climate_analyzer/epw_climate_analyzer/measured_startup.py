@@ -132,7 +132,19 @@ def write_snapshot(target,snapshot,*,require_complete=True):
     records={"catalogue":_pack(compact)}
     for provider in compact:records[provider]=_pack(_metadata(snapshot,provider))
     generation=sha256(json.dumps({k:v[0] for k,v in records.items()},sort_keys=True).encode()).hexdigest()
+    daily_products=sorted({a.product for k,(_,archives) in snapshot.get("de_meta",{}).items()
+                            if k.resolution.value=="daily" for a in archives})
+    calendar_products={res:sorted({a.product for k,(_,archives) in snapshot.get("de_meta",{}).items()
+                            if k.resolution.value==res for a in archives}) for res in ("monthly","annual")}
+    hourly_products=sorted({a.product for k,(_,archives) in snapshot.get("de_meta",{}).items()
+                            if k.resolution.value=="hourly" for a in archives})
+    ten_products=sorted({a.product for k,(_,archives) in snapshot.get("de_meta",{}).items()
+                         if k.resolution.value=="10min" for a in archives})
     receipt={"schema":SCHEMA,"id":generation,"fetched_at":time(),"errors":snapshot["errors"],
+             "dwd_calendar_products":calendar_products,
+             "dwd_daily_products":daily_products,
+             "dwd_hourly_products":hourly_products,
+             "dwd_10min_products":ten_products,
              "build_seconds":snapshot["build_seconds"],"counts":{k:len(v) for k,v in compact.items()},
              "record_hashes":{k:v[0] for k,v in records.items()}}
     fd,tmp=tempfile.mkstemp(prefix=".measured-",suffix=".sqlite",dir=target.parent);os.close(fd)
@@ -288,14 +300,48 @@ def request_refresh(target=None,builder=None,*,now=None):
         _last_attempt=moment;_future=_executor.submit(_refresh,target,builder)
         return True
 
+def catalogue_gaps(snapshot):
+    """Report all missing providers, native resolutions and product archives."""
+    from .dwd import products_for
+    from .dwd_daily import PRODUCTS as DAILY
+    from .dwd_calendar_products import PRODUCTS as CALENDAR
+    manifest=snapshot.get("manifest",{})
+    gaps={}
+    missing=sorted(set(snapshot["providers"])-set(snapshot["catalogues"]))
+    if missing:gaps["providers"]=missing
+    expected={"10min":set(products_for(10)),"hourly":set(products_for(60)),
+        "daily":set(DAILY),"monthly":set(CALENDAR),"annual":set(CALENDAR)}
+    actual={"10min":manifest.get("dwd_10min_products",()),
+        "hourly":manifest.get("dwd_hourly_products",()),
+        "daily":manifest.get("dwd_daily_products",()),
+        **manifest.get("dwd_calendar_products",{})}
+    for res,products in expected.items():
+        absent=sorted(products-set(actual.get(res,())))
+        if absent:gaps["dwd/"+res]=absent
+    return gaps
+
 def get_browser_index():
     began=perf_counter();snapshot=None;source="none";local_errors=[];index_cache={}
+    # Rank by the tiny validated manifest before decoding the large index.
+    # This preserves one retained index and avoids evicting it on each rerun.
+    choices=[]
     for p,label in ((path(),"persistent"),(seed_path(),"bundled")):
-        try:snapshot,index_cache=_index(p,with_receipt=True);source=label;break
+        try:
+            with _connect(p) as db:manifest=_manifest(db)
+            complete=set(manifest["counts"])==set(at.provider_specs()) and not manifest["errors"]
+            choices.append((not complete,label!="persistent",p,label))
         except Exception as exc:
             if p.exists():local_errors.append(type(exc).__name__+": "+str(exc))
+    for _,_,p,label in sorted(choices,key=lambda x:x[:2]):
+        try:
+            snapshot,index_cache=_index(p,with_receipt=True);source=label
+            break
+        except Exception as exc:
+            local_errors.append(type(exc).__name__+": "+str(exc))
     age=None if snapshot is None else max(0,time()-snapshot["created"])
     stale=snapshot is None or age>=TTL or bool(snapshot["errors"])
+    if snapshot is not None:
+        stale=stale or bool(catalogue_gaps(snapshot))
     if stale:request_refresh()
     with _lock:running=_future is not None and not _future.done();error=_last_error
     return snapshot,dict(source=source,snapshot_id=None if snapshot is None else snapshot["id"],

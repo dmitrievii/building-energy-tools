@@ -268,6 +268,8 @@ def fetch_monthly_provider_frame(
     """Fetch provider-native monthly rows with bounded calendar-month batches."""
     parameters = _validate_monthly_parameter_names(metadata, provider_parameters)
     queries = plan_monthly_queries(station_id, start, end, parameters)
+    from .geosphere_extra_fields import native_token_fields
+    tokens=native_token_fields(geosphere.parse_parameters(metadata),parameters)
     frames: list[pd.DataFrame] = []
     references: list[str] = []
     endpoint = geosphere.resource_spec(MONTHLY_RESOURCE_ID).endpoint
@@ -304,7 +306,9 @@ def fetch_monthly_provider_frame(
                 time.sleep(geosphere.RETRY_BACKOFF_BASE_SECONDS * (2 ** (attempt - 1)))
         if payload is None:
             raise RuntimeError("GeoSphere monthly provider request failed.") from last_error
-        frames.append(geosphere.parse_station_data_response(payload, station_id, parameters, **({"strict_identity": True} if strict_identity else {})))
+        frames.append(geosphere.parse_station_data_response(payload, station_id, parameters,
+            **({"strict_identity": True} if strict_identity else {}),
+            **({"native_token_fields":tokens} if tokens else {})))
         references.append(f"{endpoint}?{urlencode(query)}")
         _emit_progress(
             progress_callback,
@@ -376,10 +380,12 @@ def build_monthly_dataset(
     """Build an active provider-native monthly dataset without semantic coercion."""
     physical = tuple(dict.fromkeys(str(value) for value in physical_parameters))
     parsed = geosphere.parse_parameters(metadata)
+    from .geosphere_extra_fields import native_token_fields
+    tokens=native_token_fields(parsed,physical)
     frame = pd.DataFrame(index=provider_frame.index.copy())
     for name in physical:
         if name in provider_frame.columns:
-            frame[name] = pd.to_numeric(provider_frame[name], errors="coerce")
+            frame[name] = provider_frame[name].copy() if name in tokens else pd.to_numeric(provider_frame[name], errors="coerce")
         flag = f"{name}_flag"
         if flag in provider_frame.columns:
             frame[geosphere.quality_flag_column(name)] = pd.to_numeric(provider_frame[flag], errors="coerce")
@@ -389,6 +395,7 @@ def build_monthly_dataset(
             "long_name": parsed[name].long_name if name in parsed else name,
             "unit": parsed[name].unit if name in parsed else "",
             "description": parsed[name].description if name in parsed else "",
+            **({"code_list_ref":parsed[name].code_list_ref} if name in parsed and parsed[name].code_list_ref else {}),
         }
         for name in physical
     }

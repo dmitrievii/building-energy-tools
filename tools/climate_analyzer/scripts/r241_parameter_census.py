@@ -45,8 +45,16 @@ def de_registry(key):
     if key.resolution in FIXED:
         return {product:[{"code":code,"canonical_id":spec[0],"scale":spec[1]} for code,spec in p[2].items()]
                 for product,p in dwd.products_for(FIXED[key.resolution]).items()}
-    return {"kl":[{"code":code,"unit":f.unit,"statistic":f.statistic,"description":f.description}
+    out={"kl":[{"code":code,"unit":f.unit,"statistic":f.statistic,"description":f.description}
                   for code,f in kl.FIELDS[key.resolution.value].items()]}
+    if key.resolution.value=="daily":
+        from epw_climate_analyzer.dwd_daily import FIELDS
+        out.update({p:[{"code":c,"unit":f.unit,"statistic":f.statistic,"description":f.names[0]} for c,f in fs.items()] for p,fs in FIELDS.items()})
+    if key.resolution.value in ("monthly","annual"):
+        from epw_climate_analyzer.dwd_calendar_products import FIELDS,PATHS
+        out.update({PATHS[p]:[{"code":c,"unit":f.unit,"statistic":f.statistic,"description":f.names[0]} for c,f in fs.items()]
+                    for p,fs in FIELDS[key.resolution.value].items()})
+    return out
 
 class Links(HTMLParser):
     def __init__(self):super().__init__();self.links=[]
@@ -138,6 +146,11 @@ def run(out,live):
             try:
                 base=kl.BASE+("10_minutes" if resolution=="10min" else resolution)+"/"
                 listing,digest=links(base);products=sorted({x.rstrip("/") for x in listing if re.fullmatch(r"[a-z0-9_]+/",x)})
+                if resolution in ("monthly","annual") and "climate_indices" in products:
+                    children,_=links(base+"climate_indices/")
+                    products.remove("climate_indices")
+                    products.extend("climate_indices/"+h.rstrip("/") for h in children if re.fullmatch(r"[a-z0-9_]+/",h))
+                    products.sort()
                 if not products:raise ValueError("No official DWD products")
                 with ThreadPoolExecutor(max_workers=4) as pool:
                     evidence=list(pool.map(lambda p:product_census(base,p,registry),products))

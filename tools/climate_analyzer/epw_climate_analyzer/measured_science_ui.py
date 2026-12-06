@@ -17,18 +17,19 @@ def labels(st):return TEXT.get(get_locale(st.session_state),TEXT["en"])
 def render_domain(st,dataset,page,fields):
     import plotly.graph_objects as go
     l=labels(st);state=st.session_state
-    available={c:f for c,f in fields.items() if science.GROUPS[f.quantity]==page and f.values.notna().any()}
+    from .analytical_coverage import field_group
+    available={c:f for c,f in fields.items() if field_group(f)==page and f.values.notna().any()}
     if not available:st.info(l[14]);return
     st.caption(l[5])
     code=localized_selectbox(st,state,l[0],list(available),key="r235b_"+dataset.climate_id+"_"+page,
-        format_func=lambda c:f"{available[c].code} · {available[c].quantity} [{available[c].unit}] · {available[c].statistic}")
+        format_func=lambda c:f"{available[c].code} · {available[c].native_title or available[c].quantity} [{available[c].unit}] · {available[c].statistic}")
     field=available[code]
     st.caption(f"{field.reference} · {field.evidence}")
     st.caption(l[11]+": "+field.statistic+" · "+field.resolution)
     frame=field.values.rename(field.quantity).to_frame()
     frame.attrs["canonical_native_interval_minutes"]=dataset.temporal.native_interval_minutes
     options=["series"]
-    if field.quantity!="wind_direction_deg":options.append("frequency")
+    if "direction" not in field.quantity and field.statistic not in ("direction","paired_max_direction","category"):options.append("frequency")
     try:
         matrix,mode=science.heatmap_matrix(field)
         options.append("heatmap")
@@ -44,7 +45,10 @@ def render_domain(st,dataset,page,fields):
     title=field.code+" · "+field.statistic
     if view=="series":
         # The existing Native profile path does not resample or aggregate.
-        fig=profile_line_chart(frame,field.quantity,"Native",title,field.unit)
+        if field.statistic=="category":
+            fig=go.Figure(go.Scatter(x=field.values.index,y=field.values,mode="markers"))
+            fig.update_yaxes(type="category")
+        else:fig=profile_line_chart(frame,field.quantity,"Native",title,field.unit)
         fig.update_xaxes(title_text=l[10])
     elif view=="frequency":
         # Reuse the canonical empirical probability kernel, never its physical-hours output.

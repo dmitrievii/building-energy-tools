@@ -169,7 +169,8 @@ def available_historical_pages(df: pd.DataFrame) -> tuple[str, ...]:
             "diffuse_horizontal_illuminance_lux",
         )
     )
-    has_ground = any(has_numeric_observations(df, column) for column in GROUND_TEMPERATURE_COLUMNS)
+    from .analytical_coverage import ground_depth
+    has_ground = any(has_numeric_observations(df,column) for column in df if ground_depth(column) is not None)
     has_precipitation_or_snow = any(
         has_numeric_observations(df, column)
         for column in (

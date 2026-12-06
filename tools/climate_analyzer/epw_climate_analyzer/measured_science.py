@@ -40,6 +40,11 @@ GROUPS={
 }
 for k in CANONICAL_VARIABLES:
     if k.startswith("ground_temperature_"):GROUPS[k]=PAGES[0]
+GROUPS.update({"air_temperature_0_05m_provider_reference_c":PAGES[0],"sea_level_pressure_provider_reduced_pa":PAGES[1],"wind_vector_mean_speed_m_s":PAGES[4],"air_temperature_0_05m_max_c":PAGES[0],
+               "sea_level_pressure_qff_pa":PAGES[1],"sea_level_pressure_qnh_pa":PAGES[1],
+               "geopotential_height_700hpa_m":PAGES[1],"geopotential_height_850hpa_m":PAGES[1],
+               "wind_gust_direction_deg":PAGES[4],"fao_reference_evaporation_mm":PAGES[5],
+               "ground_temperature_0_05m_c":PAGES[0]})
 
 @dataclass(frozen=True)
 class Field:
@@ -52,11 +57,22 @@ class Field:
     values:pd.Series
     bounds:pd.DataFrame|None=None
     evidence:str=""
+    domain:str|None=None
+    native_title:str=""
+    native_only:bool=False
+    calendar:str="utc_reference"
+    page:str=""
+    display_name:str=""
     def __post_init__(self):
         if not self.values.index.is_unique or self.values.index.tz is None:
             raise ValueError("Unique aware reference labels required")
         if self.bounds is not None and not self.bounds.index.equals(self.values.index):
             raise ValueError("Physical bounds must match source labels")
+
+def group_for(field):
+    if field.domain or field.page:return field.domain or field.page
+    if field.quantity.startswith("ground_temperature_"):return PAGES[0]
+    return GROUPS.get(field.quantity)
 
 # Exact DWD KL identity; means of daily extrema are NOT period extrema;
 # Beaufort scale remains Beaufort; total precipitation is not liquid-only.
@@ -82,6 +98,30 @@ UNITS.update({TOTAL:"mm","calendar_day_precipitation_mm":"mm","maximum_daily_pre
  "air_temperature_0_05m_c":"°C","air_temperature_0_05m_min_c":"°C","mean_daily_temperature_max_c":"°C",
  "mean_daily_temperature_min_c":"°C","vapour_pressure_pa":"Pa","wind_force_beaufort":"Bft",
  "automatic_snow_depth_cm":"cm","manual_snow_depth_cm":"cm"})
+UNITS.update({"air_temperature_0_05m_max_c":"°C","sea_level_pressure_qff_pa":"Pa",
+    "sea_level_pressure_qnh_pa":"Pa","geopotential_height_700hpa_m":"m",
+    "geopotential_height_850hpa_m":"m","fao_reference_evaporation_mm":"mm",
+    "ground_temperature_0_05m_c":"°C"})
+from .dwd_daily import BY_QUANTITY as DAILY_QUANTITIES, spec as daily_spec
+from .dwd_calendar_products import BY_QUANTITY as CALENDAR_QUANTITIES, spec as calendar_spec
+GROUPS.update({q:f.group for q,f in CALENDAR_QUANTITIES.items()})
+UNITS.update({q:f.target for q,f in CALENDAR_QUANTITIES.items()})
+GROUPS.update({q:f.group for q,f in DAILY_QUANTITIES.items()})
+GROUPS["dwd_daily_kl_precipitation_form"]=PAGES[5]
+UNITS.update({q:f.target for q,f in DAILY_QUANTITIES.items()})
+UNITS["dwd_daily_kl_precipitation_form"]="code"
+
+from .geosphere_extra_fields import NUMERIC_UNITS
+UNITS.update(NUMERIC_UNITS)
+
+from .dwd_hourly_registry import F as HOURLY_EXTRA, BY_QUANTITY as HOURLY_QUANTITIES, project_values as hourly_values
+GROUPS.update({q:f.group for q,f in HOURLY_QUANTITIES.items()})
+UNITS.update({q:f.unit for q,f in HOURLY_QUANTITIES.items()})
+
+from .dwd_10min_registry import FIELDS as EXTRA_10MIN, BY_QUANTITY as EXTRA_QUANTITIES
+GROUPS.update({q:f.group for q,f in EXTRA_QUANTITIES.items()})
+UNITS.update({q:("deg" if q=="wind_gust_direction_deg" else f.unit) for q,f in EXTRA_QUANTITIES.items()})
+
 # Source-exact descriptions recovered from official census artifact 15745351937.
 # These describe published values only; not cross-provider aggregation approval.
 AT_ROWS = """
@@ -122,9 +162,15 @@ def _text(x):return " ".join(str(x).split()).casefold()
 def enabled():
     return os.environ.get("IGE_R235_MEASURED")=="1" and os.environ.get("IGE_R235B_SCIENCE")=="1"
 
+def extended_fixed_only(dataset):
+    a=dataset.data.attrs
+    return bool(a.get("r242a_extended_fixed")) and not any(
+        pd.to_numeric(dataset.data[c],errors="coerce").notna().any()
+        for c in dataset.available_canonical_variables)
+
 def applicable(dataset):
     a=dataset.data.attrs
-    return enabled() and (a.get("r233c3_native_only") is True or
+    return enabled() and (extended_fixed_only(dataset) or a.get("r233c3_native_only") is True or
         a.get("native_observation_capability_only") is True or
         a.get("native_calendar_capability_only") is True or
         (a.get("r235_provider_binding",{}).get("provider")=="geosphere" and
@@ -134,7 +180,8 @@ def _physical(values,q):
     v=pd.to_numeric(values,errors="coerce").astype(float)
     v=v.where(np.isfinite(v))
     if q=="relative_humidity_pct":v=v.where(v.between(0,100))
-    elif q=="wind_direction_deg":v=v.where(v.between(0,360))
+    elif q in ("wind_direction_deg","wind_gust_direction_deg"):v=v.where(v.between(0,360))
+    elif q=="dwd_precipitation_indicator":v=v.where(v.isin((0,1,2,3)))
     elif q=="total_sky_cover_tenths":v=v.where(v.between(0,10))
     elif q=="atmospheric_station_pressure_pa":v=v.where(v.between(30000,120000))
     elif q=="wind_force_beaufort":v=v.where(v.between(0,12))
@@ -162,15 +209,23 @@ def _swiss(dataset):
             norm=normalize_field(f,a["network"],code,a["source_parameter_audit"],a["inventory_windows"])
             q=norm.attrs["quantity"]
             if q=="total_precipitation_mm":q=TOTAL
-            if norm.attrs.get("native_only") or q not in GROUPS:
-                raise ValueError("Native statistic retained; no common physical diagram")
+            if norm.attrs.get("native_only"):
+                from .analytical_coverage import swiss_native_field
+                out[code]=swiss_native_field(a["network"],code,norm,a["source_parameter_audit"][code])
+                continue
+            if q not in GROUPS:
+                raise ValueError("No qualified physical diagram")
             if norm.attrs["unit"]!=_unit(q):raise ValueError("Canonical unit mismatch")
             res=RES[a["resolution"]];stat=norm.attrs["statistic"]
             bounds=norm[["start","end","hours"]]
             ref=norm.attrs.get("timing","provider_reference")
             if stat=="energy_from_mean":stat="sum"
-            out[code]=_field(code,q,stat,res,ref,norm.value,bounds=bounds,
-               evidence="MeteoSwiss exact registry + inventory; "+a["network"]+" / "+a["series_kind"])
+            # The normalizer owns source-specific range/identity validation.
+            # Do not impose a second generic positivity gate on signed fields.
+            out[code]=Field(code,q,_unit(q),stat,res,ref,norm.value,bounds,
+                evidence="MeteoSwiss exact registry + inventory; "+a["network"]+" / "+a["series_kind"],
+                native_title=a["source_parameter_audit"][code].get("description",""),
+                calendar=norm.attrs.get("statistic_calendar",a.get("calendar","utc_reference")))
         except (ValueError,KeyError) as exc:refused[code]=str(exc)
     return out,refused
 
@@ -196,11 +251,40 @@ def _dwd(dataset):
                 elif q=="wind_gust_speed_m_s":stat="max"
                 elif q=="wind_direction_deg":stat="direction"
                 else:stat="provider_reference_value"
+                extra=HOURLY_EXTRA.get((native_id.split(":",1)[0],field)) if minutes==60 else None
+                if extra:stat=extra.statistic
+                if minutes==10 and field in EXTRA_10MIN:stat=EXTRA_10MIN[field].statistic
                 reference="DWD stored reference label; exact measurement windows not inferred"
-                if field in ("FG_LBERG","FD_LBERG","ATMO_LBERG"):
+                if native_id.startswith("solar:") and minutes==60:
                     reference="DWD ST approximate nearest-hour reference"
-                out[code]=_field(native_id,q,stat,res,reference,f[code],
-                                  evidence=m.get("description",""))
+                if extra:
+                    out[code]=Field(native_id,q,extra.unit,stat,res,reference,hourly_values(q,f[code]),
+                                    evidence=extra.label+"; "+m.get("description",""))
+                elif stat=="category":
+                    values=_physical(f[code],q).map(lambda v:str(int(v)) if pd.notna(v) and float(v).is_integer() else pd.NA).astype("string")
+                    out[code]=Field(native_id,q,_unit(q),stat,res,reference,values,evidence=EXTRA_10MIN[field].description)
+                else:
+                    out[code]=_field(native_id,q,stat,res,reference,f[code],evidence=(EXTRA_10MIN[field].description+"; " if minutes==10 and field in EXTRA_10MIN else "")+m.get("description",""))
+            elif res=="daily" and ":" in code:
+                spec=daily_spec(code)
+                if m["unit"]!=spec.unit or m["statistic"]!=spec.statistic or m.get("product")!=code.split(":",1)[0]:
+                    raise ValueError("Daily product binding identity mismatch")
+                values=f[code].astype("string") if spec.statistic=="category" else pd.to_numeric(f[code],errors="coerce").astype(float)*spec.factor
+                if spec.statistic!="category":values=_physical(values,spec.quantity)
+                out[code]=Field(code,spec.quantity,spec.target,spec.statistic,res,
+                    "DWD published daily reference date; no physical day window inferred",values,evidence=spec.names[0])
+            elif res in ("monthly","annual") and ":" in code:
+                spec=calendar_spec(res,code)
+                if m["unit"]!=spec.unit or m["statistic"]!=spec.statistic or m.get("product")!=code.split(":",1)[0]:
+                    raise ValueError("Calendar product binding identity mismatch")
+                values=pd.to_numeric(f[code],errors="coerce").astype(float)
+                out[code]=Field(code,spec.quantity,spec.target,spec.statistic,res,
+                    "DWD published calendar reference period; no physical observation window inferred",
+                    values,evidence=spec.names[0])
+            elif res=="daily" and code=="RSKF":
+                if m["unit"]!="code" or m["statistic"]!="provider_defined":raise ValueError("KL code identity mismatch")
+                values=f[code].map(lambda v: str(int(v)) if pd.notna(v) and float(v).is_integer() else pd.NA).astype("string")
+                out[code]=Field(code,"dwd_daily_kl_precipitation_form","code","category",res,"Published KL calendar label",values,evidence="Original precipitation form code; no arithmetic interpretation")
             else:
                 q=DWD_CAL[res][code];spec=kl.FIELDS[res][code]
                 if m["unit"]!=spec.unit or m["statistic"]!=spec.statistic:
@@ -212,11 +296,69 @@ def _dwd(dataset):
         except (ValueError,KeyError) as exc:refused[code]=str(exc)
     return out,refused
 
+# Safe source-native scalar presentation is deliberately distinct from a
+# harmonized physical alias. Unknown units, categorical values, dates and
+# clock tokens do not enter arithmetic charts.
+NATIVE_SCALAR_UNITS=frozenset(("°C","hPa","%","1/10","1/100","mm","cm","m","Beaufort","m/s","J/cm²","h","g/m³","kJ/kg","Anzahl"))
+
+def _at_native_scalar(dataset,code,m,res):
+    f=dataset.data
+    binding=f.attrs.get("r235_provider_binding",{})
+    if binding.get("provider")!="geosphere" or binding.get("resolution")!=res or not any(
+            x["native_id"]==code and x["output_column"]==code for x in binding.get("fields",())):
+        raise ValueError("No exact native source binding")
+    unit=m.get("unit");desc=m.get("description","");label=m.get("long_name") or desc
+    from .geosphere_extra_fields import is_count,is_native_token,daily_native_kind
+    kind=daily_native_kind(code,unit,desc,m.get("code_list_ref","")) if res=="daily" else None
+    if kind:
+        q="geosphere_native_daily_"+code
+        reference="Published observation term; no common physical observation window inferred"
+        if kind=="cloud_tenths":
+            values=pd.to_numeric(f[code],errors="coerce").astype(float)
+            values=values.where(values.between(0,10)&values.mod(1).eq(0))
+            return Field(code,q,"tenths","provider_reference_value",res,reference,values,
+                evidence=desc+"; c9: 99 no information",domain=PAGES[3],native_only=True,native_title=label)
+        domain=PAGES[3] if kind=="sky_category" else PAGES[4] if kind.startswith("wind") else PAGES[5]
+        # Nominal observations retain original tokens. Do not average codes,
+        # map sector zero to north, or interpret unknown weather as absence.
+        values=f[code].astype("string")
+        return Field(code,q,unit or "code","category",res,reference,values,
+            evidence=desc,domain=domain,native_only=True,native_title=label)
+    count=is_count(code,unit,desc)
+    if ((unit not in NATIVE_SCALAR_UNITS and not count) or not desc or not label
+            or is_native_token(code,unit,desc,m.get("code_list_ref",""))):
+        raise ValueError("Native code, clock, date or unqualified scalar unit; no arithmetic diagram")
+    if count and not unit:unit="count"
+    from .measured_parameter_order import physical_key
+    from .measured_variable_table import Row
+    rank=physical_key(Row(code,unit,"","provider_defined",label,sort_description=label+" "+desc))[0]
+    groups={0:PAGES[0],1:PAGES[0],2:PAGES[1],3:PAGES[1],4:PAGES[4],5:PAGES[2],6:PAGES[3],7:PAGES[5],8:PAGES[5]}
+    # Unique source identity: no inferred cross-provider alias or sum.
+    values=pd.to_numeric(f[code],errors="coerce").astype(float)
+    values=values.where(np.isfinite(values))
+    return Field(code,"geosphere_native_"+res+"_"+code,unit,"provider_reference_value",res,
+        "Published native labels; source units and original statistic; descriptive records only",
+        values,evidence=desc,page=groups.get(rank,"Time Series and Overlay"),display_name=label,native_only=True,native_title=label)
+
 def _at(dataset):
     f=dataset.data;a=f.attrs;res=a["canonical_native_resolution"]
     meta=a.get("geosphere_parameter_metadata",{});out={};refused={}
+    from .ground_temperature import native_monthly_ground_frame
+    ground=native_monthly_ground_frame(dataset) if res=="monthly" else pd.DataFrame()
     for code,m in meta.items():
         try:
+            import re
+            match=re.fullmatch(r"tb(\d+)_mittel",code)
+            depth=0 if code=="gras0" else int(match[1]) if match else None
+            if depth is not None:
+                q=f"ground_temperature_{depth//100}_{depth%100:02d}m_c"
+                if q in ground:
+                    out[code]=Field(code,q,"°C","mean",res,"Published monthly soil mean; no common physical observation window",ground[q],
+                        evidence=m["description"],domain=PAGES[0])
+                    continue
+            if (res,code) not in AT_CAL:
+                out[code]=_at_native_scalar(dataset,code,m,res)
+                continue
             q,unit,stat,desc=AT_CAL[res,code]
             if m["unit"]!=unit or _text(m["description"])!=_text(desc):
                 raise ValueError("Official GeoSphere description/unit changed")
@@ -231,11 +373,16 @@ def _at(dataset):
 def fields(dataset):
     if dataset.data.attrs.get("r233c3_native_only"):return _swiss(dataset)
     if dataset.climate_id.startswith("dwd:"):return _dwd(dataset)
-    if dataset.climate_id.startswith("geosphere:"):return _at(dataset)
+    if dataset.climate_id.startswith("geosphere:"):
+        if dataset.data.attrs.get("r235_provider_binding",{}).get("resolution") in ("10min","hourly"):
+            from .measured_comparison import _at_fixed
+            return _at_fixed(dataset)
+        return _at(dataset)
     return {},{}
 
 def pages(fields):
-    groups={GROUPS[f.quantity] for f in fields.values() if f.values.notna().any()}
+    from .analytical_coverage import field_group
+    groups={field_group(f) for f in fields.values() if f.values.notna().any()}
     from .measured_comparison import enabled as compare_enabled
     return (*BASE,*[p for p in PAGES if p in groups],*(("Compare Climates",) if compare_enabled() else ()))
 
@@ -245,7 +392,7 @@ def exact_hourly(field):
     No sample-to-mean promotion, direction interpolation or calendar upsampling.
     Source reference labels stay untouched; analysis index uses interval starts.
     """
-    if field.resolution not in ("10min","hourly") or field.bounds is None:
+    if field.native_only or field.resolution not in ("10min","hourly") or field.bounds is None:
         raise ValueError("No qualified fixed physical interval")
     if field.statistic not in ("mean","sum","min","max") or field.quantity not in CANONICAL_VARIABLES:
         raise ValueError("No qualified canonical interval reduction")
@@ -266,10 +413,10 @@ def exact_hourly(field):
 
 def heatmap_matrix(field):
     """Hourly native labels or fully qualified Swiss hour windows only."""
-    if field.resolution not in ("10min","hourly"):
-        raise ValueError("Calendar values cannot make a day-hour heat map")
-    if field.quantity=="wind_direction_deg":
-        raise ValueError("Direction requires a cyclic rather than scalar heat map")
+    if field.native_only or field.resolution not in ("10min","hourly"):
+        raise ValueError("No qualified day-hour heat map for native-only or calendar values")
+    if "direction" in field.quantity or field.statistic in ("direction","paired_max_direction","category"):
+        raise ValueError("Circular or categorical observations require a non-scalar heat map")
     if field.bounds is not None:
         # Fixed interval statistics may become hourly only by exact reduction.
         try:
@@ -313,8 +460,10 @@ def psychrometric_mean_state(fields):
     return add_psychrometric_properties(frame,calculate_inverse=False)
 
 def report(fields,refused):
-    rows=[dict(code=f.code,quantity=f.quantity,unit=f.unit,statistic=f.statistic,resolution=f.resolution,
-        reference=f.reference,valid_records=int(f.values.notna().sum()),evidence=f.evidence,
-        admission="native physical diagram") for f in fields.values()]
-    rows.extend(dict(code=c,admission="native only",evidence=why) for c,why in refused.items())
+    from .analytical_coverage import field_contract
+    rows=[dict(field_contract(f),reference=f.reference,
+        admission="source-native descriptive diagram" if f.native_only else "native physical diagram")
+        for f in fields.values()]
+    rows.extend(dict(code=c,admission="native only",evidence=why,charts=[],heatmap_dimensions=[])
+                for c,why in refused.items())
     return pd.DataFrame(rows)

@@ -145,6 +145,8 @@ class StationYearUITests(unittest.TestCase):
                 target = Path(stack.enter_context(TemporaryDirectory())) / "measured.sqlite"
                 startup.write_snapshot(target, snapshot, require_complete=False)
                 stack.enter_context(patch("epw_climate_analyzer.measured_startup.path", return_value=target))
+                stack.enter_context(patch("epw_climate_analyzer.measured_startup.seed_path",
+                                          return_value=target.with_name("no-bundled-fixture.sqlite")))
                 # This intentionally partial offline fixture must not start a live refresh.
                 stack.enter_context(patch("epw_climate_analyzer.measured_startup.request_refresh", return_value=False))
                 stack.enter_context(patch("epw_climate_analyzer.measured_public_cache.get_snapshot",
