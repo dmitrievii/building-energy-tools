@@ -204,7 +204,7 @@ class Contracts:
                 "label":("map_locale","LABELS"),"option_label":("map_locale","LABELS")}),
             "settings":("436e454b22a663a37a86690603dd9cc9d7ca0fa5",{
                 "setting_message":("prefix_state","settings.")}),
-            "runtime":("c82f049b7b4f05f427fd090810aeff2cd347b132",{
+            "runtime":("3c5a021a154786ad2813b3108de9b2248eb8d0cc",{
                 "historical_message":("prefix_state","historical."),
                 "diagnostics_text":("prefix_state","diagnostics.")}),
             "provider":("5953f58897a57f1db07b6186de32afe72fa1a99b",{

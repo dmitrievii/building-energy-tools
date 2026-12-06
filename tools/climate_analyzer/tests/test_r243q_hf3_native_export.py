@@ -65,3 +65,32 @@ def test_new_scalar_has_single_initial_value_authority():
             state[key]=value
     assert localized_scalar(Area(),state,"slider","Width",10,100,key="width",default=85)==85
     assert state["width"]==state["width__i18n_en"]==85
+
+
+def test_reviewed_runtime_adapter_preserves_localized_message_contracts(tmp_path):
+    from scripts.r223_adapter_review import Contracts
+    from epw_climate_analyzer.i18n import get_translator
+    from epw_climate_analyzer.i18n import runtime
+    root=Path(__file__).resolve().parents[1]
+    module="epw_climate_analyzer.i18n.runtime"
+    contracts=Contracts(root)
+    assert contracts.contract(module,"historical_message")==("prefix_state","historical.")
+    assert contracts.contract(module,"diagnostics_text")==("prefix_state","diagnostics.")
+    for locale in ("en","de","es","ru"):
+        state={};set_locale(state,locale)
+        translator=get_translator(locale)
+        for prefix,fn in (("historical.",runtime.historical_message),
+                          ("diagnostics.",runtime.diagnostics_text)):
+            keys=[key for key,entry in translator.schema.items()
+                  if key.startswith(prefix) and not entry["fields"]]
+            assert keys
+            for key in keys:
+                assert fn(state,key[len(prefix):])==translator.render(key)
+    # Exact blob admission remains fail-closed when the reviewed module changes.
+    candidate=tmp_path/"epw_climate_analyzer/i18n/runtime.py"
+    candidate.parent.mkdir(parents=True)
+    source=Path(runtime.__file__).read_bytes()
+    candidate.write_bytes(source+b"\n# unreviewed modification\n")
+    unreviewed=Contracts(tmp_path)
+    assert unreviewed.contract(module,"historical_message") is None
+    assert unreviewed.contract(module,"diagnostics_text") is None
