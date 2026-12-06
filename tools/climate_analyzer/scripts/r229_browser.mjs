@@ -1176,29 +1176,79 @@ async function nativeSourceButton(p){
  const button=p.getByRole('button',{name:'Download native CSV',exact:true}).filter({visible:true});
  await wait(p,button);return button;
 }
+// Read the actual native control (React Aria or BaseWeb), including native
+// input values and selected option labels. innerText of the Streamlit host
+// alone omits these values in the disabled React Aria rendering path.
+async function explorerControlSnapshot(widget){
+ return await widget.evaluate(el=>{
+   const normalize=x=>String(x??'').replace(/\s+/g,' ').trim();
+   const visible=e=>!!(e.getBoundingClientRect().width&&e.getBoundingClientRect().height);
+   const disabled=e=>e.disabled===true||e.matches(':disabled')||e.getAttribute('aria-disabled')==='true'||
+      (e.hasAttribute('data-disabled')&&e.getAttribute('data-disabled')!=='false')||
+      !!e.closest('[aria-disabled="true"],[data-disabled="true"]');
+   const controls=[...el.querySelectorAll('button,[role="combobox"],input,select,[data-baseweb="select"]')].map(e=>{
+     const labelled=(e.getAttribute('aria-labelledby')||'').split(/\s+/).map(id=>document.getElementById(id)?.textContent);
+     const labels=[e.value,e.getAttribute('aria-valuetext'),e.getAttribute('aria-label'),e.getAttribute('title'),
+       e.textContent,...labelled,...Array.from(e.selectedOptions||[],o=>o.textContent),
+       ...Array.from(e.querySelectorAll('*')).filter(n=>n.childElementCount===0).map(n=>n.textContent)];
+     return {tag:e.tagName,role:e.getAttribute('role'),visible:visible(e),disabled:disabled(e),
+       expanded:e.getAttribute('aria-expanded'),labels:[...new Set(labels.map(normalize).filter(Boolean))]};
+   });
+   return {controls,hostText:normalize(el.textContent),renderedText:normalize(el.innerText),
+     leafLabels:[...new Set([...el.querySelectorAll('*')].filter(n=>n.childElementCount===0)
+       .map(n=>normalize(n.textContent)).filter(Boolean))],html:el.outerHTML.slice(0,14000)};
+ }).catch(e=>({error:String(e),controls:[],leafLabels:[]}));
+}
+async function waitExplorerControl(p,widget,label,{locked=false}={}){
+ const deadline=Date.now()+25000;
+ let snapshot;
+ while(Date.now()<deadline){
+   await wait(p,widget);
+   snapshot=await explorerControlSnapshot(widget);
+   const controls=snapshot.controls||[];
+   const selected=controls.some(c=>c.expanded!=='true'&&c.labels.includes(label))||
+      snapshot.leafLabels.includes(label);
+   const visibleInteractive=controls.filter(c=>c.visible&&(c.tag==='BUTTON'||c.tag==='INPUT'||c.tag==='SELECT'||c.role==='combobox'));
+   const provenLock=controls.some(c=>c.disabled)&&
+      !visibleInteractive.some(c=>!c.disabled);
+   if(selected&&(!locked||provenLock)){
+      console.log('R243C NATIVE CONTROL '+JSON.stringify({label,locked,controls}));
+      return snapshot;
+   }
+   await p.waitForTimeout(180);
+ }
+ throw Error('Canonical native control mismatch '+JSON.stringify({label,locked,snapshot}));
+}
 async function canonicalExport(p,kind){
- const trigger=p.getByRole('button',{name:'⇩',exact:true}).filter({visible:true}).first();
- await wait(p,trigger);await trigger.click();
+ const trigger=p.getByTestId('stPopoverButton').filter({hasText:'⇩'}).filter({visible:true}).first();
  const prepare=p.getByRole('button',{name:'Prepare download',exact:true}).filter({visible:true});
+ await wait(p,trigger);
+ if(!await prepare.isVisible())await trigger.click();
  await wait(p,prepare);
- const widget=p.locator('[class*="st-key-mem_r2_export_"][class$="_type"]').filter({visible:true}).first();
+ // Match the key class token even when Streamlit appends another CSS class.
+ const widget=p.locator('[class*="st-key-mem_r2_export_"][class*="_type"]').filter({visible:true}).first();
  await wait(p,widget);
- await selectExplorerOption(p,widget,kind,async()=>{await fileIdle(p);return true;});
+ await selectExplorerOption(p,widget,kind,async()=>{
+   await fileIdle(p);
+   if(!await prepare.isVisible())await trigger.click();
+   return waitExplorerControl(p,widget,kind);
+ });
  if(!await prepare.isVisible()){await trigger.click();await wait(p,prepare);}
  await prepare.click();
  const download=p.getByRole('button',{name:'Download',exact:true}).filter({visible:true});
+ await fileIdle(p);
+ if(!await prepare.isVisible()&&!await download.isVisible())await trigger.click();
  await wait(p,download);
  const pending=p.waitForEvent('download',{timeout:120000});
  await download.click();const file=await pending;
  assert.ok(file.suggestedFilename().endsWith('.csv'));
  await p.keyboard.press('Escape');
+ if(await prepare.isVisible())await trigger.click();
+ console.log('R243C CANONICAL EXPORT '+JSON.stringify({kind,filename:file.suggestedFilename()}));
  return file;
 }
 async function assertLockedControl(p,widget,label){
- await wait(p,widget);
- assert.ok((await widget.innerText()).includes(label),'Expected admitted value '+label);
- assert.ok(await widget.evaluate(el=>[...el.querySelectorAll('input,button,[role="combobox"],[data-baseweb="select"]')].some(c=>c.disabled===true||c.getAttribute('aria-disabled')==='true')),
-   'Single admitted value must be disabled: '+label);
+ return waitExplorerControl(p,widget,label,{locked:true});
 }
 
 async function selectExplorerOption(p,widget,value,committed){
@@ -1327,6 +1377,7 @@ async function qualifyPhysicalDomain(p,country,sourceCsv=null){
    evidence.push(await selectExplorerOption(p,control,'Histogram',()=>waitExplorerFigure(p,'Histogram','annual')));
    evidence.push(await selectExplorerOption(p,control,'Time series / Profile',()=>waitExplorerFigure(p,'Time series / Profile','annual')));
    const chartFile=await canonicalExport(p,'Chart data · CSV');
+   await waitExplorerFigure(p,'Time series / Profile','annual');
    const chartPath=out+'/r243c-chart-'+country+'.csv';await chartFile.saveAs(chartPath);
    assert.ok((await fs.readFile(chartPath,'utf8')).trim().split(/\r?\n/).length>2,'Empty chart data export');
    await fs.writeFile(out+'/r237-annual-'+country+'-figures.json',JSON.stringify(evidence,null,2));
@@ -1342,6 +1393,7 @@ async function qualifyPhysicalDomain(p,country,sourceCsv=null){
  let comparison=null;
  if(sourceCsv!==null){
    const file=await canonicalExport(p,'Filtered data · CSV');
+   await waitExplorerFigure(p,'Time series / Profile','annual');
    const saved=out+'/r235b-normalized-'+country+'.csv';await file.saveAs(saved);
    const normalizedCsv=await fs.readFile(saved,'utf8');
    function annualValues(csv,column){
@@ -1677,6 +1729,7 @@ async function integratedBrowser(country){
      proof.push({view:'Monthly → Native',status:'PASS',displayLabel:nativeLabel,figure:native});
      await fs.writeFile(out+'/r237-hourly-DEU-progress.json',JSON.stringify(proof,null,2));
      const result=await canonicalExport(p,'Filtered data · CSV');
+     await waitExplorerFigure(p,'Time series / Profile','hourly');
      await result.saveAs(out+'/r237-hourly-DEU-normalized.csv');
      const normalizedCsv=await fs.readFile(out+'/r237-hourly-DEU-normalized.csv','utf8');
      function values(csv,normalized){
