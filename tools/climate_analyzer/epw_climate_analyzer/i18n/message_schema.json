@@ -1730,6 +1730,11 @@
     "fields": {},
     "status": "draft_review"
   },
+  "ground.mode.native_explorer": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
   "ground.mode.measured": {
     "kind": "text",
     "fields": {},
@@ -7637,6 +7642,11 @@
     "status": "draft_review"
   },
   "precip.severity": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "precip.variable_explorer": {
     "kind": "text",
     "fields": {},
     "status": "draft_review"
