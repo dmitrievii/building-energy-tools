@@ -129,7 +129,26 @@ def render_plot(fig,text):
     menus=[w for w in app.selectbox if w.key.startswith("p4_overlay_analysis__")]
     assert len(menus)==1 and menus[0].options==["Time series overlay"] and menus[0].disabled
     res=next(w for w in app.selectbox if w.key.startswith("overlay_resolution_0__"))
-    assert res.disabled and len(res.options)==1 and "Monthly" in res.options[0]
+    assert res.disabled and res.options==["Monthly"]
+    assert app.session_state["overlay_resolution_0"]=="Native"
     assert len(app.date_input)==0 and len(app.time_input)==0
     assert app.session_state["test_values"]==[1.,2.,3.]
     assert len(app.session_state["_active_filtered_export_df"])==3
+
+
+@pytest.mark.parametrize("locale,labels",[
+    ("en",("10 min","Hourly","Daily","Monthly","Annual")),
+    ("de",("10 min","Stündlich","Täglich","Monatlich","Jährlich")),
+    ("es",("10 min","Horario","Diario","Mensual","Anual")),
+    ("ru",("10 мин","Часовые","Суточные","Месячные","Годовые")),
+])
+@pytest.mark.parametrize("resolution",["10min","hourly","daily","monthly","annual"])
+def test_reference_resolution_uses_exact_canonical_cadence(locale,labels,resolution):
+    from epw_climate_analyzer.i18n.locale import set_locale
+    state={}
+    set_locale(state,locale)
+    f=field("temperature","dry_bulb_temperature_c","°C",resolution,["2025-01-01"],[1.])
+    reference=("Temperature","native:t","°C",f)
+    expected=labels[("10min","hourly","daily","monthly","annual").index(resolution)]
+    assert u.resolution_label("Native",reference,state,lambda v:"legacy "+v)==expected
+    assert u.resolution_label("Native",None,state,lambda v:"legacy "+v)=="legacy Native"

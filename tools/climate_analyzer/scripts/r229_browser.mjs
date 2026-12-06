@@ -1448,11 +1448,18 @@ async function qualifyPhysicalDomain(p,country,sourceCsv=null){
    await wait(p,overlay);await overlay.click();await fileIdle(p);
    await assertLockedControl(p,p.locator('.st-key-p4_overlay_analysis__i18n_en').filter({visible:true}),'Time series overlay');
    const resolution=p.locator('.st-key-overlay_resolution_0__i18n_en').filter({visible:true});
-   await assertLockedControl(p,resolution,cats.en['explorer.native']+' · Annual');
+   await assertLockedControl(p,resolution,'Annual');
    assert.equal(await p.locator('.st-key-overlay_start_date,.st-key-overlay_start_month,.st-key-overlay_start_time').filter({visible:true}).count(),0,'Duplicate overlay time filter');
    const variable=p.locator('.st-key-overlay_variable_0__i18n_en').filter({visible:true});
    await wait(p,variable);
-   assert.ok((await variable.innerText()).includes(spec.code),'Native source identity missing');
+   // Native React-Aria inputs expose the selected value via the control,
+   // not necessarily through the host's innerText. Prove the actual locked
+   // control and its source-code suffix using the same DOM contract.
+   const selection=await explorerControlSnapshot(variable);
+   const selectedLabels=(selection.controls||[]).filter(c=>c.visible&&c.expanded!=='true').flatMap(c=>c.labels);
+   const selectedLabel=selectedLabels.find(v=>v.endsWith(' · '+spec.code));
+   assert.ok(selectedLabel,'Native source identity missing: '+JSON.stringify(selection));
+   await assertLockedControl(p,variable,selectedLabel);
    await p.waitForFunction(()=>[...document.querySelectorAll('[data-testid="stPlotlyChart"] .js-plotly-plot')].some(g=>g.getBoundingClientRect().width>0&&g._fullLayout?.title?.text==='Climate time-series overlay'&&g.data?.length===1),null,{timeout:120000});
    assert.equal(await p.getByTestId('stException').filter({visible:true}).count(),0);
    const exported=await canonicalExport(p,'Filtered data · CSV');

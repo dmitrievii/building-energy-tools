@@ -48,7 +48,9 @@ def resolution_label(value, reference, state, label):
     if reference is None or value != "Native":
         return label(value)
     from .native_calendar_ui import label as calendar_label
-    return label("Native") + " · " + calendar_label(state, reference[3].resolution)
+    # The control displays the actual source cadence, not a second mode.
+    # Native remains the internal enum; only the presentation changes.
+    return calendar_label(state, reference[3].resolution)
 
 def _union(a, b):
     if len(a) == 0:
