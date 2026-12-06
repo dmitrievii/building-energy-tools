@@ -259,6 +259,9 @@ def render_analysis(st,dataset,render_source,nav_area=None,*,render_measured_dom
     page=render_navigation(st,science.pages(physical) if science.applicable(dataset) else PAGES,nav_area)
     if page=="Climate File Source":
         render_source();return
+    if page in science.PAGES and science.applicable(dataset) and render_measured_domain is not None:
+        render_measured_domain(dataset,page,physical)
+        return
     st.header(dataset.display_name)
     from .observation_coverage import render as render_coverage
     render_coverage(st,dataset.data.attrs,table=page in ("Overview","Data Quality"))

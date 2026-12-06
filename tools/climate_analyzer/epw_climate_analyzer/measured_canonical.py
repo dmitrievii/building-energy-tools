@@ -126,6 +126,8 @@ class ReferencePolicy:
         return TEXT.get(locale,TEXT["en"])[0]
     def interpretation(self,values,locale):
         t=TEXT.get(locale,TEXT["en"])
+        if self.source_statistic=="category":
+            return f"{t[3]}: {int(values.notna().sum()):,}. {t[1]}"
         v=pd.to_numeric(values,errors="coerce").dropna()
         v=v[np.isfinite(v)]
         result=f"{t[3]}: {len(v):,}. {t[1]}"
@@ -198,7 +200,7 @@ def domain_title(page,field):
 
 def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_plot):
     from .i18n import get_locale,tr
-    from .i18n.widgets import localized_selectbox
+    from .canonical_explorer_controls import choice,qualification_receipts
     from .i18n.explorer import option_label
     from .measured_variable_table import Row,name,stat,field_row,localized_names
     from .measured_science_ui import labels
@@ -210,6 +212,12 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
     available=dict(sorted(available.items(),key=lambda cf:physical_key(Row(cf[0],cf[1].unit,cf[1].quantity,cf[1].statistic,cf[1].native_title or cf[1].display_name or cf[1].evidence))))
     if not available:st.info(l[14]);return
     state=st.session_state
+    # Allocate receipts before the chart-dependent layout. A stable single
+    # element replaces its prior content even if the number of controls changes.
+    science_receipt=canonical_receipt=None
+    if qualification_receipts():
+        science_receipt=st.container(key="_r235b_science_receipt").empty()
+        canonical_receipt=st.container(key="_r237_canonical_receipt").empty()
     def physical_name(f):
         row=field_row(dataset,f)
         translated=localized_names(row)
@@ -219,21 +227,23 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
         return name(row,locale)
     # Native IDs disambiguate provider quantities and statistics that share a
     # physical name. Never collapse mean, min, max or total-precipitation IDs.
-    code=localized_selectbox(st,state,t[9],list(available),key="r237_field_"+page,
-        format_func=lambda c:f"{physical_name(available[c])} [{available[c].unit}] · {stat(available[c],locale)} · {available[c].code}")
+    names={c:physical_name(f) for c,f in available.items()}
+    duplicates={n for n in names.values() if list(names.values()).count(n)>1}
+    code=choice(st,state,option_label("Variable",locale),list(available),key="r237_field_"+page,
+        format_func=lambda c:names[c] if names[c] not in duplicates else
+            f"{names[c]} · {stat(available[c],locale)} ({c})")
     field=available[code]
     prefix=domain_title(page,field)
-    st.caption(f"{t[7]}: {stat(field,locale)} · {field.resolution}")
-    st.caption(f"{t[8]}: {field.reference} · {field.evidence}")
     frame=filter_frame(project(field))
     if frame.empty or not frame[field.quantity].notna().any():
         st.info(t[2]);return
-    # The global filtered frame retains coverage and export semantics.
-    # Limit only the chart view to occupied edges of this exact field.
     filtered_frame=frame
+    # The canonical export retains selected source labels and missing records,
+    # including empty request edges. The chart envelope is presentation-only.
+    state["_active_filtered_export_df"]=filtered_frame[[field.quantity]].rename_axis("reference_label")
     frame=observed_plot_frame(frame,field.quantity,categorical=field.statistic=="category")
+    if frame.empty:st.info(t[2]);return
     policy=admission(field,frame)
-    st.caption(policy.description(locale))
     # No generic hourly climate-summary or synthesis calculations are invoked
     # to build the report context for a reference-statistics figure.
     set_context(state,page=page,source=dataset.display_name,
@@ -245,20 +255,9 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
           "time basis":frame.attrs.get("climate_time_basis","Chronological"),
           "statistics basis":"valid source records; no physical duration"})
     label=next((k for k,v in variables.items() if v==(field.quantity,field.unit)),physical_name(field))
-    if field.statistic=="category":
-        texts={"en":("Chart type","Category time series","Category frequency","Category","Number of observations"),
-            "de":("Diagrammtyp","Kategorien-Zeitreihe","Kategorienhäufigkeit","Kategorie","Anzahl der Beobachtungen"),
-            "es":("Tipo de gráfico","Serie temporal categórica","Frecuencia de categorías","Categoría","Número de observaciones"),
-            "ru":("Тип диаграммы","Временной ряд категорий","Частота категорий","Категория","Количество наблюдений")}
-        labels=texts.get(locale,texts["en"])
-        view=localized_selectbox(st,state,labels[0],list(policy.charts),key="explorer_"+prefix.lower().replace(" ","_")+"_category_chart",
-            format_func=dict(zip(policy.charts,labels[1:3])).get)
-        fig=categorical_figure(frame,field,view,labels[3:5]);fig.update_layout(title=physical_name(field))
-        render_plot(fig,field.evidence)
-    else:
-        view=explorer(frame,[label],label,prefix,fixed_variable_label=label,
-            reference_policy=policy,variable_specs={label:(field.quantity,field.unit)})
-    if view=="Heat map" and policy.heatmap_reference and state.get("explorer_"+prefix.lower().replace(" ","_")+"_compare_across")=="Hour of day":st.caption(policy.heatmap_reference)
+    view=explorer(frame,[label],label,prefix,fixed_variable_label=label,
+        reference_policy=policy,variable_specs={label:(field.quantity,field.unit)},
+        reference_field=field)
     # Preserve the pre-existing strictly admitted psychrometric operator,
     # independent of the descriptive chart selection.
     if page=="Humidity and Psychrometrics":
@@ -272,12 +271,10 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
                 render_plot(fig,l[8])
     if page=="Temperature":
         render_depth_panel(st,available,filtered_frame.index,render_plot,locale,"r242f_ground_"+dataset.climate_id)
-    n=int(frame[field.quantity].notna().sum())
-    st.caption(f"{l[6]}: {n} · {l[7]}: {len(filtered_frame)-n}")
-    aliases={"Time series / Profile":"series","Heat map":"heatmap","Duration curve":"frequency","Histogram":"histogram","Monthly boxplot":"boxplot","Monthly violin plot":"violin","Category time series":"category_series","Category frequency":"category_frequency"}
-    with st.container(key="_r235b_science_receipt"):
-        st.caption(field.code+" | "+field.quantity+" | "+field.statistic+" | "+field.resolution+" | "+aliases.get(view,"unavailable"))
-    with st.container(key="_r237_canonical_receipt"):
-        st.caption(prefix+" | "+str(view)+" | "+field.resolution+" | record_statistics")
-    st.download_button(l[9],normalized_export(filtered_frame,field),
-       file_name="normalized_"+field.code.replace(":","_")+".csv",mime="text/csv",key="r235b_csv_"+dataset.climate_id+"_"+page)
+    # Coverage, raw source descriptions and full original export belong to
+    # Data Quality / the standard plot export. Receipts are test-only.
+    if science_receipt is not None:
+        aliases={"Time series / Profile":"series","Heat map":"heatmap","Duration curve":"frequency","Histogram":"histogram","Monthly boxplot":"boxplot","Monthly violin plot":"violin","Category time series":"category_series","Category frequency":"category_frequency"}
+        science_receipt.caption(field.code+" | "+field.quantity+" | "+field.statistic+" | "+field.resolution+" | "+aliases.get(view,"unavailable"))
+        canonical_receipt.caption(prefix+" | "+str(view)+" | "+field.resolution+" | record_statistics")
+        # Browser checks use exactly the production canonical export popover.

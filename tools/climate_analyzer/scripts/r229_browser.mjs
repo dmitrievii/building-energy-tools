@@ -1044,8 +1044,7 @@ async function swissBrowser(){
    await wait(p,networkReceipt);
    const networks=await networkReceipt.innerText();
    if(r235Country==='CHE'){
-     const census=p.locator('.st-key-_r235_provider_admission').filter({visible:true});await wait(p,census);
-     const value=await census.innerText();assert.ok(value.includes('geosphere: ')&&value.includes('dwd: '),'Missing integrated AT/DE catalogues');
+     await waitCatalogueAdmission(p);
    }
    for(const name of ['smn','nbcn','nbcn-precip','smn-precip','nime','tot'])
      assert.ok(networks.includes('meteoswiss:'+name+':'),'Missing Swiss catalogue '+name);
@@ -1127,7 +1126,7 @@ async function swissBrowser(){
    if(process.env.IGE_R235HF1_BROWSER==='1')await qualifyOptionalQC(p,key+'_y_variables','en','tre200y0 [°C]');
    await p.locator('.st-key-'+key+'_y_load button').click();
    await fileIdle(p);
-   const download=p.getByRole('button',{name:'Download native CSV',exact:true});await wait(p,download);
+   const download=await nativeSourceButton(p);
    const pending=p.waitForEvent('download',{timeout:120000});await download.click();
    const file=await pending;assert.equal(file.suggestedFilename(),'meteoswiss_smn_BER_y.csv');
    const saved=out+'/swiss-native.csv';await file.saveAs(saved);
@@ -1165,6 +1164,92 @@ async function swissBrowser(){
 
 // R2.37: qualify the committed native selector and the rendered scientific
 // figure, rather than a global busy indicator that includes chart UI work.
+// R2.43C HF1: source archive belongs to Data Quality; chart exports use
+// exactly the production popover. Never expose a qualification-only download.
+async function nativeSourceButton(p){
+ const page=p.locator('.st-key-_r220_page_Data_Quality button').filter({visible:true});
+ const group=p.locator('.st-key-_r219_group_Explore button').filter({visible:true});
+ await wait(p,group);
+ if(!await page.isVisible()){await group.click();await fileIdle(p);}
+ await wait(p,page);await page.click();await fileIdle(p);
+ const button=p.getByRole('button',{name:'Download native CSV',exact:true}).filter({visible:true});
+ await wait(p,button);return button;
+}
+// Read the actual native control (React Aria or BaseWeb), including native
+// input values and selected option labels. innerText of the Streamlit host
+// alone omits these values in the disabled React Aria rendering path.
+async function explorerControlSnapshot(widget){
+ return await widget.evaluate(el=>{
+   const normalize=x=>String(x??'').replace(/\s+/g,' ').trim();
+   const visible=e=>!!(e.getBoundingClientRect().width&&e.getBoundingClientRect().height);
+   const disabled=e=>e.disabled===true||e.matches(':disabled')||e.getAttribute('aria-disabled')==='true'||
+      (e.hasAttribute('data-disabled')&&e.getAttribute('data-disabled')!=='false')||
+      !!e.closest('[aria-disabled="true"],[data-disabled="true"]');
+   const controls=[...el.querySelectorAll('button,[role="combobox"],input,select,[data-baseweb="select"]')].map(e=>{
+     const labelled=(e.getAttribute('aria-labelledby')||'').split(/\s+/).map(id=>document.getElementById(id)?.textContent);
+     const labels=[e.value,e.getAttribute('aria-valuetext'),e.getAttribute('aria-label'),e.getAttribute('title'),
+       e.textContent,...labelled,...Array.from(e.selectedOptions||[],o=>o.textContent),
+       ...Array.from(e.querySelectorAll('*')).filter(n=>n.childElementCount===0).map(n=>n.textContent)];
+     return {tag:e.tagName,role:e.getAttribute('role'),visible:visible(e),disabled:disabled(e),
+       expanded:e.getAttribute('aria-expanded'),labels:[...new Set(labels.map(normalize).filter(Boolean))]};
+   });
+   return {controls,hostText:normalize(el.textContent),renderedText:normalize(el.innerText),
+     leafLabels:[...new Set([...el.querySelectorAll('*')].filter(n=>n.childElementCount===0)
+       .map(n=>normalize(n.textContent)).filter(Boolean))],html:el.outerHTML.slice(0,14000)};
+ }).catch(e=>({error:String(e),controls:[],leafLabels:[]}));
+}
+async function waitExplorerControl(p,widget,label,{locked=false}={}){
+ const deadline=Date.now()+25000;
+ let snapshot;
+ while(Date.now()<deadline){
+   await wait(p,widget);
+   snapshot=await explorerControlSnapshot(widget);
+   const controls=snapshot.controls||[];
+   const selected=controls.some(c=>c.expanded!=='true'&&c.labels.includes(label))||
+      snapshot.leafLabels.includes(label);
+   const visibleInteractive=controls.filter(c=>c.visible&&(c.tag==='BUTTON'||c.tag==='INPUT'||c.tag==='SELECT'||c.role==='combobox'));
+   const provenLock=controls.some(c=>c.disabled)&&
+      !visibleInteractive.some(c=>!c.disabled);
+   if(selected&&(!locked||provenLock)){
+      console.log('R243C NATIVE CONTROL '+JSON.stringify({label,locked,controls}));
+      return snapshot;
+   }
+   await p.waitForTimeout(180);
+ }
+ throw Error('Canonical native control mismatch '+JSON.stringify({label,locked,snapshot}));
+}
+async function canonicalExport(p,kind){
+ const trigger=p.getByTestId('stPopoverButton').filter({hasText:'⇩'}).filter({visible:true}).first();
+ const prepare=p.getByRole('button',{name:'Prepare download',exact:true}).filter({visible:true});
+ await wait(p,trigger);
+ if(!await prepare.isVisible())await trigger.click();
+ await wait(p,prepare);
+ // Match the key class token even when Streamlit appends another CSS class.
+ const widget=p.locator('[class*="st-key-mem_r2_export_"][class*="_type"]').filter({visible:true}).first();
+ await wait(p,widget);
+ await selectExplorerOption(p,widget,kind,async()=>{
+   await fileIdle(p);
+   if(!await prepare.isVisible())await trigger.click();
+   return waitExplorerControl(p,widget,kind);
+ });
+ if(!await prepare.isVisible()){await trigger.click();await wait(p,prepare);}
+ await prepare.click();
+ const download=p.getByRole('button',{name:'Download',exact:true}).filter({visible:true});
+ await fileIdle(p);
+ if(!await prepare.isVisible()&&!await download.isVisible())await trigger.click();
+ await wait(p,download);
+ const pending=p.waitForEvent('download',{timeout:120000});
+ await download.click();const file=await pending;
+ assert.ok(file.suggestedFilename().endsWith('.csv'));
+ await p.keyboard.press('Escape');
+ if(await prepare.isVisible())await trigger.click();
+ console.log('R243C CANONICAL EXPORT '+JSON.stringify({kind,filename:file.suggestedFilename()}));
+ return file;
+}
+async function assertLockedControl(p,widget,label){
+ return waitExplorerControl(p,widget,label,{locked:true});
+}
+
 async function selectExplorerOption(p,widget,value,committed){
  const deadline=Date.now()+60000;
  const opt=p.getByRole('option',{name:value,exact:true}).filter({visible:true});
@@ -1216,7 +1301,8 @@ async function waitExplorerFigure(p,view,resolution,{aggregation='Native',compar
    // Take one DOM snapshot: a rerun can insert an outgoing and incoming
    // element between count() and innerText(). Never accept duplicate receipts.
    const texts=await receipt.allInnerTexts();
-   if(texts.length===1&&texts[0].includes(token)){
+   const lines=texts.length===1?texts[0].split('\n').map(x=>x.trim()).filter(Boolean):[];
+   if(lines.length===1&&lines[0].endsWith(' | '+token)){
      const proof=await p.evaluate(({view,aggregation,resolution,comparison,heatmapPeriod})=>{
        const graphs=[...document.querySelectorAll('[data-testid="stPlotlyChart"] .js-plotly-plot')].filter(el=>el.getBoundingClientRect().width>0&&el.getBoundingClientRect().height>0&&el._fullLayout&&el.data?.length);
        if(graphs.length!==1)return null;
@@ -1253,7 +1339,7 @@ async function waitExplorerFigure(p,view,resolution,{aggregation='Native',compar
    }
    await p.waitForTimeout(100);
  }
- throw Error('Canonical chart did not commit and render: '+token+' / '+aggregation);
+ throw Error('Canonical chart did not commit and render: '+token+' / '+aggregation+' receipt='+JSON.stringify(await receipt.allInnerTexts())+' graphs='+JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('[data-testid="stPlotlyChart"] .js-plotly-plot')].filter(el=>el.getBoundingClientRect().width>0&&el.getBoundingClientRect().height>0).map(g=>({title:g._fullLayout?.title?.text,types:g.data?.map(t=>t.type)})))));
 }
 async function qualifyPhysicalDomain(p,country,sourceCsv=null){
  if(process.env.IGE_R235B_SCIENCE!=='1')return;
@@ -1284,8 +1370,16 @@ async function qualifyPhysicalDomain(p,country,sourceCsv=null){
    const control=p.locator('.st-key-explorer_'+scope+'_chart_type__i18n_en').filter({visible:true});
    await wait(p,control);
    const evidence=[await waitExplorerFigure(p,'Time series / Profile','annual')];
+   await assertLockedControl(p,p.locator('.st-key-explorer_'+scope+'_aggregation').filter({visible:true}),'Annual');
+   await assertLockedControl(p,p.locator('.st-key-explorer_'+scope+'_profile_representation').filter({visible:true}),'Observed values');
+   assert.equal(await p.getByRole('button',{name:'Download native CSV',exact:true}).filter({visible:true}).count(),0);
+   assert.equal(await p.getByRole('button',{name:'Normalized value',exact:true}).filter({visible:true}).count(),0);
    evidence.push(await selectExplorerOption(p,control,'Histogram',()=>waitExplorerFigure(p,'Histogram','annual')));
    evidence.push(await selectExplorerOption(p,control,'Time series / Profile',()=>waitExplorerFigure(p,'Time series / Profile','annual')));
+   const chartFile=await canonicalExport(p,'Chart data · CSV');
+   await waitExplorerFigure(p,'Time series / Profile','annual');
+   const chartPath=out+'/r243c-chart-'+country+'.csv';await chartFile.saveAs(chartPath);
+   assert.ok((await fs.readFile(chartPath,'utf8')).trim().split(/\r?\n/).length>2,'Empty chart data export');
    await fs.writeFile(out+'/r237-annual-'+country+'-figures.json',JSON.stringify(evidence,null,2));
  }
  const plot=p.getByTestId('stPlotlyChart').filter({visible:true});
@@ -1298,12 +1392,8 @@ async function qualifyPhysicalDomain(p,country,sourceCsv=null){
    assert.equal(await nav.locator('.st-key-_r220_page_'+name.replaceAll(' ','_')).count(),0,'Unqualified coarse physical page '+name);
  let comparison=null;
  if(sourceCsv!==null){
-   const button=p.getByRole('button',{name:'Normalized value',exact:true}).filter({visible:true});
-   await wait(p,button);
-   const pending=p.waitForEvent('download',{timeout:120000});
-   await button.click();
-   const file=await pending;
-   assert.equal(file.suggestedFilename(),'normalized_'+spec.code+'.csv');
+   const file=await canonicalExport(p,'Filtered data · CSV');
+   await waitExplorerFigure(p,'Time series / Profile','annual');
    const saved=out+'/r235b-normalized-'+country+'.csv';await file.saveAs(saved);
    const normalizedCsv=await fs.readFile(saved,'utf8');
    function annualValues(csv,column){
@@ -1450,6 +1540,38 @@ async function runIndependentStartupBenchmark(country){
  // aggregate gate rejects errors, missing evidence and every over-limit run.
 }
 
+// Read the actual committed catalogue, not an empty placeholder or outgoing
+// route. A positive count is mandatory for every required provider/network.
+async function waitCatalogueAdmission(p){
+ const keys=['geosphere','dwd','meteoswiss:smn','meteoswiss:nbcn','meteoswiss:nbcn-precip','meteoswiss:smn-precip','meteoswiss:nime','meteoswiss:tot'];
+ const census=p.locator('.st-key-_r235_provider_admission').filter({visible:true});
+ const deadline=Date.now()+120000;
+ let last=[],previous='';
+ while(Date.now()<deadline){
+   assert.equal(await p.getByTestId('stException').filter({visible:true}).count(),0);
+   last=await census.allInnerTexts();
+   if(last.length===1){
+     const entries=last[0].trim().split(' · ');
+     const counts={};
+     for(const key of keys){
+       const entry=entries.filter(s=>s.trim().startsWith(key+': '));
+       const n=entry.length===1?Number(entry[0].trim().slice(key.length+2)):NaN;
+       if(Number.isSafeInteger(n)&&n>0)counts[key]=n;
+     }
+     if(Object.keys(counts).length===keys.length){
+       const fingerprint=JSON.stringify(counts);
+       if(fingerprint===previous){
+         const proof={status:'PASS',counts,total:Object.values(counts).reduce((a,b)=>a+b,0)};
+         console.log('R243C CATALOGUE '+JSON.stringify(proof));return proof;
+       }
+       previous=fingerprint;
+     }else previous='';
+   }else previous='';
+   await p.waitForTimeout(150);
+ }
+ throw Error('Complete catalogue not committed: '+JSON.stringify(last));
+}
+
 async function integratedBrowser(country){
  const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900},acceptDownloads:true});
  const p=await context.newPage();const results=[];
@@ -1468,13 +1590,8 @@ async function integratedBrowser(country){
      await fileIdle(p);await qualifySearchVisual(p,'geosphere','en');
      if(country==='AUT')await verifyDraftIsolation(p,'geosphere',['Wi','Wie','Wien']);
    }
-   const census=p.locator('.st-key-_r235_provider_admission').filter({visible:true});
-   await wait(p,census);
-   const count=await census.innerText();
-   for(const key of ['geosphere','dwd','meteoswiss:smn','meteoswiss:nbcn','meteoswiss:nbcn-precip','meteoswiss:smn-precip','meteoswiss:nime','meteoswiss:tot']){
-     const entry=count.split(' · ').find(s=>s.trim().startsWith(key+': '));
-     assert.ok(entry&&Number(entry.trim().split(': ').at(-1))>0,'Missing catalogue: '+key);
-   }
+   const census=await waitCatalogueAdmission(p);
+   await fs.writeFile(out+'/r243c-catalogue-'+country+'.json',JSON.stringify(census,null,2));
    assert.equal(await p.locator('.st-key-geosphere_resource_id').filter({visible:true}).count(),0,'Legacy GeoSphere-only selector leaked');
    const spec=country==='AUT'?{provider:'geosphere',dataset:'GeoSphere Austria',id:'105',prefix:'r235_at_105',collections:['klima-v2-10min','klima-v2-1h','klima-v2-1d','klima-v2-1m','klima-v2-1y'],field:'tl_mittel [°C]',file:'geosphere_klima-v2-1y_105.csv'}:
      {provider:'dwd',dataset:'DWD',id:'00044',prefix:'r234d_00044',collections:['cdc-10min','cdc-hourly','cdc-daily-kl','cdc-monthly-kl','cdc-annual-kl'],field:'JA_RR [mm]',file:'dwd_cdc-annual-kl_00044.csv'};
@@ -1535,7 +1652,7 @@ async function integratedBrowser(country){
    if(process.env.IGE_R235HF1_BROWSER==='1')await qualifyOptionalQC(p,fieldKey,'en',spec.field);
    await p.locator('.st-key-'+key+'_'+annual+'_load button').click();
    await fileIdle(p);
-   const download=p.getByRole('button',{name:'Download native CSV',exact:true});await wait(p,download);
+   const download=await nativeSourceButton(p);
    const pending=p.waitForEvent('download',{timeout:120000});await download.click();
    const file=await pending;assert.equal(file.suggestedFilename(),spec.file);
    const saved=out+'/r235-'+country+'.csv';await file.saveAs(saved);
@@ -1553,8 +1670,7 @@ async function integratedBrowser(country){
      await selectNative(p.locator('.st-key-'+key+'_resolution__i18n_en').filter({visible:true}),'Hourly');
      await chooseMeasuredFilter(p,hourly+'_variables','en','pred [hPa]');
      await p.locator('.st-key-'+hourly+'_load button').click();await fileIdle(p);
-     const download=p.getByRole('button',{name:'Download native CSV',exact:true}).filter({visible:true});
-     await wait(p,download);
+     const download=await nativeSourceButton(p);
      const pending=p.waitForEvent('download',{timeout:120000});await download.click();
      const raw=await pending;await raw.saveAs(out+'/r242a-hourly-pred.csv');
      assert.ok((await fs.readFile(out+'/r242a-hourly-pred.csv','utf8')).split(/\r?\n/)[0].includes('sea_level_pressure_provider_reduced_pa'));
@@ -1582,7 +1698,7 @@ async function integratedBrowser(country){
      await selectNative(p.locator('.st-key-'+key+'_resolution__i18n_en').filter({visible:true}),'Hourly');
      await chooseMeasuredFilter(p,hourly+'_variables','en','air_temperature:TT_TU [°C]');
      await p.locator('.st-key-'+hourly+'_load button').click();await fileIdle(p);
-     const download=p.getByRole('button',{name:'Download native CSV',exact:true}).filter({visible:true});await wait(p,download);
+     const download=await nativeSourceButton(p);
      const pending=p.waitForEvent('download',{timeout:120000});await download.click();
      const raw=await pending;await raw.saveAs(out+'/r237-hourly-DEU-source.csv');
      const rawCsv=await fs.readFile(out+'/r237-hourly-DEU-source.csv','utf8');
@@ -1639,10 +1755,9 @@ async function integratedBrowser(country){
      const native=await selectExplorerOption(p,periods,nativeLabel,()=>waitExplorerFigure(p,'Time series / Profile','hourly'));
      proof.push({view:'Monthly → Native',status:'PASS',displayLabel:nativeLabel,figure:native});
      await fs.writeFile(out+'/r237-hourly-DEU-progress.json',JSON.stringify(proof,null,2));
-     const normalized=p.getByRole('button',{name:'Normalized value',exact:true}).filter({visible:true});
-     await wait(p,normalized);
-     const normalizedPending=p.waitForEvent('download',{timeout:120000});await normalized.click();
-     const result=await normalizedPending;await result.saveAs(out+'/r237-hourly-DEU-normalized.csv');
+     const result=await canonicalExport(p,'Filtered data · CSV');
+     await waitExplorerFigure(p,'Time series / Profile','hourly');
+     await result.saveAs(out+'/r237-hourly-DEU-normalized.csv');
      const normalizedCsv=await fs.readFile(out+'/r237-hourly-DEU-normalized.csv','utf8');
      function values(csv,normalized){
        const lines=csv.replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/);
@@ -1780,7 +1895,7 @@ async function continuityBrowser(){
    // Explicit live Swiss activation, then return to the same catalogue.
    // Source switching/selection alone must not replace the active dataset.
    await p.locator('.st-key-'+previous.prefix+'_'+previous.collection+'_load button').click();
-   await fileIdle(p);await wait(p,p.getByRole('button',{name:'Download native CSV',exact:true}));
+   await fileIdle(p);await nativeSourceButton(p);
    await qualifyPhysicalDomain(p,'CHE');
    const source=p.locator('.st-key-_r219_nav_Climate_source_button button');
    await wait(p,source);await source.click();await fileIdle(p);
