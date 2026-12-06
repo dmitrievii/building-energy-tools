@@ -17,12 +17,15 @@ def labels(st):return TEXT.get(get_locale(st.session_state),TEXT["en"])
 def render_domain(st,dataset,page,fields):
     import plotly.graph_objects as go
     l=labels(st);state=st.session_state
+    from .i18n import get_locale
+    from .measured_variable_table import field_name,stat
+    locale=get_locale(state)
     from .analytical_coverage import field_group
     available={c:f for c,f in fields.items() if field_group(f)==page and f.values.notna().any()}
     if not available:st.info(l[14]);return
     st.caption(l[5])
     code=localized_selectbox(st,state,l[0],list(available),key="r235b_"+dataset.climate_id+"_"+page,
-        format_func=lambda c:f"{available[c].code} · {available[c].native_title or available[c].quantity} [{available[c].unit}] · {available[c].statistic}")
+        format_func=lambda c:f"{field_name(dataset,available[c],locale)} [{available[c].unit}] · {stat(available[c],locale)} · {available[c].code}")
     field=available[code]
     st.caption(f"{field.reference} · {field.evidence}")
     st.caption(l[11]+": "+field.statistic+" · "+field.resolution)
@@ -42,7 +45,7 @@ def render_domain(st,dataset,page,fields):
         except ValueError:psych=None
     names=dict(zip(("series","frequency","heatmap","psych"),(l[2],l[3],l[4],l[8])))
     view=localized_selectbox(st,state,l[1],options,key="r235b_chart_"+dataset.climate_id+"_"+code,format_func=names.get)
-    title=field.code+" · "+field.statistic
+    title=field_name(dataset,field,locale)+" · "+stat(field,locale)
     if view=="series":
         # The existing Native profile path does not resample or aggregate.
         if field.statistic=="category":
