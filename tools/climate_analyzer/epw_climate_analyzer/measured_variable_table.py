@@ -55,6 +55,7 @@ calendar_day_precipitation_mm|Calendar-day precipitation|Kalendertäglicher Nied
 maximum_daily_precipitation_mm|Maximum daily precipitation|Maximaler Tagesniederschlag|Precipitación diaria máxima|Максимальное суточное количество осадков
 precipitation_duration_min|Precipitation duration|Niederschlagsdauer|Duración de precipitación|Продолжительность осадков
 precipitation_form|Precipitation form|Niederschlagsform|Forma de precipitación|Вид осадков
+dwd_daily_kl_precipitation_form|Precipitation form|Niederschlagsform|Forma de precipitación|Вид осадков
 snow_depth_cm|Snow depth|Schneehöhe|Espesor de nieve|Высота снежного покрова
 automatic_snow_depth_cm|Automatic snow depth|Automatisch gemessene Schneehöhe|Espesor de nieve automático|Высота снега (автоматическое измерение)
 manual_snow_depth_cm|Manual snow depth|Manuell gemessene Schneehöhe|Espesor de nieve manual|Высота снега (ручное измерение)

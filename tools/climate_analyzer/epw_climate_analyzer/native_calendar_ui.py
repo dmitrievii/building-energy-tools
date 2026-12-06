@@ -284,7 +284,9 @@ def render_analysis(legacy,dataset):
                                   xaxis_title=series_name(native),yaxis_title="Number of observations")
                 st.plotly_chart(fig,use_container_width=True)
         else:
-            fig=go.Figure(go.Scatter(x=data.index,y=data[native],mode="markers",
+            from .observed_plot_range import observed_plot_frame
+            plot=observed_plot_frame(data,native)
+            fig=go.Figure(go.Scatter(x=plot.index,y=plot[native],mode="markers",
                                      connectgaps=False,name=series_name(native)))
             fig.update_layout(yaxis_title=meta["unit"],title=series_name(native))
             st.plotly_chart(fig,use_container_width=True)

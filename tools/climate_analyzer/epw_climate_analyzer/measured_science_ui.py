@@ -29,12 +29,17 @@ def render_domain(st,dataset,page,fields):
     field=available[code]
     st.caption(f"{field.reference} · {field.evidence}")
     st.caption(l[11]+": "+field.statistic+" · "+field.resolution)
-    frame=field.values.rename(field.quantity).to_frame()
+    from .observed_plot_range import observed_plot_frame
+    frame=observed_plot_frame(field.values.rename(field.quantity).to_frame(),field.quantity,
+                              categorical=field.statistic=="category")
     frame.attrs["canonical_native_interval_minutes"]=dataset.temporal.native_interval_minutes
     options=["series"]
     if "direction" not in field.quantity and field.statistic not in ("direction","paired_max_direction","category"):options.append("frequency")
     try:
-        matrix,mode=science.heatmap_matrix(field)
+        from dataclasses import replace
+        selected=replace(field,values=frame[field.quantity],
+                         bounds=None if field.bounds is None else field.bounds.loc[frame.index])
+        matrix,mode=science.heatmap_matrix(selected)
         options.append("heatmap")
     except ValueError:
         matrix=None
@@ -49,7 +54,7 @@ def render_domain(st,dataset,page,fields):
     if view=="series":
         # The existing Native profile path does not resample or aggregate.
         if field.statistic=="category":
-            fig=go.Figure(go.Scatter(x=field.values.index,y=field.values,mode="markers"))
+            fig=go.Figure(go.Scatter(x=frame.index,y=frame[field.quantity],mode="markers",connectgaps=False))
             fig.update_yaxes(type="category")
         else:fig=profile_line_chart(frame,field.quantity,"Native",title,field.unit)
         fig.update_xaxes(title_text=l[10])

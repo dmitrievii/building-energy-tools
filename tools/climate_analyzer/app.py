@@ -2833,6 +2833,11 @@ def render_generic_variable_page(
     else:
         variable_label = st.selectbox(display("Variable"), available_labels, index=available_labels.index(selected_default), key=variable_key or ("r223_wind_variable" if title_prefix=="Wind" else "r223_temperature_variable" if locale!="en" or title_prefix=="Temperature" else None),format_func=display)
     column, unit = specs[variable_label]
+    # Historical plot extent belongs to the selected variable, not to
+    # another variable's coverage or the requested source date range.
+    from epw_climate_analyzer.observed_plot_range import measured_plot_frame
+    df=measured_plot_frame(df,column)
+    if df.empty:return
     chart_types = [
         "Time series / Profile",
         "Heat map",

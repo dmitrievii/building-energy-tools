@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.43A multilingual source-native localization
+name: Climate Analyzer R2.43A HF1 integrated localization and observed temporal envelope
 on:
   push:
     branches: [climate-analyzer-r243a]
@@ -41,7 +41,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - run: python -m pip install -r requirements.txt pytest
+      - run: python -m pytest -q tests/test_r243a_native_names.py tests/test_r243b_observed_plot_range.py tests/test_r239_interannual_reference.py tests/test_r237_reference_admission.py
       - name: Source-native localization and prior regression
         run: python -m pytest -q tests --junitxml=artifacts/r243a-regression.xml
       - uses: actions/upload-artifact@v4

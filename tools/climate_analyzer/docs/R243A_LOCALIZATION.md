@@ -14,3 +14,7 @@ The source description remains available for provenance. No online translation
 service is used. Unknown source vocabulary is not guessed; the census lists it
 as missing and fails until all admitted source identities have four labels.
 The initial implementation is not declared complete before CI evidence.
+
+## HF1
+
+Initial run 47651171800: GeoSphere 425/425, DWD 194/195, MeteoSwiss 281/281. RSKF loaded-field quantity dwd_daily_kl_precipitation_form lacked the explicit alias present on the selection table. Both regression jobs failed exclusively in PDF report tests because pdftotext was absent (2349 passed, 2 failed per runtime). Add exact four-language alias and install poppler-utils; retain all report tests. Merge qualified R2.43B production main d6c4ed6f89fc427cd44316e1d19b06313b21cd98 as a real parent, preserve its full filtered CSV and chart-only temporal envelope. Combined source term/edge regression added. Requalification required; no production merge claimed.

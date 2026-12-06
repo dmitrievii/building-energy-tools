@@ -9,6 +9,7 @@ import os
 import pandas as pd
 import numpy as np
 from . import measured_science as science
+from .observed_plot_range import observed_plot_frame
 
 LANGS=("en","de","es","ru")
 TEXT={
@@ -103,7 +104,9 @@ class ReferencePolicy:
             data=with_time_basis(data,CHRONOLOGICAL,copy=False)
             matrix=temporal_heatmap_matrix(data,column,period.lower(),comparison,statistic)
             return matrix.reindex(index=range(24))
-        # Year dimension uses original native labels, not the hourly projection.
+        # Use the first/last observed reference label, not empty request edges.
+        frame=observed_plot_frame(frame,column)
+        if frame.empty:return pd.DataFrame()
         matrix=temporal_heatmap_matrix(frame,column,period.lower(),comparison,statistic)
         if matrix.empty:return matrix
         idx=pd.DatetimeIndex(frame.index)
@@ -170,6 +173,7 @@ def admission(field,frame):
     matrix=mode=None
     if scalar:
         try:
+            frame=observed_plot_frame(frame,field.quantity)
             # Preserve the already-qualified provider reference/physical-window
             # distinction. The canonical heatmap kernel consumes this matrix.
             selected=replace(field,values=frame[field.quantity],
@@ -224,6 +228,10 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
     frame=filter_frame(project(field))
     if frame.empty or not frame[field.quantity].notna().any():
         st.info(t[2]);return
+    # The global filtered frame retains coverage and export semantics.
+    # Limit only the chart view to occupied edges of this exact field.
+    filtered_frame=frame
+    frame=observed_plot_frame(frame,field.quantity,categorical=field.statistic=="category")
     policy=admission(field,frame)
     st.caption(policy.description(locale))
     # No generic hourly climate-summary or synthesis calculations are invoked
@@ -233,7 +241,7 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
         source_id=dataset.climate_id,extra={"source field":field.code,"physical quantity":field.quantity,
           "unit":field.unit,"source statistic":field.statistic,"reference resolution":field.resolution,
           "reference":field.reference,"evidence":field.evidence,"first timestamp":str(frame.index.min()),
-          "last timestamp":str(frame.index.max()),"selected records":len(frame),
+          "last timestamp":str(frame.index.max()),"selected records":len(filtered_frame),"plotted records":len(frame),
           "time basis":frame.attrs.get("climate_time_basis","Chronological"),
           "statistics basis":"valid source records; no physical duration"})
     label=next((k for k,v in variables.items() if v==(field.quantity,field.unit)),physical_name(field))
@@ -263,13 +271,13 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
                 fig.update_layout(title=l[8],xaxis_title="°C",yaxis_title="g/kg dry air")
                 render_plot(fig,l[8])
     if page=="Temperature":
-        render_depth_panel(st,available,frame.index,render_plot,locale,"r242f_ground_"+dataset.climate_id)
+        render_depth_panel(st,available,filtered_frame.index,render_plot,locale,"r242f_ground_"+dataset.climate_id)
     n=int(frame[field.quantity].notna().sum())
-    st.caption(f"{l[6]}: {n} · {l[7]}: {len(frame)-n}")
+    st.caption(f"{l[6]}: {n} · {l[7]}: {len(filtered_frame)-n}")
     aliases={"Time series / Profile":"series","Heat map":"heatmap","Duration curve":"frequency","Histogram":"histogram","Monthly boxplot":"boxplot","Monthly violin plot":"violin","Category time series":"category_series","Category frequency":"category_frequency"}
     with st.container(key="_r235b_science_receipt"):
         st.caption(field.code+" | "+field.quantity+" | "+field.statistic+" | "+field.resolution+" | "+aliases.get(view,"unavailable"))
     with st.container(key="_r237_canonical_receipt"):
         st.caption(prefix+" | "+str(view)+" | "+field.resolution+" | record_statistics")
-    st.download_button(l[9],normalized_export(frame,field),
+    st.download_button(l[9],normalized_export(filtered_frame,field),
        file_name="normalized_"+field.code.replace(":","_")+".csv",mime="text/csv",key="r235b_csv_"+dataset.climate_id+"_"+page)
