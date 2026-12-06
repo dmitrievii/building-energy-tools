@@ -45,3 +45,7 @@ claim that every possible parameter, chart, resolution and locale was
 clicked in a browser. Production server revision is independent of CI.
 Native reference observations remain chronological; no unqualified
 aggregation or hour reconstruction is introduced.
+
+## HF1 — production smoke reconciliation
+
+The active PR83 provider-backed smoke now drives the shared measured country/dataset filters, exact provider station, native 10-minute resolution, date controls and searchable checkbox table. It retains the live rr/rrm/sh probe and all five physical analysis scenarios, requires actual native CSV and nonempty numeric Plotly charts, rejects the obsolete liquid explorer alias and uses canonical navigation. On the R2.43Q branch the smoke runs against the exact local checkout; main/scheduled runs still target Streamlit Cloud. Candidate admission is separate from verifying the deployed revision. The prior compatibility script remains untouched; the active workflow has no legacy navigation fallback.

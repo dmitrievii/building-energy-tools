@@ -15,6 +15,7 @@ on:
   push:
     branches:
       - main
+      - climate-analyzer-r243q
     paths:
       - 'tools/climate_analyzer/**'
       - 'deployment/r219_navigation.mjs'
@@ -37,8 +38,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      TARGET_URL: ${{ github.event_name == 'pull_request' && 'http://127.0.0.1:8501/' || 'https://building-climate-analyzer.streamlit.app/' }}
-      R219_ALLOW_LEGACY_NAV: ${{ github.event_name == 'pull_request' && '0' || '1' }}
+      TARGET_URL: ${{ (github.event_name == 'pull_request' || github.ref == 'refs/heads/climate-analyzer-r243q') && 'http://127.0.0.1:8501/' || 'https://building-climate-analyzer.streamlit.app/' }}
+      R219_ALLOW_LEGACY_NAV: ${{ '0' }}
       AUDIT_OUTPUT_DIR: artifacts/geosphere-precip-snow-smoke
       GEOSPHERE_SMOKE_FIXTURE: artifacts/geosphere-precip-snow-smoke/provider-fixture.json
       CHROME_PATH: /usr/bin/google-chrome
@@ -66,8 +67,11 @@ jobs:
             --output "$GEOSPHERE_SMOKE_FIXTURE" \
             --timeout 60
 
-      - name: Start exact PR candidate Streamlit
-        if: github.event_name == 'pull_request'
+      - name: Start exact qualification candidate Streamlit
+        if: env.TARGET_URL == 'http://127.0.0.1:8501/'
+        env:
+          IGE_R235A_BROWSER: '1'
+          IGE_R235HF1_BROWSER: '1'
         run: |
           mkdir -p "$AUDIT_OUTPUT_DIR"
           nohup python -m streamlit run tools/climate_analyzer/app.py \
@@ -92,10 +96,12 @@ jobs:
         run: npm install --no-save playwright-core@1.55.0
 
       - name: Exercise provider-backed precipitation and snow route
-        run: node deployment/pr83_precip_snow_live_smoke.mjs
+        run: |
+          node --check deployment/pr83_precip_snow_live_smoke.mjs
+          node deployment/pr83_precip_snow_live_smoke.mjs
 
       - name: Reject candidate runtime errors
-        if: always() && github.event_name == 'pull_request'
+        if: always() && env.TARGET_URL == 'http://127.0.0.1:8501/'
         run: |
           if grep -E 'Traceback \(most recent call last\)|Uncaught app execution' "$AUDIT_OUTPUT_DIR/candidate-streamlit.log"; then
             cat "$AUDIT_OUTPUT_DIR/candidate-streamlit.log"

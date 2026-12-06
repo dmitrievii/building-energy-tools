@@ -1,4 +1,4 @@
-import { selectUnifiedGeoSphere } from './r231_geosphere_browser.mjs';
+import assert from 'node:assert/strict';
 import { clickGroupedNavigation } from './r219_navigation.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -71,53 +71,87 @@ async function labelledInput(frame, label, timeoutMs = 60_000) {
   throw new Error(`Timed out waiting for visible input: ${label}`);
 }
 
-async function stationMetadata(frame) {
-  // Scope the accessibility grid to the selected station metadata only.
-  const table = frame.locator('.st-key-_r231_geosphere_station_metadata [data-testid="stDataFrame"]').filter({visible:true});
-  if (await table.count()!==1) return {};
-  const rows = table.locator('[role="grid"] tr[role="row"]');
-  const result = {};
-  const count = await rows.count();
-  for (let index = 0; index < count; index += 1) {
-    const cells = rows.nth(index).locator('[role="gridcell"]');
-    if (await cells.count() < 2) continue;
-    const key = (await cells.nth(0).textContent().catch(() => '')).trim();
-    const value = (await cells.nth(1).textContent().catch(() => '')).trim();
-    if (key) result[key] = value;
-  }
-  return result;
-}
-
-async function selectStationByName(page, frame, stationName, stationId, timeoutMs = 60_000) {
-  // R2.31: exact provider ID is a unified autocomplete result. The
-  // geographic picker is a nested iframe; no legacy manual station list.
-  frame = await appFrame(page, 'Selected station', 60000);
-  await selectUnifiedGeoSphere(frame,stationId);
-  frame = await appFrame(page, 'Measured variables to load', 60000);
-  const receipt = frame.locator('.st-key-_r231_geosphere_station_receipt').getByText('ID: '+String(stationId),{exact:true});
-  await receipt.waitFor({state:'visible',timeout:60000});
-  const nameReceipt=frame.locator('.st-key-_r231_geosphere_station_name').getByText(stationName,{exact:true});
-  await nameReceipt.waitFor({state:'visible',timeout:timeoutMs});
-  const deadline=Date.now()+timeoutMs;
-  let metadata={}, stable=0;
-  while(Date.now()<deadline){
-    frame=await appFrame(page,'Measured variables to load',5000);
-    metadata=await stationMetadata(frame).catch(()=>({}));
-    if(String(metadata.ID||'')===String(stationId)&&String(metadata.Station||'')===stationName){
-      if(++stable>=2)return {frame,metadata};
+const stationId=String(fixture.station_id);
+const prefix='r235_at_'+stationId+'_klima-v2-10min';
+const variableKey=prefix+'_variables';
+async function quiet(frame){
+  let stable=0;const until=Date.now()+60000;
+  while(Date.now()<until){
+    const exceptions=frame.getByTestId('stException').filter({visible:true});
+    assert.equal(await exceptions.count(),0,'Application exception: '+(await exceptions.allTextContents()).join(' '));
+    if(!await frame.locator('[data-testid="stStatusWidget"]').filter({visible:true}).count()){
+      if(++stable>=5)return;
     }else stable=0;
-    await sleep(250);
+    await sleep(200);
   }
-  throw new Error('Station metadata does not match exact unified selection: '+JSON.stringify(metadata)+' expected '+stationName+' / '+stationId);
+  throw Error('Application rerun did not settle');
+}
+async function chooseNative(frame,key,value){
+  const host=frame.locator('.st-key-'+key+'__i18n_en').filter({visible:true});
+  await host.waitFor({state:'visible',timeout:60000});
+  const option=frame.getByRole('option',{name:value,exact:true}).filter({visible:true});
+  const combo=host.getByRole('combobox').filter({visible:true});
+  const button=host.locator('button[aria-haspopup="listbox"]').filter({visible:true});
+  const committed=async()=>await host.getByText(value,{exact:true}).filter({visible:true}).count()===1||
+    await combo.inputValue().catch(()=>null)===value;
+  if(await committed())return;
+  for(const action of [
+    async()=>{if(await button.count()===1&&await button.getAttribute('aria-expanded')!=='true')await button.click({timeout:5000});},
+    async()=>{await combo.focus();await combo.press('ArrowDown');},
+    async()=>{await combo.click({timeout:5000});},
+    async()=>{const legacy=host.locator('[data-baseweb="select"]').filter({visible:true});if(await legacy.count()===1)await legacy.click({timeout:5000});}
+  ]){
+    if(await option.count()===1)break;
+    try{await action();await option.waitFor({state:'visible',timeout:3500});}catch{}
+  }
+  assert.equal(await option.count(),1,'Native choice is not unique: '+value);
+  await option.click();await quiet(frame);
+  assert.ok(await committed(),'Native choice not committed: '+value);
+}
+async function selectStationByName(page,frame,stationName,stationId){
+  // Resolve the shared measured catalogue, not the retired GeoSphere-only list.
+  await chooseNative(frame,'_r233_measured_countries','AUT');
+  await chooseNative(frame,'_r233_measured_datasets','GeoSphere Austria');
+  const identity=frame.locator('.st-key-_r235_station_identity').filter({visible:true});
+  const expected='geosphere:'+stationId;
+  const deadline=Date.now()+120000;let clicked=false;
+  while(Date.now()<deadline){
+    if(clicked&&await identity.count()===1&&(await identity.innerText()).trim()===expected)break;
+    try{
+      const picker=frame.frameLocator('iframe[title*="geographic_autocomplete"]');
+      const host=picker.locator('main[data-namespace="geosphere"][data-ready="true"]');
+      const input=host.locator('#query');
+      await input.waitFor({state:'visible',timeout:8000});
+      if(await input.inputValue()!==stationId)await input.fill(stationId);
+      else await input.click();
+      await picker.locator('main[data-query="'+stationId+'"]').waitFor({state:'visible',timeout:8000});
+      const result=host.locator('#results button[data-kind="station"][data-provider-id="'+stationId+'"][data-exact="true"]').filter({hasText:'GeoSphere Austria'});
+      await result.waitFor({state:'visible',timeout:8000});
+      assert.equal(await result.count(),1,'Exact provider station not unique');
+      await result.click();clicked=true;await quiet(frame);
+    }catch(error){if(!/timeout|detached|strict mode violation/i.test(String(error)))throw error;}
+  }
+  assert.ok(clicked,'Provider station was not explicitly selected');
+  await identity.waitFor({state:'visible',timeout:60000});
+  assert.equal((await identity.innerText()).trim(),expected);
+  await frame.locator('.st-key-_r231_geosphere_station_receipt').getByText('ID: '+stationId,{exact:true}).waitFor({state:'visible',timeout:60000});
+  await frame.getByRole('heading',{name:stationName,exact:true}).filter({visible:true}).first().waitFor({state:'visible',timeout:60000});
+  await chooseNative(frame,'r235_at_'+stationId+'_resolution','10 min');
+  await frame.locator('.st-key-_r235_at_resource').getByText('klima-v2-10min',{exact:true}).waitFor({state:'visible',timeout:60000});
+  await frame.locator('.st-key-'+variableKey+'__i18n_en').filter({visible:true}).waitFor({state:'visible',timeout:60000});
+  return {frame,metadata:{ID:stationId,Station:stationName,provider:'geosphere',collection:'klima-v2-10min'}};
 }
 
 function dateValueMatches(value, iso) {
   const [year, month, day] = iso.split('-').map(Number);
   const parts = String(value).split(/\D+/).filter(Boolean).map(Number);
-  return parts.includes(year) && parts.includes(month) && parts.includes(day);
+  return parts.length===3&&((parts[0]===year&&parts[1]===month&&parts[2]===day)||
+    (parts[2]===year&&parts[0]===month&&parts[1]===day));
 }
 
 async function dateControl(frame, label, timeoutMs = 60_000) {
+  const suffix=label==='From date (UTC)'?'_from':'_through';
+  frame=frame.locator('.st-key-'+prefix+suffix+'__i18n_en').filter({visible:true});
   const started = performance.now();
   while (performance.now() - started < timeoutMs) {
     const labelled = frame.getByLabel(label, { exact: true }).first();
@@ -181,7 +215,7 @@ async function setSegmentedDate(frame, group, iso) {
 async function setDateInput(page, label, iso) {
   let lastValue = null;
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    const frame = await appFrame(page, 'Measured variables to load', 20_000);
+    const frame = await appFrame(page, 'Measured variables', 20_000);
     const control = await dateControl(frame, label);
     if (control.kind === 'input') {
       const candidate = attempt === 0 ? iso.replaceAll('-', '/') : iso;
@@ -191,7 +225,7 @@ async function setDateInput(page, label, iso) {
       await control.locator.press('Tab').catch(() => {});
     } else await setSegmentedDate(frame, control.locator, iso);
     await sleep(1_000);
-    const refreshedFrame = await appFrame(page, 'Measured variables to load', 20_000);
+    const refreshedFrame = await appFrame(page, 'Measured variables', 20_000);
     const refreshed = await dateControl(refreshedFrame, label);
     lastValue = refreshed.kind === 'input' ? await refreshed.locator.inputValue().catch(() => null) : await segmentedDateValue(refreshed.locator);
     if (dateValueMatches(lastValue, iso)) return lastValue;
@@ -199,97 +233,49 @@ async function setDateInput(page, label, iso) {
   throw new Error(`Date input ${label} did not accept ${iso}; observed ${lastValue}.`);
 }
 
-async function variableEditor(page) {
-  const frame = await appFrame(page, 'Measured variables to load', 30_000);
-  const tables = frame.locator('[data-testid="stDataFrame"]');
-  if (await tables.count() < 2) throw new Error('Measured-variable data editor not found.');
-  const editor = tables.last();
-  const canvas = editor.locator('canvas[data-testid="data-grid-canvas"]').first();
-  if (!(await canvas.count())) throw new Error('Measured-variable Glide canvas not found.');
-  return { frame, editor, canvas };
-}
-
-async function scrollEditorBottom(editor) {
-  return await editor.locator('.dvn-scroller').first().evaluate((node) => {
-    node.scrollTop = node.scrollHeight;
-    node.dispatchEvent(new Event('scroll', { bubbles: true }));
-    return { scrollTop: node.scrollTop, scrollHeight: node.scrollHeight, clientHeight: node.clientHeight };
-  });
-}
-
-async function settledVariableEditor(page) {
-  let current = await variableEditor(page);
-  await scrollEditorBottom(current.editor);
-  await sleep(1_200);
-  current = await variableEditor(page);
-  return current;
-}
-
-async function providerLoadState(page, providerName) {
-  const { frame, editor, canvas } = await settledVariableEditor(page);
-  const rows = editor.locator('[role="grid"] tr[role="row"]');
-  const count = await rows.count();
-  for (let index = 0; index < count; index += 1) {
-    const row = rows.nth(index);
-    const provider = (await row.locator('[role="gridcell"][aria-colindex="4"]').textContent().catch(() => '')).trim();
-    if (provider !== providerName) continue;
-    const load = (await row.locator('[role="gridcell"][aria-colindex="1"]').textContent().catch(() => '')).trim().toLowerCase();
-    const ariaRowIndex = Number(await row.getAttribute('aria-rowindex'));
-    if (!Number.isFinite(ariaRowIndex) || ariaRowIndex < 2) throw new Error(`Invalid Glide row index for ${providerName}: ${ariaRowIndex}`);
-    return { frame, editor, canvas, provider, load, ariaRowIndex, dataIndex: ariaRowIndex - 2 };
+async function selectLoadProvider(page,code){
+  const frame=await appFrame(page,'Measured variables',60000);
+  const table=frame.locator('.st-key-'+variableKey+'__i18n_en').filter({visible:true});
+  const search=table.locator('.st-key-'+prefix+'_var_search input');
+  await search.waitFor({state:'visible',timeout:60000});
+  await search.fill(code);await search.press('Enter');await quiet(frame);
+  const token=Buffer.from(code,'utf8').toString('hex');
+  const row=table.locator('.st-key-'+prefix+'_row_'+token);
+  await row.waitFor({state:'visible',timeout:60000});
+  assert.equal(await row.count(),1,'Native variable not unique: '+code);
+  const widget=row.locator('.st-key-'+prefix+'_v_'+token);
+  const input=widget.locator('input[type=checkbox]');
+  assert.equal(await input.count(),1);
+  assert.equal(await input.isDisabled(),false,'Required native field unavailable: '+code);
+  if(!await input.isChecked())await widget.locator('label').click();
+  await quiet(frame);
+  assert.equal(await input.isChecked(),true,'Required field not selected: '+code);
+  const receipt=frame.locator('.st-key-'+prefix+'_table_receipt').filter({visible:true});
+  if(await receipt.count()===1){
+    const payload=JSON.parse((await receipt.innerText()).trim());
+    assert.ok(payload.selected.includes(code));assert.deepEqual(payload.flags,[]);
   }
-  throw new Error(`Provider parameter ${providerName} is not visible after scrolling the measured-variable editor to the bottom.`);
+  return {code,load:true,nativeRow:token};
 }
-
-async function waitProviderLoadState(page, providerName, expected, timeoutMs = 12_000) {
-  const started = performance.now(); let last = null;
-  while (performance.now() - started < timeoutMs) {
-    try { last = await providerLoadState(page, providerName); if (last.load === expected) return last; }
-    catch { /* rerun in flight */ }
+async function currentDate(frame,label){
+  const c=await dateControl(frame,label);
+  return c.kind==='input'?await c.locator.inputValue():await segmentedDateValue(c.locator);
+}
+async function chartProof(page,titlePattern){
+  const frame=await appFrame(page,'Precipitation and snow',60000);
+  await quiet(frame);
+  const deadline=Date.now()+60000;let snapshot=[];
+  while(Date.now()<deadline){
+    snapshot=await frame.locator('[data-testid="stPlotlyChart"] .js-plotly-plot').evaluateAll(graphs=>graphs
+      .filter(g=>g.getBoundingClientRect().width>0&&g.getBoundingClientRect().height>0)
+      .map(g=>({title:String(g._fullLayout?.title?.text||'').replace(/<[^>]+>/g,'').trim(),
+        traces:(g._fullData||[]).map(t=>({type:t.type,count:t.y?.length||0,finite:Array.from(t.y||[]).filter(v=>typeof v==='number'&&Number.isFinite(v)).length})),
+        unit:g._fullLayout?.yaxis?.title?.text})));
+    const hits=snapshot.filter(g=>titlePattern.test(g.title)&&g.traces.some(t=>t.finite>0));
+    if(hits.length===1)return hits[0];
     await sleep(300);
   }
-  throw new Error(`Provider ${providerName} Load did not become ${expected}; last=${last?.load ?? 'unavailable'}.`);
-}
-
-async function navigateToLoadCell(page, state, providerName) {
-  const expectedTestId = `glide-cell-0-${state.dataIndex}`;
-  let lastSelectedTestId = null; let lastHomeTestId = null; let lastFocused = false; let lastMouseInitialized = false;
-  for (let navigationAttempt = 0; navigationAttempt < 3; navigationAttempt += 1) {
-    const current = await settledVariableEditor(page);
-    const box = await current.canvas.boundingBox().catch(() => null);
-    if (!box || box.width < 100 || box.height < 80) { await sleep(250); continue; }
-    await current.canvas.click({ position: { x: Math.min(box.width - 10, box.width * 0.55), y: Math.min(box.height - 10, 52) }, force: true, timeout: 5_000 }).catch(() => {});
-    await sleep(180); lastMouseInitialized = true;
-    await current.canvas.focus();
-    lastFocused = await current.canvas.evaluate((node) => document.activeElement === node).catch(() => false);
-    if (!lastFocused) { await sleep(250); continue; }
-    await page.keyboard.press('Control+Home'); await sleep(250);
-    const homeSelected = current.editor.locator('[role="gridcell"][aria-selected="true"]').first();
-    lastHomeTestId = await homeSelected.getAttribute('data-testid').catch(() => null);
-    if (lastHomeTestId !== 'glide-cell-0-0') { await sleep(350); continue; }
-    for (let row = 0; row < state.dataIndex; row += 1) { await page.keyboard.press('ArrowDown'); await sleep(40); }
-    await sleep(300);
-    const selected = current.editor.locator('[role="gridcell"][aria-selected="true"]').first();
-    lastSelectedTestId = await selected.getAttribute('data-testid').catch(() => null);
-    if (lastSelectedTestId === expectedTestId) return expectedTestId;
-    await sleep(350);
-  }
-  throw new Error(`Glide navigation could not address ${expectedTestId} for ${providerName}; mouseInitialized=${lastMouseInitialized}, focused=${lastFocused}, home=${lastHomeTestId}, last selected=${lastSelectedTestId}.`);
-}
-
-async function selectLoadProvider(page, providerName) {
-  let state = await providerLoadState(page, providerName);
-  if (state.load === 'true') return state;
-  if (state.load !== 'false') throw new Error(`Unexpected Load state for ${providerName}: ${state.load}`);
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    state = await providerLoadState(page, providerName);
-    if (state.load === 'true') return state;
-    await navigateToLoadCell(page, state, providerName);
-    await page.keyboard.press('Space');
-    try { return await waitProviderLoadState(page, providerName, 'true', 10_000); }
-    catch { await sleep(500); }
-  }
-  throw new Error(`Could not toggle Load for provider ${providerName}.`);
+  throw Error('Missing qualified chart '+titlePattern+': '+JSON.stringify(snapshot));
 }
 
 async function visibleOption(page, frame, text) {
@@ -338,9 +324,10 @@ async function sidebarNavigation(page,name) {
 async function analysisCombo(frame, timeoutMs = 30_000) {
   const started = performance.now();
   while (performance.now() - started < timeoutMs) {
-    const byLabel = frame.getByLabel('Analysis type', { exact: true }).first();
+    const host=frame.locator('.st-key-precipitation_analysis').filter({visible:true});
+    const byLabel = host.getByLabel('Analysis type', { exact: true }).first();
     if (await byLabel.count().catch(() => 0) && await byLabel.isVisible().catch(() => false)) return byLabel;
-    const control = frame.getByRole('combobox', { name: 'Analysis type' }).first();
+    const control = host.getByRole('combobox', { name: 'Analysis type' }).first();
     if (await control.count().catch(() => 0) && await control.isVisible().catch(() => false)) return control;
     await sleep(250);
   }
@@ -363,7 +350,8 @@ async function analysisOptions(page, expected, timeoutMs = 20_000) {
     if (!values.length) {
       const expanded = await control.getAttribute('aria-expanded').catch(() => null);
       if (expanded !== 'true') {
-        await control.click({ timeout: 10_000 }).catch(() => {});
+        await control.press('ArrowDown').catch(()=>{});
+        if(await control.getAttribute('aria-expanded')!=='true')await control.click({ timeout: 10_000 }).catch(() => {});
       }
       await sleep(350);
       values = await visibleOptionTexts(page, frame);
@@ -396,13 +384,18 @@ async function selectAnalysis(page, name) {
     let option = await visibleOption(page, frame, name);
     if (!option) {
       const expanded = await control.getAttribute('aria-expanded').catch(() => null);
-      if (expanded !== 'true') await control.click({ timeout: 10_000 }).catch(() => {});
+      if (expanded !== 'true') {
+        await control.press('ArrowDown').catch(()=>{});
+        if(await control.getAttribute('aria-expanded')!=='true')await control.click({ timeout: 10_000 }).catch(() => {});
+      }
       await sleep(250);
       option = await visibleOption(page, frame, name);
     }
     if (option) {
       await option.click({ timeout: 10_000 });
-      await sleep(500);
+      await quiet(frame);
+      const current=await analysisCombo(frame);
+      assert.equal(await current.inputValue().catch(()=>name),name,'Analysis choice not committed');
       return;
     }
     await control.press('ArrowDown').catch(() => {});
@@ -429,7 +422,7 @@ async function openPrecipitationPage(page) {
   throw new Error('Precipitation & snow navigation did not settle on a page with Analysis type.');
 }
 
-const report = { schema: 'climate-analyzer-pr83-precip-snow-live-smoke-v3', target_url: TARGET_URL, fixture, started_at_utc: new Date().toISOString(), checks: {}, page_errors: [], console_errors: [], http_errors: [], success: false, error: null };
+const report = { schema: 'climate-analyzer-r243q-precip-snow-live-smoke-v4', target_url: TARGET_URL, fixture, started_at_utc: new Date().toISOString(), checks: {}, page_errors: [], console_errors: [], http_errors: [], success: false, error: null };
 let browser; let page;
 try {
   if (!fixture.success) throw new Error(`Provider fixture failed: ${fixture.error ?? 'unknown'}`);
@@ -441,28 +434,72 @@ try {
   page.on('response', (response) => { if (response.status() >= 400) report.http_errors.push({ status: response.status(), url: response.url() }); });
   await page.goto(TARGET_URL, { waitUntil: 'domcontentloaded', timeout: 60_000 });
   let frame = await chooseAndWait(page, 'Measured Climate', 'Find measured climate data');
-  frame = await appFrame(page, 'Selected resource: klima-v2-10min', 30_000); report.checks.resource = 'klima-v2-10min';
-  const station = await selectStationByName(page, frame, fixture.station_name, fixture.station_id); frame = station.frame; report.checks.station = station.metadata;
-  const fromValue = await setDateInput(page, 'From date (UTC)', fixture.ui_start_date);
-  const throughValue = await setDateInput(page, 'Through date (UTC)', fixture.ui_end_date);
+  const station = await selectStationByName(page, frame, fixture.station_name, stationId); frame = station.frame; report.checks.station = station.metadata;
+  report.checks.resource='klima-v2-10min';
+  assert.equal(await frame.locator('.st-key-geosphere_resource_id').filter({visible:true}).count(),0,'Retired provider selector is visible');
+  await setDateInput(page, 'From date (UTC)', fixture.ui_start_date);
+  await setDateInput(page, 'Through date (UTC)', fixture.ui_end_date);
+  frame=await appFrame(page,'Measured variables');
+  const fromValue=await currentDate(frame,'From date (UTC)');
+  const throughValue=await currentDate(frame,'Through date (UTC)');
+  assert.ok(dateValueMatches(fromValue,fixture.ui_start_date));
+  assert.ok(dateValueMatches(throughValue,fixture.ui_end_date));
   report.checks.date_interval = { requested_start: fixture.ui_start_date, requested_end: fixture.ui_end_date, rendered_start: fromValue, rendered_end: throughValue };
   const selected = {};
-  for (const provider of fixture.required_provider_parameters) { const state = await selectLoadProvider(page, provider); selected[provider] = { load: state.load, row: state.ariaRowIndex, data_index: state.dataIndex }; }
+  await frame.locator('.st-key-'+prefix+'_clear_vars button').click();
+  await quiet(frame);
+  for(const code of fixture.required_provider_parameters)selected[code]=await selectLoadProvider(page,code);
+  // Revisit each exact native row to prove the selection survived reruns.
+  for(const code of fixture.required_provider_parameters)await selectLoadProvider(page,code);
   report.checks.selected_provider_parameters = selected;
-  frame = await appFrame(page, 'Measured variables to load', 30_000);
-  const loadButton = frame.getByRole('button', { name: 'Load measured GeoSphere interval', exact: true }).first();
-  if (!(await loadButton.count().catch(() => 0))) throw new Error('GeoSphere load button not found after selecting rr/rrm/sh.');
-  await loadButton.click({ timeout: 15_000 });
+  frame = await appFrame(page, 'Measured variables', 30_000);
+  const receipt=frame.locator('.st-key-_r235a_request_receipt').filter({visible:true});
+  if(await receipt.count()===1){
+    const request=JSON.parse((await receipt.innerText()).trim());
+    assert.equal(request.prefix,prefix);assert.equal(request.from,fixture.ui_start_date);assert.equal(request.through,fixture.ui_end_date);
+    assert.deepEqual([...request.variables].sort(),[...fixture.required_provider_parameters].sort());
+  }
+  const loadButton=frame.locator('.st-key-'+prefix+'_load button').filter({visible:true});
+  await loadButton.waitFor({state:'visible',timeout:60000});
+  assert.equal((await loadButton.innerText()).trim(),'Load measured climate data');
+  await loadButton.click({timeout:15000});
+  await quiet(frame);
+  // Prove the provider-backed data were committed, not merely a previous
+  // precipitation view. Inspect the ordinary native download on Data Quality.
+  await sidebarNavigation(page,'Data — Quality & metadata');
+  frame=await appFrame(page,'Download native CSV',60000);
+  const download=frame.getByRole('button',{name:'Download native CSV',exact:true}).filter({visible:true});
+  const pending=page.waitForEvent('download',{timeout:120000});await download.click();
+  const raw=await pending;
+  assert.equal(raw.suggestedFilename(),'geosphere_klima-v2-10min_'+stationId+'.csv');
+  const rawPath=path.join(OUT_DIR,'native-rr-rrm-sh.csv');await raw.saveAs(rawPath);
+  const lines=(await fs.readFile(rawPath,'utf8')).replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/);
+  const header=lines.shift().split(',');
+  for(const column of fixture.required_canonical_variables){
+    const pos=header.indexOf(column);
+    assert.ok(pos>=0,'Missing canonical source field: '+column);
+    const valid=lines.map(l=>l.split(',')[pos]).filter(x=>x!==undefined&&x.trim()!==''&&Number.isFinite(Number(x))).length;
+    assert.ok(valid>0,'No valid provider values in '+column);
+    report.checks['native_'+column]={valid};
+  }
+  report.checks.native_csv={file:raw.suggestedFilename(),records:lines.length};
   frame = await openPrecipitationPage(page); report.checks.precipitation_page_opened = true;
-  const expectedOptions = ['Precipitation totals','Annual precipitation indices','Liquid precipitation explorer','Precipitation-record occurrence','Measured precipitation duration','Snow-cover duration','Snow-season indices'];
+  const expectedOptions = ['Precipitation totals','Annual precipitation indices','Precipitation variable explorer','Precipitation-record occurrence','Measured precipitation duration','Snow-cover duration','Snow-season indices'];
   if (fixture.hourly_snow_available) expectedOptions.push('Snow depth explorer');
   const options = await analysisOptions(page, expectedOptions); report.checks.analysis_options = options;
   const missing = expectedOptions.filter((value) => !options.includes(value)); if (missing.length) throw new Error(`Missing precipitation/snow analysis option(s): ${missing.join(', ')}`);
-  await selectAnalysis(page, 'Annual precipitation indices'); await appFrame(page, 'Wet day ≥ 1 mm/day', 60_000); report.checks.annual_precipitation_indices = true;
-  await selectAnalysis(page, 'Measured precipitation duration'); await appFrame(page, 'valid source-duration records', 60_000); report.checks.measured_precipitation_duration = true;
-  await selectAnalysis(page, 'Precipitation-record occurrence'); await appFrame(page, 'recorded source intervals reach', 60_000); report.checks.native_precipitation_occurrence = true;
-  await selectAnalysis(page, 'Snow-cover duration'); await appFrame(page, 'Native snow observations use', 60_000); report.checks.native_snow_cover_duration = true;
-  await selectAnalysis(page, 'Snow-season indices'); await appFrame(page, 'July–June analysis year', 60_000); report.checks.snow_season_indices = true;
+  assert.ok(!options.includes('Liquid precipitation explorer'),'Retired duplicate mode admitted');
+  const scenarios=[
+    ['Annual precipitation indices','Wet day ≥ 1 mm/day',/^Annual precipitation \[mm\]$/,'annual_precipitation_indices'],
+    ['Measured precipitation duration','valid source-duration records',/^Measured precipitation duration.*total$/i,'measured_precipitation_duration'],
+    ['Precipitation-record occurrence','recorded source intervals reach',/^Precipitation-record occurrence ≥/,'native_precipitation_occurrence'],
+    ['Snow-cover duration','Native snow observations use 10-minute intervals',/^Snow-cover duration$/,'native_snow_cover_duration'],
+    ['Snow-season indices','July–June analysis year',/^Snow-cover days \[d\]$/,'snow_season_indices']
+  ];
+  for(const [mode,description,title,key] of scenarios){
+    await selectAnalysis(page,mode);await appFrame(page,description,60000);
+    report.checks[key]=await chartProof(page,title);
+  }
   if (report.page_errors.length) throw new Error(`Browser page error(s): ${report.page_errors.join(' | ')}`);
   await page.screenshot({ path: path.join(OUT_DIR, 'precipitation-snow-final.png'), fullPage: true }); report.success = true;
 } catch (error) {
