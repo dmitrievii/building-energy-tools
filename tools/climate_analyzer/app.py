@@ -7096,9 +7096,8 @@ def _r243_render_reference_overlay(dataset,fields=None,*,physical_frame=None):
     _ensure_analysis_dependencies(include_solar=False,include_comparison=False)
     if fields is None:fields,_=science.fields(dataset)
     frame=physical_frame if physical_frame is not None else pd.DataFrame(index=pd.DatetimeIndex([],tz=dataset.data.index.tz))
-    resolution=dataset.data.attrs.get("r235_provider_binding",{}).get("resolution") or dataset.data.attrs.get("canonical_native_resolution")
-    if not resolution and fields:resolution=next(iter(fields.values())).resolution
     try:
+        resolution=universal.reference_resolution(dataset,fields)
         anchor=universal.filter_anchor(frame,fields,VARIABLES,resolution)
         if anchor.empty:
             st.header(message(st.session_state,"overlay_header"))
