@@ -3817,12 +3817,25 @@ def render_overview(epw, df: pd.DataFrame, full_df: pd.DataFrame, issues: list[o
     st.info(quality(issue_count,error_count,locale))
 
 
+def _select_domain_analysis(page,options,reference=None):
+    from epw_climate_analyzer.canonical_analysis_menu import select_analysis,merge_options
+    from epw_climate_analyzer.i18n import get_locale
+    modes=merge_options(options,reference.modes if reference is not None else ())
+    return select_analysis(st,st.session_state,page,modes,get_locale(st.session_state))
+
+def _reference_explorer(reference,mode,df,*,extras=None):
+    if reference is None or mode not in reference.modes:return False
+    reference(mode,df,extras=extras)
+    return True
+
+
 def render_temperature(
     df: pd.DataFrame,
     *,
     interval_count_metrics: bool = True,
     ground_source_label: str | None = None,
     ground_native_df: pd.DataFrame | None = None,
+    reference=None,
 ) -> None:
     """Render temperature-analysis charts."""
     from epw_climate_analyzer.i18n import get_locale, tr
@@ -3849,16 +3862,19 @@ def render_temperature(
         chart_options.append("Threshold conditions")
     if has_air_temperature:
         chart_options.extend(["Degree days", "Extreme days"])
-    if not chart_options:
+    if not chart_options and reference is None:
         st.info(tr("temperature.no_observations",locale=locale))
         return
-    chart_group = st.selectbox(tr("common.analysis_type", locale=locale), chart_options, key="temperature_analysis_type", format_func=lambda value: analysis_label(value,locale))
+    chart_group = _select_domain_analysis("Temperature",chart_options,reference)
+    if chart_group=="Temperature variable explorer" and _reference_explorer(reference,chart_group,df):return
 
     if chart_group == "Ground temperature":
+        if "Ground temperature" not in chart_options and _reference_explorer(reference,chart_group,df):return
         render_ground_temperature_page(
             df,
             source_label=ground_source_label or "Calculated from outdoor dry-bulb temperature",
             native_df=ground_native_df,
+            reference=reference if reference is not None and "Ground temperature" in reference.modes else None,
         )
         return
 
@@ -4029,7 +4045,7 @@ def _render_degree_days_fragment(df):
         state.pop("_active_filtered_export_df",None)
 
 
-def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metrics: bool = True) -> None:
+def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metrics: bool = True, reference=None) -> None:
     """Render humidity and psychrometric charts."""
     from epw_climate_analyzer.i18n import get_locale,tr
     from epw_climate_analyzer.i18n.humidity import analysis_label,psych_option,psych_display
@@ -4047,8 +4063,9 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
         chart_options.append("Humidity persistence")
         from epw_climate_analyzer.sensitivity_ui import available
         if available(df,["surface"]):chart_options.append("Surface moisture sensitivity")
-    chart_group = st.selectbox(tr("common.analysis_type",locale=locale), chart_options, key="humidity_analysis_type",format_func=lambda v:analysis_label(v,locale))
+    chart_group = _select_domain_analysis("Humidity and Psychrometrics",chart_options,reference)
     if chart_group == "Humidity variable explorer":
+        if _reference_explorer(reference,chart_group,df):return
         render_generic_variable_page(
             df,
             ["Relative humidity", "Humidity ratio", "Dew-point temperature", "Moist-air enthalpy", "Specific volume", "Moist-air density"],
@@ -4747,8 +4764,7 @@ def render_solar(df: pd.DataFrame) -> None:
     has_temperature=("dry_bulb_temperature_c" in df and
         pd.to_numeric(df["dry_bulb_temperature_c"],errors="coerce").notna().any())
     facet_enabled=surface_available(df) and has_temperature and hourly_capable(df)
-    chart_group = st.selectbox(
-        solar_display("Analysis type"),
+    chart_group = _select_domain_analysis("Solar and Radiation",
         [
             "Radiation variable explorer",
             "Monthly radiation",
@@ -4761,7 +4777,6 @@ def render_solar(df: pd.DataFrame) -> None:
             "Reference solar protection screening",
             "Solar scatter relationships",
         ] + (["Sky radiation distribution"] if available_quantities(df) else []),
-        key="r223_solar_analysis",format_func=solar_display,
     )
 
     if chart_group == "Sky radiation distribution":
@@ -4833,7 +4848,7 @@ def render_solar(df: pd.DataFrame) -> None:
     _solar_ground_albedo_selection(df)
 
 
-def render_wind(df: pd.DataFrame) -> None:
+def render_wind(df: pd.DataFrame, *, reference=None) -> None:
     """Render one capability-gated wind UI for every canonical climate source."""
     from epw_climate_analyzer.i18n import get_locale
     from epw_climate_analyzer.i18n.wind import label, rose_period, rose_display, directional_class_display_table
@@ -4871,9 +4886,12 @@ def render_wind(df: pd.DataFrame) -> None:
         from epw_climate_analyzer.extended_visualization import hourly_capable
         if hourly_capable(df):
             options.append("Climate-responsive ventilation orientation")
-    if not options:
+    if not options and reference is None:
         st.info(display("No usable wind observations are available in the selected interval."))
         return
+    if reference is not None:
+        from epw_climate_analyzer.canonical_analysis_menu import merge_options
+        options=list(merge_options(options,reference.modes))
 
     old_wind_choice = st.session_state.get("wind_analysis_type")
     if old_wind_choice in ("Monthly wind rose", "Day-night wind rose", "Direction histogram"):
@@ -4883,8 +4901,9 @@ def render_wind(df: pd.DataFrame) -> None:
             st.session_state["wind_analysis_type"] = "Wind rose"
     elif old_wind_choice not in options:
         st.session_state["wind_analysis_type"] = "Wind rose" if "Wind rose" in options and old_wind_choice is not None else options[0]
-    chart_group = st.selectbox(display("Analysis type"), options, key="wind_analysis_type", format_func=display)
+    chart_group = _select_domain_analysis("Wind and Ventilation",options)
     if chart_group == "Wind variable explorer":
+        if _reference_explorer(reference,chart_group,df):return
         default = "Wind speed" if "Wind speed" in variable_labels else variable_labels[0]
         render_generic_variable_page(df, variable_labels, default, "Wind", None)
         return
@@ -5094,7 +5113,7 @@ def render_precipitation(df: pd.DataFrame, native_df: pd.DataFrame | None = None
 
     options: list[str] = []
     if liquid_available:
-        options.extend(["Precipitation totals", "Annual precipitation indices", "Precipitation-day severity", "Liquid precipitation explorer", "Wet and dry spells", "Precipitation accumulation"])
+        options.extend(["Precipitation totals", "Annual precipitation indices", "Precipitation-day severity", "Precipitation variable explorer", "Wet and dry spells", "Precipitation accumulation"])
         if native_df is not None and native_liquid_available:
             options.append("Empirical IDF")
         if "dry_bulb_temperature_c" in df and pd.to_numeric(df["dry_bulb_temperature_c"],errors="coerce").notna().any():
@@ -5117,7 +5136,7 @@ def render_precipitation(df: pd.DataFrame, native_df: pd.DataFrame | None = None
         st.info(rain_msg("unavailable",locale))
         return
 
-    chart_group = st.selectbox(rain_label("Analysis type",locale), options, key="precipitation_analysis", format_func=lambda value:rain_label(value,locale))
+    chart_group = _select_domain_analysis("Precipitation and Snow",options)
 
     if chart_group in ("Wet and dry spells","Precipitation accumulation","Empirical IDF","Snow-cover calendar","Freeze–thaw days"):
         from epw_climate_analyzer.p4_ui import precipitation_panel
@@ -5232,7 +5251,7 @@ def render_precipitation(df: pd.DataFrame, native_df: pd.DataFrame | None = None
     elif chart_group == "Measured precipitation duration":
         from epw_climate_analyzer.p3_ui import extensive_total_panel
         extensive_total_panel(df,render_plot,columns=("precipitation_duration_min",))
-    elif chart_group == "Liquid precipitation explorer":
+    elif chart_group == "Precipitation variable explorer":
         render_generic_variable_page(
             df,
             ["Liquid precipitation depth"],
@@ -5271,7 +5290,7 @@ def render_precipitation(df: pd.DataFrame, native_df: pd.DataFrame | None = None
         if locale!="en":render_plot(*trend_display(fig,table,metric,locale,snow=True))
         else:render_plot(fig,snow_summary(source_df)+" Seasonal classes group snow observations into July–June climate seasons.")
 
-def render_sky_daylight(df: pd.DataFrame, *, latitude: float | None = None) -> None:
+def render_sky_daylight(df: pd.DataFrame, *, latitude: float | None = None, reference=None, quantity_override=None) -> None:
     """Source-neutral sky and daylight with canonical widget values."""
     from epw_climate_analyzer.i18n import get_locale
     from epw_climate_analyzer.i18n.sky import label,msg
@@ -5295,15 +5314,27 @@ def render_sky_daylight(df: pd.DataFrame, *, latitude: float | None = None) -> N
     if has("total_sky_cover_tenths") and has("global_horizontal_radiation_wh_m2"):options.append("Daylight scatter")
     if has("total_sky_cover_tenths") and has("global_horizontal_illuminance_lux"):options.append("Sky cover × exterior illuminance")
     if lux:options.append("Outdoor illuminance availability")
-    st.header(msg("heading",locale))
-    if not options:st.info(msg("unavailable",locale));return
-    st.caption(msg("intro",locale))
-    group=st.selectbox(shown("Analysis type"),options,key="sky_daylight_analysis",format_func=shown)
+    if quantity_override is None:
+        st.header(msg("heading",locale))
+        if not options and reference is None:st.info(msg("unavailable",locale));return
+        st.caption(msg("intro",locale))
+        group=_select_domain_analysis("Sky and Daylight",options,reference)
+    else:group="Sky and daylight explorer"
     if group=="Outdoor illuminance availability":
         from epw_climate_analyzer.p3_ui import illuminance_panel
         illuminance_panel(df,render_plot)
     elif group=="Sky and daylight explorer":
-        q=st.selectbox(shown("Quantity"),quantities,key="sky_daylight_quantity",format_func=shown)
+        if quantity_override is None and reference is not None and not has_sunshine:
+            # The fixed GeoSphere extra sky quantity is measured sunshine.
+            # When already present in the physical frame, keep its existing
+            # period-totals / month-hour operator and avoid a duplicate choice.
+            # Otherwise admit the exact native field without fabricating hours.
+            # Keep qualified astronomical and relative sunshine operators,
+            # while allowing exact source-native fields in the same quantity menu.
+            extras={q:(shown(q),lambda q=q:render_sky_daylight(df,latitude=latitude,quantity_override=q))
+                    for q in quantities if q in ("Astronomical daylight duration","Relative sunshine duration")}
+            if _reference_explorer(reference,group,df,extras=extras):return
+        q=quantity_override if quantity_override is not None else st.selectbox(shown("Quantity"),quantities,key="sky_daylight_quantity",format_func=shown)
         if q=="Astronomical daylight duration":
             view=st.radio(shown("View"),["Daily series","Monthly daylight and sunshine","Sunrise–sunset envelope"],horizontal=True,key="daylight_duration_view",format_func=shown)
             render_plot(*daylight_analysis(df,latitude,view,locale))
@@ -6159,7 +6190,7 @@ def render_historical_wind(df: pd.DataFrame) -> None:
     render_wind(df)
 
 
-def render_ground_temperature_page(df: pd.DataFrame, *, source_label: str, native_df: pd.DataFrame | None = None) -> None:
+def render_ground_temperature_page(df: pd.DataFrame, *, source_label: str, native_df: pd.DataFrame | None = None, reference=None) -> None:
     """Render calculated deep profiles and, when present, measured shallow soil temperatures."""
     from epw_climate_analyzer.ground_temperature import (
         animated_profile_figure,
@@ -6186,6 +6217,8 @@ def render_ground_temperature_page(df: pd.DataFrame, *, source_label: str, nativ
     measured_source = native_df if native_df is not None else df
     measured_all = measured_monthly_ground(measured_source)
     can_calculate = has_numeric_observations(df, "dry_bulb_temperature_c")
+    if not can_calculate and measured_all.empty and reference is not None:
+        reference("Ground temperature",df);return
     if not can_calculate and measured_all.empty:
         st.info(msg("ground.no_observations"))
         return
@@ -6244,10 +6277,18 @@ def render_ground_temperature_page(df: pd.DataFrame, *, source_label: str, nativ
         modes.append("Measured shallow ground temperature")
     if profile is not None and not measured.empty:
         modes.append("Measured vs calculated")
+    from epw_climate_analyzer.canonical_analysis_menu import GROUND_NATIVE
+    if reference is not None:modes.append(GROUND_NATIVE)
     if not modes:
         st.info(msg("ground.none"))
         return
-    mode = st.selectbox(msg("common.analysis_type"), modes, key="ground_temperature_analysis",format_func=lambda v:option(v,GROUND_MODES,locale))
+    key="ground_temperature_analysis"
+    if st.session_state.get(key) not in modes:st.session_state[key]=modes[0]
+    mode = st.selectbox(msg("common.analysis_type"), modes, key=key,
+        format_func=lambda v:msg("ground.mode.native_explorer") if v==GROUND_NATIVE else option(v,GROUND_MODES,locale),
+        disabled=len(modes)==1)
+    if mode==GROUND_NATIVE:
+        reference("Ground temperature",df);return
 
     if profile is not None and harmonic is not None:
         st.caption(msg("ground.harmonic",mean=number(harmonic.mean_c),amplitude=number(harmonic.amplitude_c),depth=number(damping_depth_m(float(conductivity),float(density),float(heat_capacity)))))
@@ -6322,7 +6363,9 @@ def render_historical_solar(df: pd.DataFrame) -> None:
     state=st.session_state
     def ht(value):return historical_text(state,value)
     def hm(key,**values):return historical_message(state,key,**values)
-    st.header(ht("Measured horizontal solar radiation"))
+    from epw_climate_analyzer.canonical_analysis_menu import heading
+    from epw_climate_analyzer.i18n import get_locale
+    st.header(heading("Solar and Radiation",get_locale(state)))
     solar = horizontal_irradiance_frame(df)
     specs: list[tuple[str, str, str]] = []
     if has_numeric_observations(df, "global_horizontal_radiation_wh_m2"):
@@ -6335,7 +6378,7 @@ def render_historical_solar(df: pd.DataFrame) -> None:
 
     st.caption(
         ht("GeoSphere cglo/chim originate as measured 10-minute mean horizontal irradiances. The adapter first stores interval irradiation [Wh/m²], and the canonical hourly layer sums those interval energies without changing the energy total. This page converts the hourly Wh/m² value to hourly mean irradiance [W/m²]. DNI and plane-of-array routes remain intentionally unavailable in measured historical mode."))
-    options: list[str] = ["Horizontal irradiance explorer", "Monthly radiation", "Radiation totals"]
+    options: list[str] = ["Radiation variable explorer", "Monthly radiation", "Radiation totals"]
     if "solar_geometry_site" in df.attrs:
         options.append("Sun path")
     from epw_climate_analyzer.sky_distribution import available_quantities
@@ -6344,10 +6387,12 @@ def render_historical_solar(df: pd.DataFrame) -> None:
     has_ghi = any(source == "global_horizontal_radiation_wh_m2" for _, _, source in specs)
     has_temperature = has_numeric_observations(df, "dry_bulb_temperature_c")
     if has_ghi and has_temperature:
-        options.extend(["Cooling-risk solar hours", "Reference solar protection screening", "Temperature vs GHI"])
-    chart_group = localized_selectbox(st,state,ht("Analysis type"), options, key="historical_solar_analysis",format_func=ht)
+        options.extend(["Cooling-risk solar hours", "Reference solar protection screening", "Solar scatter relationships"])
+    if "r223_solar_analysis" not in state and "historical_solar_analysis" in state:
+        state["r223_solar_analysis"]=state["historical_solar_analysis"]
+    chart_group = _select_domain_analysis("Solar and Radiation",options)
 
-    if chart_group == "Horizontal irradiance explorer":
+    if chart_group == "Radiation variable explorer":
         from epw_climate_analyzer.surface_radiation_views import with_diffuse_fraction,FRACTION
         fraction=with_diffuse_fraction(df)
         labels = [label for label, _, _ in specs]
@@ -6443,24 +6488,18 @@ def render_canonical_climate_analysis(dataset) -> None:
 
     from epw_climate_analyzer.observation_coverage import render as render_coverage
     render_coverage(st,dataset.data.attrs,table=page in ("Overview","Data Quality"))
-    # Keep the existing hourly physics/threshold/ground/comfort analyses
-    # available in mixed requests. New reference statistics use the same
-    # canonical variable explorer without inventing hourly equivalence.
+    reference=None
     if extra_fields and any(source_science.group_for(f)==page for f in extra_fields.values()):
-        from epw_climate_analyzer.i18n import get_locale
-        loc=get_locale(st.session_state)
-        labels={"en":("Analysis","Existing analyses","Measured variable explorer"),
-                "de":("Analyse","Bestehende Analysen","Messgrößen-Explorer"),
-                "es":("Análisis","Análisis existentes","Explorador de variables medidas"),
-                "ru":("Анализ","Существующие анализы","Анализ измеряемых величин")}
-        lab=labels.get(loc,labels["en"])
-        modes=("standard","reference") if page in standard_pages else ("reference",)
-        mode=st.selectbox(lab[0],modes,index=len(modes)-1,
-            format_func=dict(zip(("standard","reference"),lab[1:])).get,
-            key="r242a_analysis_"+page)
-        if mode=="reference":
+        from epw_climate_analyzer.canonical_analysis_menu import reference_groups
+        groups=reference_groups(page,source_fields)
+        if page not in standard_pages:
             _r237_render_measured_domain(dataset,page,source_fields)
             return
+        if groups:
+            def reference(mode,standard,*,extras=None):
+                return _r237_render_measured_domain(dataset,page,source_fields,
+                    analysis_mode=mode,standard_frame=standard,standard_extras=extras)
+            reference.modes=tuple(groups)
 
     pressure_mode,custom_pressure=_sidebar_layout.pressure_selection(st,page,[
                 "Measured station pressure with fallback median",
@@ -6526,6 +6565,8 @@ def render_canonical_climate_analysis(dataset) -> None:
             )
     except Exception as exc:
         st.error(hm("prepare_error",error=exc))
+        if reference is not None:
+            _r237_render_measured_domain(dataset,page,source_fields)
         return
 
     active_pressure = fallback_pressure if pressure_mode != "Measured station pressure with fallback median" else measured_median
@@ -6541,6 +6582,11 @@ def render_canonical_climate_analysis(dataset) -> None:
             full_df=attach_adaptive(full_df)
         filtered_df = sidebar_filters(full_df)
     if filtered_df.empty and page!="Report":
+        if reference is not None:
+            # Missing complete physical hours is not evidence that native
+            # reference records are missing. Reuse the already-rendered filter.
+            _r237_render_measured_domain(dataset,page,source_fields,standard_frame=filtered_df)
+            return
         st.warning(ht("The current filters remove all data. Adjust the date, month or hour filter."))
         return
 
@@ -6586,10 +6632,11 @@ def render_canonical_climate_analysis(dataset) -> None:
             filtered_df,
             ground_source_label="GeoSphere measured",
             ground_native_df=native_ground_df,
+            reference=reference,
         )
     elif page == "Humidity and Psychrometrics":
         st.caption(ht("Moisture-threshold hours are evaluated on the canonical hourly analysis series. Physically incomplete source hours are absent and contribute no duration."))
-        render_humidity(filtered_df, pressure_pa=active_pressure)
+        render_humidity(filtered_df, pressure_pa=active_pressure,reference=reference)
     elif page == "Solar and Radiation":
         render_historical_solar(filtered_df)
     elif page == "Shading analysis":
@@ -6597,9 +6644,9 @@ def render_canonical_climate_analysis(dataset) -> None:
     elif page == "Outdoor Thermal Comfort":
         render_outdoor_comfort(filtered_df)
     elif page == "Sky and Daylight":
-        render_sky_daylight(filtered_df, latitude=float(dataset.location.latitude))
+        render_sky_daylight(filtered_df, latitude=float(dataset.location.latitude),reference=reference)
     elif page == "Wind and Ventilation":
-        render_wind(filtered_df)
+        render_wind(filtered_df,reference=reference)
     elif page == "Natural Ventilation":
         st.caption(
             ht("GeoSphere natural-ventilation suitability uses canonical hourly T/RH-derived psychrometrics and, when available, measured hourly wind speed. No EPW-only field is required for this route."))
@@ -6992,11 +7039,14 @@ def main() -> None:
 
 
 
-def _r237_render_measured_domain(dataset,page,fields):
-    """Reuse the actual EPW explorer, never the canonical hourly-physics route."""
+def _r237_render_measured_domain(dataset,page,fields,*,analysis_mode=None,standard_frame=None,standard_extras=None):
+    """Reuse the actual EPW explorer, without inventing hourly source values."""
     from epw_climate_analyzer.measured_canonical import render_domain
     _ensure_analysis_dependencies(include_solar=False,include_comparison=False)
-    return render_domain(st,dataset,page,fields,sidebar_filters,render_generic_variable_page,VARIABLES,render_plot)
+    # Mixed routes already rendered the global Data filter once.
+    filters=sidebar_filters if standard_frame is None else apply_active_global_filter
+    return render_domain(st,dataset,page,fields,filters,render_generic_variable_page,VARIABLES,render_plot,
+        analysis_mode=analysis_mode,standard_frame=standard_frame,standard_extras=standard_extras)
 
 def _execute_page():
     """Per-run UI shell and transient export cleanup; no request stored globally."""

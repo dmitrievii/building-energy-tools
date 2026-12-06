@@ -3736,5 +3736,7 @@
   "overview.summary": "The selected EPW scope contains {records} hourly records. Mean outdoor temperature is {temperature} °C. With default bases, the climate is {dominant}: HDD18 = {hdd} K·d and CDD26 = {cdd} K·d. Summed GHI is {ghi} kWh/m². Default natural-ventilation criteria are met for {nv} h, while humidity ratio above 10 g/kg occurs for {dehum} h. These values are climate indicators only; building-specific loads still require a building model.",
   "unified.station": "Weather station",
   "unified.filter": "Filter catalogue",
-  "unified.filter_note": "Restrict the available station records"
+  "unified.filter_note": "Restrict the available station records",
+  "precip.variable_explorer": "Precipitation variable explorer",
+  "ground.mode.native_explorer": "Measured ground temperature explorer"
 }

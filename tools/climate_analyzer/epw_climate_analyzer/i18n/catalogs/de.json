@@ -3736,5 +3736,7 @@
   "overview.summary": "Der ausgewählte EPW-Bereich umfasst {records} Stundenwerte. Die mittlere Außenlufttemperatur beträgt {temperature} °C. Mit den Standardbasistemperaturen ist das Klima {dominant}: HDD18 = {hdd} K·d und CDD26 = {cdd} K·d. Die GHI-Summe beträgt {ghi} kWh/m². Die Standardkriterien für natürliche Lüftung sind während {nv} h erfüllt; der Feuchtegehalt liegt während {dehum} h über 10 g/kg. Dies sind Klimakennwerte; gebäudespezifische Lasten erfordern ein Gebäudemodell.",
   "unified.station": "Wetterstation",
   "unified.filter": "Katalog filtern",
-  "unified.filter_note": "Verfügbare Stationseinträge einschränken"
+  "unified.filter_note": "Verfügbare Stationseinträge einschränken",
+  "precip.variable_explorer": "Niederschlagsgrößen-Explorer",
+  "ground.mode.native_explorer": "Explorer für gemessene Bodentemperaturen"
 }

@@ -3736,5 +3736,7 @@
   "overview.summary": "El ámbito EPW seleccionado contiene {records} registros horarios. La temperatura exterior media es {temperature} °C. Con las bases predeterminadas, el clima está {dominant}: HDD18 = {hdd} K·d y CDD26 = {cdd} K·d. La GHI acumulada es {ghi} kWh/m². Los criterios predeterminados de ventilación natural se cumplen durante {nv} h, mientras que el contenido de humedad supera 10 g/kg durante {dehum} h. Son indicadores climáticos; las cargas específicas requieren un modelo del edificio.",
   "unified.station": "Estación meteorológica",
   "unified.filter": "Filtrar catálogo",
-  "unified.filter_note": "Restringir los registros de estaciones disponibles"
+  "unified.filter_note": "Restringir los registros de estaciones disponibles",
+  "precip.variable_explorer": "Explorador de variables de precipitación",
+  "ground.mode.native_explorer": "Explorador de temperaturas medidas del suelo"
 }

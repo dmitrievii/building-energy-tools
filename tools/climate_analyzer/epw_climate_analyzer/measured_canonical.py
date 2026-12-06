@@ -198,20 +198,46 @@ def domain_title(page,field):
     if page=="Humidity and Psychrometrics":return "Humidity"
     return page
 
-def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_plot):
+def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_plot,*,analysis_mode=None,standard_frame=None,standard_extras=None):
     from .i18n import get_locale,tr
     from .canonical_explorer_controls import choice,qualification_receipts
+    from .canonical_analysis_menu import DOMAINS,reference_groups,heading,select_analysis,standard_explorer_specs
     from .i18n.explorer import option_label
     from .measured_variable_table import Row,name,stat,field_row,localized_names
     from .measured_science_ui import labels
     from .p6_report import set_context
     locale=get_locale(st.session_state);t=TEXT.get(locale,TEXT["en"]);l=labels(st)
     from .analytical_coverage import field_group,render_depth_panel
-    available={c:f for c,f in fields.items() if field_group(f)==page and f.values.notna().any()}
+    groups=reference_groups(page,fields)
+    if not groups:st.info(l[14]);return
+    state=st.session_state
+    psych=None
+    if analysis_mode is None:
+        st.header(heading(page,locale))
+        options=list(groups)
+        if page=="Humidity and Psychrometrics":
+            try:psych=science.psychrometric_mean_state(fields)
+            except ValueError:pass
+            if psych is not None:options.append("Psychrometric scatter relationships")
+        analysis_mode=select_analysis(st,state,page,options,locale)
+    if analysis_mode=="Psychrometric scatter relationships":
+        if psych is None:
+            try:psych=science.psychrometric_mean_state(fields)
+            except ValueError:st.info(t[2]);return
+        temp=next(f for f in fields.values() if f.quantity=="dry_bulb_temperature_c")
+        filtered=filter_frame(project(temp))
+        psych=psych.loc[psych.index.intersection(filtered.index)]
+        if psych.empty:st.info(t[2]);return
+        import plotly.graph_objects as go
+        state["_active_filtered_export_df"]=psych.rename_axis("reference_label")
+        fig=go.Figure(go.Scatter(x=psych.dry_bulb_temperature_c,y=psych.humidity_ratio_g_kg,mode="markers"))
+        fig.update_layout(title=l[8],xaxis_title="°C",yaxis_title="g/kg dry air")
+        render_plot(fig,t[17])
+        return
+    available=groups.get(analysis_mode,{})
     from .measured_parameter_order import physical_key
     available=dict(sorted(available.items(),key=lambda cf:physical_key(Row(cf[0],cf[1].unit,cf[1].quantity,cf[1].statistic,cf[1].native_title or cf[1].display_name or cf[1].evidence))))
     if not available:st.info(l[14]);return
-    state=st.session_state
     # Allocate receipts before the chart-dependent layout. A stable single
     # element replaces its prior content even if the number of controls changes.
     science_receipt=canonical_receipt=None
@@ -228,10 +254,36 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
     # Native IDs disambiguate provider quantities and statistics that share a
     # physical name. Never collapse mean, min, max or total-precipitation IDs.
     names={c:physical_name(f) for c,f in available.items()}
-    duplicates={n for n in names.values() if list(names.values()).count(n)>1}
-    code=choice(st,state,option_label("Variable",locale),list(available),key="r237_field_"+page,
-        format_func=lambda c:names[c] if names[c] not in duplicates else
-            f"{names[c]} · {stat(available[c],locale)} ({c})")
+    if page=="Sky and Daylight":
+        from .i18n.sky import label as sky_label
+        for c,f in available.items():
+            if f.quantity=="sunshine_duration_s":names[c]=sky_label("Measured sunshine duration",locale)
+        quantity_label=sky_label("Quantity",locale)
+    else:quantity_label=option_label("Variable",locale)
+    if page=="Solar and Radiation":
+        from .i18n.solar import label as solar_label
+        choice(st,state,solar_label("Radiation basis",locale),["Source radiation"],
+               key="solar_explorer_basis",format_func=lambda v:solar_label(v,locale))
+    derived=standard_explorer_specs(analysis_mode,standard_frame,variables,available) if standard_frame is not None else {}
+    extras=dict(standard_extras or {})
+    entries=list(available)+[("__canonical__",v) for v in derived]+[("__special__",v) for v in extras]
+    def shown(c):
+        if isinstance(c,tuple):
+            v=c[1]
+            return extras[v][0] if c[0]=="__special__" else option_label(v,locale)
+        n=names[c]
+        return n if list(names.values()).count(n)==1 else f"{n} · {stat(available[c],locale)} ({c})"
+    code=choice(st,state,quantity_label,entries,key="r237_field_"+page,format_func=shown)
+    if isinstance(code,tuple):
+        label=code[1]
+        if code[0]=="__special__":extras[label][1]();return
+        prefix={"Temperature":"Temperature","Humidity and Psychrometrics":"Humidity",
+                "Wind and Ventilation":"Wind","Solar and Radiation":"Solar radiation",
+                "Sky and Daylight":"Sky cover","Precipitation and Snow":"Precipitation"}[page]
+        if analysis_mode=="Snow depth explorer":prefix="Snow cover"
+        state["_active_filtered_export_df"]=standard_frame
+        return explorer(standard_frame,[label],label,prefix,fixed_variable_label=label,
+                        variable_specs={label:derived[label]})
     field=available[code]
     prefix=domain_title(page,field)
     frame=filter_frame(project(field))
@@ -258,18 +310,8 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
     view=explorer(frame,[label],label,prefix,fixed_variable_label=label,
         reference_policy=policy,variable_specs={label:(field.quantity,field.unit)},
         reference_field=field)
-    # Preserve the pre-existing strictly admitted psychrometric operator,
-    # independent of the descriptive chart selection.
-    if page=="Humidity and Psychrometrics":
-        try:psych=science.psychrometric_mean_state(fields)
-        except ValueError:psych=None
-        if psych is not None:
-            with st.expander(t[17],expanded=False):
-                import plotly.graph_objects as go
-                fig=go.Figure(go.Scatter(x=psych.dry_bulb_temperature_c,y=psych.humidity_ratio_g_kg,mode="markers"))
-                fig.update_layout(title=l[8],xaxis_title="°C",yaxis_title="g/kg dry air")
-                render_plot(fig,l[8])
-    if page=="Temperature":
+    # Ground depth views are admitted only under the canonical ground mode.
+    if analysis_mode=="Ground temperature":
         render_depth_panel(st,available,filtered_frame.index,render_plot,locale,"r242f_ground_"+dataset.climate_id)
     # Coverage, raw source descriptions and full original export belong to
     # Data Quality / the standard plot export. Receipts are test-only.
