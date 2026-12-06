@@ -152,3 +152,20 @@ def test_reference_resolution_uses_exact_canonical_cadence(locale,labels,resolut
     expected=labels[("10min","hourly","daily","monthly","annual").index(resolution)]
     assert u.resolution_label("Native",reference,state,lambda v:"legacy "+v)==expected
     assert u.resolution_label("Native",None,state,lambda v:"legacy "+v)=="legacy Native"
+
+
+def test_overlay_figure_identity_independent_of_title_and_bound_to_trace():
+    f=field("temperature","dry_bulb_temperature_c","°C","annual",
+            ["2023-01-01","2024-01-01","2025-01-01"],[1.,2.,3.],"mean")
+    for mode in ("Overlaid axes","Multi-panel meteogram"):
+        fig,tables=u.build(empty(),[spec("a",f)],{"a":f},mode)
+        assert fig.layout.meta["ige_overlay_contract"]=="R243C-reference-overlay-v1"
+        assert fig.layout.meta["display"]==mode
+        assert fig.data[0].meta=={"ige_time_kind":"reference_label","source_code":"temperature",
+            "variable":"dry_bulb_temperature_c","unit":"°C","resolution":"annual","aggregation":"mean"}
+        fig.update_layout(title="<b>"+fig.layout.title.text+"</b>")
+        from epw_climate_analyzer.figure_interpretation_contract import bind_figure_interpretation
+        bind_figure_interpretation(fig,"Native observations")
+        assert fig.layout.meta["ige_overlay_contract"]=="R243C-reference-overlay-v1"
+        assert fig.data[0].meta["source_code"]=="temperature"
+        assert list(fig.data[0].y)==list(tables[0].value)==[1.,2.,3.]

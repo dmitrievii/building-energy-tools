@@ -9,3 +9,7 @@ CI: nine jobs from HF2 plus focused HF3 regression contracts and AppTest on both
 ## HF3A — canonical cadence label recovery
 
 Native resolution remains the internal `Native` enum. The locked resolution control displays only the source cadence (10 min, Hourly, Daily, Monthly, Annual), localized by the existing calendar presentation authority. AppTest checks the exact monthly label and unchanged enum; the four-language by five-cadence matrix verifies all twenty labels. Browser checks use the actual locked control, including its selected input value and source-code suffix, rather than host innerText. All original graph and CSV gates are retained.
+
+## HF3B — canonical figure identity and numerical reconciliation
+
+The overlay identifies itself with independent Plotly layout and trace metadata. Browser qualification requires the exact canonical title after removal of bold styling, a unique visible scatter chart, date axis, correct unit, source identity, native cadence and gap behavior. The exported filtered CSV is parsed with quoted-cell support and reconciled with rendered coordinates and provider records inside the observed envelope, preserving nulls and enforcing the existing 1e-10 absolute tolerance. A failed render emits the actual graph metadata/axis snapshot. This does not change observation values, aggregation or admissibility.

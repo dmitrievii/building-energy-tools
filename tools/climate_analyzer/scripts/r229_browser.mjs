@@ -1394,7 +1394,7 @@ async function qualifyPhysicalDomain(p,country,sourceCsv=null){
  assert.equal(await nav.locator('.st-key-_r219_group_Design').count(),0,'Unqualified coarse Design group admitted');
  for(const name of ['HVAC and Passive Design','Natural Ventilation','Shading analysis','Outdoor Thermal Comfort'])
    assert.equal(await nav.locator('.st-key-_r220_page_'+name.replaceAll(' ','_')).count(),0,'Unqualified coarse physical page '+name);
- let comparison=null;
+ let comparison=null,overlayExpected=null;
  if(sourceCsv!==null){
    const file=await canonicalExport(p,'Filtered data · CSV');
    await waitExplorerFigure(p,'Time series / Profile','annual');
@@ -1437,6 +1437,13 @@ async function qualifyPhysicalDomain(p,country,sourceCsv=null){
    assert.ok(valid>0);
    assert.equal(rejected,0,'Unexpected rejected numeric observations in representative source export');
    comparison={records:original.size,valid,rejected,maxAbs,labelsIdentical:true};
+   // The overlay's global observation envelope trims only empty edges.
+   const observed=[...original].filter(([,v])=>v!==null);
+   const from=Date.parse(observed[0][0]),through=Date.parse(observed.at(-1)[0]);
+   overlayExpected=[...original].map(([key,v])=>[Date.parse(key),v])
+      .filter(([t])=>t>=from&&t<=through);
+   assert.ok(overlayExpected.every(([t])=>Number.isFinite(t)));
+
  }
  await fs.writeFile(out+'/r235b-'+country+'.json',JSON.stringify({country,value,plot:true,canonicalPage:spec.page,
    coarseHourlyPagesBlocked:true,comparison},null,2));
@@ -1460,16 +1467,107 @@ async function qualifyPhysicalDomain(p,country,sourceCsv=null){
    const selectedLabel=selectedLabels.find(v=>v.endsWith(' · '+spec.code));
    assert.ok(selectedLabel,'Native source identity missing: '+JSON.stringify(selection));
    await assertLockedControl(p,variable,selectedLabel);
-   await p.waitForFunction(()=>[...document.querySelectorAll('[data-testid="stPlotlyChart"] .js-plotly-plot')].some(g=>g.getBoundingClientRect().width>0&&g._fullLayout?.title?.text==='Climate time-series overlay'&&g.data?.length===1),null,{timeout:120000});
+   // Identify the canonical graph by its presentation-independent contract.
+   // Preserve the title check, normalizing only canonical bold markup.
+   const graphSnapshot=()=>[...document.querySelectorAll('[data-testid="stPlotlyChart"] .js-plotly-plot')]
+     .filter(g=>g.getBoundingClientRect().width>0&&g.getBoundingClientRect().height>0)
+     .map(g=>({title:g._fullLayout?.title?.text,meta:g._fullLayout?.meta,
+       traces:(g._fullData||[]).map(t=>({type:t.type,meta:t.meta,nx:t.x?.length,ny:t.y?.length})),
+       axes:{x:g._fullLayout?.xaxis?.type,y:g._fullLayout?.yaxis?.title?.text}}));
+   try{
+     await p.waitForFunction(()=>[...document.querySelectorAll('[data-testid="stPlotlyChart"] .js-plotly-plot')]
+       .some(g=>g.getBoundingClientRect().width>0&&g.getBoundingClientRect().height>0&&
+         g._fullLayout?.meta?.ige_overlay_contract==='R243C-reference-overlay-v1'&&
+         String(g._fullLayout?.title?.text||'').replace(/<\/?b>/gi,'').trim()==='Climate time-series overlay'&&
+         g._fullData?.length===1),null,{timeout:120000});
+   }catch(e){
+     const proof=await p.evaluate(graphSnapshot);
+     console.log('HF3B OVERLAY RENDER DIAGNOSTIC '+JSON.stringify(proof));
+     throw e;
+   }
    assert.equal(await p.getByTestId('stException').filter({visible:true}).count(),0);
+   const graph=await p.evaluate(()=>{
+     const graphs=[...document.querySelectorAll('[data-testid="stPlotlyChart"] .js-plotly-plot')]
+       .filter(g=>g.getBoundingClientRect().width>0&&g.getBoundingClientRect().height>0&&
+         g._fullLayout?.meta?.ige_overlay_contract==='R243C-reference-overlay-v1');
+     if(graphs.length!==1)return {count:graphs.length};
+     const g=graphs[0],t=g._fullData[0];
+     return {count:1,meta:t.meta,type:t.type,connectgaps:t.connectgaps,
+       x:Array.from(t.x||[]),y:Array.from(t.y||[]),xType:g._fullLayout.xaxis.type,
+       unit:g._fullLayout.yaxis.title.text,range:g._fullLayout.xaxis.range};
+   });
+   assert.equal(graph.count,1,'Expected one committed overlay');
+   assert.equal(graph.type,'scatter');
+   assert.equal(graph.connectgaps,false);
+   assert.equal(graph.xType,'date');
+   assert.equal(graph.meta?.source_code,spec.code);
+   assert.equal(graph.meta?.variable,spec.quantity);
+   assert.equal(graph.meta?.resolution,'annual');
+   assert.equal(graph.meta?.ige_time_kind,'reference_label');
+   const unit=country==='DEU'?'mm':'°C';
+   assert.equal(graph.unit,unit);
+   assert.equal(graph.meta.unit,unit);
+   assert.equal(graph.x.length,graph.y.length);
+   const chartRows=[];
+   for(let i=0;i<graph.x.length;i++){
+     if(graph.x[i]===null){assert.equal(graph.y[i],null);continue;}
+     const stamp=typeof graph.x[i]==='number'?graph.x[i]:Date.parse(graph.x[i]);
+     assert.ok(Number.isFinite(stamp),'Invalid plotted timestamp');
+     const val=graph.y[i];
+     assert.ok(val===null||Number.isFinite(val),'Invalid plotted value');
+     chartRows.push([stamp,val]);
+   }
+   assert.ok(chartRows.length>0&&chartRows.some(([,v])=>v!==null));
+   assert.ok(new Set(chartRows.map(([t])=>t)).size===chartRows.length,'Duplicate chart timestamp');
    const exported=await canonicalExport(p,'Filtered data · CSV');
    const path=out+'/r243hf3-overlay-'+country+'.csv';await exported.saveAs(path);
-   const csv=(await fs.readFile(path,'utf8')).replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/);
-   for(const name of ['timestamp','source_code','time_kind','source_reference','aggregation','resolution','value'])
-     assert.ok(csv[0].split(',').includes(name),'Missing overlay provenance '+name);
-   assert.ok(csv.length>2&&csv.slice(1).every(row=>row.includes(spec.code)&&row.includes('reference_label')&&row.includes('annual')));
+   // RFC-style quoted cells are required because field evidence can contain commas.
+   function readRows(csv){
+     const rows=[];let row=[],cell='',quoted=false;
+     for(let i=0;i<csv.length;i++){
+       const c=csv[i];
+       if(c==='"'){if(quoted&&csv[i+1]==='"'){cell+='"';i++;}else quoted=!quoted;}
+       else if(c===','&&!quoted){row.push(cell);cell='';}
+       else if(c==='\n'&&!quoted){row.push(cell.replace(/\r$/,''));rows.push(row);row=[];cell='';}
+       else cell+=c;
+     }
+     assert.equal(quoted,false,'Unterminated CSV quote');
+     if(row.length||cell){row.push(cell.replace(/\r$/,''));rows.push(row);}
+     return rows;
+   }
+   const rows=readRows((await fs.readFile(path,'utf8')).replace(/^\uFEFF/,'').trimEnd());
+   const header=rows.shift();
+   const required=['timestamp','source_code','time_kind','source_reference','aggregation','resolution','value','unit','variable'];
+   for(const name of required)assert.ok(header.includes(name),'Missing overlay provenance '+name);
+   const csvValues=rows.map(row=>{
+     assert.equal(row.length,header.length,'Malformed overlay CSV record');
+     const v=Object.fromEntries(header.map((k,i)=>[k,row[i]]));
+     assert.equal(v.source_code,spec.code);assert.equal(v.variable,spec.quantity);
+     assert.equal(v.time_kind,'reference_label');assert.equal(v.resolution,'annual');
+     assert.equal(v.unit,unit);assert.equal(v.aggregation,graph.meta.aggregation);
+     assert.ok(v.source_reference.trim(),'Missing source reference');
+     assert.match(v.timestamp,/^\d{4}-01-01[ T]00:00:00(?:\+00:00|Z)$/,'Native annual label changed');
+     const time=Date.parse(v.timestamp),value=v.value.trim()===''?null:Number(v.value);
+     assert.ok(Number.isFinite(time)&&(value===null||Number.isFinite(value)));
+     return [time,value];
+   });
+   assert.ok(csvValues.length>2);
+   function reconcile(expected,actual,context){
+     assert.equal(actual.length,expected.length,context+' record count');
+     let maxAbs=0;
+     for(let i=0;i<expected.length;i++){
+       assert.equal(actual[i][0],expected[i][0],context+' timestamp '+i);
+       if(expected[i][1]===null){assert.equal(actual[i][1],null,context+' missing observation '+i);continue;}
+       assert.notEqual(actual[i][1],null,context+' unexpected missing observation '+i);
+       const diff=Math.abs(actual[i][1]-expected[i][1]);maxAbs=Math.max(maxAbs,diff);
+       assert.ok(diff<=1e-10,context+' value mismatch '+i+' '+diff);
+     }
+     return maxAbs;
+   }
+   const chartCsvMaxAbs=reconcile(csvValues,chartRows,'Chart vs filtered CSV');
+   const sourceCsvMaxAbs=overlayExpected===null?null:reconcile(overlayExpected,csvValues,'Provider vs overlay CSV');
    await p.screenshot({path:out+'/r243hf3-overlay-'+country+'.png',fullPage:true});
-   await fs.writeFile(out+'/r243hf3-overlay-'+country+'.json',JSON.stringify({country,source:spec.code,nativeLocked:true,duplicateFilter:false,records:csv.length-1,export:true},null,2));
+   await fs.writeFile(out+'/r243hf3-overlay-'+country+'.json',JSON.stringify({country,source:spec.code,nativeLocked:true,duplicateFilter:false,records:rows.length,export:true,chartCsvMaxAbs,sourceCsvMaxAbs,figureIdentity:graph.meta},null,2));
    await wait(p,page);await page.click();await fileIdle(p);
  }
 }

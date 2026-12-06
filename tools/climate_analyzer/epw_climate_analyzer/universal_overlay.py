@@ -148,6 +148,9 @@ def _native_trace(field, spec, table):
     return go.Scatter(x=x, y=y, mode=mode, name=spec.label + " · Native",
         line={"color": color, "dash": dash, "width": width}, marker={"color": color, "size": 5},
         opacity=opacity, connectgaps=False,
+        meta={"ige_time_kind":"reference_label","source_code":field.code,
+              "variable":field.quantity,"unit":field.unit,"resolution":field.resolution,
+              "aggregation":field.statistic},
         hovertemplate="%{x}<br>%{y} " + field.unit + "<extra>%{fullData.name}</extra>")
 
 def build(frame, specs, fields, display):
@@ -239,7 +242,8 @@ def build(frame, specs, fields, display):
             yaxis={"title":units[0]}, margin={"r":70 if len(units)==2 else 30})
         if len(units)==2:
             fig.update_layout(yaxis2={"title":units[1],"overlaying":"y","side":"right","showgrid":False})
-    fig.update_layout(template="plotly_white",hovermode="closest",
+    fig.update_layout(meta={"ige_overlay_contract":"R243C-reference-overlay-v1","display":display},
+        template="plotly_white",hovermode="closest",
         legend={"orientation":"h","yanchor":"bottom","y":1.02,"xanchor":"left","x":0.0})
     return fig,tables
 
