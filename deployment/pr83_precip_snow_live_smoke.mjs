@@ -388,7 +388,7 @@ async function openPrecipitationPage(page) {
   throw new Error('Precipitation & snow navigation did not settle on a page with Analysis type.');
 }
 
-const report = { schema: 'climate-analyzer-r243q-precip-snow-live-smoke-v5', target_url: TARGET_URL, fixture, started_at_utc: new Date().toISOString(), checks: {}, page_errors: [], console_errors: [], http_errors: [], success: false, error: null };
+const report = { schema: 'climate-analyzer-r243q-precip-snow-live-smoke-v6', target_url: TARGET_URL, fixture, started_at_utc: new Date().toISOString(), checks: {}, page_errors: [], console_errors: [], http_errors: [], success: false, error: null };
 let browser; let page;
 try {
   if (!fixture.success) throw new Error(`Provider fixture failed: ${fixture.error ?? 'unknown'}`);
@@ -436,21 +436,29 @@ try {
   // Prove the provider-backed data were committed, not merely a previous
   // precipitation view. Inspect the ordinary native download on Data Quality.
   await sidebarNavigation(page,'Data — Quality & metadata');
-  frame=await widgetFrame(page,'.st-key-_r220_page_Data_Quality');
-  const quality=frame.getByRole('button',{name:'Download native CSV',exact:true}).filter({visible:true});
-  await quality.waitFor({state:'visible',timeout:60000});
-  const download=frame.getByRole('button',{name:'Download native CSV',exact:true}).filter({visible:true});
+  frame=await widgetFrame(page,'.st-key-r243q_native_source_csv',120000);
+  const download=frame.locator('.st-key-r243q_native_source_csv').getByRole('button',{name:'Download native CSV',exact:true}).filter({visible:true});
   const pending=page.waitForEvent('download',{timeout:120000});await download.click();
   const raw=await pending;
   assert.equal(raw.suggestedFilename(),'geosphere_klima-v2-10min_'+stationId+'.csv');
   const rawPath=path.join(OUT_DIR,'native-rr-rrm-sh.csv');await raw.saveAs(rawPath);
   const lines=(await fs.readFile(rawPath,'utf8')).replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/);
   const header=lines.shift().split(',');
+  assert.equal(header[0],'timestamp','Missing native timestamp column');
+  const stamps=lines.map(row=>Date.parse(row.split(',')[0]));
+  assert.ok(stamps.length>0&&stamps.every(Number.isFinite),'Native timestamps not parseable');
+  assert.equal(new Set(stamps).size,stamps.length,'Duplicate source labels');
+  const from=Date.parse(fixture.ui_start_date+'T00:00:00Z');
+  const until=Date.parse(fixture.ui_end_date+'T00:00:00Z')+86400000;
+  assert.ok(stamps.every(t=>t>=from&&t<until&&(t-from)%600000===0),'Native source range or cadence changed');
+  assert.ok(stamps.every((t,i)=>i===0||t>stamps[i-1]),'Source labels not chronological');
+  assert.ok(!header.some(c=>c.startsWith('quality_flag__')),'Unrequested quality flags exported');
   for(const column of fixture.required_canonical_variables){
     const pos=header.indexOf(column);
     assert.ok(pos>=0,'Missing canonical source field: '+column);
     const valid=lines.map(l=>l.split(',')[pos]).filter(x=>x!==undefined&&x.trim()!==''&&Number.isFinite(Number(x))).length;
     assert.ok(valid>0,'No valid provider values in '+column);
+    assert.equal(valid,fixture.native_valid_records[column],'Source record count differs from independent provider probe: '+column);
     report.checks['native_'+column]={valid};
   }
   report.checks.native_csv={file:raw.suggestedFilename(),records:lines.length};

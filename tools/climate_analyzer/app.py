@@ -6047,7 +6047,8 @@ def render_canonical_data_quality(dataset, df: pd.DataFrame) -> None:
     """Render diagnostics/provenance for a provider-neutral historical dataset."""
     from epw_climate_analyzer.historical_capabilities import historical_coverage_summary, historical_variable_coverage
 
-    from epw_climate_analyzer.i18n.runtime import historical_text, historical_message, historical_table
+    from epw_climate_analyzer.i18n.runtime import historical_text, historical_message, historical_table, historical_metadata_table
+    from epw_climate_analyzer.native_calendar_ui import render_native_download
     state=st.session_state
     def ht(value):return historical_text(state,value)
     def hm(key,**values):return historical_message(state,key,**values)
@@ -6055,7 +6056,7 @@ def render_canonical_data_quality(dataset, df: pd.DataFrame) -> None:
     location = dataset.location
     st.subheader(ht("Station"))
     st.dataframe(
-        historical_table(state,pd.DataFrame(
+        historical_metadata_table(state,pd.DataFrame(
             {
                 "Field": ["Station", "Station ID", "Region", "Country", "Latitude", "Longitude", "Elevation"],
                 "Value": [
@@ -6071,7 +6072,7 @@ def render_canonical_data_quality(dataset, df: pd.DataFrame) -> None:
     source_interval = float(dataset.temporal.native_interval_minutes)
     analysis_interval = float(df.attrs.get("canonical_analysis_interval_minutes", 60.0))
     st.dataframe(
-        historical_table(state,pd.DataFrame(
+        historical_metadata_table(state,pd.DataFrame(
             {
                 "Field": [
                     "Provider", "Dataset", "Calendar mode", "Source cadence", "Canonical analysis cadence",
@@ -6153,6 +6154,9 @@ def render_canonical_data_quality(dataset, df: pd.DataFrame) -> None:
         st.code(dataset.provenance.source_reference)
         for note in dataset.provenance.notes:
             st.caption(note)
+    # Export the exact loaded native data, not the derived diagnostic frame,
+    # hourly analysis or the current global filter.
+    render_native_download(st,dataset)
 
 
 def render_historical_overview(

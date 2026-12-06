@@ -300,5 +300,16 @@ def render_analysis(legacy,dataset):
             fig.update_layout(yaxis_title=meta["unit"],title=series_name(native))
             st.plotly_chart(fig,use_container_width=True)
         st.caption(meta["description"])
-    st.download_button(text("export"),data.to_csv(index=True).encode("utf-8-sig"),
-        file_name=f"{dataset.climate_id.replace(':','_')}.csv",mime="text/csv")
+    render_native_download(st,dataset)
+
+
+def render_native_download(st,dataset):
+    """Common native source export: calendar and fixed-cadence routes."""
+    from .exporting import dataframe_to_csv_bytes
+    from .i18n import get_locale
+    locale=get_locale(st.session_state)
+    names={"en":"Download native CSV","de":"Originaldaten als CSV",
+           "es":"Descargar CSV original","ru":"Скачать исходный CSV"}
+    st.download_button(names[locale],dataframe_to_csv_bytes(dataset.data),
+        file_name=f"{dataset.climate_id.replace(':','_')}.csv",mime="text/csv",
+        key="r243q_native_source_csv",on_click="ignore")

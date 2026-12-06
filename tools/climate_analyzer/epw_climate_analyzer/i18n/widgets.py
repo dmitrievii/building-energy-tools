@@ -91,7 +91,11 @@ def localized_scalar(area,state,kind,label,*args,key,default,**kwargs):
         raise TypeError("Scalar view owns its default and callback")
     current=state.setdefault(key,default)
     view_key=localized_key(state,key)
-    _seed(state,key,view_key,current)
+    # A new view takes its value from the explicit default; do not also
+    # write that same widget key through Session State before registration.
+    # Existing views still reconcile canonical resets/locale restoration.
+    if view_key in state:
+        _seed(state,key,view_key,current)
     getattr(area,kind)(label,*args,value=current,key=view_key,
                        on_change=_commit,args=(state,key,view_key,False),**kwargs)
     return current
