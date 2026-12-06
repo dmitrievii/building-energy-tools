@@ -189,7 +189,7 @@ class Contracts:
             "humidity":("fce9dbc007d94ed0629f309c0e20a83c1278a911",{
                 "analysis_label":("map_locale","ANALYSES"),"psych_option":("map_locale","PSYCH_OPTIONS")}),
             "wind":("2a9bad1597c629f3c5eb3e063465941feabb4a6a",{"label":("map_locale","LABELS")}),
-            "precipitation":("b964463d86c35138a6f4df5e00123e88cc39b517",{"label":("map_locale","LABELS")}),
+            "precipitation":("f75577e0dbbee9e6b4ef037ed1069e97ee028b62",{"label":("map_locale","LABELS")}),
             "design":("a77e58d97d2895b39f4a96c43d8d9523db3af29a",{"shown":("map_locale","LABELS")}),
             "hvac":("498429bfd8d9375ec5d3b68ab76f778d357fe8e8",{"shown":("map_locale","LABELS")}),
             "passive":("a911f5772ba2839637684494e0af688a5b96d052",{"shown":("map_locale","LABELS")}),

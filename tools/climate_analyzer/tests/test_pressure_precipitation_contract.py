@@ -154,8 +154,36 @@ class PressureAndPrecipitationContractTests(unittest.TestCase):
         self.assertNotIn("metric_cols", source)
         self.assertNotIn("Max precipitation record", source)
         self.assertNotIn("Max snow depth", source)
-        self.assertIn('chart_group = st.selectbox(rain_label("Analysis type",locale), options, key="precipitation_analysis"', source)
-        self.assertIn("format_func=lambda value:rain_label(value,locale)", source)
+        self.assertIn('chart_group = _select_domain_analysis("Precipitation and Snow",options)', source)
+        # Exercise the actual renderer plus the shared selector, not a local
+        # approximation of the old selectbox implementation.
+        from streamlit.testing.v1 import AppTest
+        selector = next(n for n in self.tree.body if isinstance(n, ast.FunctionDef)
+                        and n.name == "_select_domain_analysis")
+        script = """
+import pandas as pd
+import streamlit as st
+df = pd.DataFrame({"liquid_precipitation_depth_mm": [1., 2.],
+                   "snow_depth_cm": [0., 1.]},
+                  index=pd.date_range("2026-01-01", periods=2, freq="h"))
+st.session_state.setdefault("precipitation_analysis", "Precipitation variable explorer")
+def render_generic_variable_page(df, variables, default, *args, **kwargs):
+    st.session_state["test_quantity"] = default
+"""
+        app = AppTest.from_string(script + "\n" + ast.get_source_segment(self.source, selector)
+                                  + "\n" + source + "\nrender_precipitation(df)",
+                                  default_timeout=45).run()
+        self.assertFalse(app.exception)
+        menu = app.selectbox(key="precipitation_analysis")
+        self.assertEqual(menu.label, "Analysis type")
+        self.assertIn("Precipitation variable explorer", menu.options)
+        self.assertIn("Snow depth explorer", menu.options)
+        self.assertNotIn("Liquid precipitation explorer", menu.options)
+        self.assertEqual(len([w for w in app.selectbox if w.label == "Analysis type"]), 1)
+        self.assertEqual(app.session_state["test_quantity"], "Liquid precipitation depth")
+        menu.set_value("Snow depth explorer").run()
+        self.assertFalse(app.exception)
+        self.assertEqual(app.session_state["test_quantity"], "Snow depth")
 
 
 if __name__ == "__main__":

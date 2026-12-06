@@ -70,7 +70,11 @@ class WindRoseSelectionTests(unittest.TestCase):
         source=(Path(__file__).resolve().parents[1]/"app.py").read_text(encoding="utf-8")
         tree=ast.parse(source)
         node=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=="render_wind")
-        renderer=ast.get_source_segment(source,node)
+        # Include the actual production dispatcher and reference adapter in
+        # the isolated AppTest; neither is mocked or reimplemented.
+        helpers=[next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name==name)
+                 for name in ("_select_domain_analysis","_reference_explorer")]
+        renderer="\n".join(ast.get_source_segment(source,n) for n in [*helpers,node])
         generic=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=="render_generic_variable_page")
         self.assertIn('elif chart_type == "Histogram":',ast.get_source_segment(source,generic))
         script="""

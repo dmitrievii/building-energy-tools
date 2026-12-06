@@ -78,7 +78,6 @@ class HistoricalCapabilityTests(unittest.TestCase):
         self.assertIn('st.selectbox(display("Wind dataset")', source)
         self.assertIn("def render_historical_solar", source)
         self.assertIn("available_historical_pages(dataset.data)", source)
-        self.assertIn("Measured horizontal solar radiation", source)
         self.assertIn("Global horizontal irradiance", source)
         self.assertIn("DNI and plane-of-array", source)
         self.assertIn("routes remain intentionally unavailable", source)
@@ -88,9 +87,56 @@ class HistoricalCapabilityTests(unittest.TestCase):
         solar_start = source.index("def render_historical_solar")
         solar_end = source.index("def render_canonical_climate_analysis", solar_start)
         solar_body = source[solar_start:solar_end]
+        self.assertIn('st.header(heading("Solar and Radiation",get_locale(state)))', solar_body)
+        self.assertIn('_select_domain_analysis("Solar and Radiation",options)', solar_body)
         self.assertNotIn("direct_normal_radiation", solar_body)
         self.assertNotIn("orientation_annual_radiation", solar_body)
         self.assertNotIn("sun_path_chart", solar_body)
+
+
+    def test_historical_solar_actual_canonical_menu_and_horizontal_admission(self):
+        from streamlit.testing.v1 import AppTest
+        source = APP.read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        definitions = {n.name: ast.get_source_segment(source, n)
+                       for n in tree.body if isinstance(n, ast.FunctionDef)}
+        script = """
+import pandas as pd
+import streamlit as st
+def render_profile_controls(frame, column, unit, selected, *args, **kwargs):
+    st.session_state["test_quantity"] = column
+    st.session_state["test_unit"] = unit
+    st.session_state["test_value"] = float(frame[column].iloc[0])
+def render_plot(fig, text):
+    pass
+"""
+        script += "\n" + ast.get_source_segment(
+            Path(__file__).read_text(encoding="utf-8"),
+            next(n for n in ast.parse(Path(__file__).read_text(encoding="utf-8")).body
+                 if isinstance(n, ast.FunctionDef) and n.name == "sample_frame"))
+        script += "\n" + "\n".join(definitions[n] for n in (
+            "_select_domain_analysis", "render_historical_solar"))
+        for setup, expected, column, value in (
+            ("", ["Radiation variable explorer", "Monthly radiation", "Radiation totals",
+                  "Cooling-risk solar hours", "Reference solar protection screening",
+                  "Solar scatter relationships"], "global_horizontal_irradiance_w_m2", 600.0),
+            ('df = df.drop(columns=["global_horizontal_radiation_wh_m2"])',
+             ["Radiation variable explorer", "Monthly radiation", "Radiation totals"],
+             "diffuse_horizontal_irradiance_w_m2", 150.0),
+        ):
+            with self.subTest(setup=setup):
+                app = AppTest.from_string(script + "\ndf = sample_frame()\n" + setup
+                                          + "\nrender_historical_solar(df)", default_timeout=45).run()
+                self.assertFalse(app.exception)
+                menu = app.selectbox(key="r223_solar_analysis")
+                self.assertEqual(menu.label, "Analysis type")
+                self.assertEqual(menu.options, expected)
+                self.assertEqual(menu.value, "Radiation variable explorer")
+                self.assertEqual(app.session_state["test_quantity"], column)
+                self.assertEqual(app.session_state["test_unit"], "W/m²")
+                self.assertAlmostEqual(app.session_state["test_value"], value)
+                self.assertNotIn("Radiation by façade orientation", menu.options)
+                self.assertNotIn("Orientation-tilt heatmap", menu.options)
 
 
 if __name__ == "__main__":
