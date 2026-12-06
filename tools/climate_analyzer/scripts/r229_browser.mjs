@@ -1127,7 +1127,7 @@ async function swissBrowser(){
    if(process.env.IGE_R235HF1_BROWSER==='1')await qualifyOptionalQC(p,key+'_y_variables','en','tre200y0 [°C]');
    await p.locator('.st-key-'+key+'_y_load button').click();
    await fileIdle(p);
-   const download=p.getByRole('button',{name:'Download native CSV',exact:true});await wait(p,download);
+   const download=await nativeSourceButton(p);
    const pending=p.waitForEvent('download',{timeout:120000});await download.click();
    const file=await pending;assert.equal(file.suggestedFilename(),'meteoswiss_smn_BER_y.csv');
    const saved=out+'/swiss-native.csv';await file.saveAs(saved);
@@ -1165,6 +1165,42 @@ async function swissBrowser(){
 
 // R2.37: qualify the committed native selector and the rendered scientific
 // figure, rather than a global busy indicator that includes chart UI work.
+// R2.43C HF1: source archive belongs to Data Quality; chart exports use
+// exactly the production popover. Never expose a qualification-only download.
+async function nativeSourceButton(p){
+ const page=p.locator('.st-key-_r220_page_Data_Quality button').filter({visible:true});
+ const group=p.locator('.st-key-_r219_group_Explore button').filter({visible:true});
+ await wait(p,group);
+ if(!await page.isVisible()){await group.click();await fileIdle(p);}
+ await wait(p,page);await page.click();await fileIdle(p);
+ const button=p.getByRole('button',{name:'Download native CSV',exact:true}).filter({visible:true});
+ await wait(p,button);return button;
+}
+async function canonicalExport(p,kind){
+ const trigger=p.getByRole('button',{name:'⇩',exact:true}).filter({visible:true}).first();
+ await wait(p,trigger);await trigger.click();
+ const prepare=p.getByRole('button',{name:'Prepare download',exact:true}).filter({visible:true});
+ await wait(p,prepare);
+ const widget=p.locator('[class*="st-key-mem_r2_export_"][class$="_type"]').filter({visible:true}).first();
+ await wait(p,widget);
+ await selectExplorerOption(p,widget,kind,async()=>{await fileIdle(p);return true;});
+ if(!await prepare.isVisible()){await trigger.click();await wait(p,prepare);}
+ await prepare.click();
+ const download=p.getByRole('button',{name:'Download',exact:true}).filter({visible:true});
+ await wait(p,download);
+ const pending=p.waitForEvent('download',{timeout:120000});
+ await download.click();const file=await pending;
+ assert.ok(file.suggestedFilename().endsWith('.csv'));
+ await p.keyboard.press('Escape');
+ return file;
+}
+async function assertLockedControl(p,widget,label){
+ await wait(p,widget);
+ assert.ok((await widget.innerText()).includes(label),'Expected admitted value '+label);
+ assert.ok(await widget.evaluate(el=>[...el.querySelectorAll('input,button,[role="combobox"],[data-baseweb="select"]')].some(c=>c.disabled===true||c.getAttribute('aria-disabled')==='true')),
+   'Single admitted value must be disabled: '+label);
+}
+
 async function selectExplorerOption(p,widget,value,committed){
  const deadline=Date.now()+60000;
  const opt=p.getByRole('option',{name:value,exact:true}).filter({visible:true});
@@ -1284,8 +1320,15 @@ async function qualifyPhysicalDomain(p,country,sourceCsv=null){
    const control=p.locator('.st-key-explorer_'+scope+'_chart_type__i18n_en').filter({visible:true});
    await wait(p,control);
    const evidence=[await waitExplorerFigure(p,'Time series / Profile','annual')];
+   await assertLockedControl(p,p.locator('.st-key-explorer_'+scope+'_aggregation').filter({visible:true}),'Annual');
+   await assertLockedControl(p,p.locator('.st-key-explorer_'+scope+'_profile_representation').filter({visible:true}),'Observed values');
+   assert.equal(await p.getByRole('button',{name:'Download native CSV',exact:true}).filter({visible:true}).count(),0);
+   assert.equal(await p.getByRole('button',{name:'Normalized value',exact:true}).filter({visible:true}).count(),0);
    evidence.push(await selectExplorerOption(p,control,'Histogram',()=>waitExplorerFigure(p,'Histogram','annual')));
    evidence.push(await selectExplorerOption(p,control,'Time series / Profile',()=>waitExplorerFigure(p,'Time series / Profile','annual')));
+   const chartFile=await canonicalExport(p,'Chart data · CSV');
+   const chartPath=out+'/r243c-chart-'+country+'.csv';await chartFile.saveAs(chartPath);
+   assert.ok((await fs.readFile(chartPath,'utf8')).trim().split(/\r?\n/).length>2,'Empty chart data export');
    await fs.writeFile(out+'/r237-annual-'+country+'-figures.json',JSON.stringify(evidence,null,2));
  }
  const plot=p.getByTestId('stPlotlyChart').filter({visible:true});
@@ -1298,12 +1341,7 @@ async function qualifyPhysicalDomain(p,country,sourceCsv=null){
    assert.equal(await nav.locator('.st-key-_r220_page_'+name.replaceAll(' ','_')).count(),0,'Unqualified coarse physical page '+name);
  let comparison=null;
  if(sourceCsv!==null){
-   const button=p.getByRole('button',{name:'Normalized value',exact:true}).filter({visible:true});
-   await wait(p,button);
-   const pending=p.waitForEvent('download',{timeout:120000});
-   await button.click();
-   const file=await pending;
-   assert.equal(file.suggestedFilename(),'normalized_'+spec.code+'.csv');
+   const file=await canonicalExport(p,'Filtered data · CSV');
    const saved=out+'/r235b-normalized-'+country+'.csv';await file.saveAs(saved);
    const normalizedCsv=await fs.readFile(saved,'utf8');
    function annualValues(csv,column){
@@ -1535,7 +1573,7 @@ async function integratedBrowser(country){
    if(process.env.IGE_R235HF1_BROWSER==='1')await qualifyOptionalQC(p,fieldKey,'en',spec.field);
    await p.locator('.st-key-'+key+'_'+annual+'_load button').click();
    await fileIdle(p);
-   const download=p.getByRole('button',{name:'Download native CSV',exact:true});await wait(p,download);
+   const download=await nativeSourceButton(p);
    const pending=p.waitForEvent('download',{timeout:120000});await download.click();
    const file=await pending;assert.equal(file.suggestedFilename(),spec.file);
    const saved=out+'/r235-'+country+'.csv';await file.saveAs(saved);
@@ -1553,8 +1591,7 @@ async function integratedBrowser(country){
      await selectNative(p.locator('.st-key-'+key+'_resolution__i18n_en').filter({visible:true}),'Hourly');
      await chooseMeasuredFilter(p,hourly+'_variables','en','pred [hPa]');
      await p.locator('.st-key-'+hourly+'_load button').click();await fileIdle(p);
-     const download=p.getByRole('button',{name:'Download native CSV',exact:true}).filter({visible:true});
-     await wait(p,download);
+     const download=await nativeSourceButton(p);
      const pending=p.waitForEvent('download',{timeout:120000});await download.click();
      const raw=await pending;await raw.saveAs(out+'/r242a-hourly-pred.csv');
      assert.ok((await fs.readFile(out+'/r242a-hourly-pred.csv','utf8')).split(/\r?\n/)[0].includes('sea_level_pressure_provider_reduced_pa'));
@@ -1582,7 +1619,7 @@ async function integratedBrowser(country){
      await selectNative(p.locator('.st-key-'+key+'_resolution__i18n_en').filter({visible:true}),'Hourly');
      await chooseMeasuredFilter(p,hourly+'_variables','en','air_temperature:TT_TU [°C]');
      await p.locator('.st-key-'+hourly+'_load button').click();await fileIdle(p);
-     const download=p.getByRole('button',{name:'Download native CSV',exact:true}).filter({visible:true});await wait(p,download);
+     const download=await nativeSourceButton(p);
      const pending=p.waitForEvent('download',{timeout:120000});await download.click();
      const raw=await pending;await raw.saveAs(out+'/r237-hourly-DEU-source.csv');
      const rawCsv=await fs.readFile(out+'/r237-hourly-DEU-source.csv','utf8');
@@ -1639,10 +1676,8 @@ async function integratedBrowser(country){
      const native=await selectExplorerOption(p,periods,nativeLabel,()=>waitExplorerFigure(p,'Time series / Profile','hourly'));
      proof.push({view:'Monthly → Native',status:'PASS',displayLabel:nativeLabel,figure:native});
      await fs.writeFile(out+'/r237-hourly-DEU-progress.json',JSON.stringify(proof,null,2));
-     const normalized=p.getByRole('button',{name:'Normalized value',exact:true}).filter({visible:true});
-     await wait(p,normalized);
-     const normalizedPending=p.waitForEvent('download',{timeout:120000});await normalized.click();
-     const result=await normalizedPending;await result.saveAs(out+'/r237-hourly-DEU-normalized.csv');
+     const result=await canonicalExport(p,'Filtered data · CSV');
+     await result.saveAs(out+'/r237-hourly-DEU-normalized.csv');
      const normalizedCsv=await fs.readFile(out+'/r237-hourly-DEU-normalized.csv','utf8');
      function values(csv,normalized){
        const lines=csv.replace(/^\uFEFF/,'').trimEnd().split(/\r?\n/);
@@ -1780,7 +1815,7 @@ async function continuityBrowser(){
    // Explicit live Swiss activation, then return to the same catalogue.
    // Source switching/selection alone must not replace the active dataset.
    await p.locator('.st-key-'+previous.prefix+'_'+previous.collection+'_load button').click();
-   await fileIdle(p);await wait(p,p.getByRole('button',{name:'Download native CSV',exact:true}));
+   await fileIdle(p);await nativeSourceButton(p);
    await qualifyPhysicalDomain(p,'CHE');
    const source=p.locator('.st-key-_r219_nav_Climate_source_button button');
    await wait(p,source);await source.click();await fileIdle(p);

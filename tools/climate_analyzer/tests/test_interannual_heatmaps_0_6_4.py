@@ -163,9 +163,13 @@ class InterannualHeatmap064UiContractTests(unittest.TestCase):
         cls.source = APP.read_text(encoding="utf-8")
 
     def test_generic_heatmap_exposes_orthogonal_controls(self) -> None:
-        self.assertIn('localized_selectbox(st,st.session_state,display("Heat-map aggregation"),["Day","Week","Month"]', self.source)
-        self.assertIn('compare_options = ["Hour of day", "Year"]', self.source)
-        self.assertIn('localized_selectbox(st,st.session_state,display("Compare across"),compare_options', self.source)
+        from epw_climate_analyzer.canonical_explorer_controls import heatmap_options,heatmap_dimensions_for
+        self.assertEqual(heatmap_options(),(("Day","Week","Month"),("Hour of day","Year")))
+        for period in heatmap_options()[0]:
+            self.assertEqual(heatmap_dimensions_for(period),("Hour of day","Year"))
+        self.assertIn('heatmap_period=choice(st,st.session_state,display("Heat-map aggregation"),heatmap_periods',self.source)
+        self.assertIn('compare_across=choice(st,st.session_state,display("Compare across"),compare_options',self.source)
+        self.assertLess(self.source.index('heatmap_period=choice(st,st.session_state'),self.source.index('compare_across=choice(st,st.session_state'))
         self.assertIn("Chronological heat maps keep every real day, week or month in sequence across years", self.source)
         self.assertRegex(self.source,r'display\("Statistic"\),\s*statistic_options')
         self.assertIn("temporal_heatmap_chart(", self.source)

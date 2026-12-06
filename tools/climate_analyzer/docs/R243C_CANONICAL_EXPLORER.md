@@ -16,3 +16,7 @@ Open: common top-level analysis-type menus across all domain pages; native
 multivariable overlay and mixed fixed GeoSphere standard/reference routing.
 Preserve existing qualified specialized operators; do not pretend those paths
 are already unified. R2.43A and B remain independent pending consolidation.
+
+## HF1
+
+Merge qualified B from main d6c4ed6f89fc427cd44316e1d19b06313b21cd98 as a real parent. Restore the selected-field observed temporal envelope for plots while keeping all filtered records for canonical CSV. Source export is checked through Data Quality; normalized filtered and chart CSV through actual production chart popover, not an instrumented substitute. Keep numeric equality/label assertions and verify annual aggregation and representation locks. Replace obsolete exact implementation-string assertions with shared capability and control ordering tests. C initial qualification 2/8, remaining jobs failed on obsolete button/selector expectations. Full requalification required. Analysis-type and Overlay consolidation remain open.

@@ -1,7 +1,7 @@
-name: Climate Analyzer R2.43C shared canonical explorer parity
+name: Climate Analyzer R2.43C HF1 canonical control and export qualification
 on:
   push:
-    branches: [climate-analyzer-r243c]
+    branches: [climate-analyzer-r243c-hf1]
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,6 +22,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - run: python -m pip install -r requirements.txt pytest
+      - run: python -m pytest -q tests/test_r243c_canonical_controls.py tests/test_r243b_observed_plot_range.py tests/test_interannual_heatmaps_0_6_4.py
       - run: python -m pytest -q tests --junitxml=artifacts/r235-full.xml
       - uses: actions/upload-artifact@v4
         if: always()
