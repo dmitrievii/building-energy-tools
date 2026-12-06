@@ -242,7 +242,7 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
         source_id=dataset.climate_id,extra={"source field":field.code,"physical quantity":field.quantity,
           "unit":field.unit,"source statistic":field.statistic,"reference resolution":field.resolution,
           "reference":field.reference,"evidence":field.evidence,"first timestamp":str(frame.index.min()),
-          "last timestamp":str(frame.index.max()),"selected records":len(frame),
+          "last timestamp":str(frame.index.max()),"selected records":len(filtered_frame),"plotted records":len(frame),
           "time basis":frame.attrs.get("climate_time_basis","Chronological"),
           "statistics basis":"valid source records; no physical duration"})
     label=next((k for k,v in variables.items() if v==(field.quantity,field.unit)),physical_name(field))
@@ -280,5 +280,5 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
         st.caption(field.code+" | "+field.quantity+" | "+field.statistic+" | "+field.resolution+" | "+aliases.get(view,"unavailable"))
     with st.container(key="_r237_canonical_receipt"):
         st.caption(prefix+" | "+str(view)+" | "+field.resolution+" | record_statistics")
-    st.download_button(l[9],normalized_export(frame,field),
+    st.download_button(l[9],normalized_export(filtered_frame,field),
        file_name="normalized_"+field.code.replace(":","_")+".csv",mime="text/csv",key="r235b_csv_"+dataset.climate_id+"_"+page)
