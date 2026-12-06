@@ -1044,8 +1044,7 @@ async function swissBrowser(){
    await wait(p,networkReceipt);
    const networks=await networkReceipt.innerText();
    if(r235Country==='CHE'){
-     const census=p.locator('.st-key-_r235_provider_admission').filter({visible:true});await wait(p,census);
-     const value=await census.innerText();assert.ok(value.includes('geosphere: ')&&value.includes('dwd: '),'Missing integrated AT/DE catalogues');
+     await waitCatalogueAdmission(p);
    }
    for(const name of ['smn','nbcn','nbcn-precip','smn-precip','nime','tot'])
      assert.ok(networks.includes('meteoswiss:'+name+':'),'Missing Swiss catalogue '+name);
@@ -1302,7 +1301,8 @@ async function waitExplorerFigure(p,view,resolution,{aggregation='Native',compar
    // Take one DOM snapshot: a rerun can insert an outgoing and incoming
    // element between count() and innerText(). Never accept duplicate receipts.
    const texts=await receipt.allInnerTexts();
-   if(texts.length===1&&texts[0].includes(token)){
+   const lines=texts.length===1?texts[0].split('\n').map(x=>x.trim()).filter(Boolean):[];
+   if(lines.length===1&&lines[0].endsWith(' | '+token)){
      const proof=await p.evaluate(({view,aggregation,resolution,comparison,heatmapPeriod})=>{
        const graphs=[...document.querySelectorAll('[data-testid="stPlotlyChart"] .js-plotly-plot')].filter(el=>el.getBoundingClientRect().width>0&&el.getBoundingClientRect().height>0&&el._fullLayout&&el.data?.length);
        if(graphs.length!==1)return null;
@@ -1339,7 +1339,7 @@ async function waitExplorerFigure(p,view,resolution,{aggregation='Native',compar
    }
    await p.waitForTimeout(100);
  }
- throw Error('Canonical chart did not commit and render: '+token+' / '+aggregation);
+ throw Error('Canonical chart did not commit and render: '+token+' / '+aggregation+' receipt='+JSON.stringify(await receipt.allInnerTexts())+' graphs='+JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('[data-testid="stPlotlyChart"] .js-plotly-plot')].filter(el=>el.getBoundingClientRect().width>0&&el.getBoundingClientRect().height>0).map(g=>({title:g._fullLayout?.title?.text,types:g.data?.map(t=>t.type)})))));
 }
 async function qualifyPhysicalDomain(p,country,sourceCsv=null){
  if(process.env.IGE_R235B_SCIENCE!=='1')return;
@@ -1540,6 +1540,38 @@ async function runIndependentStartupBenchmark(country){
  // aggregate gate rejects errors, missing evidence and every over-limit run.
 }
 
+// Read the actual committed catalogue, not an empty placeholder or outgoing
+// route. A positive count is mandatory for every required provider/network.
+async function waitCatalogueAdmission(p){
+ const keys=['geosphere','dwd','meteoswiss:smn','meteoswiss:nbcn','meteoswiss:nbcn-precip','meteoswiss:smn-precip','meteoswiss:nime','meteoswiss:tot'];
+ const census=p.locator('.st-key-_r235_provider_admission').filter({visible:true});
+ const deadline=Date.now()+120000;
+ let last=[],previous='';
+ while(Date.now()<deadline){
+   assert.equal(await p.getByTestId('stException').filter({visible:true}).count(),0);
+   last=await census.allInnerTexts();
+   if(last.length===1){
+     const entries=last[0].trim().split(' · ');
+     const counts={};
+     for(const key of keys){
+       const entry=entries.filter(s=>s.trim().startsWith(key+': '));
+       const n=entry.length===1?Number(entry[0].trim().slice(key.length+2)):NaN;
+       if(Number.isSafeInteger(n)&&n>0)counts[key]=n;
+     }
+     if(Object.keys(counts).length===keys.length){
+       const fingerprint=JSON.stringify(counts);
+       if(fingerprint===previous){
+         const proof={status:'PASS',counts,total:Object.values(counts).reduce((a,b)=>a+b,0)};
+         console.log('R243C CATALOGUE '+JSON.stringify(proof));return proof;
+       }
+       previous=fingerprint;
+     }else previous='';
+   }else previous='';
+   await p.waitForTimeout(150);
+ }
+ throw Error('Complete catalogue not committed: '+JSON.stringify(last));
+}
+
 async function integratedBrowser(country){
  const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900},acceptDownloads:true});
  const p=await context.newPage();const results=[];
@@ -1558,13 +1590,8 @@ async function integratedBrowser(country){
      await fileIdle(p);await qualifySearchVisual(p,'geosphere','en');
      if(country==='AUT')await verifyDraftIsolation(p,'geosphere',['Wi','Wie','Wien']);
    }
-   const census=p.locator('.st-key-_r235_provider_admission').filter({visible:true});
-   await wait(p,census);
-   const count=await census.innerText();
-   for(const key of ['geosphere','dwd','meteoswiss:smn','meteoswiss:nbcn','meteoswiss:nbcn-precip','meteoswiss:smn-precip','meteoswiss:nime','meteoswiss:tot']){
-     const entry=count.split(' · ').find(s=>s.trim().startsWith(key+': '));
-     assert.ok(entry&&Number(entry.trim().split(': ').at(-1))>0,'Missing catalogue: '+key);
-   }
+   const census=await waitCatalogueAdmission(p);
+   await fs.writeFile(out+'/r243c-catalogue-'+country+'.json',JSON.stringify(census,null,2));
    assert.equal(await p.locator('.st-key-geosphere_resource_id').filter({visible:true}).count(),0,'Legacy GeoSphere-only selector leaked');
    const spec=country==='AUT'?{provider:'geosphere',dataset:'GeoSphere Austria',id:'105',prefix:'r235_at_105',collections:['klima-v2-10min','klima-v2-1h','klima-v2-1d','klima-v2-1m','klima-v2-1y'],field:'tl_mittel [°C]',file:'geosphere_klima-v2-1y_105.csv'}:
      {provider:'dwd',dataset:'DWD',id:'00044',prefix:'r234d_00044',collections:['cdc-10min','cdc-hourly','cdc-daily-kl','cdc-monthly-kl','cdc-annual-kl'],field:'JA_RR [mm]',file:'dwd_cdc-annual-kl_00044.csv'};

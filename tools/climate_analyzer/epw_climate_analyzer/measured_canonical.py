@@ -202,7 +202,7 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
     from .i18n import get_locale,tr
     from .canonical_explorer_controls import choice,qualification_receipts
     from .i18n.explorer import option_label
-    from .measured_variable_table import Row,name,stat
+    from .measured_variable_table import Row,name,stat,field_row,localized_names
     from .measured_science_ui import labels
     from .p6_report import set_context
     locale=get_locale(st.session_state);t=TEXT.get(locale,TEXT["en"]);l=labels(st)
@@ -212,14 +212,19 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
     available=dict(sorted(available.items(),key=lambda cf:physical_key(Row(cf[0],cf[1].unit,cf[1].quantity,cf[1].statistic,cf[1].native_title or cf[1].display_name or cf[1].evidence))))
     if not available:st.info(l[14]);return
     state=st.session_state
+    # Allocate receipts before the chart-dependent layout. A stable single
+    # element replaces its prior content even if the number of controls changes.
+    science_receipt=canonical_receipt=None
+    if qualification_receipts():
+        science_receipt=st.container(key="_r235b_science_receipt").empty()
+        canonical_receipt=st.container(key="_r237_canonical_receipt").empty()
     def physical_name(f):
-        if f.display_name:return f.display_name
-        from .dwd_hourly_registry import BY_QUANTITY
-        if f.quantity in BY_QUANTITY and f.code.split(":",1)[0] in ("cloud_type","cloudiness","dew_point","moisture","visibility","weather_phenomena","wind_synop","pressure","soil_temperature","solar","precipitation"):
-            return name(Row(f.code,f.unit,f.quantity,f.statistic,BY_QUANTITY[f.quantity].label),locale)
+        row=field_row(dataset,f)
+        translated=localized_names(row)
+        if translated:return name(row,locale)
         for label,(quantity,unit) in variables.items():
             if (quantity,unit)==(f.quantity,f.unit):return option_label(label,locale)
-        return name(Row(f.code,f.unit,f.quantity,f.statistic,f.native_title or f.quantity.replace("_"," ")),locale)
+        return name(row,locale)
     # Native IDs disambiguate provider quantities and statistics that share a
     # physical name. Never collapse mean, min, max or total-precipitation IDs.
     names={c:physical_name(f) for c,f in available.items()}
@@ -268,10 +273,8 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
         render_depth_panel(st,available,filtered_frame.index,render_plot,locale,"r242f_ground_"+dataset.climate_id)
     # Coverage, raw source descriptions and full original export belong to
     # Data Quality / the standard plot export. Receipts are test-only.
-    if qualification_receipts():
+    if science_receipt is not None:
         aliases={"Time series / Profile":"series","Heat map":"heatmap","Duration curve":"frequency","Histogram":"histogram","Monthly boxplot":"boxplot","Monthly violin plot":"violin","Category time series":"category_series","Category frequency":"category_frequency"}
-        with st.container(key="_r235b_science_receipt"):
-            st.caption(field.code+" | "+field.quantity+" | "+field.statistic+" | "+field.resolution+" | "+aliases.get(view,"unavailable"))
-        with st.container(key="_r237_canonical_receipt"):
-            st.caption(prefix+" | "+str(view)+" | "+field.resolution+" | record_statistics")
+        science_receipt.caption(field.code+" | "+field.quantity+" | "+field.statistic+" | "+field.resolution+" | "+aliases.get(view,"unavailable"))
+        canonical_receipt.caption(prefix+" | "+str(view)+" | "+field.resolution+" | record_statistics")
         # Browser checks use exactly the production canonical export popover.

@@ -221,8 +221,7 @@ def render_analysis(legacy,dataset):
     if page=="Climate File Source":
         legacy.render_climate_file_source()
         return
-    # Analytical pages must not be wrapped in provider-specific captions,
-    # diagnostics or a second export button.
+    # The canonical analytical page owns its controls and export.
     shared=getattr(legacy,"render_measured_domain",None)
     if page in science.PAGES and science.applicable(dataset) and shared is not None:
         shared(dataset,page,physical)
@@ -258,9 +257,20 @@ def render_analysis(legacy,dataset):
                     if c in data and data[c].notna().any()}
         if not parameters:
             st.info(text("notice"));return
+        from .i18n import get_locale
+        from .measured_variable_table import Row,name as localized_name,field_name
+        locale=get_locale(state)
+        def series_name(code):
+            m=parameters[code];native_id=m.get("native_id",code)
+            f=physical.get(native_id)
+            if f is not None:return field_name(dataset,f,locale)
+            title=m.get("long_name") or code
+            provider="geosphere" if dataset.climate_id.startswith("geosphere:") else ""
+            return localized_name(Row(native_id,m["unit"],"","provider_defined",title,
+                    description_de=title if provider else "",provider=provider),locale)
         native=localized_selectbox(st,state,text("variable"),tuple(parameters),
             key=f"r234c_series_{dataset.climate_id}",
-            format_func=lambda name: f"{parameters[name]['long_name'] or name} [{parameters[name]['unit']}]")
+            format_func=lambda code: f"{series_name(code)} [{parameters[code]['unit']}]")
         meta=parameters[native]
         field=physical.get(meta.get("native_id",native))
         shared=getattr(legacy,"render_measured_domain",None)
@@ -275,15 +285,15 @@ def render_analysis(legacy,dataset):
             if (native in category_columns and native not in data.attrs.get("r242a_native_token_columns",())) or meta.get("unit") in ("code","bool"):
                 counts=data[native].dropna().astype(str).value_counts(sort=False).sort_index()
                 fig=go.Figure(go.Bar(x=counts.index,y=counts.to_numpy()))
-                fig.update_layout(title=meta.get("long_name") or native,xaxis_type="category",
-                                  xaxis_title=meta.get("long_name") or native,yaxis_title="Number of observations")
+                fig.update_layout(title=series_name(native),xaxis_type="category",
+                                  xaxis_title=series_name(native),yaxis_title="Number of observations")
                 st.plotly_chart(fig,use_container_width=True)
         else:
             from .observed_plot_range import observed_plot_frame
             plot=observed_plot_frame(data,native)
             fig=go.Figure(go.Scatter(x=plot.index,y=plot[native],mode="markers",
-                                     connectgaps=False,name=native))
-            fig.update_layout(yaxis_title=meta["unit"],title=meta["long_name"] or native)
+                                     connectgaps=False,name=series_name(native)))
+            fig.update_layout(yaxis_title=meta["unit"],title=series_name(native))
             st.plotly_chart(fig,use_container_width=True)
         st.caption(meta["description"])
     st.download_button(text("export"),data.to_csv(index=True).encode("utf-8-sig"),

@@ -1398,6 +1398,9 @@ def render_geosphere_source() -> None:
         if integrated:
             from epw_climate_analyzer import measured_public_cache as public_cache, measured_session as continuity_ui
             from epw_climate_analyzer import measured_startup as startup
+            # Stable slots survive the initial snapshot and a background refresh.
+            provider_receipt=st.container(key="_r235_provider_admission").empty()
+            network_receipt=st.container(key="_r233c3_network_admission").empty()
             snapshot,cache_receipt=startup.browser_snapshot(st)
             if snapshot is None:return
             if "disk_path" in snapshot:
@@ -1414,10 +1417,8 @@ def render_geosphere_source() -> None:
             from epw_climate_analyzer import dwd_universal_ui as dwd
             for source,error in errors.items():
                 st.warning(source+": "+error)
-            with st.container(key="_r235_provider_admission"):
-                st.caption(" · ".join(f"{key}: {len(frame)}" for key,frame in catalogues.items()))
-            with st.container(key="_r233c3_network_admission"):
-                st.caption(" · ".join(f"{key}: {len(catalogues[key])}" for key in swiss_bundles))
+            provider_receipt.caption(" · ".join(f"{key}: {len(frame)}" for key,frame in catalogues.items()))
+            network_receipt.caption(" · ".join(f"{key}: {len(catalogues[key])}" for key in swiss_bundles))
         else:
             try:
                 metadata, supported, stations, catalog, capability_index, parameter_metadata = cached_geosphere_metadata_bundle()
