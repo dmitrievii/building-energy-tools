@@ -61,6 +61,7 @@ jobs:
       IGE_R239_BROWSER: '1'
       IGE_R237_HF1_MOBILE: '1'
       IGE_R235_BROWSER_COUNTRY: ${{ matrix.country }}
+      IGE_R242A_BROWSER: '1'
       IGE_R236_PERFORMANCE_ACCEPTED: '1'
       IGE_R235HF1_BROWSER: '1'
       IGE_R235HF3_BROWSER: '1'

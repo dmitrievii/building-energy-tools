@@ -5324,7 +5324,11 @@ def render_sky_daylight(df: pd.DataFrame, *, latitude: float | None = None, refe
         from epw_climate_analyzer.p3_ui import illuminance_panel
         illuminance_panel(df,render_plot)
     elif group=="Sky and daylight explorer":
-        if quantity_override is None and reference is not None:
+        if quantity_override is None and reference is not None and not has_sunshine:
+            # The fixed GeoSphere extra sky quantity is measured sunshine.
+            # When already present in the physical frame, keep its existing
+            # period-totals / month-hour operator and avoid a duplicate choice.
+            # Otherwise admit the exact native field without fabricating hours.
             # Keep qualified astronomical and relative sunshine operators,
             # while allowing exact source-native fields in the same quantity menu.
             extras={q:(shown(q),lambda q=q:render_sky_daylight(df,latitude=latitude,quantity_override=q))
@@ -6561,6 +6565,8 @@ def render_canonical_climate_analysis(dataset) -> None:
             )
     except Exception as exc:
         st.error(hm("prepare_error",error=exc))
+        if reference is not None:
+            _r237_render_measured_domain(dataset,page,source_fields)
         return
 
     active_pressure = fallback_pressure if pressure_mode != "Measured station pressure with fallback median" else measured_median
@@ -6576,6 +6582,11 @@ def render_canonical_climate_analysis(dataset) -> None:
             full_df=attach_adaptive(full_df)
         filtered_df = sidebar_filters(full_df)
     if filtered_df.empty and page!="Report":
+        if reference is not None:
+            # Missing complete physical hours is not evidence that native
+            # reference records are missing. Reuse the already-rendered filter.
+            _r237_render_measured_domain(dataset,page,source_fields,standard_frame=filtered_df)
+            return
         st.warning(ht("The current filters remove all data. Adjust the date, month or hour filter."))
         return
 

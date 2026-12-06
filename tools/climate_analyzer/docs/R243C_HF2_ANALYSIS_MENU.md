@@ -21,3 +21,5 @@ Remaining work: fully consolidate specialized historical solar subcontrols,
 full native multivariable overlay, and qualification of all multi-field
 ground/psychrometric/sky routes. This is a staged implementation, not a
 claim that every EPW analysis is scientifically available on every source.
+
+HF2 integration guard: native reference fields remain available when a mixed physical frame is empty or preparation fails. A prepared measured sunshine field retains the existing qualified astronomical/period-totals/availability route instead of duplicating the quantity. Enable the previously qualified real GeoSphere extra-pressure browser path in AUT for this campaign. The native fallback does not invent physical hours.
