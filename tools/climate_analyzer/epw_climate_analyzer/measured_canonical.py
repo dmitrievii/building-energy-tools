@@ -291,6 +291,12 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
             return extras[v][0] if c[0]=="__special__" else option_label(v,locale)
         n=names[c]
         return n if list(names.values()).count(n)==1 else f"{n} · {stat(available[c],locale)} ({c})"
+    from . import loaded_variables as loaded,universal_overlay as overlay
+    # The same inventory as Overlay; the existing domain selector remains
+    # the only editing authority and keeps its stable canonical widget key.
+    loaded.render_inventory(st,loaded.inventory_rows(dataset,derived,
+        overlay.reference_specs(dataset,available,locale),locale,
+        lambda v:option_label(v,locale)))
     code=choice(st,state,quantity_label,entries,key="r237_field_"+page,format_func=shown)
     if isinstance(code,tuple):
         label=code[1]
