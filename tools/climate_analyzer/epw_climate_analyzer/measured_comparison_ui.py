@@ -34,7 +34,7 @@ def qualification_memory_payload(state,phase):
         caches=[x for x in cache_inventory() if x["cache"] in names])
 
 def qualification_enabled():
-    return any(os.environ.get(k)=="1" for k in ("IGE_R235C_BROWSER","IGE_R235Q_CLOUD_BROWSER","IGE_R244E_BROWSER"))
+    return any(os.environ.get(k)=="1" for k in ("IGE_R235C_BROWSER","IGE_R235Q_CLOUD_BROWSER","IGE_R235Q_EPW_BROWSER","IGE_R244E_BROWSER"))
 
 def qualification_memory(st,phase):
     if os.environ.get("IGE_R235Q_CLOUD_BROWSER")!="1":return
@@ -57,8 +57,12 @@ def render(st,active,render_editor,*,show_editor=True,show_results=True,heading=
             from .observation_coverage import render as render_coverage
             render_coverage(st,{"r238_observation_coverage":e.observation_coverage},table=False)
     if active is not None and st.button(l[5],key="r235c_add_active"):
-        try:compare.put(state,slot,compare.entry(active));st.rerun()
-        except ValueError as exc:st.error(str(exc))
+        from .measured_memory import operation,analysis_bytes,AdmissionError
+        try:
+            with operation("Add active measured climate",analysis_bytes(len(active.data),len(active.data.columns)),state=state):
+                compare.put(state,slot,compare.entry(active))
+            st.rerun()
+        except (ValueError,AdmissionError) as exc:st.error(str(exc))
     def accept(dataset):
         compare.put(state,slot,compare.entry(dataset))
     if show_editor:

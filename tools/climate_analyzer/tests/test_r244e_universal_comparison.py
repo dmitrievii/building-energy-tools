@@ -63,3 +63,14 @@ def test_incomplete_calendar_period_not_fabricated():
 @pytest.mark.parametrize("res,stat,unit",[("10min","mean","°C"),("annual","max","°C"),("annual","mean","K"),("annual","category","°C")])
 def test_unqualified_mixed_refused(res,stat,unit):
     assert not u.mixed_choices({"EPW:x":frame()},{"A":entry(res,stat,unit=unit)})
+
+def test_mixed_export_retains_independent_source_identity():
+    f=frame();records={"A":entry()}
+    key=(Q,"°C","annual")
+    data=u.independent_records({"EPW:x":f},records,{"A":"T"},key)
+    table=u.independent_export(data,{"EPW:x":f},key)
+    assert len(table)==4
+    assert set(table.time_kind)=={"epw_typical_local_label","historical_reference_label"}
+    assert table.loc[table.source_id=="EPW:x","source_label"].iloc[0].startswith("2020")
+    assert table.loc[table.source_id=="A","source_label"].iloc[0].startswith("1990")
+    assert table.value.isna().sum()==1

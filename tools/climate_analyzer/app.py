@@ -3718,7 +3718,14 @@ def render_r223_epw_comparison(active_file: ClimateFilePayload | None, pressure_
         if len(payloads) < 2:
             st.info(m("two"))
             return
-        climates = load_comparison_datasets(payloads, pressure_mode, custom_pressure_pa)
+        if manager is not None:
+            from epw_climate_analyzer.measured_memory import operation
+            from epw_climate_analyzer.universal_comparison import working_bytes
+            with operation("EPW comparison preparation",working_bytes(state),state=state):
+                _ensure_analysis_dependencies(include_solar=True,include_comparison=True)
+                climates = load_comparison_datasets(payloads, pressure_mode, custom_pressure_pa)
+        else:
+            climates = load_comparison_datasets(payloads, pressure_mode, custom_pressure_pa)
         if len(climates) < 2:
             st.warning(m("two_valid"))
             return
@@ -6960,9 +6967,11 @@ def main() -> None:
                 "Normal pressure: 101325 Pa","EPW station pressure with fallback median",
                 "Altitude-derived standard atmosphere pressure","Custom constant pressure"],
                 source="epw",default=1)
-            with operation("Universal climate comparison",unified.working_bytes(state),state=state):
+            from epw_climate_analyzer.measured_memory import AdmissionError
+            try:
                 render_r223_epw_comparison(active_file,pressure_mode,custom_pressure,DEFAULT_PRESSURE_PA,
                     manager=manager,measured_records=records)
+            except AdmissionError as exc:st.warning(str(exc))
             return
 
     if active_file is None and active_canonical is None:

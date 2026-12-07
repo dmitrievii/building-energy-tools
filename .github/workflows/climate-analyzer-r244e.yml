@@ -181,7 +181,7 @@ jobs:
           for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
           curl -fsS http://127.0.0.1:8513/_stcore/health
           cd tools/climate_analyzer
-          IGE_R235C_BROWSER=1 IGE_R235Q_CLOUD_BROWSER=1 IGE_R235HF1_BROWSER=1 IGE_R236_FINAL_CLOUD=1 node scripts/r229_browser.mjs
+          IGE_R244E_BROWSER=1 IGE_R235C_BROWSER=1 IGE_R235Q_CLOUD_BROWSER=1 IGE_R235HF1_BROWSER=1 IGE_R236_FINAL_CLOUD=1 node scripts/r229_browser.mjs
           mkdir -p "$EVIDENCE/comparison"
           find "$EVIDENCE" -maxdepth 1 -type f ! -name 'cloud-packages.json' -exec mv {} "$EVIDENCE/comparison/" \;
           IGE_R243HF3_BROWSER=1 IGE_R239_BROWSER=1 IGE_R235_BROWSER_COUNTRY=DEU IGE_R235B_SCIENCE=1 IGE_R237_CANONICAL=1 IGE_R237_FINAL=1 IGE_R235HF1_BROWSER=1 node scripts/r229_browser.mjs

@@ -126,13 +126,21 @@ def independent_records(frames,records,selected,key):
     return result
 
 def render_analysis(st,payloads,records):
+    from .measured_memory import operation,AdmissionError
+    try:
+        with operation("Universal climate comparison",working_bytes(st.session_state),state=st.session_state):
+            return _render_analysis(st,payloads,records)
+    except AdmissionError as exc:st.warning(str(exc))
+
+def _render_analysis(st,payloads,records):
     from . import measured_comparison_ui as ui
     if not payloads:
         ui.render_results(st,records);return
     state=st.session_state;t=labels(state)
     if len(payloads)+len(records)<2:st.info(t[6]);return
     from .epw_parser import parse_epw
-    from .measured_memory import checkpoint,chart_checkpoint,native_download
+    from .measured_memory import checkpoint,chart_checkpoint
+    import json
     from .measured_variable_table import Row,name
     import plotly.graph_objects as go
     checkpoint("Mixed EPW parsing",32*MIB+len(payloads)*12*MIB)
@@ -171,11 +179,30 @@ def render_analysis(st,payloads,records):
     chart_checkpoint(fig)
     st.plotly_chart(fig,use_container_width=True,key="r244e_mixed_plot")
     st.dataframe(pd.DataFrame(coverage),hide_index=True,use_container_width=True)
-    # Long-form source-local export, never a joined timestamp axis.
-    checkpoint("Mixed comparison export",24*MIB+sum(len(v) for _,_,v in data)*256)
-    export=pd.concat([pd.DataFrame({"source_id":k,"source":names[k],"basis":b,
+    # Long-form source-local export, never a joined timestamp axis. Large
+    # exports are explicitly prepared; provenance is stored once per source.
+    n=sum(len(v) for _,_,v in data)
+    if n*320<=8*MIB or st.button(t[16],key="r244e_prepare_export"):
+        checkpoint("Mixed comparison export",24*MIB+n*640)
+        export=independent_export(data,frames,key)
+        payload=export.to_csv(index=False).encode("utf-8")
+        checkpoint("Mixed CSV download buffer",len(payload)*2+8*MIB)
+        st.download_button(t[16],payload,file_name="mixed_climate_comparison.csv",
+            mime="text/csv",key="r244e_download",on_click="ignore")
+    st.download_button(ui.PROVENANCE.get(locale,ui.PROVENANCE["en"]),json.dumps({
+        "alignment":"none_independent_source_records","physical_equivalence":False,
+        "quantity":key,"sources":{k:{"name":names[k],"source_reference":provenance[k],
+        "basis":basis,"time_kind":"epw_typical_local_label" if k in frames else "historical_reference_label"}
+        for k,basis,_ in data}},ensure_ascii=False,indent=2).encode("utf-8"),
+        file_name="mixed_climate_comparison_sources.json",mime="application/json",key="r244e_provenance")
+    if ui.qualification_enabled():
+        with st.container(key="_r244e_mixed_receipt"):
+            st.caption(json.dumps({"quantity":key,"source_count":len(data),"alignment":"none",
+                "physical_equivalence":False,"rows":{k:len(v) for k,_,v in data}},sort_keys=True))
+
+def independent_export(data,frames,key):
+    return pd.concat([pd.DataFrame({"source_id":k,"basis":basis,
         "time_kind":"epw_typical_local_label" if k in frames else "historical_reference_label",
-        "source_label":v.index.astype(str),"value":v.to_numpy(),"quantity":key[0],"unit":key[1],
-        "resolution":key[2],"provenance":provenance[k]}) for k,b,v in data],ignore_index=True)
-    native_download(st,export,t[16],"mixed_climate_comparison.csv","r244e_download",
-                    lambda:export.to_csv(index=False).encode("utf-8"))
+        "source_label":v.index.astype(str),"value":v.to_numpy(),"quantity":key[0],
+        "unit":key[1],"resolution":key[2]}) for k,basis,v in data],ignore_index=True)
+
