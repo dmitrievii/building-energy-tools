@@ -5756,7 +5756,7 @@ def render_time_series_overlay(df: pd.DataFrame, *, reference_fields=None, datas
     from epw_climate_analyzer.i18n.public_surface import message,shown,overlay_display
     from epw_climate_analyzer.i18n.widgets import localized_selectbox
     from epw_climate_analyzer.canonical_explorer_controls import choice
-    from epw_climate_analyzer import universal_overlay as universal
+    from epw_climate_analyzer import universal_overlay as universal,loaded_variables as loaded
     from epw_climate_analyzer.i18n import get_locale,tr
     def m(key,**values):return message(st.session_state,key,**values)
     def label(value):return shown(st.session_state,value)
@@ -5778,6 +5778,7 @@ def render_time_series_overlay(df: pd.DataFrame, *, reference_fields=None, datas
         from epw_climate_analyzer.p4_ui import event_viewer
         event_viewer(df,render_plot)
         return
+    st.session_state.pop("_active_filtered_export_df",None)
     if mixed:
         st.caption(tr("overlay.reference_note",locale=locale))
     elif native_calendar == "monthly":
@@ -5873,22 +5874,20 @@ def render_time_series_overlay(df: pd.DataFrame, *, reference_fields=None, datas
 
     standard=universal.standard_variables(df,VARIABLES)
     reference_specs=universal.reference_specs(dataset,references,locale) if mixed else {}
-    available_variables=list(standard)+list(reference_specs)
+    standard,aliases,available_variables=loaded.overlay_choices(df,standard,reference_specs)
     def variable_display(value):
         if value in reference_specs:return reference_specs[value][0]
-        if mixed:return label(value)+" · "+tr("overlay.physical_series",locale=locale)
-        return label(value)
+        text=label(value)+" ["+standard[value][1]+"]"
+        if mixed:return text+" · "+tr("overlay.physical_series",locale=locale)
+        return text
     if not available_variables:
         st.info(m("no_variables"))
         return
-
-    displays=["Overlaid axes","Multi-panel meteogram"]
-    if mixed and not standard and all(s[3].statistic=="category" for s in reference_specs.values()):
-        displays=["Multi-panel meteogram"]
-    display=choice(st,st.session_state,m("display_mode"),displays,key="overlay_display_mode",format_func=label)
+    loaded.render_inventory(st,loaded.inventory_rows(dataset,standard,reference_specs,locale,label),
+                            note=True,aliases=bool(aliases))
     resolutions = available_resolution_labels(df)
-    max_series=6 if standard or not mixed else min(6,len(available_variables))
-    n_series=1 if max_series==1 else st.slider(m("number_series"), min_value=1, max_value=max_series, value=min(2,max_series), step=1,key="overlay_number_series")
+    max_series=6 if standard or aliases or not mixed else min(6,len(available_variables))
+    n_series=1 if max_series==1 else st.slider(m("number_series"), min_value=1, max_value=max_series, value=min(2,len(available_variables)), step=1,key="overlay_number_series")
     preferred = [
         "Dry-bulb temperature",
         "Global horizontal radiation",
@@ -5897,10 +5896,10 @@ def render_time_series_overlay(df: pd.DataFrame, *, reference_fields=None, datas
         "Dew-point temperature",
         "Station pressure",
     ]
-    defaults = [item for item in preferred if item in available_variables]
+    defaults = loaded.default_choices(available_variables,reference_specs,preferred)
     specs: list[OverlaySeries] = []
 
-    st.markdown("#### "+m("series"))
+    st.markdown("#### "+loaded.labels(st.session_state)[0]+" — "+m("series"))
     for i in range(n_series):
         col_variable, col_resolution = st.columns([3, 2])
         default_label = defaults[i] if i < len(defaults) else available_variables[min(i, len(available_variables) - 1)]
@@ -5912,7 +5911,9 @@ def render_time_series_overlay(df: pd.DataFrame, *, reference_fields=None, datas
         )
         reference=reference_specs.get(variable_label)
         admitted=["Native"] if reference is not None else resolutions
-        default_resolution = "Native" if i == 0 else ("Daily" if "Daily" in admitted else "Native")
+        alias=aliases.get(variable_label)
+        if alias is not None:admitted=resolutions
+        default_resolution = "Native" if reference is not None or i == 0 else ("Daily" if "Daily" in admitted else "Native")
         resolution = choice(col_resolution,st.session_state,
             m("series_resolution",number=str(i+1)),
             admitted,
@@ -5922,8 +5923,10 @@ def render_time_series_overlay(df: pd.DataFrame, *, reference_fields=None, datas
         if reference is not None:
             series_label,column,unit,field=reference
             color_column=field.quantity
+            if alias is not None and resolution!="Native":
+                _,column,unit=alias
         else:
-            series_label=variable_display(variable_label) if mixed else variable_label
+            series_label=label(variable_label)+" · "+tr("overlay.physical_series",locale=locale) if mixed else variable_label
             column,unit=standard[variable_label]
             color_column=column
         style_labels = ["Solid", "Dashed", "Dotted", "Dash-dot"]
@@ -5969,6 +5972,19 @@ def render_time_series_overlay(df: pd.DataFrame, *, reference_fields=None, datas
                 opacity=float(line_opacity),
             )
         )
+
+    # Only the selected rows determine whether a two-axis graph is admissible.
+    # A categorical record or three incompatible units requires panels.
+    displays=["Overlaid axes","Multi-panel meteogram"]
+    if mixed:
+        if len({s.unit for s in specs})>2 or any(
+                s.column.startswith(universal.PREFIX) and references[s.column[len(universal.PREFIX):]].statistic=="category"
+                for s in specs):
+            displays=["Multi-panel meteogram"]
+    else:
+        try:validate_unit_families(specs)
+        except ValueError:displays=["Multi-panel meteogram"]
+    display=choice(st,st.session_state,m("display_mode"),displays,key="overlay_display_mode",format_func=label)
 
     if mixed:
         try:
