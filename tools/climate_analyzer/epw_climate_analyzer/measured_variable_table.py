@@ -342,11 +342,35 @@ TABLE_STYLE = """
 """
 
 PAGE_SIZE=20
-def render(st,rows,prefix,*,archive_quality=False,availability=None):
+DETAILS={"en":"Technical details","de":"Technische Details","es":"Detalles técnicos","ru":"Технические сведения"}
+
+def parameter_help(row,availability,locale):
+    from .measured_parameter_order import availability_label
+    lines=[row.description] if row.description else []
+    if availability is not None:lines.append(availability_label(availability,locale))
+    return "\n\n".join(lines) or None
+
+def render_request_table(st,rows,prefix,first,last,*,archive_quality=False,availability=None,source_details=()):
+    """Draft-only reruns: no catalogue, map, provider or download execution.
+
+    The canonical selection is written into session state on every local
+    interaction. The external download button triggers a full rerun and
+    revalidates the draft against the current provider/date scope.
+    """
+    from .measured_session import request_receipt
+    @st.fragment
+    def draft():
+        selected,flags=render(st,rows,prefix,archive_quality=archive_quality,
+                              availability=availability,source_details=source_details)
+        request_receipt(st,prefix,first,last,selected)
+        return selected,flags
+    return draft()
+
+def render(st,rows,prefix,*,archive_quality=False,availability=None,source_details=()):
     """Paginated native checkbox table. Canonical request keys survive locales."""
     import json,os
     state=st.session_state;locale=get_locale(state);l=TEXT.get(locale,TEXT["en"])
-    from .measured_parameter_order import ordered,availability_label,TEXT as AVAIL_TEXT
+    from .measured_parameter_order import ordered,TEXT as AVAIL_TEXT
     rows=ordered(rows)
     key=prefix+"_variables";qkey=prefix+"_quality_flags"
     outside={r.code for r in rows if availability is not None and r.code in availability and availability[r.code].status=="outside"}
@@ -358,12 +382,16 @@ def render(st,rows,prefix,*,archive_quality=False,availability=None):
     valid_groups={r.quality for r in rows if r.quality}
     state[qkey]=[q for q in state.get(qkey,()) if q in valid_groups]
     with st.container(key=key+"__i18n_"+locale):
-        st.caption(l[16])
-        if archive_quality:st.caption(l[17])
-        hide=False
-        if availability is not None:
-            al=AVAIL_TEXT.get(locale,AVAIL_TEXT["en"])
-            st.caption(al[1])
+        al=AVAIL_TEXT.get(locale,AVAIL_TEXT["en"])
+        # Optional details are accessible without inserting qualification
+        # prose into every normal request or variable row.
+        with st.popover(DETAILS.get(locale,DETAILS["en"])):
+            for detail in source_details:st.caption(detail)
+            st.caption(l[16])
+            if archive_quality:st.caption(l[17])
+            if availability is not None:st.caption(al[1])
+        hide=True
+        if outside:
             hide=st.checkbox(al[0],value=True,key=prefix+"_hide_outside")
         a,b,c,d=st.columns(4)
         a.button(l[8],key=prefix+"_all_vars",on_click=_set,args=(state,key,[r.code for r in eligible]))
@@ -380,15 +408,18 @@ def render(st,rows,prefix,*,archive_quality=False,availability=None):
         st.html(TABLE_STYLE)
         with st.container(key=prefix+"_r237_responsive_grid"):
             widths=[.8,3.8,1.65,1.0,2.1,1.35]
-            for area,heading in zip(st.columns(widths),l[:6]):area.markdown("**"+heading+"**")
+            for i,(area,heading) in enumerate(zip(st.columns(widths),l[:6])):
+                area.markdown("**"+heading+"**",help=l[16] if i==5 else al[1] if i==1 and availability is not None else None)
             for r in matches[(page-1)*PAGE_SIZE:page*PAGE_SIZE]:
                 with st.container(key=prefix+"_row_"+r.code.encode().hex()):
                     a,b,c,d,e,f=st.columns(widths,vertical_alignment="center")
                     token=r.code.encode().hex()
-                    _checkbox(a,state,key,r.code,prefix+"_v_"+token,disabled=r.code in outside,help=r.description)
+                    status=availability.get(r.code) if availability is not None else None
+                    _checkbox(a,state,key,r.code,prefix+"_v_"+token,disabled=r.code in outside,
+                              help=parameter_help(r,status,locale))
                     b.write(name(r,locale))
-                    if availability is not None and r.code in availability:
-                        b.caption(availability_label(availability[r.code],locale))
+                    if status is not None and status.status in ("partial","outside"):
+                        b.caption(al[5] if status.status=="partial" else al[6])
                     c.write(r.code)
                     d.write(r.unit)
                     e.write(stat(r,locale))
@@ -403,6 +434,7 @@ def render(st,rows,prefix,*,archive_quality=False,availability=None):
         if any(os.environ.get(k) for k in ("IGE_R235HF1_BROWSER","IGE_R235_BROWSER_COUNTRY","IGE_R235A_BROWSER","IGE_R235C_BROWSER","IGE_R233C3_BROWSER","IGE_R235Q_CLOUD_BROWSER")):
             with st.container(key=prefix+"_table_receipt"):
                 st.caption(json.dumps(dict(selected=list(selected),flags=list(flags),
+                    full_runs=state.get("_r244f_full_runs"),
                     eligible=[r.code for r in eligible],visible=[r.code for r in matches],
                     rows=[dict(code=r.code,name=name(r,locale),unit=r.unit,statistic=stat(r,locale),quality=r.quality,
                                availability=availability[r.code].status if availability is not None and r.code in availability else None) for r in rows]),ensure_ascii=False,sort_keys=True))

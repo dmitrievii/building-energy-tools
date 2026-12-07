@@ -115,7 +115,8 @@ async function selectStationByName(page,frame,stationName,stationId){
   await frame.locator('.st-key-_r231_geosphere_station_receipt').getByText('ID: '+stationId,{exact:true}).waitFor({state:'visible',timeout:60000});
   await frame.getByRole('heading',{name:stationName,exact:true}).filter({visible:true}).first().waitFor({state:'visible',timeout:60000});
   await chooseNative(frame,'r235_at_'+stationId+'_resolution','10 min');
-  await frame.locator('.st-key-_r235_at_resource').getByText('klima-v2-10min',{exact:true}).waitFor({state:'visible',timeout:60000});
+  // The exact station + collection-qualified table key proves resource
+  // selection without requiring a technical caption in the public UI.
   await frame.locator('.st-key-'+variableKey+'__i18n_en').filter({visible:true}).waitFor({state:'visible',timeout:60000});
   return {frame,metadata:{ID:stationId,Station:stationName,provider:'geosphere',collection:'klima-v2-10min'}};
 }

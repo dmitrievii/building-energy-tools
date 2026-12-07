@@ -161,10 +161,7 @@ def render_controls(st,adapter,station_id,activate,*,widget_prefix=""):
     high=max((pd.Timestamp(c.end_utc)-pd.Timedelta(seconds=1)).date() for c in spans)
     default_start=max(low,(pd.Timestamp(high)-pd.DateOffset(years=30 if key.resolution==Resolution.ANNUAL else 1)).date())
     prefix=widget_prefix+"r234d_"+station_id+"_"+key.collection
-    st.caption(labels[5])
-    st.caption(labels[6])
-    st.caption(key.collection+" · "+low.isoformat()+" … "+high.isoformat())
-    from .measured_session import date_control,request_receipt
+    from .measured_session import date_control
     a,b=st.columns(2)
     first=date_control(a,state,labels[1],default_start,min_value=low,max_value=high,key=prefix+"_from")
     last=date_control(b,state,labels[2],high,min_value=low,max_value=high,key=prefix+"_through")
@@ -175,12 +172,12 @@ def render_controls(st,adapter,station_id,activate,*,widget_prefix=""):
         return
     st.caption(start.date().isoformat()+" → "+(stop-pd.Timedelta(days=1)).date().isoformat())
     variables={v.native_id:v for v in adapter.variables(station)}
-    from .measured_variable_table import render,dwd_rows
+    from .measured_variable_table import render_request_table,dwd_rows
     from .measured_parameter_order import dwd_availability
     rows=dwd_rows(key,variables)
-    selected,flags=render(st,rows,prefix,archive_quality=True,
-        availability=dwd_availability(adapter,station,rows,first,last))
-    request_receipt(st,prefix,first,last,selected)
+    selected,flags=render_request_table(st,rows,prefix,first,last,archive_quality=True,
+        availability=dwd_availability(adapter,station,rows,first,last),
+        source_details=(key.collection+" · "+low.isoformat()+" … "+high.isoformat(),labels[5],labels[6]))
     if st.button(labels[4],type="primary",key=prefix+"_load"):
         if not selected:
             st.warning(labels[7])

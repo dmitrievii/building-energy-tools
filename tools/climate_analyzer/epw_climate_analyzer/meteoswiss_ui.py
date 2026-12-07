@@ -221,24 +221,25 @@ def render_controls(st,bundle,row,activate,*,widget_prefix=""):
     res=localized_selectbox(st,state,label[0],resolutions,key=key+"_resolution",
         index=resolutions.index("h") if "h" in resolutions else 0,format_func=res_names.get)
     variables=variables_for(bundle,windows,res)
-    with st.container(key=widget_prefix+"_r233c3_selected_resolution"):
-        st.caption(n.dataset_key+":"+sid+":"+res)
+    from .measured_service import qualification_receipts
+    if qualification_receipts():
+        with st.container(key=widget_prefix+"_r233c3_selected_resolution"):
+            st.caption(n.dataset_key+":"+sid+":"+res)
     if not variables:
         st.warning(label[13]);return
     low,high=reference_dates(variables,windows)
     default_start=max(low,(pd.Timestamp(high)-pd.DateOffset(years=30 if res=="y" else 1)).date())
     k=key+"_"+res
-    st.caption(label[6])
-    st.caption(label[12])
-    from .measured_session import date_control,request_receipt
+    from .measured_session import date_control
     a,b=st.columns(2)
     first=date_control(a,state,label[1],default_start,min_value=low,max_value=high,key=k+"_from")
     last=date_control(b,state,label[2],high,min_value=low,max_value=high,key=k+"_through")
-    from .measured_variable_table import render,swiss_rows
+    from .measured_variable_table import render_request_table,swiss_rows
     from .measured_parameter_order import swiss_availability
     rows=swiss_rows(n.key,variables)
-    selected,flags=render(st,rows,k,availability=swiss_availability(rows,windows,first,last))
-    request_receipt(st,k,first,last,selected)
+    selected,flags=render_request_table(st,rows,k,first,last,
+        availability=swiss_availability(rows,windows,first,last),
+        source_details=(n.dataset_key+":"+sid+":"+res,label[6],label[12]))
     if st.button(label[4],type="primary",key=k+"_load"):
         if not selected:
             st.warning(label[7]);return
