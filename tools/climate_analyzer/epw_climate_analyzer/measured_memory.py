@@ -91,6 +91,8 @@ def operation(stage,extra,*,state=None):
     outer=not getattr(_LOCAL,"depth",0)
     if not _LOCK.acquire(blocking=False):
         raise AdmissionError("Another measured-climate operation is using the shared memory budget. Retry after it completes.")
+    previous_state=getattr(_LOCAL,"state",None)
+    if state is not None:_LOCAL.state=state
     _LOCAL.depth=getattr(_LOCAL,"depth",0)+1
     try:
         receipt=require(extra,stage,state=state,recover=outer)
@@ -98,6 +100,7 @@ def operation(stage,extra,*,state=None):
         yield receipt
     finally:
         _LOCAL.depth-=1
+        _LOCAL.state=previous_state
         _LOCK.release()
 
 def checkpoint(stage,extra=16*MIB):
@@ -154,3 +157,9 @@ def native_download(st,frame,label,filename,key,serialize):
     payload=serialize()
     checkpoint("Native CSV download buffer",len(payload)*2+8*MIB)
     st.download_button(label,payload,file_name=filename,mime="text/csv",key=key,on_click="ignore")
+
+
+def active_state(dataset):
+    """Only an activated, session-owned measured source admits persistent science."""
+    state=getattr(_LOCAL,"state",None)
+    return state if state is not None and state.get("active_canonical_climate") is dataset else None

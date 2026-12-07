@@ -4,7 +4,8 @@ A reference timestamp is not an interval certificate. This module owns only
 the projection, descriptive admissibility and source provenance. The existing
 explorer owns the controls and chart kernels; source frames are never mutated.
 """
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, replace, field as dataclass_field
+from functools import cached_property
 import os
 import pandas as pd
 import numpy as np
@@ -66,11 +67,15 @@ class ReferencePolicy:
     unit:str
     resolution:str="hourly"
     source_statistic:str="provider_reference_value"
+    _matrix_loader:object=dataclass_field(default=None,repr=False,compare=False)
+    @cached_property
+    def resolved_heatmap(self):
+        return (self.matrix,self.heatmap_reference) if self._matrix_loader is None else self._matrix_loader()
     def heatmap_dimensions(self):
         # The existing scientific hour gate remains authoritative. Calendar
         # comparison needs only valid native reference labels, not hours.
         if self.circular or self.source_statistic=="category" or self.resolution=="annual":return ()
-        return (("Hour of day","Year") if self.matrix is not None else ("Year",))
+        return (("Hour of day","Year") if self.resolved_heatmap[0] is not None else ("Year",))
     def heatmap_periods(self,comparison):
         if comparison not in self.heatmap_dimensions():raise ValueError("Unadmitted heatmap dimension")
         return ("Month",) if self.resolution=="monthly" else ("Day","Week","Month")
@@ -95,10 +100,11 @@ class ReferencePolicy:
         if period not in self.heatmap_periods(comparison) or statistic not in self.heatmap_statistics(column,period,comparison):
             raise ValueError("Unadmitted reference heatmap configuration")
         if comparison=="Hour of day":
-            if period=="Day":return self.matrix
+            matrix=self.resolved_heatmap[0]
+            if period=="Day":return matrix
             # Reuse only occupied, previously qualified hour cells. No
             # inference of an hour from unqualified sub-hourly observations.
-            occupied=self.matrix.T.stack()
+            occupied=matrix.T.stack()
             idx=pd.DatetimeIndex(pd.to_datetime(occupied.index.get_level_values(0),format="%Y-%m-%d",utc=True))+pd.to_timedelta(occupied.index.get_level_values(1),unit="h")
             data=pd.DataFrame({column:occupied.to_numpy()},index=idx)
             data=with_time_basis(data,CHRONOLOGICAL,copy=False)
@@ -164,7 +170,7 @@ def chart_options(field):
             charts.extend(("Monthly boxplot","Monthly violin plot"))
     return tuple(charts)
 
-def admission(field,frame):
+def admission(field,frame,*,lazy=False,dataset=None):
     circular="direction" in field.quantity or field.statistic in ("direction","paired_max_direction")
     fixed=field.resolution in ("10min","hourly")
     scalar=not circular and field.statistic!="category"
@@ -172,22 +178,34 @@ def admission(field,frame):
     descriptive=not field.native_only and fixed and scalar and state and field.statistic in SCALAR_STATS
     periods=("Native","Daily","Weekly","Monthly","Seasonal","Annual") if descriptive else ("Native",)
     charts=chart_options(field)
-    matrix=mode=None
-    if scalar:
+    def load_matrix():
+        if not scalar:return None,None
+        matrix=mode=None
         try:
-            frame=observed_plot_frame(frame,field.quantity)
-            # Preserve the already-qualified provider reference/physical-window
-            # distinction. The canonical heatmap kernel consumes this matrix.
-            selected=replace(field,values=frame[field.quantity],
-                bounds=None if field.bounds is None else field.bounds.loc[frame.index])
+            frame_view=observed_plot_frame(frame,field.quantity)
+            selected=replace(field,values=frame_view[field.quantity],
+                bounds=None if field.bounds is None else field.bounds.loc[frame_view.index])
             native_matrix,mode=science.heatmap_matrix(selected)
-            if not native_matrix.empty:
-                # Provider operator: date rows × hour columns. Canonical
-                # renderer: hour rows × date columns. Do not mix the axes.
-                matrix=canonical_heatmap_layout(native_matrix)
+            if not native_matrix.empty:matrix=canonical_heatmap_layout(native_matrix)
         except ValueError:
             matrix=mode=None
-    return ReferencePolicy(tuple(charts),periods,matrix,mode,circular,field.unit,field.resolution,field.statistic)
+        return matrix,mode
+    def load_cached_matrix():
+        if dataset is None:return load_matrix()
+        from hashlib import sha256
+        from .scientific_cache import cached
+        idx=pd.DatetimeIndex(frame.index)
+        # Exact selected coordinate sequence, not merely first/last dates.
+        # Month/hour exclusions and differing clock representations matter.
+        key=(field.code,field.quantity,field.statistic,field.resolution,str(idx.dtype),
+             str(idx.tz),sha256(np.ascontiguousarray(idx.asi8).view(np.uint8)).digest())
+        def clone(result):
+            matrix,mode=result
+            return (None if matrix is None else matrix.copy(deep=True),mode)
+        return cached(dataset,"reference_heatmap",key,load_matrix,clone)
+    matrix,mode=(None,None) if lazy else load_matrix()
+    return ReferencePolicy(tuple(charts),periods,matrix,mode,circular,field.unit,field.resolution,
+        field.statistic,load_cached_matrix if lazy else None)
 
 def domain_title(page,field):
     if page=="Solar and Radiation":return "Solar radiation"
@@ -286,7 +304,9 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
                         variable_specs={label:derived[label]})
     field=available[code]
     prefix=domain_title(page,field)
-    frame=filter_frame(project(field))
+    from .scientific_cache import frame as cached_frame
+    projection=cached_frame(dataset,"reference_projection",(field.code,field.quantity,field.statistic,field.resolution),lambda:project(field))
+    frame=filter_frame(projection)
     if frame.empty or not frame[field.quantity].notna().any():
         st.info(t[2]);return
     filtered_frame=frame
@@ -295,7 +315,7 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
     state["_active_filtered_export_df"]=filtered_frame[[field.quantity]].rename_axis("reference_label")
     frame=observed_plot_frame(frame,field.quantity,categorical=field.statistic=="category")
     if frame.empty:st.info(t[2]);return
-    policy=admission(field,frame)
+    policy=admission(field,frame,lazy=True,dataset=dataset)
     # No generic hourly climate-summary or synthesis calculations are invoked
     # to build the report context for a reference-statistics figure.
     set_context(state,page=page,source=dataset.display_name,

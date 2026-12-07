@@ -208,7 +208,7 @@ def prepare_historical_native_analysis_frame(
     return data
 
 
-def prepare_historical_analysis_frame(
+def _prepare_historical_analysis_frame(
     dataset: CanonicalClimateDataset,
     *,
     include_psychrometrics: bool = False,
@@ -283,3 +283,26 @@ def prepare_historical_analysis_frame(
     data.attrs["canonical_calendar_mode"] = dataset.temporal.calendar_mode
     data.attrs["canonical_timezone_name"] = dataset.temporal.timezone_name
     return data
+
+
+def prepare_historical_analysis_frame(
+    dataset: CanonicalClimateDataset,
+    *,
+    include_psychrometrics: bool = False,
+    calculate_inverse_psychrometrics: bool = True,
+    include_solar: bool = False,
+    fallback_pressure_pa: float = DEFAULT_PRESSURE_PA,
+    pressure_override_pa: float | None = None,
+    analysis_clock_mode: AnalysisClockMode = SOURCE_TIME,
+    local_timezone_name: str | None = None,
+    standard_utc_offset_hours: float | None = None,
+) -> pd.DataFrame:
+    """Reuse exact prepared scientific results for the current activated source."""
+    from .scientific_cache import frame
+    options=dict(include_psychrometrics=include_psychrometrics,
+        calculate_inverse_psychrometrics=calculate_inverse_psychrometrics,
+        include_solar=include_solar,fallback_pressure_pa=fallback_pressure_pa,
+        pressure_override_pa=pressure_override_pa,analysis_clock_mode=analysis_clock_mode,
+        local_timezone_name=local_timezone_name,standard_utc_offset_hours=standard_utc_offset_hours)
+    return frame(dataset,"historical_preparation",tuple(options.items()),
+        lambda:_prepare_historical_analysis_frame(dataset,**options))
