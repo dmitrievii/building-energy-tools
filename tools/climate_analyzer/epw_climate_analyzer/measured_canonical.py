@@ -170,7 +170,7 @@ def chart_options(field):
             charts.extend(("Monthly boxplot","Monthly violin plot"))
     return tuple(charts)
 
-def admission(field,frame,*,lazy=False):
+def admission(field,frame,*,lazy=False,dataset=None):
     circular="direction" in field.quantity or field.statistic in ("direction","paired_max_direction")
     fixed=field.resolution in ("10min","hourly")
     scalar=not circular and field.statistic!="category"
@@ -190,9 +190,22 @@ def admission(field,frame,*,lazy=False):
         except ValueError:
             matrix=mode=None
         return matrix,mode
+    def load_cached_matrix():
+        if dataset is None:return load_matrix()
+        from hashlib import sha256
+        from .scientific_cache import cached
+        idx=pd.DatetimeIndex(frame.index)
+        # Exact selected coordinate sequence, not merely first/last dates.
+        # Month/hour exclusions and differing clock representations matter.
+        key=(field.code,field.quantity,field.statistic,field.resolution,str(idx.dtype),
+             str(idx.tz),sha256(np.ascontiguousarray(idx.asi8).view(np.uint8)).digest())
+        def clone(result):
+            matrix,mode=result
+            return (None if matrix is None else matrix.copy(deep=True),mode)
+        return cached(dataset,"reference_heatmap",key,load_matrix,clone)
     matrix,mode=(None,None) if lazy else load_matrix()
     return ReferencePolicy(tuple(charts),periods,matrix,mode,circular,field.unit,field.resolution,
-        field.statistic,load_matrix if lazy else None)
+        field.statistic,load_cached_matrix if lazy else None)
 
 def domain_title(page,field):
     if page=="Solar and Radiation":return "Solar radiation"
@@ -302,7 +315,7 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
     state["_active_filtered_export_df"]=filtered_frame[[field.quantity]].rename_axis("reference_label")
     frame=observed_plot_frame(frame,field.quantity,categorical=field.statistic=="category")
     if frame.empty:st.info(t[2]);return
-    policy=admission(field,frame,lazy=True)
+    policy=admission(field,frame,lazy=True,dataset=dataset)
     # No generic hourly climate-summary or synthesis calculations are invoked
     # to build the report context for a reference-statistics figure.
     set_context(state,page=page,source=dataset.display_name,
