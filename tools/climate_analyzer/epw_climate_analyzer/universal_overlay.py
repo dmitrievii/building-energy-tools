@@ -112,7 +112,11 @@ def filter_anchor(frame, fields, variables, resolution):
     # This is only a coordinate index, never a physical series or an export.
     # Reference modes intentionally use chronological labels.
     anchor.attrs["r237_reference_resolution"] = resolution or "hourly"
-    return add_calendar_columns(anchor)
+    # This coordinate-only frame is consumed by sidebar_filters, not science.
+    # The filter uses only month_index, hour_of_day and the datetime index.
+    anchor["month_index"]=idx.month
+    anchor["hour_of_day"]=idx.hour
+    return anchor
 
 def restrict(frame, fields, labels):
     """Apply the one global label selection without joining or filling values."""
@@ -158,13 +162,28 @@ def _native_trace(field, spec, table):
     previous = None
     category = field.statistic == "category"
     circular = "direction" in field.quantity or field.statistic in ("direction", "paired_max_direction")
-    for row in table.itertuples(index=False):
-        expected = _next_label(previous, field.resolution) if previous is not None else None
-        if previous is not None and (expected is None or row.timestamp > expected):
-            x.append(None); y.append(None)
-        x.append(row.timestamp)
-        y.append(None if pd.isna(row.value) else str(row.value) if category else float(row.value))
-        previous = row.timestamp
+    idx=pd.DatetimeIndex(table.timestamp)
+    # Large fixed-cadence traces: vectorized gap detection and native arrays.
+    # Preserve exact timezone labels, missing records and explicit gap breaks.
+    # Calendar offsets and sub-microsecond timestamps keep the old exact path.
+    minutes={"10min":10,"hourly":60}.get(field.resolution)
+    if len(table)>4096 and minutes is not None and not category and not idx.nanosecond.any():
+        gap=np.zeros(len(idx),dtype=bool)
+        gap[1:]=(idx[1:]-idx[:-1])>pd.Timedelta(minutes=minutes)
+        positions=np.arange(len(idx),dtype=np.int64)+np.cumsum(gap)
+        n=len(idx)+int(gap.sum())
+        x=np.empty(n,dtype=object);x.fill(None)
+        x[positions]=idx.to_pydatetime()
+        y=np.full(n,np.nan,dtype=float)
+        y[positions]=table.value.to_numpy(dtype=float,na_value=np.nan)
+    else:
+        for row in table.itertuples(index=False):
+            expected = _next_label(previous, field.resolution) if previous is not None else None
+            if previous is not None and (expected is None or row.timestamp > expected):
+                x.append(None); y.append(None)
+            x.append(row.timestamp)
+            y.append(None if pd.isna(row.value) else str(row.value) if category else float(row.value))
+            previous = row.timestamp
     dash, width, opacity = ts._validate_style(spec)
     color = spec.color or metric_color(field.quantity)
     mode = "markers" if category or circular else ("lines+markers" if len(table) <= 300 else "lines")

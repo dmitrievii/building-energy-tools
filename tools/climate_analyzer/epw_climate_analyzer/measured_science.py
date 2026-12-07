@@ -370,7 +370,7 @@ def _at(dataset):
         except (ValueError,KeyError) as exc:refused[code]=str(exc)
     return out,refused
 
-def fields(dataset):
+def _fields(dataset):
     if dataset.data.attrs.get("r233c3_native_only"):return _swiss(dataset)
     if dataset.climate_id.startswith("dwd:"):return _dwd(dataset)
     if dataset.climate_id.startswith("geosphere:"):
@@ -379,6 +379,17 @@ def fields(dataset):
             return _at_fixed(dataset)
         return _at(dataset)
     return {},{}
+
+def fields(dataset):
+    """Reuse qualified source fields; protect cached values/bounds from mutation."""
+    from dataclasses import replace
+    from .scientific_cache import cached
+    def clone(result):
+        values,refused=result
+        return ({key:replace(f,values=f.values.copy(deep=True),
+                 bounds=None if f.bounds is None else f.bounds.copy(deep=True))
+                 for key,f in values.items()},dict(refused))
+    return cached(dataset,"native_fields",(),lambda:_fields(dataset),clone)
 
 def pages(fields):
     from .analytical_coverage import field_group

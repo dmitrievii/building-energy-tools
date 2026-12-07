@@ -178,12 +178,11 @@ def _positive_interval_minutes(index: pd.DatetimeIndex) -> list[int]:
     idx = pd.DatetimeIndex(index).sort_values().unique()
     if len(idx) < 2:
         return []
-    minutes: list[int] = []
-    for delta in idx[1:] - idx[:-1]:
-        value = int(round(float(delta / pd.Timedelta(minutes=1))))
-        if value > 0:
-            minutes.append(value)
-    return minutes
+    import numpy as np
+    # Same nearest-even rounding as Python round, without per-record
+    # Timedelta boxing. Preserve positive-only and median semantics.
+    minutes=np.rint((idx[1:]-idx[:-1])/pd.Timedelta(minutes=1))
+    return minutes[minutes>0].astype(np.int64).tolist()
 
 
 def infer_native_resolution_minutes(index: pd.DatetimeIndex) -> int:

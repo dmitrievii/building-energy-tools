@@ -7116,7 +7116,12 @@ def _r243_render_reference_overlay(dataset,fields=None,*,physical_frame=None):
     frame=physical_frame if physical_frame is not None else pd.DataFrame(index=pd.DatetimeIndex([],tz=dataset.data.index.tz))
     try:
         resolution=universal.reference_resolution(dataset,fields)
-        anchor=universal.filter_anchor(frame,fields,VARIABLES,resolution)
+        from epw_climate_analyzer.scientific_cache import frame as cached_frame
+        # Physical preparation options can change the available derived fields.
+        # Do not reuse a coordinate envelope across different physical inputs.
+        anchor=(universal.filter_anchor(frame,fields,VARIABLES,resolution) if not frame.empty else
+            cached_frame(dataset,"reference_filter_anchor",(resolution,tuple(fields)),
+                         lambda:universal.filter_anchor(frame,fields,VARIABLES,resolution)))
         if anchor.empty:
             st.header(message(st.session_state,"overlay_header"))
             st.info(message(st.session_state,"no_series"));return
