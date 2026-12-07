@@ -233,8 +233,10 @@ class GeoSphereCalendarAdapter(GeoSphereAdapter):
         from .geosphere_extra_fields import native_token_fields
         native_tokens=native_token_fields(geo.parse_parameters(meta),request.variable_ids)
         plans=list(calendar_batches(request,parameters))
+        from .measured_memory import checkpoint
         batches=[]
         for i,(a,b,query) in enumerate(plans,1):
+            checkpoint("GeoSphere calendar next batch")
             geo._emit_progress(self._progress_callback,event="batch_start",
                 completed_batches=i-1,total_batches=len(plans),batch_number=i,query=query)
             batches.extend(_read_batch(spec,request,parameters,a,b,timeout_s=self._timeout_s,native_tokens=native_tokens))

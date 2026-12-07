@@ -236,6 +236,8 @@ def _emit_progress(
     query: Mapping[str, str],
     attempt: int | None = None,
 ) -> None:
+    from .measured_progress import geo_event
+    geo_event(event,completed,total)
     if callback is None:
         return
     payload: dict[str, object] = {
@@ -275,7 +277,9 @@ def fetch_monthly_provider_frame(
     endpoint = geosphere.resource_spec(MONTHLY_RESOURCE_ID).endpoint
     total = len(queries)
 
+    from .measured_memory import checkpoint
     for batch_number, query in enumerate(queries, start=1):
+        checkpoint("GeoSphere monthly next batch")
         _emit_progress(
             progress_callback,
             event="batch_start",

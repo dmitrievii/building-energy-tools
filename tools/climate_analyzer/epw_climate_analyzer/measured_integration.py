@@ -189,12 +189,6 @@ def render_at_controls(st,adapter,row,activate,*,widget_prefix=""):
         st.caption(key.collection)
     station=StationKey(key,sid);actual=adapter._station(station)
     metadata=adapter.metadata(key)
-    # Station-year is an explicit, strict hourly EPW audit, not a calendar
-    # aggregate or part of the ordinary optional-QC variable request. Keep
-    # its existing report/session contract on the main measured route only.
-    if not widget_prefix and key.resolution==Resolution.HOURLY:
-        from .station_year_ui import render_station_year
-        render_station_year(st,actual,metadata)
     params=geo.parse_parameters(metadata);coverage_rows=adapter.coverage(station)
     variables=at_variables(adapter,station,coverage_rows)
     if not variables:st.warning(label[13]);return

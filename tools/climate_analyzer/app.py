@@ -1398,9 +1398,6 @@ def render_geosphere_source() -> None:
         if integrated:
             from epw_climate_analyzer import measured_public_cache as public_cache, measured_session as continuity_ui
             from epw_climate_analyzer import measured_startup as startup
-            # Stable slots survive the initial snapshot and a background refresh.
-            provider_receipt=st.container(key="_r235_provider_admission").empty()
-            network_receipt=st.container(key="_r233c3_network_admission").empty()
             snapshot,cache_receipt=startup.browser_snapshot(st)
             if snapshot is None:return
             if "disk_path" in snapshot:
@@ -1415,10 +1412,14 @@ def render_geosphere_source() -> None:
                     st.caption(json.dumps(cache_receipt,sort_keys=True))
             from epw_climate_analyzer import meteoswiss_ui as swiss
             from epw_climate_analyzer import dwd_universal_ui as dwd
-            for source,error in errors.items():
-                st.warning(source+": "+error)
-            provider_receipt.caption(" · ".join(f"{key}: {len(frame)}" for key,frame in catalogues.items()))
-            network_receipt.caption(" · ".join(f"{key}: {len(catalogues[key])}" for key in swiss_bundles))
+            from epw_climate_analyzer import measured_service as service
+            service.remember(st.session_state,catalogues,cache_receipt,errors)
+            if errors:st.warning(service.labels(st.session_state)[12])
+            if service.qualification_receipts():
+                with st.container(key="_r235_provider_admission"):
+                    st.caption(" · ".join(f"{key}: {len(frame)}" for key,frame in catalogues.items()))
+                with st.container(key="_r233c3_network_admission"):
+                    st.caption(" · ".join(f"{key}: {len(catalogues[key])}" for key in swiss_bundles))
         else:
             try:
                 metadata, supported, stations, catalog, capability_index, parameter_metadata = cached_geosphere_metadata_bundle()
@@ -1435,10 +1436,12 @@ def render_geosphere_source() -> None:
             swiss_catalogues,swiss_bundles,errors=swiss.browser_catalogues()
             catalogues.update(swiss_catalogues)
             providers={**MEASURED_PROVIDERS,**swiss.provider_specs()}
-            for network,error in errors.items():
-                st.warning("MeteoSwiss · "+network+": "+error)
-            with st.container(key="_r233c3_network_admission"):
-                st.caption(" · ".join(f"{key}: {len(catalogues[key])}" for key in swiss_catalogues))
+            from epw_climate_analyzer import measured_service as service
+            service.remember(st.session_state,catalogues,{},errors)
+            if errors:st.warning(service.labels(st.session_state)[12])
+            if service.qualification_receipts():
+                with st.container(key="_r233c3_network_admission"):
+                    st.caption(" · ".join(f"{key}: {len(catalogues[key])}" for key in swiss_catalogues))
         elif not integrated:
             from epw_climate_analyzer.source_parity_longterm_followup import render_hourly_dataset_context
             render_hourly_dataset_context(st)
@@ -1492,6 +1495,8 @@ def render_geosphere_source() -> None:
             selected_provider, selected_id = resolve_measured_station(filtered,selected_group_id)
         else:
             selected_provider, selected_id = resolve_measured_station(filtered,selected_group_id,providers=providers)
+        from epw_climate_analyzer.measured_service import select_station
+        select_station(st.session_state,selected_provider,selected_id)
         if integrated:
             continuity_ui.remember_station(st.session_state,scope,selected_provider,selected_group_id)
             continuity_ui.visit_request(st.session_state,selected_provider,selected_id)
@@ -1722,9 +1727,6 @@ def render_geosphere_source() -> None:
     if native_calendar:
         calendar_ui.render_request(st,calendar_resource,station,metadata,set_active_canonical_climate)
         return
-    if st.session_state.get("geosphere_resource_id") == "klima-v2-1h":
-        from epw_climate_analyzer.station_year_ui import render_station_year
-        render_station_year(st, station, metadata)
 
     today = pd.Timestamp.now(tz="UTC").date()
     parsed_from = pd.to_datetime(station.valid_from, errors="coerce")
@@ -6895,6 +6897,8 @@ def main() -> None:
         return
     if os.environ.get("IGE_R14_BROWSER_QUALIFICATION")=="1":
         render_qualification_snapshot(st,service_area)
+    from epw_climate_analyzer.measured_progress import render_receipt as render_download_receipt
+    render_download_receipt(st)
     profile_diagnostic("report sidebar status",render_report_status,st,report_area)
     if st.session_state.pop("_mem_r12_reset_notice",False):
         st.success(ui_text(st.session_state, "common.reset_notice"))

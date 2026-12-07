@@ -111,12 +111,15 @@ def checkpoint(stage,extra=16*MIB):
     return None
 
 def load(st,label,provider,resolution,first,last,selected,flags,fetch,activate):
-    rows=requested_rows(first,last,resolution)
-    with operation("Measured download",request_bytes(rows,len(selected),provider=provider,flags=len(flags)),state=st.session_state):
-        with st.spinner(label):
+    from .measured_progress import display,emit
+    with display(st,label,provider):
+        rows=requested_rows(first,last,resolution)
+        with operation("Measured download",request_bytes(rows,len(selected),provider=provider,flags=len(flags)),state=st.session_state):
             dataset=fetch()
+            emit("validate")
             frame=dataset.data
             checkpoint("Measured dataset activation",analysis_bytes(len(frame),len(frame.columns)))
+            emit("activate")
             activate(dataset)
     return dataset
 
