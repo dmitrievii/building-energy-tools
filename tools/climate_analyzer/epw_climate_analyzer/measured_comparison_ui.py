@@ -33,18 +33,21 @@ def qualification_memory_payload(state,phase):
         slots=list(compare.basket(state)),protected=compare.KEY in PROTECTED_KEYS,
         caches=[x for x in cache_inventory() if x["cache"] in names])
 
+def qualification_enabled():
+    return any(os.environ.get(k)=="1" for k in ("IGE_R235C_BROWSER","IGE_R235Q_CLOUD_BROWSER","IGE_R244E_BROWSER"))
+
 def qualification_memory(st,phase):
     if os.environ.get("IGE_R235Q_CLOUD_BROWSER")!="1":return
     with st.container(key="_r235q_memory_"+phase):
         st.caption(json.dumps(qualification_memory_payload(st.session_state,phase),sort_keys=True))
 
 
-def render(st,active,render_editor):
+def render(st,active,render_editor,*,show_editor=True,show_results=True,heading=True):
     state=st.session_state;l=labels(state)
-    st.header(l[0]);st.caption(l[24])
-    slot=localized_radio(st,state,l[3],compare.SLOTS,key="r235c_slot",horizontal=True)
+    if heading:st.header(l[0])
     records=compare.basket(state)
-    for k in compare.SLOTS:
+    slot=localized_radio(st,state,l[3],compare.slots(state),key="r235c_slot",horizontal=True) if show_editor or active is not None else None
+    for k in records:
         a,b=st.columns([5,1])
         e=records.get(k)
         a.write(f"**{k}** · "+(e.name+" · "+e.station if e else l[20]))
@@ -58,14 +61,22 @@ def render(st,active,render_editor):
         except ValueError as exc:st.error(str(exc))
     def accept(dataset):
         compare.put(state,slot,compare.entry(dataset))
-    with st.expander(l[22],expanded=True):
-        st.caption(l[4]);render_editor(slot,accept)
+    if show_editor:
+        with st.expander(l[22],expanded=True):
+            st.caption(l[4]);render_editor(slot,accept)
     records=compare.basket(state)
-    size=estimate_bytes(records)
+    size=estimate_bytes((records,state.get("comparison_climate_payloads",[])))
     st.caption(f"{l[21]}: {(size or 0)/MIB:.2f} / {compare.BUDGET/MIB:.0f} MiB")
-    with st.container(key="_r235c_basket_receipt"):
-        st.caption(json.dumps({k:{"station":e.station,"fields":[f.code for f in e.fields]} for k,e in records.items()},sort_keys=True))
+    if qualification_enabled():
+        with st.container(key="_r235c_basket_receipt"):
+            st.caption(json.dumps({k:{"station":e.station,"fields":[f.code for f in e.fields]} for k,e in records.items()},sort_keys=True))
     qualification_memory(st,"basket")
+    if not show_results:return
+    render_results(st,records)
+
+def render_results(st,records):
+    state=st.session_state;l=labels(state)
+    st.caption(l[24])
     if len(records)<2:st.info(l[7]);return
     keys=compare.choices(records)
     if not keys:st.warning(l[8]);return
@@ -125,9 +136,10 @@ def render(st,active,render_editor):
         source_reference=e.source_reference,source_field=selected[k]) for k,e in records.items()},
        "coverage":result["coverage"].to_dict(orient="records")},ensure_ascii=False,indent=2).encode("utf-8"),
        file_name="measured_climate_comparison_sources.json",mime="application/json",key="r235c_provenance")
-    with st.container(key="_r235c_result_receipt"):
-        st.caption(json.dumps({"quantity":key,"slots":list(common),"common_labels":len(common),
-            "joint_valid":len(result["joint"]),"exact":result["exact"],"view":view},sort_keys=True))
+    if qualification_enabled():
+        with st.container(key="_r235c_result_receipt"):
+            st.caption(json.dumps({"quantity":key,"slots":list(common),"common_labels":len(common),
+                "joint_valid":len(result["joint"]),"exact":result["exact"],"view":view},sort_keys=True))
     qualification_memory(st,"plot")
 
 def editor(st,slot,activate,render_filters,render_map):

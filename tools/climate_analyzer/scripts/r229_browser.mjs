@@ -2076,6 +2076,15 @@ async function continuityBrowser(){
  }finally{await context.close();}
 }
 
+async function qualifyComparisonAdmission(p){
+ const nav=p.locator('.st-key-_r220_page_Compare_Climates button').filter({visible:true});
+ assert.equal(await nav.count(),0,'Comparison visible before climate activation');
+ await mode(p,'upload','en');
+ const uploader=p.getByTestId('stMainBlockContainer').getByTestId('stFileUploader');
+ await wait(p,uploader);
+ await uploader.locator('input[type=file]').setInputFiles('../../research/ige_cmip6/at_graz2021_point_original_output_20261102.epw');
+ await p.locator('.st-key-_r223_analyze_epw button').click({timeout:90000});await fileIdle(p);
+}
 async function comparisonMeasuredBrowser(){
  const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900},acceptDownloads:true});
  const p=await context.newPage();const results=[];
@@ -2103,10 +2112,14 @@ async function comparisonMeasuredBrowser(){
  }
  try{
    await p.goto(root);await locale(p,'en');await fileIdle(p);
+   if(process.env.IGE_R244E_BROWSER==='1')await qualifyComparisonAdmission(p);
    const group=p.locator('.st-key-_r219_group_Explore button').filter({visible:true});
    const page=p.locator('.st-key-_r220_page_Compare_Climates button').filter({visible:true});
    await wait(p,group);if(!await page.isVisible()){await group.click();await fileIdle(p);}
    await wait(p,page);await page.click();await fileIdle(p);
+   if(process.env.IGE_R244E_BROWSER==='1'){
+     const measured=p.locator('.st-key-r235c_mode__i18n_en').getByText('Measured climate',{exact:true});await wait(p,measured);await measured.click();await fileIdle(p);
+   }
    for(const spec of specs){
      await pickSlot(spec.slot);
      const ns='measured_compare_'+spec.slot;
@@ -2202,10 +2215,14 @@ async function comparisonMeasuredBrowser(){
      const isolated=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900}});
      try{
        const p2=await isolated.newPage();await p2.goto(root);await locale(p2,'en');
+       if(process.env.IGE_R244E_BROWSER==='1')await qualifyComparisonAdmission(p2);
        const group=p2.locator('.st-key-_r219_group_Explore button');
        const page=p2.locator('.st-key-_r220_page_Compare_Climates button');
        await wait(p2,group);if(!await page.isVisible()){await group.click();await fileIdle(p2);}
        await wait(p2,page);await page.click();await fileIdle(p2);
+       if(process.env.IGE_R244E_BROWSER==='1'){
+         const measured=p2.locator('.st-key-r235c_mode__i18n_en').getByText('Measured climate',{exact:true});await wait(p2,measured);await measured.click();await fileIdle(p2);
+       }
        const b2=p2.locator('.st-key-_r235c_basket_receipt');await wait(p2,b2);
        assert.deepEqual(JSON.parse((await b2.innerText()).trim()),{},'Comparison basket leaked across sessions');
        const m2=p2.locator('.st-key-_r235q_memory_basket');await wait(p2,m2);
@@ -2302,7 +2319,7 @@ async function epwReleaseBrowser(){
    await picker(p,'measured_compare_A','en');
    await wait(p,p.locator('.st-key-_r235c_basket_receipt'));
    await checkpoint('measured-comparison-manager');
-   const typical=modeWidget.getByText('Typical-year / existing comparison',{exact:true});
+   const typical=modeWidget.getByText(process.env.IGE_R244E_BROWSER==='1'?'EPW / typical year':'Typical-year / existing comparison',{exact:true});
    await wait(p,typical);await typical.click();await fileIdle(p);
    await wait(p,manage);
    await checkpoint('legacy-comparison-restored');

@@ -12,7 +12,24 @@ from .byte_cache import estimate_bytes,MIB
 from .geosphere import resource_spec
 
 KEY="_r235c_measured_basket"
-SLOTS=("A","B","C")
+# Dynamic spreadsheet-style source identities; no three-source limit.
+def slot_id(n):
+    if n<0:raise ValueError("Invalid comparison slot")
+    result=""
+    n+=1
+    while n:
+        n,r=divmod(n-1,26)
+        result=chr(65+r)+result
+    return result
+
+def valid_slot(slot):
+    return isinstance(slot,str) and slot.isascii() and slot.isalpha() and slot.isupper() and len(slot)<=6
+
+def slots(state):
+    records=basket(state)
+    n=0
+    while slot_id(n) in records:n+=1
+    return tuple(sorted((*records,slot_id(n)),key=lambda k:(len(k),k)))
 BUDGET=48*MIB
 DRAFTS='_r235q_comparison_draft_history'
 MAX_DRAFTS_PER_SLOT=8
@@ -90,7 +107,7 @@ def entry(dataset):
 
 def visit_draft(state,slot,provider,station):
     from .measured_session import request_prefix
-    if slot not in SLOTS:raise ValueError("Invalid comparison slot")
+    if not valid_slot(slot):raise ValueError("Invalid comparison slot")
     owner="r235c_"+slot+"_"+request_prefix(provider,station)
     history=dict(state.get(DRAFTS,{}))
     entries=[x for x in history.get(slot,()) if x!=owner]+[owner]
@@ -105,9 +122,9 @@ def basket(state):
     return dict(state.get(KEY,{}))
 
 def put(state,slot,record,budget=BUDGET):
-    if slot not in SLOTS or not isinstance(record,Entry):raise ValueError("Invalid comparison slot")
+    if not valid_slot(slot) or not isinstance(record,Entry):raise ValueError("Invalid comparison slot")
     updated=basket(state);updated[slot]=record
-    n=estimate_bytes(updated)
+    n=estimate_bytes((updated,state.get("comparison_climate_payloads",[])))
     if n is None or n>budget:
         raise ValueError("Comparison memory admission refused; reduce interval or variables")
     state[KEY]=updated
@@ -115,6 +132,7 @@ def put(state,slot,record,budget=BUDGET):
 
 def remove(state,slot):
     updated=basket(state);updated.pop(slot,None);state[KEY]=updated
+    history=dict(state.get(DRAFTS,{}));history.pop(slot,None);state[DRAFTS]=history
 
 def choices(entries):
     """Intersection of quantity, physical unit and native resolution.
@@ -138,7 +156,7 @@ def _same_method(records,fields):
 def align(entries,selected,key):
     if len(entries)<2 or set(entries)!=set(selected):raise ValueError("At least two loaded slots required")
     if key not in choices(entries):raise ValueError("Incompatible quantity, unit or native resolution")
-    slots=tuple(k for k in SLOTS if k in entries)
+    slots=tuple(sorted(entries,key=lambda k:(len(k),k)))
     fields=[]
     for slot in slots:
         candidates=[f for f in options(entries[slot],key) if f.code==selected[slot]]
@@ -146,6 +164,8 @@ def align(entries,selected,key):
         fields.append(candidates[0])
     # Reference labels are UTC coordinates, not necessarily observation windows.
     series=[f.values.rename(k).sort_index() for k,f in zip(slots,fields)]
+    from .measured_memory import checkpoint
+    checkpoint("Comparison alignment",32*MIB+sum(len(v) for v in series)*(80+24*len(series)))
     joined=pd.concat(series,axis=1,join="outer").sort_index()
     present=pd.DataFrame({k:joined.index.isin(v.index) for k,v in zip(slots,series)},index=joined.index)
     common=joined.loc[present.all(axis=1)]

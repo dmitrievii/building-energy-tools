@@ -3079,7 +3079,7 @@ def add_to_comparison_basket(name: str, payload: bytes, source: str, display_nam
     from epw_climate_analyzer.i18n.comparison import msg
     locale=get_locale(st.session_state)
     def m(key,**values):return msg(key,locale,**values)
-    payloads = get_comparison_payloads()
+    payloads = list(get_comparison_payloads())
     display = (display_name or name).strip() or name
     duplicate = any(item.get("name") == name and item.get("source") == source for item in payloads)
     if duplicate:
@@ -3094,6 +3094,8 @@ def add_to_comparison_basket(name: str, payload: bytes, source: str, display_nam
             "source": source,
         }
     )
+    from epw_climate_analyzer.universal_comparison import admit_payloads
+    admit_payloads(st.session_state,payloads)
     save_comparison_payloads(payloads)
 
 
@@ -3144,7 +3146,7 @@ def load_comparison_datasets(
     return datasets
 
 
-def render_r223_epw_comparison_basket(active_file: ClimateFilePayload | None) -> None:
+def render_r223_epw_comparison_basket(active_file: ClimateFilePayload | None, *, show_editor=True, unified=False) -> None:
     """Render controls for adding, renaming and removing comparison climates."""
     # The shared catalogue browser owns lazy map dependencies; direct
     # navigation remains safe without first visiting Find climate.
@@ -3153,53 +3155,59 @@ def render_r223_epw_comparison_basket(active_file: ClimateFilePayload | None) ->
     from epw_climate_analyzer.i18n.comparison import msg
     locale=get_locale(st.session_state)
     def m(key,**values):return msg(key,locale,**values)
-    st.subheader(m("selection"))
-    st.write(m("intro"))
-    st.caption(m("add_intro"))
+    if not unified:
+        st.subheader(m("selection"))
+        st.write(m("intro"))
+        st.caption(m("add_intro"))
 
     col_a, col_b, col_c = st.columns([1, 1, 1])
     with col_a:
         if active_file is not None and st.button(m("add_active"), type="secondary"):
-            add_to_comparison_basket(active_file.name, active_file.payload, active_file.source, active_file.name)
-            st.rerun()
+            try:
+                add_to_comparison_basket(active_file.name, active_file.payload, active_file.source, active_file.name)
+            except ValueError as exc:st.error(str(exc))
+            else:st.rerun()
     with col_b:
-        if st.button(m("remove_all"), type="secondary"):
+        if not unified and st.button(m("remove_all"), type="secondary"):
             clear_comparison_basket()
             st.rerun()
     with col_c:
-        st.write(m("selected",count=str(len(get_comparison_payloads()))))
+        if not unified:st.write(m("selected",count=str(len(get_comparison_payloads()))))
 
-    uploaded = st.file_uploader(
-        m("upload"),
-        type=["epw"],
-        accept_multiple_files=True,
-        key="comparison_local_epw_upload",
-    )
-    if uploaded:
-        if st.button(m("add_upload"), type="primary"):
-            for file in uploaded:
-                add_to_comparison_basket(file.name, file.getvalue(), "Local comparison upload | user-provided EPW | transient session", file.name)
-            st.rerun()
+    if show_editor:
+        uploaded = st.file_uploader(
+            m("upload"),
+            type=["epw"],
+            accept_multiple_files=True,
+            key="comparison_local_epw_upload",
+        )
+        if uploaded:
+            if st.button(m("add_upload"), type="primary"):
+                try:
+                    for file in uploaded:
+                        add_to_comparison_basket(file.name, file.getvalue(), "Local comparison upload | user-provided EPW | transient session", file.name)
+                except ValueError as exc:st.error(str(exc))
+                else:st.rerun()
 
-    # Catalogue loading and map dependencies stay opt-in.
-    if st.checkbox(m("add_station"),key="comparison_enable_station_browser"):
-        try:
-            catalog = cached_station_catalog()
-        except Exception as exc:
-            st.error(m("catalog_error",error=str(exc)))
-            catalog = pd.DataFrame()
-        if catalog.empty:
-            st.warning(m("no_catalog"))
-        else:
-            def add_selected(result, source_text, selected):
-                display=f"{selected.get('name', result.file_name)} — {selected.get('country', '')}"
-                add_to_comparison_basket(result.file_name, result.payload, source_text, display)
+        # Catalogue loading and map dependencies stay opt-in.
+        if st.checkbox(m("add_station"),key="comparison_enable_station_browser"):
+            try:
+                catalog = cached_station_catalog()
+            except Exception as exc:
+                st.error(m("catalog_error",error=str(exc)))
+                catalog = pd.DataFrame()
+            if catalog.empty:
+                st.warning(m("no_catalog"))
+            else:
+                def add_selected(result, source_text, selected):
+                    display=f"{selected.get('name', result.file_name)} — {selected.get('country', '')}"
+                    add_to_comparison_basket(result.file_name, result.payload, source_text, display)
 
-            render_climate_catalogue_browser(
-                catalog, namespace="comparison", on_download=add_selected,
-                action_label=m("download_station"), downloading_label=m("downloading"),
-                download_error=lambda exc:m("station_error",error=str(exc)),
-            )
+                render_climate_catalogue_browser(
+                    catalog, namespace="comparison", on_download=add_selected,
+                    action_label=m("download_station"), downloading_label=m("downloading"),
+                    download_error=lambda exc:m("station_error",error=str(exc)),
+                )
 
     payloads = get_comparison_payloads()
     if payloads:
@@ -3662,7 +3670,7 @@ def render_compare_data_quality(climates: list[ClimateDataset], reference_name: 
     render_plot(fig,note)
 
 
-def render_r223_epw_comparison(active_file: ClimateFilePayload | None, pressure_mode: str, custom_pressure_pa: float | None, active_pressure: float) -> None:
+def render_r223_epw_comparison(active_file: ClimateFilePayload | None, pressure_mode: str, custom_pressure_pa: float | None, active_pressure: float, *, manager=None, measured_records=None) -> None:
     """Render the selected comparison sub-tab, loading only its required data."""
     from epw_climate_analyzer.i18n import get_locale
     from epw_climate_analyzer.i18n.comparison import msg
@@ -3685,6 +3693,7 @@ def render_r223_epw_comparison(active_file: ClimateFilePayload | None, pressure_
         "Difference to reference",
         "Data quality",
     ]
+    if measured_records:labels=labels[:2]
     # Store canonical view identity independently of translated tab labels.
     state=st.session_state
     preferred=state.get("_comparison_active_view","Manage climates" if len(payloads)<2 else "Summary")
@@ -3694,13 +3703,18 @@ def render_r223_epw_comparison(active_file: ClimateFilePayload | None, pressure_
     if active_index is not None:state["_comparison_active_view"]=labels[active_index]
     if tabs[0].open:
         with tabs[0]:
-            render_r223_epw_comparison_basket(active_file)
+            if manager is None:render_r223_epw_comparison_basket(active_file)
+            else:manager()
         return
 
     active_index = next((i for i, tab in enumerate(tabs) if tab.open), None)
     if active_index is None:
         return
     with tabs[active_index]:
+        if measured_records:
+            from epw_climate_analyzer import universal_comparison as unified
+            unified.render_analysis(st,payloads,measured_records)
+            return
         if len(payloads) < 2:
             st.info(m("two"))
             return
@@ -6923,33 +6937,33 @@ def main() -> None:
 
     from epw_climate_analyzer import measured_comparison as measured_compare
     if measured_compare.enabled():
+        from epw_climate_analyzer import universal_comparison as unified
         state=st.session_state
-        if active_file is None and active_canonical is None:
-            allowed=("Climate File Source","Compare Climates")
-            if state.get(NAVIGATION_KEY) not in allowed:state[NAVIGATION_KEY]="Climate File Source"
-            if state.get(NAVIGATION_KEY)!="Compare Climates":
-                _sidebar_layout.render_navigation(st,allowed,_r219_nav_area)
-            else:state["_r219_available_pages"]=allowed
-        if state.get(NAVIGATION_KEY)=="Compare Climates":
-            # Native measured data never enter the legacy typical-year
-            # conversion path. EPW comparison is still independently available.
-            if active_file is not None:
-                from epw_climate_analyzer.measured_comparison_ui import labels
-                from epw_climate_analyzer.i18n.widgets import localized_radio
-                l=labels(state)
-                mode=localized_radio(st,state,l[0],["epw","measured"],key="r235c_mode",
-                    horizontal=True,format_func=lambda x:l[1] if x=="measured" else l[2])
-            else:mode="measured"
-            if mode=="measured":
-                allowed=state.get("_r219_available_pages",NAVIGATION_PAGES)
-                if "Compare Climates" not in allowed:allowed=(*allowed,"Compare Climates")
-                _sidebar_layout.render_navigation(st,allowed,_r219_nav_area)
-                from epw_climate_analyzer.measured_memory import operation,analysis_bytes
-                records=measured_compare.basket(state)
-                extra=sum(analysis_bytes(max((len(f.values) for f in e.fields),default=0),len(e.fields)) for e in records.values())
-                with operation("Measured comparison",extra,state=state):
-                    _r235c_render(active_canonical)
-                return
+        available=unified.navigation_available(state,active_file,active_canonical)
+        if not available and state.get(NAVIGATION_KEY)=="Compare Climates":
+            state[NAVIGATION_KEY]="Climate File Source"
+        if active_file is None and active_canonical is None and state.get(NAVIGATION_KEY)!="Compare Climates":
+            _sidebar_layout.render_navigation(st,("Climate File Source",),_r219_nav_area)
+        if available and state.get(NAVIGATION_KEY)=="Compare Climates":
+            allowed=state.get("_r219_available_pages",NAVIGATION_PAGES)
+            if "Compare Climates" not in allowed:allowed=(*allowed,"Compare Climates")
+            _sidebar_layout.render_navigation(st,allowed,_r219_nav_area)
+            from epw_climate_analyzer.measured_memory import operation
+            records=measured_compare.basket(state)
+            from epw_climate_analyzer import measured_comparison_ui as compare_ui
+            def manager():
+                unified.render_manager(st,active_file,active_canonical,
+                    render_r223_epw_comparison_basket,
+                    lambda slot,accept:compare_ui.editor(st,slot,accept,render_station_catalogue_filters,_r235c_map))
+            _ensure_analysis_dependencies(include_solar=False,include_comparison=True)
+            pressure_mode,custom_pressure=_sidebar_layout.pressure_selection(st,"Compare Climates",[
+                "Normal pressure: 101325 Pa","EPW station pressure with fallback median",
+                "Altitude-derived standard atmosphere pressure","Custom constant pressure"],
+                source="epw",default=1)
+            with operation("Universal climate comparison",unified.working_bytes(state),state=state):
+                render_r223_epw_comparison(active_file,pressure_mode,custom_pressure,DEFAULT_PRESSURE_PA,
+                    manager=manager,measured_records=records)
+            return
 
     if active_file is None and active_canonical is None:
         _r219_climate_area.caption(ui_text(st.session_state, "source.no_active"))
