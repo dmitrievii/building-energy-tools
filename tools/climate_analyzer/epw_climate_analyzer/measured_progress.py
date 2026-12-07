@@ -79,24 +79,8 @@ def emit(event,completed=None,total=None,unit=None):
 def geo_event(event,completed,total):
     emit(event,completed,total,"batches")
 
-@contextmanager
-def archive_plan(total):
-    """One exact plan per request, including only eligible source archives."""
-    if total<=0:
-        yield lambda:None
-        return
-    done=0
-    def advance():
-        nonlocal done
-        done+=1
-        emit("batch_complete",done,total,"archives")
-        if done<total:emit("batch_start",done,total,"archives")
-    emit("batch_start",0,total,"archives")
-    yield advance
-    if done==total:emit("load_complete",done,total,"archives")
-
 def archive_counter(total):
-    """Non-context helper for existing synchronous loops; no retention."""
+    """Advance exactly once after each admitted archive has been parsed."""
     done=0
     if total>0:emit("batch_start",0,total,"archives")
     def advance():

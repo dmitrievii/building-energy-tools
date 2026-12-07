@@ -1032,6 +1032,19 @@ async function evidence(p,label,width){
  await fs.writeFile(out+'/full-app.json',JSON.stringify(rows,null,2));
 }
 
+async function verifyMeasuredProgress(p,provider){
+ if(process.env.IGE_R244C_BROWSER!=='1')return;
+ const locator=p.locator('.st-key-_r244c_download_receipt').filter({visible:true});
+ await wait(p,locator);
+ const receipt=JSON.parse((await locator.innerText()).trim());
+ assert.equal(receipt.provider,provider);
+ assert.equal(receipt.phase,'success');
+ assert.ok(Number.isInteger(receipt.total)&&receipt.total>0);
+ assert.equal(receipt.completed,receipt.total);
+ assert.equal(receipt.unit,provider==='geosphere'?'batches':'archives');
+ assert.ok(receipt.events>=5);
+ await fs.writeFile(out+'/r244c-progress-'+provider+'.json',JSON.stringify(receipt,null,2));
+}
 async function swissBrowser(){
  const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900},acceptDownloads:true});
  const p=await context.newPage();const results=[];
@@ -1126,6 +1139,7 @@ async function swissBrowser(){
    if(process.env.IGE_R235HF1_BROWSER==='1')await qualifyOptionalQC(p,key+'_y_variables','en','tre200y0 [°C]');
    await p.locator('.st-key-'+key+'_y_load button').click();
    await fileIdle(p);
+   await verifyMeasuredProgress(p,'meteoswiss');
    const download=await nativeSourceButton(p);
    const pending=p.waitForEvent('download',{timeout:120000});await download.click();
    const file=await pending;assert.equal(file.suggestedFilename(),'meteoswiss_smn_BER_y.csv');
@@ -1766,13 +1780,26 @@ async function integratedBrowser(country){
      if(country==='AUT'){
        await wait(p,p.locator('.st-key-_r235_at_resource').getByText(collection,{exact:true}));
        const stationYear=p.locator('.st-key-ige_h1_load_year button').filter({visible:true});
-       if(collection==='klima-v2-1h')await wait(p,stationYear);
-       else assert.equal(await stationYear.count(),0,'Station-year must only be available in the hourly route');
+       assert.equal(await stationYear.count(),0,'Station-year belongs only in Service & Diagnostics');
      }
      assert.equal((await receipt.innerText()).trim(),expected);
      await verifyHighlight(p,'geosphere',{providerId:spec.id});
      results.push({country,provider:spec.provider,station:spec.id,collection,status:'PASS'});
      await fs.writeFile(out+'/r235-'+country+'.json',JSON.stringify(results,null,2));
+   }
+   if(country==='AUT'&&process.env.IGE_R244C_BROWSER==='1'){
+     const service=p.locator('.st-key-_r219_service_button button').filter({visible:true});
+     await wait(p,service);await service.click();await fileIdle(p);
+     await wait(p,p.getByText('Measured climate catalogue',{exact:true}));
+     await wait(p,p.getByText(/Catalogue age:/));
+     const audit=p.locator('.st-key-_r244c_open_station_audit').filter({visible:true});
+     await wait(p,audit);await audit.getByText('Open station-year audit',{exact:true}).click();
+     await fileIdle(p);
+     await wait(p,p.locator('.st-key-ige_h1_load_year button').filter({visible:true}));
+     await p.screenshot({path:out+'/r244c-station-year-service.png',fullPage:true});
+     const back=p.locator('.st-key-_r219_service_back button').filter({visible:true});
+     await wait(p,back);await back.click();await fileIdle(p);
+     assert.equal(await p.locator('.st-key-ige_h1_load_year button').filter({visible:true}).count(),0);
    }
    const annual=spec.collections.at(-1),fieldKey=key+'_'+annual+'_variables';
    await chooseMeasuredFilter(p,fieldKey,'en',spec.field);
@@ -1785,6 +1812,7 @@ async function integratedBrowser(country){
    if(process.env.IGE_R235HF1_BROWSER==='1')await qualifyOptionalQC(p,fieldKey,'en',spec.field);
    await p.locator('.st-key-'+key+'_'+annual+'_load button').click();
    await fileIdle(p);
+   await verifyMeasuredProgress(p,country==='AUT'?'geosphere':'dwd');
    const download=await nativeSourceButton(p);
    const pending=p.waitForEvent('download',{timeout:120000});await download.click();
    const file=await pending;assert.equal(file.suggestedFilename(),spec.file);
