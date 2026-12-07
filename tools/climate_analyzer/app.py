@@ -2391,6 +2391,8 @@ def render_plot(fig, text: str) -> None:
     from epw_climate_analyzer.p6_report import INTERPRETATION_KEY
     from epw_climate_analyzer.startup_runtime import begin_phase,end_phase
     from epw_climate_analyzer.figure_interpretation_contract import bind_figure_interpretation
+    from epw_climate_analyzer.measured_memory import chart_checkpoint
+    chart_checkpoint(fig)
     bind_figure_interpretation(fig,text)
     render_chart_export_controls(fig)
     st.session_state[INTERPRETATION_KEY]=text
@@ -6922,7 +6924,11 @@ def main() -> None:
                 allowed=state.get("_r219_available_pages",NAVIGATION_PAGES)
                 if "Compare Climates" not in allowed:allowed=(*allowed,"Compare Climates")
                 _sidebar_layout.render_navigation(st,allowed,_r219_nav_area)
-                _r235c_render(active_canonical)
+                from epw_climate_analyzer.measured_memory import operation,analysis_bytes
+                records=measured_compare.basket(state)
+                extra=sum(analysis_bytes(max((len(f.values) for f in e.fields),default=0),len(e.fields)) for e in records.values())
+                with operation("Measured comparison",extra,state=state):
+                    _r235c_render(active_canonical)
                 return
 
     if active_file is None and active_canonical is None:
@@ -6936,28 +6942,36 @@ def main() -> None:
         if is_engine_dataset(active_canonical):
             render_generated_climate_analysis(active_canonical)
             return
-        from epw_climate_analyzer.measured_canonical import enabled as r237_enabled
-        measured_domain=_r237_render_measured_domain if r237_enabled() else None
-        if active_canonical.data.attrs.get("r233c3_native_only"):
-            from epw_climate_analyzer import meteoswiss_ui
-            meteoswiss_ui.render_analysis(st,active_canonical,render_climate_file_source,_r219_nav_area,
-                render_reference_overlay=_r243_render_reference_overlay,
-                **({"render_measured_domain":measured_domain} if measured_domain else {}))
+        from epw_climate_analyzer.measured_memory import analysis
+        # Recover from a refused large analysis without normalizing the old
+        # measured fields just to render the source browser.
+        if st.session_state.get(NAVIGATION_KEY)=="Climate File Source":
+            _sidebar_layout.render_navigation(st,st.session_state.get("_r219_available_pages",NAVIGATION_PAGES),_r219_nav_area)
+            render_climate_file_source()
             return
-        from epw_climate_analyzer import measured_science
-        if measured_science.applicable(active_canonical):
-            # Direct native analysis route: avoid the legacy monthly wrapper
-            # and never pass calendar labels into canonical hourly physics.
-            from epw_climate_analyzer import native_calendar_ui
-            from types import SimpleNamespace
-            native_calendar_ui.render_analysis(SimpleNamespace(st=st,NAVIGATION_PAGES=NAVIGATION_PAGES,
-                NAVIGATION_KEY=NAVIGATION_KEY,_r219_nav_area=_r219_nav_area,
-                render_climate_file_source=render_climate_file_source,
-                render_measured_domain=measured_domain,
-                render_reference_overlay=_r243_render_reference_overlay),active_canonical)
+        with analysis(active_canonical,st.session_state):
+            from epw_climate_analyzer.measured_canonical import enabled as r237_enabled
+            measured_domain=_r237_render_measured_domain if r237_enabled() else None
+            if active_canonical.data.attrs.get("r233c3_native_only"):
+                from epw_climate_analyzer import meteoswiss_ui
+                meteoswiss_ui.render_analysis(st,active_canonical,render_climate_file_source,_r219_nav_area,
+                    render_reference_overlay=_r243_render_reference_overlay,
+                    **({"render_measured_domain":measured_domain} if measured_domain else {}))
+                return
+            from epw_climate_analyzer import measured_science
+            if measured_science.applicable(active_canonical):
+                # Direct native analysis route: avoid the legacy monthly wrapper
+                # and never pass calendar labels into canonical hourly physics.
+                from epw_climate_analyzer import native_calendar_ui
+                from types import SimpleNamespace
+                native_calendar_ui.render_analysis(SimpleNamespace(st=st,NAVIGATION_PAGES=NAVIGATION_PAGES,
+                    NAVIGATION_KEY=NAVIGATION_KEY,_r219_nav_area=_r219_nav_area,
+                    render_climate_file_source=render_climate_file_source,
+                    render_measured_domain=measured_domain,
+                    render_reference_overlay=_r243_render_reference_overlay),active_canonical)
+                return
+            render_canonical_climate_analysis(active_canonical)
             return
-        render_canonical_climate_analysis(active_canonical)
-        return
 
     if NAVIGATION_KEY not in st.session_state or st.session_state[NAVIGATION_KEY] not in NAVIGATION_PAGES:
         st.session_state[NAVIGATION_KEY] = "Overview"
@@ -7133,7 +7147,13 @@ def _execute_page():
     from epw_climate_analyzer.startup_runtime import begin_script,end_script
     _render_page_shell()
     token=begin_script(main)
+    from epw_climate_analyzer.measured_memory import AdmissionError
     try:main()
+    except AdmissionError as exc:
+        st.warning(str(exc))
+        # Recovery must remain reachable even if admission stopped navigation.
+        if st.button("Return to climate source",key="_r244a_return_source"):
+            queue_navigation(st.session_state,"Climate File Source");st.rerun()
     finally:
         st.session_state.pop("_active_filtered_export_df",None)
         end_script(token,st.session_state.get(NAVIGATION_KEY,"Climate File Source"))

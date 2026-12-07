@@ -185,6 +185,9 @@ def build(frame, specs, fields, display):
     """
     if not specs:
         raise ValueError("At least one series is required")
+    from .measured_memory import checkpoint,overlay_bytes
+    point_count=sum(len(fields[s.column[len(PREFIX):]].values) if s.column.startswith(PREFIX) and s.column[len(PREFIX):] in fields else len(frame) for s in specs)
+    checkpoint("Overlay construction",overlay_bytes(point_count))
     if display not in ("Overlaid axes", "Multi-panel meteogram"):
         raise ValueError("Unknown overlay display")
     native = {PREFIX + str(key): field for key, field in fields.items()}
@@ -272,5 +275,7 @@ def build(frame, specs, fields, display):
 
 def export_table(tables):
     """Tidy canonical filtered export with explicit reference/interval identity."""
+    from .measured_memory import checkpoint
+    checkpoint("Overlay export table",16*1024**2+sum(len(t)*(32+16*len(t.columns)) for t in tables))
     result = pd.concat(tables, ignore_index=True, sort=False)
     return result.set_index("timestamp")

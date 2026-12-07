@@ -275,6 +275,8 @@ def parse_product_zip(archive, payload, selected, start, end):
         members = [m for m in z.infolist() if m.filename.lower().startswith("produkt_") and m.filename.lower().endswith(".txt")]
         if len(members) != 1 or members[0].file_size > MAX_PRODUCT:
             raise ValueError("Unexpected or oversized DWD product file")
+        from .measured_memory import checkpoint
+        checkpoint("DWD product decompression and parse",16*1024**2+members[0].file_size*7)
         spans=read_time_spans(z,archive.station_id) if archive.minutes==60 else ()
         with z.open(members[0]) as source:
             raw = pd.read_csv(source, sep=";", dtype=str, encoding="latin-1",
@@ -378,6 +380,7 @@ def fetch_station_dataset(station, archives, start, end, canonical_variables, ge
     supported = {v[0] for p in products for v in specs[p][2].values()}
     if not requested or not requested <= supported:
         raise ValueError("DWD requested variables are unavailable for station")
+    from .measured_memory import checkpoint
     frames, references = [], []
     for product, files in products.items():
         fields = requested & {v[0] for v in specs[product][2].values()}
@@ -387,9 +390,11 @@ def fetch_station_dataset(station, archives, start, end, canonical_variables, ge
         for a in files:
             if a.start > end or a.end + pd.Timedelta(days=1) <= start:
                 continue
+            checkpoint("DWD next archive",32*1024**2)
             parts.append(parse_product_zip(a, get(a.url), fields, start, end))
             references.append(a.url)
         if parts:
+            checkpoint("DWD product assembly",16*1024**2+sum(len(f)*(64+32*len(f.columns)) for f in parts))
             merged = pd.concat(parts).sort_index()
             if merged.index.has_duplicates:
                 # Duplicate identical archive values are harmless; conflicts
@@ -401,6 +406,7 @@ def fetch_station_dataset(station, archives, start, end, canonical_variables, ge
             frames.append(merged)
     if not frames:
         raise ValueError("No DWD observations for selected interval")
+    checkpoint("DWD multi-product assembly",32*1024**2+sum(len(f)*(64+32*len(f.columns)) for f in frames))
     data = pd.concat(frames, axis=1).sort_index()
     if data.columns.has_duplicates:
         raise ValueError("Duplicate DWD canonical variables across products")

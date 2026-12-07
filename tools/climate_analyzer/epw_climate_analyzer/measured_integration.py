@@ -224,6 +224,8 @@ def render_at_controls(st,adapter,row,activate,*,widget_prefix=""):
     if st.button(label[4],type="primary",key=prefix+"_load"):
         if not selected:st.warning(label[7]);return
         try:
-            with st.spinner(label[4]):ds=load_at(adapter,key,sid,selected,first,last,quality_flags=flags)
-            activate(ds);st.rerun()
+            from .measured_memory import load
+            load(st,label[4],"geosphere",key.resolution,first,last,selected,flags,
+                lambda:load_at(adapter,key,sid,selected,first,last,quality_flags=flags),activate)
+            st.rerun()
         except Exception as exc:st.error(str(exc))
