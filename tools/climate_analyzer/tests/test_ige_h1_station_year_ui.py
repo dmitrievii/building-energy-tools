@@ -107,10 +107,10 @@ class StationYearUITests(unittest.TestCase):
             self.clean(app)
             self.assertEqual(run.call_args.args[0].year, 2025)
 
-    def test_real_app_hourly_source_contains_the_same_annual_tool(self):
+    def test_real_app_hourly_source_routes_to_same_annual_tool_in_service(self):
         self._assert_real_app_hourly_station_year(persistent=False)
 
-    def test_real_app_persistent_hourly_source_contains_the_same_annual_tool(self):
+    def test_real_app_persistent_hourly_source_routes_to_same_annual_tool_in_service(self):
         self._assert_real_app_hourly_station_year(persistent=True)
 
     def _assert_real_app_hourly_station_year(self, *, persistent):
@@ -155,6 +155,9 @@ class StationYearUITests(unittest.TestCase):
                 stack.enter_context(patch("epw_climate_analyzer.measured_public_cache.get_snapshot",
                                           return_value=(snapshot, {})))
             stack.enter_context(patch("streamlit_folium.st_folium", return_value={}))
+            # Service resolves hourly metadata only after explicit audit opening.
+            audit_metadata = stack.enter_context(patch(
+                "epw_climate_analyzer.measured_integration.at_metadata", side_effect=hourly_metadata))
             run = stack.enter_context(patch("epw_climate_analyzer.station_year_ui.run_station_year",
                                              return_value=self.refused))
             app = AppTest.from_file(Path(__file__).resolve().parents[1] / "app.py", default_timeout=60).run()
@@ -170,13 +173,29 @@ class StationYearUITests(unittest.TestCase):
             self.assertEqual(app.session_state["geosphere_selected_station_id"], "12345")
             ordinary_prefix = "r235_at_12345_klima-v2-1h"
             self.assertEqual(app.session_state[ordinary_prefix + "_quality_flags"], [])
-            app.number_input(key="ige_h1_year_12345").set_value(2023).run()
+            self.assertNotIn("ige_h1_year_12345", [w.key for w in app.number_input])
+            self.assertNotIn("ige_h1_load_year", [w.key for w in app.button])
+            run.assert_not_called()
+            audit_metadata.assert_not_called()
+            app.button(key="_r219_service_button").click().run(); self.clean(app)
+            self.assertNotIn("ige_h1_year_12345", [w.key for w in app.number_input])
+            run.assert_not_called()
+            audit_metadata.assert_not_called()
+            app.checkbox(key="_r244c_open_station_audit").check().run(); self.clean(app)
+            audit_metadata.assert_called_with(hourly)
+            app.number_input(key="ige_h1_year_12345").set_value(2023).run(); self.clean(app)
             run.assert_not_called()
             app.button(key="ige_h1_load_year").click().run(); self.clean(app)
             self.assertEqual(run.call_count, 1)
             self.assertEqual(run.call_args.args[0], self.refused.request)
             self.assertEqual(len(app.download_button), 3)
             self.assertNotIn("ige_h1_download_epw", [item.key for item in app.download_button])
-            self.assertEqual(app.session_state[ordinary_prefix + "_quality_flags"], [])
             app.run(); self.clean(app)
+            self.assertEqual(run.call_count, 1)
+            app.button(key="_r219_service_back").click().run(); self.clean(app)
+            self.assertNotIn("ige_h1_year_12345", [w.key for w in app.number_input])
+            self.assertNotIn("ige_h1_load_year", [w.key for w in app.button])
+            self.assertEqual(app.session_state[ordinary_prefix + "_quality_flags"], [])
+            self.assertEqual(app.session_state["geosphere_selected_station_id"], "12345")
+            self.assertEqual(app.session_state[resolution_key], hourly)
             self.assertEqual(run.call_count, 1)
