@@ -253,6 +253,8 @@ class DWDProviderAdapter:
             return self._fetch_calendar_products(request,station,files,variables,start,stop)
         files=tuple(a for a in files if a.product=="kl")
         from .measured_memory import checkpoint
+        from .measured_progress import archive_counter
+        advance=archive_counter(sum(1 for a in files if not (a.end<start or a.start>=stop)))
         merged={}
         receipts=[]
         for archive in files:
@@ -266,6 +268,7 @@ class DWDProviderAdapter:
                 if label in merged and merged[label]!=row:
                     raise ValueError("Conflicting overlapping KL archives")
                 merged[label]=row
+            advance()
         if not merged:
             raise ValueError("No native KL records in request")
         checkpoint("DWD calendar assembly",16*1024**2+len(merged)*(128+64*len(variables)))
@@ -315,6 +318,8 @@ class DWDProviderAdapter:
         """Union independent product calendars, never equate their day windows."""
         selected={}
         for v in variables:selected.setdefault(daily.product_for(v.native_id),[]).append(v.native_id)
+        from .measured_progress import archive_counter
+        advance=archive_counter(sum(1 for a in files if a.product in selected and not (a.end<start or a.start>=stop)))
         frames=[];receipts=[];absent=[]
         for p,codes in selected.items():
             native=[c.split(":",1)[-1] for c in codes]
@@ -328,6 +333,7 @@ class DWDProviderAdapter:
                 for label,row in rows.items():
                     if label in merged and merged[label]!=row:raise ValueError("Conflicting overlapping daily archives")
                     merged[label]=row
+                advance()
             if not merged:
                 absent.extend(codes);continue
             part=pd.DataFrame.from_dict(merged,orient="index").sort_index()
@@ -381,6 +387,8 @@ class DWDProviderAdapter:
         resolution=request.station.collection.resolution.value
         selected={}
         for v in variables:selected.setdefault(calendar_products.product_for(v.native_id),[]).append(v.native_id)
+        from .measured_progress import archive_counter
+        advance=archive_counter(sum(1 for a in files if a.product in selected and not (a.end<start or a.start>=stop)))
         frames=[];receipts=[];absent=[]
         for p,codes in selected.items():
             native=[c.split(":",1)[-1] for c in codes]
@@ -394,6 +402,7 @@ class DWDProviderAdapter:
                 for label,row in rows.items():
                     if label in merged and merged[label]!=row:raise ValueError("Conflicting overlapping calendar archives")
                     merged[label]=row
+                advance()
             if not merged:
                 absent.extend(codes);continue
             part=pd.DataFrame.from_dict(merged,orient="index").sort_index()

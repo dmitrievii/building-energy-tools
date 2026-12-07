@@ -381,6 +381,11 @@ def fetch_station_dataset(station, archives, start, end, canonical_variables, ge
     if not requested or not requested <= supported:
         raise ValueError("DWD requested variables are unavailable for station")
     from .measured_memory import checkpoint
+    from .measured_progress import archive_counter
+    total=sum(1 for product,files in products.items()
+              if requested & {v[0] for v in specs[product][2].values()}
+              for a in files if not (a.start>end or a.end+pd.Timedelta(days=1)<=start))
+    advance=archive_counter(total)
     frames, references = [], []
     for product, files in products.items():
         fields = requested & {v[0] for v in specs[product][2].values()}
@@ -393,6 +398,7 @@ def fetch_station_dataset(station, archives, start, end, canonical_variables, ge
             checkpoint("DWD next archive",32*1024**2)
             parts.append(parse_product_zip(a, get(a.url), fields, start, end))
             references.append(a.url)
+            advance()
         if parts:
             checkpoint("DWD product assembly",16*1024**2+sum(len(f)*(64+32*len(f.columns)) for f in parts))
             merged = pd.concat(parts).sort_index()

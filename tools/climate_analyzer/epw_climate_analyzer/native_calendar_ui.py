@@ -161,9 +161,10 @@ def render_request(st,resource,station,metadata,activate):
         registry.admit(spec.key) # candidate only
         request=ObservationRequest(StationKey(spec.key,str(station.station_id)),
             selected,start.to_pydatetime(),stop.to_pydatetime(),flags)
-        with st.spinner(text("load")):
-            bound=registry.fetch_bound(request)
-        activate(bound.dataset)
+        from .measured_memory import load
+        load(st,text("load"),"geosphere",spec.key.resolution,first if spec.key.resolution!=Resolution.ANNUAL else start.date(),
+             last if spec.key.resolution!=Resolution.ANNUAL else (stop-pd.Timedelta(days=1)).date(),
+             selected,flags,lambda:registry.fetch_bound(request).dataset,activate)
         st.rerun()
     except Exception as exc:
         st.error(str(exc))

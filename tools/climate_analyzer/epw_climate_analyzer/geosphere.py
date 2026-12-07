@@ -774,6 +774,8 @@ def _emit_progress(
     attempt: int | None = None,
     split_depth: int = 0,
 ) -> None:
+    from .measured_progress import geo_event
+    geo_event(event,completed_batches,total_batches)
     if progress_callback is None:
         return
     payload: dict[str, object] = {

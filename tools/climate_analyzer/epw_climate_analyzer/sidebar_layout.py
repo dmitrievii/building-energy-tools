@@ -290,6 +290,8 @@ def render_service(st,area,render_memory):
     from .runtime_identity import RUNTIME_BUILD_ID
     from .ui_contract import APP_RELEASE_LABEL
     st.caption(f"{APP_RELEASE_LABEL} · runtime {RUNTIME_BUILD_ID[:12]}")
+    from .measured_service import render as render_measured_service
+    render_measured_service(st)
     render_memory(st)
     return True
 

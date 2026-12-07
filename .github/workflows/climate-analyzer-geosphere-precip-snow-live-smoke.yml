@@ -18,6 +18,7 @@ on:
       - climate-analyzer-r243q
       - climate-analyzer-r244a
       - climate-analyzer-r244b
+      - climate-analyzer-r244c
     paths:
       - 'tools/climate_analyzer/**'
       - 'deployment/r219_navigation.mjs'
@@ -40,7 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      TARGET_URL: ${{ (github.event_name == 'pull_request' || github.ref == 'refs/heads/climate-analyzer-r243q' || github.ref == 'refs/heads/climate-analyzer-r244a' || github.ref == 'refs/heads/climate-analyzer-r244b') && 'http://127.0.0.1:8501/' || 'https://building-climate-analyzer.streamlit.app/' }}
+      TARGET_URL: ${{ (github.event_name == 'pull_request' || github.ref == 'refs/heads/climate-analyzer-r243q' || github.ref == 'refs/heads/climate-analyzer-r244a' || github.ref == 'refs/heads/climate-analyzer-r244b' || github.ref == 'refs/heads/climate-analyzer-r244c') && 'http://127.0.0.1:8501/' || 'https://building-climate-analyzer.streamlit.app/' }}
       R219_ALLOW_LEGACY_NAV: ${{ '0' }}
       AUDIT_OUTPUT_DIR: artifacts/geosphere-precip-snow-smoke
       GEOSPHERE_SMOKE_FIXTURE: artifacts/geosphere-precip-snow-smoke/provider-fixture.json

@@ -64,7 +64,9 @@ def render_station_year(st, station, metadata):
                 def progress(event):
                     if event.get("event") in ("batch_start", "batch_complete", "retry", "split"):
                         status.update(label=f"GeoSphere {event['event']}: batch {event.get('batch_number', '?')}/{event.get('total_batches', '?')}")
-                product = run_station_year(request, progress=progress)
+                from .measured_memory import operation,request_bytes
+                with operation("Station-year EPW audit",request_bytes(8784,12,flags=12),state=st.session_state):
+                    product = run_station_year(request, progress=progress)
                 status.update(label="Station-year inventory complete", state="complete", expanded=False)
             st.session_state[PRODUCT_KEY] = product
         except Exception as exc:
