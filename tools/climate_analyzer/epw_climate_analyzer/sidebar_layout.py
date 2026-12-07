@@ -250,6 +250,14 @@ def render_navigation(st,pages,area=None):
     from .i18n.ui import group_label, page_label
     locale=get_locale(state)
     pages=tuple(pages)
+    # Native providers expose only admitted scientific pages; comparison is
+    # a workspace, available once a real source or retained basket exists.
+    from .measured_comparison import enabled as comparison_enabled
+    if comparison_enabled():
+        from .universal_comparison import navigation_available
+        admitted=navigation_available(state,state.get("active_climate_file"),state.get("active_canonical_climate"))
+        if admitted and "Compare Climates" not in pages:pages=(*pages,"Compare Climates")
+        elif not admitted:pages=tuple(p for p in pages if p!="Compare Climates")
     if not pages:return None
     if state.get(NAVIGATION_KEY) not in pages:
         state[NAVIGATION_KEY]="Overview" if "Overview" in pages else pages[0]

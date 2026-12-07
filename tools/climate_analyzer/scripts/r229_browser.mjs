@@ -2076,6 +2076,15 @@ async function continuityBrowser(){
  }finally{await context.close();}
 }
 
+async function qualifyComparisonAdmission(p){
+ const nav=p.locator('.st-key-_r220_page_Compare_Climates button').filter({visible:true});
+ assert.equal(await nav.count(),0,'Comparison visible before climate activation');
+ await mode(p,'upload','en');
+ const uploader=p.getByTestId('stMainBlockContainer').getByTestId('stFileUploader');
+ await wait(p,uploader);
+ await uploader.locator('input[type=file]').setInputFiles('../../research/ige_cmip6/at_graz2021_point_original_output_20261102.epw');
+ await p.locator('.st-key-_r223_analyze_epw button').click({timeout:90000});await fileIdle(p);
+}
 async function comparisonMeasuredBrowser(){
  const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900},acceptDownloads:true});
  const p=await context.newPage();const results=[];
@@ -2103,10 +2112,14 @@ async function comparisonMeasuredBrowser(){
  }
  try{
    await p.goto(root);await locale(p,'en');await fileIdle(p);
+   await qualifyComparisonAdmission(p);
    const group=p.locator('.st-key-_r219_group_Explore button').filter({visible:true});
    const page=p.locator('.st-key-_r220_page_Compare_Climates button').filter({visible:true});
    await wait(p,group);if(!await page.isVisible()){await group.click();await fileIdle(p);}
    await wait(p,page);await page.click();await fileIdle(p);
+   {
+     const measured=p.locator('.st-key-r235c_mode__i18n_en').getByText('Measured climate',{exact:true});await wait(p,measured);await measured.click();await fileIdle(p);
+   }
    for(const spec of specs){
      await pickSlot(spec.slot);
      const ns='measured_compare_'+spec.slot;
@@ -2202,10 +2215,14 @@ async function comparisonMeasuredBrowser(){
      const isolated=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900}});
      try{
        const p2=await isolated.newPage();await p2.goto(root);await locale(p2,'en');
+       await qualifyComparisonAdmission(p2);
        const group=p2.locator('.st-key-_r219_group_Explore button');
        const page=p2.locator('.st-key-_r220_page_Compare_Climates button');
        await wait(p2,group);if(!await page.isVisible()){await group.click();await fileIdle(p2);}
        await wait(p2,page);await page.click();await fileIdle(p2);
+       {
+         const measured=p2.locator('.st-key-r235c_mode__i18n_en').getByText('Measured climate',{exact:true});await wait(p2,measured);await measured.click();await fileIdle(p2);
+       }
        const b2=p2.locator('.st-key-_r235c_basket_receipt');await wait(p2,b2);
        assert.deepEqual(JSON.parse((await b2.innerText()).trim()),{},'Comparison basket leaked across sessions');
        const m2=p2.locator('.st-key-_r235q_memory_basket');await wait(p2,m2);
@@ -2223,6 +2240,25 @@ async function comparisonMeasuredBrowser(){
      }finally{await isolated.close();}
    }
    results.push({stage:'comparison',receipt,slotRestored:true,locales:['en','de','es','ru'],exportRows:rows.length-1,status:'PASS'});
+   if(process.env.IGE_R244E_BROWSER==='1'){
+     // The same workspace already contains three native sources. Add the
+     // active EPW without changing the historical entries or active climate.
+     const add=p.getByRole('button',{name:cats.en['compare.add_active'],exact:true}).filter({visible:true});
+     await wait(p,add);await add.click();await fileIdle(p);
+     const mixed=await read(p.locator('.st-key-_r244e_mixed_receipt').filter({visible:true}));
+     assert.equal(mixed.source_count,4);
+     assert.equal(mixed.alignment,'none');assert.equal(mixed.physical_equivalence,false);
+     assert.deepEqual(mixed.quantity,['dry_bulb_temperature_c','°C','annual']);
+     assert.equal(Object.keys(mixed.rows).filter(k=>k.startsWith('EPW:')).length,1);
+     assert.deepEqual(await read(basket),initial);
+     const d=p.locator('.st-key-r244e_download button').filter({visible:true});
+     await wait(p,d);const [download]=await Promise.all([p.waitForEvent('download',{timeout:120000}),d.click()]);
+     assert.equal(download.suggestedFilename(),'mixed_climate_comparison.csv');
+     await download.saveAs(out+'/r244e-mixed-comparison.csv');
+     const mixcsv=await fs.readFile(out+'/r244e-mixed-comparison.csv','utf8');
+     assert.ok(mixcsv.includes('epw_typical_local_label')&&mixcsv.includes('historical_reference_label'));
+     results.push({stage:'mixed-comparison',mixed,export:true,status:'PASS'});
+   }
    await fs.writeFile(out+'/r235c-comparison.json',JSON.stringify(results,null,2));
    await p.screenshot({path:out+'/r235c-comparison.png',fullPage:true});
  }catch(e){
@@ -2302,7 +2338,7 @@ async function epwReleaseBrowser(){
    await picker(p,'measured_compare_A','en');
    await wait(p,p.locator('.st-key-_r235c_basket_receipt'));
    await checkpoint('measured-comparison-manager');
-   const typical=modeWidget.getByText('Typical-year / existing comparison',{exact:true});
+   const typical=modeWidget.getByText('EPW / typical year',{exact:true});
    await wait(p,typical);await typical.click();await fileIdle(p);
    await wait(p,manage);
    await checkpoint('legacy-comparison-restored');
