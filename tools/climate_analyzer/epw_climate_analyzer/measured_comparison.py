@@ -79,6 +79,8 @@ def entry(dataset):
     if provider=="geosphere" and a.get("r235_provider_binding",{}).get("resolution") in ("10min","hourly"):
         fields,refused=_at_fixed(dataset)
     else:fields,refused=science.fields(dataset)
+    from .measured_memory import checkpoint,analysis_bytes
+    checkpoint("Measured comparison source copy",analysis_bytes(len(dataset.data),len(fields)))
     fields=tuple(_compact(v) for v in fields.values() if v.values.notna().any())
     if not fields:raise ValueError("No qualified numeric physical fields in selection")
     station=provider+":"+str(dataset.location.station_id)

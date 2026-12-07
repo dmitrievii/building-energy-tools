@@ -310,8 +310,6 @@ def render_native_download(st,dataset):
     locale=get_locale(st.session_state)
     names={"en":"Download native CSV","de":"Originaldaten als CSV",
            "es":"Descargar CSV original","ru":"Скачать исходный CSV"}
-    from .measured_memory import checkpoint
-    checkpoint("Native CSV preparation",16*1024**2+len(dataset.data)*(48+32*len(dataset.data.columns)))
-    st.download_button(names[locale],dataframe_to_csv_bytes(dataset.data),
-        file_name=f"{dataset.climate_id.replace(':','_')}.csv",mime="text/csv",
-        key="r243q_native_source_csv",on_click="ignore")
+    from .measured_memory import native_download
+    native_download(st,dataset.data,names[locale],f"{dataset.climate_id.replace(':','_')}.csv",
+        "r243q_native_source_csv",lambda:dataframe_to_csv_bytes(dataset.data))

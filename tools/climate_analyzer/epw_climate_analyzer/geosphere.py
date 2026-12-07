@@ -270,6 +270,8 @@ def _bounded_get_json(url: str, *, params: Mapping[str, object] | None = None, t
             if total > MAX_RESPONSE_BYTES:
                 raise ValueError("GeoSphere response exceeds the local response-size limit.")
             chunks.append(chunk)
+        from .measured_memory import checkpoint
+        checkpoint("GeoSphere response decode",16*1024**2+total*6)
         payload = b"".join(chunks)
         if response_capture is not None:
             response_capture(clean, dict(params or {}), payload)

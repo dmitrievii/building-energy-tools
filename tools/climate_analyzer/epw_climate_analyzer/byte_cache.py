@@ -105,6 +105,9 @@ class ByteLRU:
         if size is None:
             try:size=estimate_bytes(value)
             except (TypeError,ValueError,RecursionError):size=None
+        from .measured_memory import cache_allowed
+        if size is not None and not cache_allowed(size):
+            self._reject(size);return False
         with self.lock:
             if generation is not None and generation!=self.generation:return False
             self._expire(monotonic())
@@ -303,6 +306,9 @@ def bounded_cache(*,name,max_bytes,max_entries,ttl=None,resource=False,singlefli
                     if estimated is not None and estimated>max_bytes:
                         cache._reject(estimated)
                         return value
+                    from .measured_memory import cache_allowed
+                    if estimated is not None and not cache_allowed(estimated):
+                        cache._reject(estimated);return value
                     try:stored=pickle.dumps(value,protocol=5)
                     except (TypeError,ValueError,pickle.PickleError):
                         cache._reject(None)

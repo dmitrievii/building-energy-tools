@@ -6942,11 +6942,14 @@ def main() -> None:
         if is_engine_dataset(active_canonical):
             render_generated_climate_analysis(active_canonical)
             return
-        from contextlib import nullcontext
         from epw_climate_analyzer.measured_memory import analysis
-        # Source selection remains reachable even if the current data are too large.
-        scope=analysis(active_canonical,st.session_state) if st.session_state.get(NAVIGATION_KEY)!="Climate File Source" else nullcontext()
-        with scope:
+        # Recover from a refused large analysis without normalizing the old
+        # measured fields just to render the source browser.
+        if st.session_state.get(NAVIGATION_KEY)=="Climate File Source":
+            _sidebar_layout.render_navigation(st,st.session_state.get("_r219_available_pages",NAVIGATION_PAGES),_r219_nav_area)
+            render_climate_file_source()
+            return
+        with analysis(active_canonical,st.session_state):
             from epw_climate_analyzer.measured_canonical import enabled as r237_enabled
             measured_domain=_r237_render_measured_domain if r237_enabled() else None
             if active_canonical.data.attrs.get("r233c3_native_only"):

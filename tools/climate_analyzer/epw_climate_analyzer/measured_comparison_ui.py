@@ -109,6 +109,8 @@ def render(st,active,render_editor):
     fig.update_layout(title=dict(zip(("labels","frequency","difference"),l[11:14]))[view],
         xaxis_title="%" if view=="frequency" else l[11],yaxis_title=key[1],template="plotly_white")
     if nominal:fig.update_yaxes(type="category",categoryorder="category ascending")
+    from .measured_memory import chart_checkpoint
+    chart_checkpoint(fig)
     st.plotly_chart(fig,use_container_width=True,key="r235c_plot")
     # Include field identity and original source provenance, no misleading
     # physical equivalence when the result is only aligned by reference label.

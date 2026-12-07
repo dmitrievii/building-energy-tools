@@ -273,10 +273,9 @@ def render_analysis(st,dataset,render_source,nav_area=None,*,render_measured_dom
     n=f.attrs["network"];res=f.attrs["resolution"];sid=dataset.location.station_id
     audit=f.attrs["source_parameter_audit"];windows=f.attrs["inventory_windows"]
     st.caption(f"{n} · {sid} · {res} · {dataset.start.isoformat()} … {dataset.end.isoformat()}")
-    from .measured_memory import checkpoint
-    checkpoint("MeteoSwiss native CSV preparation",16*1024**2+len(f)*(48+32*len(f.columns)))
-    st.download_button(label[5],f.to_csv(index_label="reference_timestamp_utc").encode("utf-8"),
-        file_name=f"meteoswiss_{n}_{sid}_{res}.csv",mime="text/csv",key="r233c3_native_download")
+    from .measured_memory import native_download
+    native_download(st,f,label[5],f"meteoswiss_{n}_{sid}_{res}.csv","r233c3_native_download",
+        lambda:f.to_csv(index_label="reference_timestamp_utc").encode("utf-8"))
     if page in science.PAGES and science.applicable(dataset):
         if render_measured_domain is not None:render_measured_domain(dataset,page,physical)
         else:

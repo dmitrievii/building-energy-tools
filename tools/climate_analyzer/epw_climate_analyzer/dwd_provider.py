@@ -252,11 +252,13 @@ class DWDProviderAdapter:
         if resolution in calendar_products.RESOLUTIONS and any(":" in c for c in request.variable_ids):
             return self._fetch_calendar_products(request,station,files,variables,start,stop)
         files=tuple(a for a in files if a.product=="kl")
+        from .measured_memory import checkpoint
         merged={}
         receipts=[]
         for archive in files:
             if archive.end<start or archive.start>=stop:
                 continue
+            checkpoint("DWD calendar archive",32*1024**2)
             rows,receipt=kl.read_archive(archive,self._calendar_get(archive.url),
                                          request.variable_ids,start,stop)
             receipts.append(receipt)
@@ -266,6 +268,7 @@ class DWDProviderAdapter:
                 merged[label]=row
         if not merged:
             raise ValueError("No native KL records in request")
+        checkpoint("DWD calendar assembly",16*1024**2+len(merged)*(128+64*len(variables)))
         data=pd.DataFrame.from_dict(merged,orient="index").sort_index()
         data.index=pd.DatetimeIndex(pd.to_datetime(data.index,utc=True),name="timestamp")
         if not np.isfinite(data[list(request.variable_ids)].to_numpy(dtype=float,na_value=np.nan)).any():
@@ -318,6 +321,8 @@ class DWDProviderAdapter:
             merged={}
             for a in files:
                 if a.product!=p or a.end<start or a.start>=stop:continue
+                from .measured_memory import checkpoint
+                checkpoint("DWD daily product archive",32*1024**2)
                 rows,receipt=daily.read_archive(a,self._daily_get(a.url),native,start,stop)
                 receipts.append(dict(receipt,product=p))
                 for label,row in rows.items():
@@ -382,6 +387,8 @@ class DWDProviderAdapter:
             merged={}
             for a in files:
                 if a.product!=p or a.end<start or a.start>=stop:continue
+                from .measured_memory import checkpoint
+                checkpoint("DWD calendar product archive",32*1024**2)
                 rows,receipt=calendar_products.read_archive(a,self._calendar_products_get(a.url),native,start,stop)
                 receipts.append(dict(receipt,product=p))
                 for label,row in rows.items():

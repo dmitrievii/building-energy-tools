@@ -196,6 +196,8 @@ def load_network_asset(network,asset,fetch=None):
     if network_station_id(network,asset.station_id)!=asset.station_id:
         raise ValueError("Noncanonical archive station identity")
     data=_get(network,asset.href,fetch)
+    from .measured_memory import checkpoint
+    checkpoint("MeteoSwiss CSV parse",16*1024**2+len(data)*7)
     if network.calendar=="hydrological_year":
         # Annual label convention must be verified before assigning Oct-Sep bounds.
         # Preserve native reference exactly; never coerce to calendar-year start.

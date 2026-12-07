@@ -136,3 +136,21 @@ def chart_checkpoint(fig):
                     try:points+=len(value)
                     except TypeError:pass
     checkpoint("Chart serialization",16*MIB+points*96)
+
+
+def cache_allowed(extra):
+    """Do not add discretionary cache allocations under shared pressure."""
+    if not getattr(_LOCAL,"depth",0):return True
+    return _fits(max(0,int(extra)),memory.container_memory())
+
+def native_download(st,frame,label,filename,key,serialize):
+    """Keep normal small downloads immediate; prepare large CSV on request."""
+    estimated=len(frame)*(48+32*len(frame.columns))
+    if estimated>8*MIB:
+        from .i18n.settings import setting_text
+        if not st.button(setting_text(st.session_state,"Prepare download"),key=key+"_prepare"):
+            return
+    checkpoint("Native CSV preparation",16*MIB+estimated)
+    payload=serialize()
+    checkpoint("Native CSV download buffer",len(payload)*2+8*MIB)
+    st.download_button(label,payload,file_name=filename,mime="text/csv",key=key,on_click="ignore")
