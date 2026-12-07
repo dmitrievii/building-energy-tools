@@ -217,11 +217,57 @@ class PublicUxContractTests(unittest.TestCase):
         self.assertIn('on_change="rerun"', route)
         self.assertIn('key="comparison_active_tab_"+locale', route)
         self.assertIn('if tabs[0].open:', route)
-        self.assertIn('with tabs[0]:\n            render_r223_epw_comparison_basket(active_file)\n        return', route)
+        self.assertIn('with tabs[0]:', route)
+        self.assertIn('if manager is None:render_r223_epw_comparison_basket(active_file)', route)
+        self.assertIn('else:manager()', route)
         self.assertIn('if tab.open', route)
         self.assertIn('with tabs[active_index]:', route)
         self.assertLess(route.index('render_r223_epw_comparison_basket(active_file)'), route.index('load_comparison_datasets('))
         self.assertIn('state.get("_comparison_active_view","Manage climates" if len(payloads)<2 else "Summary")', route)
+
+        # Execute the actual application route, not a second implementation
+        # of its control flow. Both management paths must return without EPW
+        # analysis even with two retained payloads. Mixed summary dispatch
+        # must never enter the legacy EPW parser or management callback.
+        import ast
+        from unittest.mock import MagicMock, Mock, patch
+        from epw_climate_analyzer import universal_comparison as unified
+        fn = next(n for n in ast.parse(source).body
+                  if isinstance(n, ast.FunctionDef) and n.name == "render_r223_epw_comparison")
+        ui = MagicMock()
+        ui.session_state = {}
+        basket = Mock()
+        load = Mock(side_effect=AssertionError("EPW analysis invoked on wrong route"))
+        ns = {"st": ui, "get_comparison_payloads": lambda: [{}, {}],
+              "render_r223_epw_comparison_basket": basket, "load_comparison_datasets": load}
+        exec("from __future__ import annotations\n" + ast.get_source_segment(source, fn), ns)
+        render = ns["render_r223_epw_comparison"]
+        active = object()
+        manager = Mock()
+        tabs = [MagicMock() for _ in range(10)]
+        for i, tab in enumerate(tabs):tab.open = i == 0
+        ui.tabs.return_value = tabs
+        render(active, "pressure", None, 101325.)
+        basket.assert_called_once_with(active)
+        load.assert_not_called()
+        basket.reset_mock()
+        render(active, "pressure", None, 101325., manager=manager, measured_records={"A": object()})
+        manager.assert_called_once_with()
+        basket.assert_not_called()
+        load.assert_not_called()
+        # The mixed analysis is a separate lazy route; the selected tab
+        # must invoke only the universal renderer.
+        manager.reset_mock()
+        tabs[0].open = False
+        tabs[1].open = True
+        ui.tabs.return_value = tabs[:2]
+        records = {"A": object()}
+        with patch.object(unified, "render_analysis") as analysis:
+            render(active, "pressure", None, 101325., manager=manager, measured_records=records)
+            analysis.assert_called_once_with(ui, [{}, {}], records)
+        manager.assert_not_called()
+        basket.assert_not_called()
+        load.assert_not_called()
 
     def test_comparison_shared_preferences_survive_hidden_management_controls(self) -> None:
         source = (TOOL_ROOT / "app.py").read_text(encoding="utf-8")

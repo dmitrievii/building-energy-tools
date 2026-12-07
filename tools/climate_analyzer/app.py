@@ -6848,6 +6848,19 @@ def render_generated_climate_analysis(dataset) -> None:
         _downloads(st, product)
 
 
+def epw_pressure_selection(st,page):
+    """Single EPW pressure authority for active analysis and comparison."""
+    return _sidebar_layout.pressure_selection(st,page,[
+                "Normal pressure: 101325 Pa",
+                "EPW station pressure with fallback median",
+                "Altitude-derived standard atmosphere pressure",
+                "Custom constant pressure",
+            ],source="epw",default=1,help=(
+                "Default: use the atmospheric station pressure stored in the EPW for each hourly record. "
+                "The median valid EPW pressure is used only as a fallback when an EPW pressure value is missing or invalid."
+            ))
+
+
 def main() -> None:
     """Run the Streamlit Climate Analyzer application."""
     import os
@@ -6955,7 +6968,6 @@ def main() -> None:
             allowed=state.get("_r219_available_pages",NAVIGATION_PAGES)
             if "Compare Climates" not in allowed:allowed=(*allowed,"Compare Climates")
             _sidebar_layout.render_navigation(st,allowed,_r219_nav_area)
-            from epw_climate_analyzer.measured_memory import operation
             records=measured_compare.basket(state)
             from epw_climate_analyzer import measured_comparison_ui as compare_ui
             def manager():
@@ -6963,10 +6975,7 @@ def main() -> None:
                     render_r223_epw_comparison_basket,
                     lambda slot,accept:compare_ui.editor(st,slot,accept,render_station_catalogue_filters,_r235c_map))
             _ensure_analysis_dependencies(include_solar=False,include_comparison=True)
-            pressure_mode,custom_pressure=_sidebar_layout.pressure_selection(st,"Compare Climates",[
-                "Normal pressure: 101325 Pa","EPW station pressure with fallback median",
-                "Altitude-derived standard atmosphere pressure","Custom constant pressure"],
-                source="epw",default=1)
+            pressure_mode,custom_pressure=epw_pressure_selection(st,"Compare Climates")
             from epw_climate_analyzer.measured_memory import AdmissionError
             try:
                 render_r223_epw_comparison(active_file,pressure_mode,custom_pressure,DEFAULT_PRESSURE_PA,
@@ -7025,15 +7034,7 @@ def main() -> None:
         render_climate_file_source()
         return
 
-    pressure_mode,custom_pressure=_sidebar_layout.pressure_selection(st,page,[
-                "Normal pressure: 101325 Pa",
-                "EPW station pressure with fallback median",
-                "Altitude-derived standard atmosphere pressure",
-                "Custom constant pressure",
-            ],source="epw",default=1,help=(
-                "Default: use the atmospheric station pressure stored in the EPW for each hourly record. "
-                "The median valid EPW pressure is used only as a fallback when an EPW pressure value is missing or invalid."
-            ))
+    pressure_mode,custom_pressure=epw_pressure_selection(st,page)
 
     include_psychrometrics, include_solar = page_derivation_flags(page)
     _ensure_analysis_dependencies(

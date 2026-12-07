@@ -52,6 +52,25 @@ class PressureAndPrecipitationContractTests(unittest.TestCase):
         self.assertEqual(mode,"EPW station pressure with fallback median")
         self.assertIsNone(custom)
         ui.selectbox.assert_not_called()
+        # Both routes call the same authority, including saved overrides.
+        from epw_climate_analyzer import sidebar_layout
+        fn=next(n for n in self.tree.body if isinstance(n,ast.FunctionDef)
+                and n.name=="epw_pressure_selection")
+        ns={"_sidebar_layout":sidebar_layout}
+        exec(ast.get_source_segment(self.source,fn),ns)
+        select=ns["epw_pressure_selection"]
+        ui.session_state={}
+        self.assertEqual(select(ui,"Temperature"),("EPW station pressure with fallback median",None))
+        self.assertEqual(select(ui,"Compare Climates"),("EPW station pressure with fallback median",None))
+        ui.session_state[sidebar_layout.PRESSURE_STATE]={"epw":("Custom constant pressure",85000.)}
+        self.assertEqual(select(ui,"Temperature"),("Custom constant pressure",85000.))
+        self.assertEqual(select(ui,"Compare Climates"),("Custom constant pressure",85000.))
+        ui.selectbox.assert_not_called()
+        main=next(n for n in self.tree.body if isinstance(n,ast.FunctionDef) and n.name=="main")
+        calls=[n for n in ast.walk(main) if isinstance(n,ast.Call)
+               and isinstance(n.func,ast.Name) and n.func.id=="epw_pressure_selection"]
+        self.assertEqual(len(calls),2)
+        self.assertTrue(any(isinstance(n.args[1],ast.Constant) and n.args[1].value=="Compare Climates" for n in calls))
         self.assertIn("atmospheric station pressure stored in the EPW", self.source)
         assert_catalog_label(self, self.source, "fq14.epw_pressure", "Pressure: hourly EPW station values; fallback median {value} Pa")
 
