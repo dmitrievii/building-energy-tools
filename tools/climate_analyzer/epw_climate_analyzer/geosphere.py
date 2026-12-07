@@ -891,8 +891,10 @@ def fetch_station_provider_frame(
     queries = plan_data_queries(station_id, start, end, parameters, resource_id=resource_id)
     frames: list[pd.DataFrame] = []
     references: list[str] = []
+    from .measured_memory import checkpoint
     total_batches = len(queries)
     for batch_number, query in enumerate(queries, start=1):
+        checkpoint("GeoSphere next batch")
         _emit_progress(progress_callback, event="batch_start", completed_batches=batch_number - 1, total_batches=total_batches, batch_number=batch_number, query=query)
         completed = _fetch_query_with_resilience(
             query,
@@ -910,6 +912,7 @@ def fetch_station_provider_frame(
         _emit_progress(progress_callback, event="batch_complete", completed_batches=batch_number, total_batches=total_batches, batch_number=batch_number, query=query)
     if not frames:
         raise ValueError("GeoSphere batching produced no requests.")
+    checkpoint("GeoSphere batch assembly",32*1024**2+sum(len(f)*(64+32*len(f.columns)) for f in frames))
     combined = pd.concat(frames, axis=0)
     if combined.empty:
         raise ValueError("GeoSphere returned no timestamps for the selected interval.")

@@ -186,9 +186,9 @@ def render_controls(st,adapter,station_id,activate,*,widget_prefix=""):
             st.warning(labels[7])
             return
         try:
-            with st.spinner(labels[4]):
-                dataset=load_dataset(adapter,key,station_id,selected,first,last,quality_flags=flags)
-            activate(dataset)
+            from .measured_memory import load
+            load(st,labels[4],"dwd",key.resolution,first,last,selected,flags,
+                lambda:load_dataset(adapter,key,station_id,selected,first,last,quality_flags=flags),activate)
             st.rerun()
         except Exception as exc:
             st.error(str(exc))

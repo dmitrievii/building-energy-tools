@@ -234,8 +234,10 @@ def load_network_period(network,assets,station,resolution,start,end,*,fetch=None
         chosen.append(a)
     if not chosen or len(chosen)>max_assets:
         raise ValueError("No matching archive or asset budget exceeded")
+    from .measured_memory import checkpoint
     frames=[]; manifest=[]
     for a in chosen:
+        checkpoint("MeteoSwiss next archive",32*1024**2)
         f=load_network_asset(network,a,fetch)
         s=f.loc[(f.index>=lo)&(f.index<=hi)].copy()
         if not s.empty:
@@ -243,6 +245,7 @@ def load_network_period(network,assets,station,resolution,start,end,*,fetch=None
             manifest.append({"url":a.href,"lifecycle":a.lifecycle,"sha256":f.attrs["source_sha256"],"records":len(s)})
     if not frames:
         raise ValueError("No observations within requested reference interval")
+    checkpoint("MeteoSwiss archive assembly",32*1024**2+sum(len(f)*(64+32*len(f.columns)) for f in frames))
     out=merge_network_frames(frames)
     out.attrs.pop("archive_lifecycle",None)
     out.attrs.pop("source_sha256",None)
