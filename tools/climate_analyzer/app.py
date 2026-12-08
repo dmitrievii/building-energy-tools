@@ -2314,9 +2314,14 @@ def render_climate_catalogue_browser(catalog, *, namespace, on_download, action_
             use_container_width=True,
         )
 
-        if st.button(action_label, type="primary",key=keys["download"]):
+        # Clear the previous acquisition receipt before the full rerun.
+        # This prevents a stale success from being rendered alongside a
+        # new request's error and keeps the qualification key unique.
+        def clear_acquisition_receipt():
             if namespace=="onebuilding":
                 state.pop("_r244f_hf3_epw_acquisition",None)
+
+        if st.button(action_label, type="primary",key=keys["download"],on_click=clear_acquisition_receipt):
             try:
                 with st.spinner(downloading_label):
                     result = download_station_epw(selected)
