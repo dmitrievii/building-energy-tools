@@ -2314,7 +2314,14 @@ def render_climate_catalogue_browser(catalog, *, namespace, on_download, action_
             use_container_width=True,
         )
 
-        if st.button(action_label, type="primary",key=keys["download"]):
+        # Clear the previous acquisition receipt before the full rerun.
+        # This prevents a stale success from being rendered alongside a
+        # new request's error and keeps the qualification key unique.
+        def clear_acquisition_receipt():
+            if namespace=="onebuilding":
+                state.pop("_r244f_hf3_epw_acquisition",None)
+
+        if st.button(action_label, type="primary",key=keys["download"],on_click=clear_acquisition_receipt):
             try:
                 with st.spinner(downloading_label):
                     result = download_station_epw(selected)
@@ -2324,8 +2331,20 @@ def render_climate_catalogue_browser(catalog, *, namespace, on_download, action_
                     archive_name=result.extracted_from,
                 )
                 on_download(result, source_text, selected)
+                if namespace=="onebuilding":
+                    state["_r244f_hf3_epw_acquisition"]={"status":"success","station":str(selected.get("station_id",""))}
                 st.rerun()
             except Exception as exc:
+                if namespace=="onebuilding":
+                    state["_r244f_hf3_epw_acquisition"]={"status":"error","station":str(selected.get("station_id","")),
+                        "type":type(exc).__name__,"detail":str(exc)[:1000]}
+                    import logging
+                    logging.getLogger(__name__).exception("EPW catalogue acquisition failed")
+                    import os
+                    if os.environ.get("IGE_R235Q_EPW_BROWSER")=="1":
+                        import json
+                        with st.container(key="_r244f_hf3_epw_acquisition"):
+                            st.text(json.dumps(state["_r244f_hf3_epw_acquisition"],sort_keys=True))
                 st.error(download_error(exc))
 
     st.info(
@@ -6951,6 +6970,12 @@ def main() -> None:
         render_qualification_snapshot(st,service_area)
     from epw_climate_analyzer.measured_progress import render_receipt as render_download_receipt
     render_download_receipt(st)
+    if os.environ.get("IGE_R235Q_EPW_BROWSER")=="1":
+        receipt=st.session_state.get("_r244f_hf3_epw_acquisition")
+        if receipt is not None:
+            import json
+            with st.container(key="_r244f_hf3_epw_acquisition"):
+                st.text(json.dumps(receipt,sort_keys=True))
     profile_diagnostic("report sidebar status",render_report_status,st,report_area)
     if st.session_state.pop("_mem_r12_reset_notice",False):
         st.success(ui_text(st.session_state, "common.reset_notice"))

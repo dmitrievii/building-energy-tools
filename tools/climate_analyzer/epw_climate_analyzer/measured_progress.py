@@ -28,7 +28,7 @@ class Progress:
     def __init__(self,st,label,provider):
         self.st=st;self.provider=provider
         self.labels=TEXT.get(get_locale(st.session_state),TEXT["en"])
-        self.status=st.status(label+" · "+self.labels[0],expanded=True)
+        self.status=st.status(PROVIDERS.get(provider,provider)+" · "+self.labels[0],expanded=True)
         self.slot=self.status.empty()
         self.completed=0;self.total=None;self.unit=None;self.phase="prepare"
         self.events=0;self.retries=0;self.splits=0
@@ -52,17 +52,18 @@ class Progress:
         label=prefix+self.labels[stage]
         if event in ("success","error"):
             self.slot.empty()
-            self.status.update(label=label,state="complete" if event=="success" else "error",expanded=False)
+            self.status.update(label=label,state="complete" if event=="success" else "error",
+                               expanded=event=="error")
         elif self.total is not None and event in ("batch_start","batch_complete","retry","split"):
             units=self.labels[9 if self.unit=="archives" else 8]
             fraction=self.completed/self.total
             if fraction!=self.last_fraction:
                 self.slot.progress(fraction,text=f"{self.completed} / {self.total} {units}")
                 self.last_fraction=fraction
-            self.status.update(label=label,state="running")
+            self.status.update(label=label,state="running",expanded=True)
         else:
             self.slot.empty()
-            self.status.update(label=label,state="running")
+            self.status.update(label=label,state="running",expanded=True)
     def receipt(self):
         return dict(provider=self.provider,phase=self.phase,completed=self.completed,total=self.total,
                     unit=self.unit,events=self.events,retries=self.retries,splits=self.splits,

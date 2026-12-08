@@ -1,0 +1,3 @@
+# R2.44F HF2 — Civil calendar heatmap axes
+
+Reported production traceback: aggregations.temporal_heatmap_matrix -> date_range(start.normalize(),end.normalize(),freq='D') -> pytz.NonExistentTimeError. Reproduced for America/Sao_Paulo, Africa/Cairo and Pacific/Apia. Use timezone-naive *local civil labels* for daily and weekly axis enumeration, not UTC conversion or modified source timestamps. Month, year, calendar-profile and physical aggregation semantics remain unchanged. Preserve genuine gaps (including skipped civil dates) as NaN. Add tests for midnight DST, ambiguous midnight, missing endpoint midnight, skipped dates, ISO weeks, duplicate local fall-back hours, chart path, and unchanged observations. Cumulative with HF1 compact QC and expanded progress.

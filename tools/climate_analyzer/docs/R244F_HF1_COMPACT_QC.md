@@ -1,0 +1,3 @@
+# R2.44F HF1
+
+Remove the separate quality-code caption from each variable row, preserving exact source group identity in the checkbox help (fall back to native code if no display label exists). No change to optional QC requests or fragment isolation. Explicitly expand the status panel on every live provider progress event; collapse only on success, leave error open. The existing actual batch/archive counters are preserved; no invented percentage or persistent stage ledger is introduced. Unit tests cover locale-independent QC help and open/closed event semantics, and live browser qualification checks the QC column has one checkbox and no caption.

@@ -274,6 +274,26 @@ def _extract_epw_from_zip(zip_payload: bytes, archive_name: str) -> tuple[str, b
         raise ValueError(f"The downloaded file '{archive_name}' is not a valid ZIP archive.") from exc
 
 
+def _download_with_transient_retry(url: str, timeout_s: int):
+    """Retry one transient transport failure, never source/identity validation.
+
+    Both attempts use the original allowlisted URL and bounded download path.
+    SSL/certificate errors, non-transient HTTP errors and safety refusals
+    remain terminal. No partial payload or alternative source is admitted.
+    """
+    import time
+    for attempt in range(2):
+        try:
+            return _download_limited(url,timeout_s=timeout_s)
+        except requests.exceptions.SSLError:
+            raise
+        except requests.exceptions.HTTPError as exc:
+            if attempt or exc.response is None or exc.response.status_code not in (408,429,500,502,503,504):
+                raise
+        except (requests.exceptions.Timeout,requests.exceptions.ConnectionError,requests.exceptions.ChunkedEncodingError):
+            if attempt:raise
+        time.sleep(1)
+
 def download_climate_file(url: str, timeout_s: int = 120) -> DownloadResult:
     """Download an EPW file or a ZIP archive with an EPW file.
 
@@ -293,7 +313,7 @@ def download_climate_file(url: str, timeout_s: int = 120) -> DownloadResult:
         Extracted EPW payload and metadata.
     """
     clean_url = _validate_onebuilding_url(url)
-    payload, content_type, final_url = _download_limited(clean_url, timeout_s=timeout_s)
+    payload, content_type, final_url = _download_with_transient_retry(clean_url, timeout_s=timeout_s)
     url_name = _safe_file_name_from_url(final_url)
     lower_name = url_name.lower()
 
