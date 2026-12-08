@@ -725,11 +725,22 @@ async function measuredVariableReceipt(p,key){
  const loc=p.locator('.st-key-'+key.replace(/_variables$/,'_table_receipt')).filter({visible:true});
  await wait(p,loc);return JSON.parse((await loc.innerText()).trim());
 }
-async function assertMeasuredVariable(p,key,value){
- const code=value.split(' [')[0];
+async function awaitMeasuredSelection(p,key,code,selected=true){
+ // Fragment updates are asynchronous. A visible receipt can still be the
+ // previous render, and the optimistic native checkbox is not a commit.
+ // Require the exact server acknowledgement; never click again blindly.
+ const selector='.st-key-'+key.replace(/_variables$/,'_table_receipt');
+ await p.waitForFunction(({selector,code,selected})=>{
+   const els=[...document.querySelectorAll(selector)].filter(el=>el.getClientRects().length);
+   if(els.length!==1)return false;
+   try{return JSON.parse(els[0].innerText).selected.includes(code)===selected;}catch{return false;}
+ },{selector,code,selected},{timeout:60000});
  const receipt=await measuredVariableReceipt(p,key);
- assert.ok(receipt.selected.includes(code),'Selected variable not persisted: '+code);
+ assert.equal(receipt.selected.includes(code),selected,'Selection not committed: '+code);
  return receipt;
+}
+async function assertMeasuredVariable(p,key,value){
+ return awaitMeasuredSelection(p,key,value.split(' [')[0]);
 }
 const responsiveChecked=new WeakSet();
 async function qualifyResponsiveVariableTable(p,prefix,token,key,code,language){
@@ -759,10 +770,8 @@ async function qualifyResponsiveVariableTable(p,prefix,token,key,code,language){
   assert.ok(result.rects[0].every((r,i)=>Math.abs(r.x-result.rects[1][i].x)<2&&Math.abs(r.w-result.rects[1][i].w)<2),JSON.stringify(result));
   assert.ok(result.scroll>result.width&&result.width<=390,JSON.stringify(result));
   const label=grid.locator('.st-key-'+prefix+'_v_'+token+' label');
-  await label.click();await fileIdle(p);
-  assert.ok(!(await measuredVariableReceipt(p,key)).selected.includes(code));
-  await label.click();await fileIdle(p);
-  assert.ok((await measuredVariableReceipt(p,key)).selected.includes(code));
+  await label.click();await awaitMeasuredSelection(p,key,code,false);await fileIdle(p);
+  await label.click();await awaitMeasuredSelection(p,key,code,true);await fileIdle(p);
   await grid.screenshot({path:out+'/r237-hf1-mobile-'+prefix+'.png'});
   await fs.writeFile(out+'/r237-hf1-mobile-'+prefix+'.json',JSON.stringify(result,null,2));
  }finally{
@@ -2315,6 +2324,18 @@ async function epwReleaseBrowser(){
    await checkpoint('download-clicked');
    // The Q1 failure artifact proves activation succeeded and the app
    // navigated to Overview. The active source text is only on Climate source.
+   // The live provider may fail independently of browser navigation. Wait
+   // for the authoritative acquisition outcome, not only a downstream
+   // navigation button, and report the exact failure immediately.
+   const acquisition=await p.waitForFunction(()=>{
+     const el=document.querySelector('.st-key-_r244f_hf3_epw_acquisition');
+     if(!el)return false;
+     try{const r=JSON.parse(el.innerText);return ['success','error'].includes(r.status)?r:false;}catch{return false;}
+   },{},{timeout:300000});
+   const outcome=await acquisition.jsonValue();await acquisition.dispose();
+   await checkpoint('download-outcome',{outcome});
+   assert.equal(outcome.status,'success','EPW acquisition failed: '+JSON.stringify(outcome));
+   assert.equal(outcome.station,selected.id);
    await wait(p,overview);
    await fileIdle(p);
    await wait(p,source);
