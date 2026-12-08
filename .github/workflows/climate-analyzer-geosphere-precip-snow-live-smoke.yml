@@ -25,6 +25,7 @@ on:
       - climate-analyzer-r244f-hf1
       - climate-analyzer-r245a
       - climate-analyzer-r245b
+      - climate-analyzer-r245c
     paths:
       - 'tools/climate_analyzer/**'
       - 'deployment/r219_navigation.mjs'
@@ -47,7 +48,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      TARGET_URL: ${{ (github.event_name == 'pull_request' || github.ref == 'refs/heads/climate-analyzer-r243q' || github.ref == 'refs/heads/climate-analyzer-r244a' || github.ref == 'refs/heads/climate-analyzer-r244b' || github.ref == 'refs/heads/climate-analyzer-r244c' || github.ref == 'refs/heads/climate-analyzer-r244d' || github.ref == 'refs/heads/climate-analyzer-r244e' || github.ref == 'refs/heads/climate-analyzer-r244f' || github.ref == 'refs/heads/climate-analyzer-r244f-hf1' || github.ref == 'refs/heads/climate-analyzer-r245a' || github.ref == 'refs/heads/climate-analyzer-r245b') && 'http://127.0.0.1:8501/' || 'https://building-climate-analyzer.streamlit.app/' }}
+      TARGET_URL: ${{ (github.event_name == 'pull_request' || github.ref == 'refs/heads/climate-analyzer-r243q' || github.ref == 'refs/heads/climate-analyzer-r244a' || github.ref == 'refs/heads/climate-analyzer-r244b' || github.ref == 'refs/heads/climate-analyzer-r244c' || github.ref == 'refs/heads/climate-analyzer-r244d' || github.ref == 'refs/heads/climate-analyzer-r244e' || github.ref == 'refs/heads/climate-analyzer-r244f' || github.ref == 'refs/heads/climate-analyzer-r244f-hf1' || github.ref == 'refs/heads/climate-analyzer-r245a' || github.ref == 'refs/heads/climate-analyzer-r245b' || github.ref == 'refs/heads/climate-analyzer-r245c') && 'http://127.0.0.1:8501/' || 'https://building-climate-analyzer.streamlit.app/' }}
       R219_ALLOW_LEGACY_NAV: ${{ '0' }}
       AUDIT_OUTPUT_DIR: artifacts/geosphere-precip-snow-smoke
       GEOSPHERE_SMOKE_FIXTURE: artifacts/geosphere-precip-snow-smoke/provider-fixture.json

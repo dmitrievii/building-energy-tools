@@ -54,6 +54,9 @@ def save_preferences(state,key,values):
     store=dict(state.get(STORE,{}))
     store.pop(key,None)
     store[key]={k:values[k] for k in DEFAULT}
+    # Separate explicit user mode choices from adaptive defaults. Older saved
+    # preferences are conservatively regarded as explicit (no provenance).
+    if "_mode_explicit" in values:store[key]["_mode_explicit"]=bool(values["_mode_explicit"])
     while len(store)>MAX_PREFERENCES:store.pop(next(iter(store)))
     state[STORE]=store
 
@@ -62,6 +65,7 @@ def _commit_field(state,key,field,view):
     # leaving other chart slots and hidden controls untouched.
     values=get_preferences(state,key)
     values[field]=state[view]
+    if field=="mode":values["_mode_explicit"]=True
     save_preferences(state,key,values)
 
 def _preference_widget(area,state,key,field,kind,label,*,options=None,format_func=str,**kwargs):
@@ -97,6 +101,14 @@ def local_heatmap_settings(st,fig):
     state=st.session_state
     key=chart_key(fig,state)
     saved=get_preferences(state,key)
+    from .longterm_heatmap_transport import large_temporal_grid
+    existing=state.get(STORE,{}).get(key)
+    if existing is None or existing.get("_mode_explicit") is False:
+        # Keep the contour option available, but make the cost of default
+        # rendering linear in grid size instead of creating contour paths.
+        saved["mode"]=TILES if large_temporal_grid(fig) else CONTOURS
+        saved["_mode_explicit"]=False
+        save_preferences(state,key,saved)
     def control(area,field,kind,label,**kwargs):
         return _preference_widget(area,state,key,field,kind,setting_text(state,label),**kwargs)
     display=lambda value:setting_text(state,value)
@@ -112,7 +124,7 @@ def local_heatmap_settings(st,fig):
         if not contour_ok:
             values={**saved,"geometry":geometry,"arrangement":arrangement}
             save_preferences(state,key,values)
-            return {**values,"mode":TILES}
+            return {k:v for k,v in {**values,"mode":TILES}.items() if k in DEFAULT}
         columns=st.columns([2,1])
         mode=control(columns[0],"mode","radio","Heat-map visualization",options=MODES,horizontal=True,format_func=display,
                               help=setting_text(st.session_state,"This setting applies only to this diagram."))
@@ -129,4 +141,4 @@ def local_heatmap_settings(st,fig):
                                           max_value=CONTOUR_MAX_WIDTH,step=.25)
                 values["contrast"]=control(st,"contrast","selectbox","Contour line contrast",options=["Auto","Dark","Light"],format_func=display)
     save_preferences(state,key,values)
-    return values
+    return {k:v for k,v in values.items() if k in DEFAULT}

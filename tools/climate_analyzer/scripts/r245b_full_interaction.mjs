@@ -23,9 +23,42 @@ async function committed(previous,view){
      view==='Duration curve'?types.includes('scatter')&&(/duration|frequency/i.test(g._fullLayout.xaxis?.title?.text||'')):
      view==='Histogram'?types.includes('histogram')||types.includes('bar'):
      view==='Monthly boxplot'?types.includes('box'):false;
-   return correct?{...r,types,title}:false;
+   if(!correct)return false;
+   let calendar=null;
+   if(view==='Heat map'){
+     const idx=g.data.findIndex(t=>t.type==='heatmap');
+     const t=g.data[idx],cd=g.calcdata?.[idx]?.[0],contract=t.meta?.r245c_regular_calendar;
+     if(!cd?.z)return false;
+     const sample=(row,col)=>cd.z[row]?.[col]??null;
+     calendar={contract:contract??null,axis:g._fullLayout.xaxis.type,
+       shape:[cd.z.length,cd.z[0]?.length],edges:cd.x?.length,
+       first_edge:cd.x?.[0],last_edge:cd.x?.at(-1),
+       sample:[sample(0,0),sample(0,1),sample(1,3),sample(cd.z.length-1,cd.z[0].length-1)],
+       contour:types.includes('contour')};
+   }
+   return {...r,types,title,calendar};
  },{selector,previous,view},{timeout:180000});
  const r=await handle.jsonValue();await handle.dispose();
+ if(r.calendar){
+   // Verify every plotted cell, not a few sampled cells. Normalize missing
+   // values to one IEEE-754 quiet NaN encoding on both runtimes.
+   const digest=await page.evaluate(async run=>{
+     const g=[...document.querySelectorAll('[data-testid="stPlotlyChart"] .js-plotly-plot')].find(el=>el._fullLayout?.meta?.r245b_benchmark_run===run);
+     const i=g.data.findIndex(t=>t.type==='heatmap');
+     const z=g.calcdata[i][0].z;
+     const bytes=new ArrayBuffer(z.length*z[0].length*8),view=new DataView(bytes);
+     let offset=0;
+     for(const row of z)for(const v of row){
+       if(typeof v==='number'&&Number.isFinite(v))view.setFloat64(offset,v,true);
+       else{view.setUint32(offset,0,true);view.setUint32(offset+4,0x7ff80000,true);}
+       offset+=8;
+     }
+     return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(v=>v.toString(16).padStart(2,'0')).join('');
+   },r.run);
+   const canonical=r.chart.presentation.traces.find(t=>t.type==='heatmap').matrix_sha256;
+   assert.equal(digest,canonical,'Browser matrix changed a scientific value or missing cell');
+   r.calendar.matrix_parity='PASS';
+ }
  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  assert.equal(await page.getByTestId('stException').count(),0);
  return r;
@@ -63,9 +96,44 @@ try{
        assert.ok(r.chart.traces[0].vertices<r.chart.traces[0].duration.count*.5);
      }
      if(view==='Histogram'&&r.rows>=100000)assert.equal(r.chart.traces[0].reduction,'histogram');
+     if(view==='Heat map'&&r.rows>=100000){
+       const g=r.calendar,c=g.contract;
+       assert.ok(c,'Expected compact date transport for large daily heatmap');
+       assert.equal(g.contour,false,'Default large grid must not duplicate contour matrix');
+       assert.equal(r.chart.presentation.mode,'Tiles');
+       assert.equal(g.axis,'date');
+       assert.deepEqual(g.shape,[c.rows,c.columns]);
+       assert.equal(g.edges,c.columns+1);
+       assert.equal(g.first_edge,Date.parse(c.first+'T00:00:00Z')-43200000);
+       assert.equal(g.last_edge,Date.parse(c.last+'T00:00:00Z')+43200000);
+       assert.equal(g.sample[0],null,'Missing first observation must stay missing');
+     }
      evidence.push({pass,view,wall_seconds:wall,...r});
      console.log('R245B FULL INTERACTION '+JSON.stringify(evidence.at(-1)));
      await fs.writeFile(dir+'/interactions.json',JSON.stringify(evidence,null,2));
+     previous=r;
+   }
+ }
+ if(previous.rows>=100000){
+   await choose('Heat map');
+   previous=await committed(previous.run,'Heat map');
+   const modes=page.getByTestId('stRadio').filter({hasText:'Heat-map visualization'}).filter({visible:true});
+   await modes.waitFor({state:'visible',timeout:30000});
+   const comparison=[];
+   for(const mode of ['Contours','Tiles']){
+     const start=performance.now();
+     const option=modes.getByText(mode,{exact:true}).filter({visible:true});
+     assert.equal(await option.count(),1,'Expected unique native heatmap mode '+mode);
+     await option.click();
+     const r=await committed(previous.run,'Heat map');
+     const wall=(performance.now()-start)/1000;
+     assert.equal(r.chart.presentation.mode,mode);
+     assert.equal(r.calendar.contour,mode==='Contours');
+     assert.equal(r.calendar.matrix_parity,'PASS');
+     assert.equal(!!r.calendar.contract,mode==='Tiles');
+     comparison.push({mode,wall_seconds:wall,...r});
+     console.log('R245C CONTROLLED HEATMAP '+JSON.stringify(comparison.at(-1)));
+     await fs.writeFile(dir+'/mode-comparison.json',JSON.stringify(comparison,null,2));
      previous=r;
    }
  }
