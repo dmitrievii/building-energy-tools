@@ -216,8 +216,8 @@ def render_nav_style(st):
     st.html(NAV_CSS)
 
 def _nav_row(area,label,key,icon,selected,on_click,args):
-    area.button(label,key=key,icon=f":material/{icon}:",use_container_width=True,
-                type="primary" if selected else "tertiary",on_click=on_click,args=args)
+    return area.button(label,key=key,icon=f":material/{icon}:",use_container_width=True,
+                       type="primary" if selected else "tertiary",on_click=on_click,args=args)
 
 def select_page(state,page):
     state[NAVIGATION_KEY]=page
@@ -242,13 +242,71 @@ def toggle_group(state,group):
     else:opened.add(group)
     state[OPEN_GROUPS]=tuple(g for g in EXPANDABLE if g in opened)
 
-def render_navigation(st,pages,area=None):
-    """Persistent server-owned group toggles and canonical page selection."""
-    area=area if area is not None else st.sidebar
+# Only the small native navigation tree is isolated. Never run climate source
+# selection, scientific analysis, global presentation or report ownership
+# inside this fragment. The legacy route is an explicit rollback option.
+def navigation_fragment_enabled(st):
+    import os
+    return os.environ.get("IGE_R246B_NAVIGATION_FRAGMENT","1")!="0" and callable(getattr(st,"fragment",None))
+
+def navigation_requires_full_run(state,page):
+    available=state.get("_r219_available_pages",())
+    return page in available and (state.get(NAVIGATION_KEY)!=page or bool(state.get(SERVICE_KEY)))
+
+def _route_button(st,tree,label,key,icon,selected,page,incremental):
+    state=st.session_state
+    if not incremental:
+        _nav_row(tree,label,key,icon,selected,select_page,(state,page))
+        return
+    # In a fragment, native widget callbacks execute before its body. The
+    # returned button trigger lets us explicitly escalate a genuine route
+    # change to an app rerun; selecting the already active route is local.
+    if _nav_row(tree,label,key,icon,selected,None,()):
+        if navigation_requires_full_run(state,page):
+            select_page(state,page)
+            st.rerun(scope="app")
+
+def _render_navigation_tree(st,area,groups,*,incremental):
     state=st.session_state
     from .i18n import get_locale
-    from .i18n.ui import group_label, page_label
+    from .i18n.ui import group_label,page_label
     locale=get_locale(state)
+    active=state[NAVIGATION_KEY]
+    sync_open_groups(state,active,groups)
+    tree=area.container(key="_r220_navigation_tree")
+    for group,members in groups:
+        key="_r219_nav_"+group.replace(" ","_")
+        display_group=group_label(group,locale)
+        selected=active in members and not state.get(SERVICE_KEY)
+        if group in EXPANDABLE:
+            opened=group in state[OPEN_GROUPS]
+            _nav_row(tree,display_group+(" ▾" if opened else " ▸"),"_r219_group_"+group,
+                     ICONS[group],selected and not opened,toggle_group,(state,group))
+            if opened:
+                for page in members:
+                    _route_button(st,tree,page_label(page,locale),page_button_key(page),ICONS[page],
+                                  active==page and not state.get(SERVICE_KEY),page,incremental)
+        else:
+            _route_button(st,tree,display_group,key+"_button",ICONS[group],selected,members[0],incremental)
+    # Qualification only: a fragment receipt does not retain or serialize
+    # scientific data. Compare app-entry and tree-render counters independently.
+    import os
+    if os.environ.get("IGE_R246A_CENSUS")=="1":
+        import json
+        revision=int(state.get("_r246b_nav_revision",0))+1
+        state["_r246b_nav_revision"]=revision
+        payload={"revision":revision,"app_runs":state.get("_r246b_app_runs",0),
+                 "page":active,"open_groups":list(state[OPEN_GROUPS]),
+                 "available_pages":list(state["_r219_available_pages"]),
+                 "service":bool(state.get(SERVICE_KEY)),"incremental":incremental}
+        with tree.container(key="_r246b_navigation_receipt"):
+            # Use the current active container (not an append to its parent).
+            st.text(json.dumps(payload,sort_keys=True))
+
+def render_navigation(st,pages,area=None):
+    """Full-run source admission; session-local, incrementally rendered tree."""
+    area=area if area is not None else st.sidebar
+    state=st.session_state
     pages=tuple(pages)
     # Native providers expose only admitted scientific pages; comparison is
     # a workspace, available once a real source or retained basket exists.
@@ -265,21 +323,17 @@ def render_navigation(st,pages,area=None):
     state["_r219_available_pages"]=pages
     groups=grouped_pages(pages)
     sync_open_groups(state,active,groups)
-    tree=area.container(key="_r220_navigation_tree")
-    for group,members in groups:
-        key="_r219_nav_"+group.replace(" ","_")
-        display_group=group_label(group,locale)
-        selected=active in members and not state.get(SERVICE_KEY)
-        if group in EXPANDABLE:
-            opened=group in state[OPEN_GROUPS]
-            _nav_row(tree,display_group+(" ▾" if opened else " ▸"),"_r219_group_"+group,
-                     ICONS[group],selected and not opened,toggle_group,(state,group))
-            if opened:
-                for page in members:
-                    _nav_row(tree,page_label(page,locale),page_button_key(page),ICONS[page],
-                             active==page and not state.get(SERVICE_KEY),select_page,(state,page))
-        else:
-            _nav_row(tree,display_group,key+"_button",ICONS[group],selected,select_page,(state,members[0]))
+    if navigation_fragment_enabled(st):
+        # The fragment creates its own tree inside the active sidebar context,
+        # rather than writing into a pre-existing external container on rerun.
+        @st.fragment
+        def navigation_draft():
+            admitted=tuple(st.session_state.get("_r219_available_pages",()))
+            _render_navigation_tree(st,st,grouped_pages(admitted),incremental=True)
+        with area:
+            navigation_draft()
+    else:
+        _render_navigation_tree(st,area,groups,incremental=False)
     return state[NAVIGATION_KEY]
 
 

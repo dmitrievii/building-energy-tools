@@ -2448,15 +2448,59 @@ async function websiteCensusBrowser(){
      await datasetTab.click({timeout:30000});
      await performanceCensus.ready(p,null,'Overview',{sourceKind:'epw',tab:'Dataset',expectedRun:previous.run});
    },{detail:'Overview:Dataset',boundary:'client tab click to visible active table'});
+   const incremental=process.env.IGE_R246B_NAVIGATION_FRAGMENT!=='0';
+   const navReceipt=p.locator('.st-key-_r246b_navigation_receipt').filter({visible:true});
+   const navState=async()=>{await wait(p,navReceipt);return JSON.parse((await navReceipt.innerText()).trim());};
+   async function navCommit(prior,expectedOpen,page,group=null){
+     const result=await p.waitForFunction(({prior,expectedOpen,page,group,incremental})=>{
+       const els=[...document.querySelectorAll('.st-key-_r246b_navigation_receipt')].filter(e=>e.getClientRects().length);
+       if(els.length!==1)return false;
+       let r;try{r=JSON.parse(els[0].innerText);}catch{return false;}
+       if(r.revision<=prior.revision||r.page!==page||r.incremental!==incremental)return false;
+       if(group!==null&&r.open_groups.includes(group)!==expectedOpen)return false;
+       if([...document.querySelectorAll('[data-testid="stStatusWidget"]')].some(e=>e.getClientRects().length))return false;
+       return r;
+     },{prior,expectedOpen,page,group,incremental},{timeout:30000});
+     const receipt=await result.jsonValue();await result.dispose();
+     await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+     return receipt;
+   }
+   async function toggleNav(g,open){
+     await ensureSidebarOpen(p);
+     const group=p.locator('.st-key-_r219_group_'+g+' button').filter({visible:true});
+     await wait(p,group);
+     const prior=await navState(),before=await performanceCensus.receipt(p);
+     assert.notEqual(prior.open_groups.includes(g),open,'Toggle must change the actual group state');
+     await performanceCensus.track(p,'navigation.group',async()=>{
+       await group.click({timeout:30000});
+       const result=await navCommit(prior,open,prior.page,g);
+       if(incremental){
+         assert.equal(result.app_runs,prior.app_runs,'Local group toggle reexecuted app.main');
+         assert.equal((await performanceCensus.receipt(p)).run,before.run,'Local group toggle replaced scientific receipt');
+       }else{
+         assert.ok(result.app_runs>prior.app_runs,'Legacy group did not execute app.main');
+         await performanceCensus.ready(p,before.run,prior.page,{sourceKind:'epw'});
+       }
+       const first=groups[g][0];
+       const child=p.locator('.st-key-_r220_page_'+first.replaceAll(' ','_')+' button').filter({visible:true});
+       assert.equal(await child.isVisible(),open,'Rendered child visibility disagrees with group state');
+       console.log('R246B NAVIGATION '+JSON.stringify({kind:'group',group:g,open,incremental,app_runs_delta:result.app_runs-prior.app_runs,revision_delta:result.revision-prior.revision}));
+     },{detail:g+':'+(open?'open':'close'),boundary:'native click to committed navigation tree'});
+   }
+   // Matched legacy/incremental experiments, five repetitions per direction.
+   for(const g of Object.keys(groups)){
+     for(let i=0;i<5;i++){
+       const prior=await navState();
+       if(prior.open_groups.includes(g))await toggleNav(g,false);
+       await toggleNav(g,true);await toggleNav(g,false);
+     }
+   }
    async function nav(page,g){
      await ensureSidebarOpen(p);
      const key=g?'_r220_page_'+page.replaceAll(' ','_'):'_r219_nav_'+page.replaceAll(' ','_')+'_button';
      const button=p.locator('.st-key-'+key+' button').filter({visible:true});
      if(!await button.isVisible()&&g){
-       const group=p.locator('.st-key-_r219_group_'+g+' button').filter({visible:true});
-       await wait(p,group);
-       const prior=await performanceCensus.receipt(p);
-       await performanceCensus.track(p,'navigation.group',async()=>{await group.click();await performanceCensus.ready(p,prior.run);},{detail:g,boundary:'group click to completed script'});
+       await toggleNav(g,true);
      }
      await wait(p,button);
      const prior=await performanceCensus.receipt(p);
@@ -2474,6 +2518,21 @@ async function websiteCensusBrowser(){
    }
    for(let pass=0;pass<4;pass++){await nav('Temperature','Climate');await nav('Overview',null);}
    await nav('Temperature','Climate');
+   // Collapsing the active group must retain the actual page/figure and
+   // reopening must restore the active native button. Reselect is local.
+   await toggleNav('Climate',false);
+   await toggleNav('Climate',true);
+   if(incremental){
+     const selected=p.locator('.st-key-_r220_page_Temperature button').filter({visible:true});
+     const prior=await navState(),before=await performanceCensus.receipt(p);
+     await performanceCensus.track(p,'navigation.reselect',async()=>{
+       await selected.click({timeout:30000});
+       const after=await navCommit(prior,true,'Temperature','Climate');
+       assert.equal(after.app_runs,prior.app_runs,'Same page reselect reexecuted app.main');
+       assert.equal((await performanceCensus.receipt(p)).run,before.run);
+       console.log('R246B NAVIGATION '+JSON.stringify({kind:'reselect',incremental,app_runs_delta:after.app_runs-prior.app_runs}));
+     },{detail:'Temperature',boundary:'same-page click to committed local tree'});
+   }
    if(width>=600){
      await canonicalExport(p,'Chart data · CSV');
      await canonicalExport(p,'Filtered data · CSV');
@@ -2488,7 +2547,7 @@ async function websiteCensusBrowser(){
    const expected=pages.map(([page])=>page);
    const missing=expected.filter(page=>!completed.includes(page));
    await fs.mkdir('artifacts/r246a',{recursive:true});
-   await fs.writeFile('artifacts/r246a/navigation-coverage.json',JSON.stringify({width,completed,expected,missing,status:failure||missing.length?'FAIL':'PASS',failure},null,2));
+   await fs.writeFile('artifacts/r246a/navigation-coverage.json',JSON.stringify({width,incremental:process.env.IGE_R246B_NAVIGATION_FRAGMENT!=='0',completed,expected,missing,status:failure||missing.length?'FAIL':'PASS',failure},null,2));
    await performanceCensus.save();await ctx.close();
  }
 }
