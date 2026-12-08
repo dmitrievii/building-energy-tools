@@ -66,4 +66,7 @@ def compact_transport(fig):
         t.update(x=None,x0=first,dx=DAY_MS,xtype="scaled",meta={**_meta(t),"r245c_regular_calendar":contract})
         yield contract
     finally:
-        t.update(**original)
+        # Plotly.update recursively merges dictionary-valued meta. Assign
+        # the previous metadata directly so no transport tag leaks to reports.
+        t.update(**{key:value for key,value in original.items() if key!="meta"})
+        t.meta=original["meta"]
