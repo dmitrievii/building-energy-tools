@@ -63,6 +63,7 @@ def figure_to_dataframe(fig: Any) -> pd.DataFrame:
     guessing at a page-specific upstream dataframe or aggregation.
     """
     rows: list[dict[str, Any]] = []
+    chunks=[]
     for trace_index, trace in enumerate(getattr(fig, "data", ())):
         trace_type = str(getattr(trace, "type", trace.__class__.__name__))
         trace_name = _trace_name(trace, trace_index)
@@ -70,6 +71,14 @@ def figure_to_dataframe(fig: Any) -> pd.DataFrame:
         if isinstance(meta,dict) and meta.get("presentation_only_trace") is True:
             continue
 
+        if isinstance(meta,dict) and meta.get("r245b_duration"):
+            from .duration_compression import expand_trace
+            if rows:chunks.append(pd.DataFrame(rows));rows.clear()
+            full=expand_trace(trace)
+            full.insert(0,"trace_type",trace_type)
+            full.insert(0,"trace",trace_name)
+            chunks.append(full)
+            continue
         reduction=meta.get("r245a_reduction") if isinstance(meta,dict) else None
         if reduction=="histogram":
             for i,(x,y,details) in enumerate(zip(_as_list(trace.x),_as_list(trace.y),_as_list(trace.customdata))):
@@ -173,7 +182,9 @@ def figure_to_dataframe(fig: Any) -> pd.DataFrame:
                     }
                 )
 
-    return pd.DataFrame(rows)
+    if not chunks:return pd.DataFrame(rows)
+    if rows:chunks.append(pd.DataFrame(rows))
+    return pd.concat(chunks,ignore_index=True,sort=False)
 
 
 def figure_to_csv_bytes(fig: Any) -> bytes:

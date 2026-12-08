@@ -402,8 +402,11 @@ def occurrence_figure(table,unit,basis):
 def probability_figure(df,column,unit,ascending=False,*,record_counts=False):
     v=duration_curve(df,column,ascending,record_counts=True) if record_counts else duration_curve(df,column,ascending)
     label="Cumulative frequency [%]" if ascending else "Exceedance frequency [%]"
-    fig=go.Figure(go.Scatter(x=v["exceedance_fraction"]*100,y=v[column],mode="lines",
+    from .duration_compression import vertices,mark_trace
+    drawn,contract=vertices(v,column,"probability")
+    fig=go.Figure(go.Scatter(x=drawn["exceedance_fraction"]*100,y=drawn[column],mode="lines",
                                line=dict(color=metric_color(column))))
+    if contract:mark_trace(fig.data[0],drawn,contract)
     fig.update_layout(template="plotly_white",title="Empirical frequency curve",xaxis_title=label,yaxis_title=unit)
     from .duration_axes import apply_duration_axis
     apply_duration_axis(fig,100.,percentage=True)

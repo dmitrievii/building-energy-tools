@@ -44,7 +44,9 @@ def main():
     assert reading is not None and reading[1]==1536*m.MIB,"Real 1536 MiB cgroup required"
     evidence={"years":years,"rows":len(idx),"synthetic":True,"start":str(idx[0]),"end":str(idx[-1]),
               "memory_limit":reading[1],"operations":[]}
+    from epw_climate_analyzer import duration_compression as duration
     threshold=kernels.MIN_ROWS
+    duration_threshold=duration.MIN_ROWS
     cases={
         "heatmap-day":("Heat map",("day","Hour of day","Mean"),lambda df:charts.temporal_heatmap_chart(df,Q,"day","Hour of day","Mean","Temperature heat map","°C")),
         "heatmap-year":("Heat map",("day","Year","Mean"),lambda df:charts.temporal_heatmap_chart(df,Q,"day","Year","Mean","Temperature heat map","°C")),
@@ -56,6 +58,7 @@ def main():
         # Keep benchmark artifacts and checks distinct from production latency.
         for mode in ("raw","cold","warm"):
             kernels.MIN_ROWS=10**12 if mode=="raw" else threshold
+            duration.MIN_ROWS=10**12 if mode=="raw" else duration_threshold
             for name,(kind,args,build) in cases.items():
                 with m.analysis(ds,state):
                     full,prep=clock(lambda:prepare_historical_analysis_frame(ds,analysis_clock_mode="utc"))
@@ -68,7 +71,11 @@ def main():
                     assert note and len(fig.data)
                     path=f"{mode}-{name}.json"
                     (out/path).write_text(payload,encoding="utf-8")
+                    trace=fig.data[0]
+                    contract=(trace.meta or {}).get("r245b_duration",{}) if isinstance(trace.meta,dict) else {}
                     item=dict(mode=mode,chart=name,file=path,preparation_seconds=prep,
+                        vertices=len(trace.y) if name=="duration" else None,
+                        original_ranks=contract.get("count") if name=="duration" else None,
                         filtering_seconds=filt,figure_build_seconds=build_seconds,
                         interpretation_seconds=narrative,serialization_seconds=serialization,
                         serialized_bytes=len(payload.encode()),cache=inventory(state))
@@ -80,11 +87,16 @@ def main():
             for name in ("histogram","box"):
                 assert by["cold",name]["serialized_bytes"]<by["raw",name]["serialized_bytes"],name+" not compact"
             assert inventory(state).get("hits",0)>0,"No scientific cache reuse"
+        if len(idx)>=duration_threshold:
+            assert by["cold","duration"]["vertices"]<by["raw","duration"]["vertices"]*.5
+            assert by["cold","duration"]["original_ranks"]==by["raw","duration"]["vertices"]
+            assert by["cold","duration"]["serialized_bytes"]<by["raw","duration"]["serialized_bytes"]*.5
         evidence["status"]="PASS"
     except BaseException as exc:
         evidence.update(status="FAIL",error=repr(exc));raise
     finally:
         kernels.MIN_ROWS=threshold
+        duration.MIN_ROWS=duration_threshold
         evidence["cache"]=inventory(state)
         (out/"server-timing.json").write_text(json.dumps(evidence,indent=2,default=str))
     (out/"plotly.min.js").write_text(get_plotlyjs(),encoding="utf-8")

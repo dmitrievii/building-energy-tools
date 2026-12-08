@@ -594,7 +594,10 @@ def month_hour_heatmap(
 def duration_chart(df: pd.DataFrame, column: str, title: str, unit: str, ascending: bool = False) -> go.Figure:
     """Create a sorted duration curve on a physical-hours axis."""
     values = duration_curve(df, column, ascending=ascending)
-    fig = px.line(values, x="duration_hours", y=column, title=title, labels={"duration_hours": "Sorted duration [h]", column: unit})
+    from .duration_compression import vertices,mark_trace
+    drawn,contract=vertices(values,column,"duration_hours")
+    fig = px.line(drawn, x="duration_hours", y=column, title=title, labels={"duration_hours": "Sorted duration [h]", column: unit})
+    if contract:mark_trace(fig.data[0],drawn,contract)
     fig.update_traces(line_color=metric_color(column), hovertemplate="Sorted duration: %{x:.2f} h<br>Value: %{y:.2f} " + unit + "<extra></extra>")
     fig.update_layout(template=PLOT_TEMPLATE, margin=dict(l=40, r=20, t=70, b=45))
     fig = _apply_axis_constraints(fig, column=column, y_values=values[column])

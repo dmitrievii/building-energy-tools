@@ -27,6 +27,7 @@ try{
      const t3=performance.now();
      return {transfer_seconds:(t1-t0)/1000,parse_seconds:(t2-t1)/1000,
        render_seconds:(t3-t2)/1000,traces:root._fullData?.length,plotly_version:Plotly.version,
+       duration_vertices:fig.data[0]?.meta?.r245b_duration?fig.data[0].y.length:null,
        boxes:root._fullData?.[0]?.type==='box'?root.calcdata[0].map(v=>[v.q1,v.med,v.q3,v.lf,v.uf]):null};
    },item.file);
    assert.ok(timings.traces>0);
