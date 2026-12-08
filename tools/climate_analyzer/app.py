@@ -6864,6 +6864,8 @@ def epw_pressure_selection(st,page):
 def main() -> None:
     """Run the Streamlit Climate Analyzer application."""
     import os
+    if os.environ.get("IGE_R244F_BROWSER")=="1":
+        st.session_state["_r244f_full_runs"]=st.session_state.get("_r244f_full_runs",0)+1
     if os.environ.get("IGE_R14_DEGREE_FRAGMENT")=="1":
         st.session_state["_r14_full_runs"]=st.session_state.get("_r14_full_runs",0)+1
     st.sidebar.caption("Building Energy Tools")

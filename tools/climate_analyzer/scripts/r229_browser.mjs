@@ -781,6 +781,7 @@ async function chooseMeasuredVariable(p,key,l,value){
  const prefix=key.replace(/_variables$/,'');
  const code=value.split(' [')[0];
  const table=p.locator('.st-key-'+key+'__i18n_'+l).filter({visible:true});await wait(p,table);
+ const before=process.env.IGE_R244F_BROWSER==='1'?await measuredVariableReceipt(p,key):null;
  const search=table.locator('.st-key-'+prefix+'_var_search input');
  await wait(p,search);await search.fill(code);await search.press('Enter');await fileIdle(p);
  const token=Buffer.from(code,'utf8').toString('hex');
@@ -789,6 +790,12 @@ async function chooseMeasuredVariable(p,key,l,value){
  if(!await check.isChecked())await row.locator('.st-key-'+prefix+'_v_'+token+' label').click();
  await fileIdle(p);
  const receipt=await assertMeasuredVariable(p,key,value);
+ if(before){
+   assert.ok(Number.isInteger(before.full_runs)&&before.full_runs>0,'Missing full-run qualification counter');
+   assert.equal(receipt.full_runs,before.full_runs,'Variable search/selection executed the full application');
+   const body=await row.innerText();
+   assert.ok(!/Dataset support; station availability unknown|Datensatz unterstützt; Station unbekannt|Resource metadata|Datensatzmetadaten/.test(body),'Repeated availability diagnostics in normal row');
+ }
  assert.ok(receipt.flags.length===0,'QC must be off by default');
  const meta=receipt.rows.find(r=>r.code===code);
  assert.ok(meta&&meta.name&&meta.name!==code&&meta.unit&&meta.statistic);

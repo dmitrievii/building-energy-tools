@@ -185,8 +185,10 @@ def render_at_controls(st,adapter,row,activate,*,widget_prefix=""):
     key=localized_selectbox(st,state,label[0],keys,key=widget_prefix+"r235_at_"+sid+"_resolution",
         index=next((i for i,k in enumerate(keys) if k.resolution==Resolution.HOURLY),0),
         format_func=lambda k:calendar_ui.label(state,k.resolution.value))
-    with st.container(key=widget_prefix+"_r235_at_resource"):
-        st.caption(key.collection)
+    from .measured_service import qualification_receipts
+    if qualification_receipts():
+        with st.container(key=widget_prefix+"_r235_at_resource"):
+            st.caption(key.collection)
     station=StationKey(key,sid);actual=adapter._station(station)
     metadata=adapter.metadata(key)
     params=geo.parse_parameters(metadata);coverage_rows=adapter.coverage(station)
@@ -205,16 +207,16 @@ def render_at_controls(st,adapter,row,activate,*,widget_prefix=""):
         default_end=high
         default_start=max(low,(pd.Timestamp(high)-pd.DateOffset(years=1)).date())
     prefix=widget_prefix+"r235_at_"+sid+"_"+key.collection
-    st.caption(label[6]);st.caption(label[12])
-    from .measured_session import date_control,request_receipt
+    from .measured_session import date_control
     a,b=st.columns(2)
     first=date_control(a,state,label[1],default_start,min_value=low,max_value=high,key=prefix+"_from")
     last=date_control(b,state,label[2],default_end,min_value=low,max_value=high,key=prefix+"_through")
-    from .measured_variable_table import render,at_rows
+    from .measured_variable_table import render_request_table,at_rows
     from .measured_parameter_order import at_availability
     rows=at_rows(key,variables,params)
-    selected,flags=render(st,rows,prefix,availability=at_availability(rows,coverage_rows))
-    request_receipt(st,prefix,first,last,selected)
+    selected,flags=render_request_table(st,rows,prefix,first,last,
+        availability=at_availability(rows,coverage_rows),
+        source_details=(key.collection,label[6],label[12]))
     if st.button(label[4],type="primary",key=prefix+"_load"):
         if not selected:st.warning(label[7]);return
         try:
