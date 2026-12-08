@@ -58,8 +58,9 @@ def main():
             kernels.MIN_ROWS=10**12 if mode=="raw" else threshold
             for name,(kind,args,build) in cases.items():
                 with m.analysis(ds,state):
-                    full,prep=clock(lambda:prepare_historical_analysis_frame(ds,analysis_clock_mode="UTC"))
-                    filtered,filt=clock(lambda:measured_plot_frame(full,Q))
+                    full,prep=clock(lambda:prepare_historical_analysis_frame(ds,analysis_clock_mode="utc"))
+                    filtered,filt=clock(lambda:measured_plot_frame(
+                        agg.filter_by_months_and_hours(full,months=list(range(1,13)),hours=list(range(24))),Q))
                     fig,build_seconds=clock(lambda:build(filtered))
                     note,narrative=clock(lambda:generic_figure_interpretation(filtered,fig,kind,domain="Temperature",column=Q,args=args))
                     m.chart_checkpoint(fig)
