@@ -28,20 +28,31 @@ def _pool(state):
     return owner.pool(NAME,BUDGET,ENTRIES,None)
 
 def cached(dataset,namespace,key,build,clone):
+    from .website_performance_probe import operation,clock,record
+    def calculate():
+        operation(namespace,(id(dataset),key),"build")
+        started=clock()
+        try:return build()
+        finally:record("scientific."+namespace+".build",started,category="science")
+    def copy_result(value):
+        started=clock()
+        try:return clone(value)
+        finally:record("scientific."+namespace+".clone",started,category="cache_copy")
     state=active_state(dataset)
-    if state is None:return build()
+    if state is None:return calculate()
     pool=_pool(state)
-    if pool is None:return build()
+    if pool is None:return calculate()
     identity=(id(dataset),namespace,key)
     with pool.lock:
         hit=pool.get(identity);generation=pool.generation
     if hit is not MISS and hit[0]() is dataset:
         # The retained result is never passed to a mutable chart consumer.
         if cache_allowed(hit[2]):
-            return clone(hit[1])
+            operation(namespace,(id(dataset),key),"hit")
+            return copy_result(hit[1])
         pool.pop_if(identity,lambda current:current is hit)
     started=perf_counter()
-    try:result=build()
+    try:result=calculate()
     finally:pool.record_build(perf_counter()-started)
     try:size=estimate_bytes(result)
     except (TypeError,ValueError,RecursionError):size=None
@@ -50,7 +61,7 @@ def cached(dataset,namespace,key,build,clone):
         return result
     ref=weakref.ref(dataset)
     if pool.put(identity,(ref,result,size),size+256,generation=generation):
-        return clone(result)
+        return copy_result(result)
     return result
 
 def frame(dataset,namespace,key,build):

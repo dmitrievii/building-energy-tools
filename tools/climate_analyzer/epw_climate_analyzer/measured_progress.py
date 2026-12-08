@@ -37,6 +37,8 @@ class Progress:
     def event(self,event,completed=None,total=None,unit=None):
         stage={"prepare":0,"batch_start":1,"batch_complete":1,"retry":2,"split":3,
                "load_complete":4,"validate":4,"activate":5,"success":6,"error":7}[event]
+        from .website_performance_probe import count
+        count("download."+self.provider+"."+event)
         self.events+=1
         self.phase=event
         if event=="retry":self.retries+=1

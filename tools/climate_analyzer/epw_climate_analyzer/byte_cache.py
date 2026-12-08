@@ -85,8 +85,11 @@ class ByteLRU:
         with self.lock:
             self._expire(monotonic())
             entry=self.data.get(key)
+            from .website_performance_probe import count
             if entry is None:
+                count("cache."+self.name+".miss")
                 self.misses+=1;return MISS
+            count("cache."+self.name+".hit")
             self.hits+=1;self.data.move_to_end(key);return entry[0]
 
     def _reject(self,size):
@@ -97,6 +100,9 @@ class ByteLRU:
             else:self.rejected_oversize+=1
 
     def record_build(self,seconds):
+        from .website_performance_probe import count,record_elapsed
+        count("cache."+self.name+".build")
+        record_elapsed("cache."+self.name+".build",seconds,"cache_build")
         with self.lock:
             self.builds+=1
             self.build_seconds+=seconds

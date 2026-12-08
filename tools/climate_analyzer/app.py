@@ -6913,7 +6913,10 @@ def main() -> None:
     # Install disconnect handling before expensive scientific initialization.
     reaper_runtime.ensure_session_reaper()
     from epw_climate_analyzer.startup_runtime import ensure_initialized
+    from epw_climate_analyzer import website_performance_probe as web_probe
+    startup_started=web_probe.clock()
     stages=ensure_initialized()
+    web_probe.record("startup initialization",startup_started)
     deferred=[r["stage"] for r in stages if r["status"] not in ("ready","already loaded") and r["stage"] not in ("UTCI (conditional)","Folium")]
     failed=[row for row in stages if row.get("status")=="failed" and row.get("stage") not in ("UTCI (conditional)","Folium")]
     if failed:
@@ -6963,7 +6966,9 @@ def main() -> None:
     st.session_state["_mem_r2_chart_ordinal"]=0
     st.session_state["_plotly_element_counter"]=0
     from epw_climate_analyzer.memory_lifecycle import begin_rerun,render_service_memory,render_qualification_snapshot
+    lifecycle_started=web_probe.clock()
     high_pressure=begin_rerun(st.session_state,st.session_state.get(NAVIGATION_KEY))
+    web_probe.record("memory lifecycle",lifecycle_started)
     _r219_filter_area=st.sidebar.container()
     _r219_filter_panel=None
     report_area=st.sidebar.container()
@@ -7126,7 +7131,9 @@ def main() -> None:
     if page=="HVAC and Passive Design":
         from epw_climate_analyzer.p3_comfort import attach_adaptive
         full_df=attach_adaptive(full_df)
+    filter_started=web_probe.clock()
     filtered_df = sidebar_filters(full_df)
+    web_probe.record("EPW filtering",filter_started)
     if filtered_df.empty and page!="Report":
         st.warning(ui_text(st.session_state,"historical.empty_filter"))
         return
@@ -7237,8 +7244,12 @@ def _execute_page():
     """Per-run UI shell and transient export cleanup; no request stored globally."""
     from epw_climate_analyzer.startup_runtime import begin_script,end_script
     from epw_climate_analyzer import chart_performance_probe as perf_probe
+    from epw_climate_analyzer import website_performance_probe as web_probe
+    web_token=web_probe.begin()
     probe=perf_probe.begin()
+    shell_started=web_probe.clock()
     _render_page_shell()
+    web_probe.record("page shell",shell_started)
     token=begin_script(main)
     from epw_climate_analyzer.measured_memory import AdmissionError
     completed=False
@@ -7253,7 +7264,8 @@ def _execute_page():
     finally:
         st.session_state.pop("_active_filtered_export_df",None)
         end_script(token,st.session_state.get(NAVIGATION_KEY,"Climate File Source"))
-        perf_probe.finish(probe,st,completed)
+        try:perf_probe.finish(probe,st,completed)
+        finally:web_probe.finish(web_token,st,completed,st.session_state.get(NAVIGATION_KEY,"Climate File Source"))
 
 if __name__ == "__main__":
     import os

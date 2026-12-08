@@ -173,6 +173,8 @@ def startup_summary():
     with _LOCK:return deepcopy(list(_STAGES.values()))
 
 def record_event(name,before,after,seconds,*,diagnostic=False,**counts):
+    from .website_performance_probe import record_elapsed
+    record_elapsed(name,seconds,"runtime_phase")
     row={"event":name,"at_monotonic_seconds":monotonic(),"seconds":seconds,
          "before":before,"after":after,**counts}
     with _LOCK:

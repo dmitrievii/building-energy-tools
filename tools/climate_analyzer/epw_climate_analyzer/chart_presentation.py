@@ -750,7 +750,8 @@ def install_global_chart_presentation(st: Any | None = None) -> None:
         enqueue_started=clock()
         # The report/export figure is restored even if Streamlit fails.
         # Compact only the published trace, after all scientific/layout work.
-        with compact_transport(fig) as transport:
+        from .website_performance_probe import publication
+        with compact_transport(fig) as transport, publication(fig):
             record_presentation(fig,transport,local)
             result=original(fig, *args, **kwargs)
         record("streamlit_enqueue",enqueue_started)

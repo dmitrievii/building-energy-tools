@@ -45,9 +45,13 @@ def begin():
     return _ACTIVE.set({"run":uuid.uuid4().hex,"start":perf_counter(),"stages":{},"chart":None})
 
 def clock():
-    return perf_counter() if _ACTIVE.get() is not None else None
+    if _ACTIVE.get() is not None:return perf_counter()
+    from .website_performance_probe import clock as website_clock
+    return website_clock()
 
 def record(name,started):
+    from .website_performance_probe import record as website_record
+    website_record(name,started)
     p=_ACTIVE.get()
     if p is not None and started is not None:
         p["stages"][name]=p["stages"].get(name,0.)+perf_counter()-started
