@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.46A HF1 browser admission and website census
+name: Climate Analyzer R2.46A HF2 active-view browser readiness and website census
 on:
   push:
     branches: [climate-analyzer-r246a]

@@ -42,27 +42,97 @@ export async function receipt(p){
  },selector,{timeout:180000});
  try{const r=await h.jsonValue();accept(pages.get(p),r);return r;}finally{await h.dispose();}
 }
-export async function ready(p,previous,page=null){
- const h=await p.waitForFunction(({selector,previous,page})=>{
-   const els=[...document.querySelectorAll(selector)].filter(e=>e.getClientRects().length);
-   if(els.length!==1)return false;
-   let r;try{r=JSON.parse(els[0].innerText);}catch{return false;}
-   if(r.run===previous||(page&&r.page!==page))return false;
-   const charts=[...document.querySelectorAll('.js-plotly-plot')].filter(g=>g.getBoundingClientRect().width>0&&g.getBoundingClientRect().height>0);
-   if(charts.some(g=>!g._fullLayout||g._fullLayout.meta?.r246a_run_id!==r.run))return false;
-   if(r.charts>0&&!charts.length)return false;
-   if([...document.querySelectorAll('[data-testid="stStatusWidget"]')].some(e=>e.getClientRects().length))return false;
-   return r;
- },{selector,previous,page},{timeout:180000});
- const r=await h.jsonValue();await h.dispose();accept(pages.get(p),r);
- await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
- if(await p.getByTestId('stException').filter({visible:true}).count())throw Error('Application exception during '+r.page);
- return r;
+// Independently identify script completion, active view, chart readiness and
+// activity. Only charts in the active view are required to be painted.
+export function readiness(snapshot,previous,page=null,options={}){
+ const r=snapshot.receipt;
+ const fresh=!!r?.run&&(options.expectedRun?r.run===options.expectedRun:r.run!==previous);
+ const currentPage=fresh&&(!page||r.page===page);
+ const source=currentPage&&(!options.sourceKind||r.source_kind===options.sourceKind);
+ const selectedTab=!options.tab||snapshot.selectedTabs.includes(options.tab);
+ const visible=snapshot.charts.filter(c=>c.visible);
+ const chartMatching=visible.every(c=>c.rendered&&c.run===r?.run);
+ const tableView=!!snapshot.visibleContent&&
+   (snapshot.hiddenCharts>0||snapshot.selectedTabs.length>0||snapshot.closedExpanders>0);
+ const chartScope=visible.length>0||(!options.requireChart&&
+   (r?.charts===0||(r?.charts>0&&tableView)));
+ const gates={fresh,currentPage,source,selectedTab,chartMatching,chartScope,
+   quiet:snapshot.busy===0,noException:snapshot.exceptions===0};
+ return {ready:Object.values(gates).every(Boolean),gates,
+   scope:visible.length?'visible-charts':r?.charts>0?'active-nonchart-view':'no-charts-published',
+   visibleCharts:visible.length,hiddenCharts:snapshot.hiddenCharts};
+}
+async function inspectReady(p){
+ return p.evaluate(selector=>{
+   const visible=e=>{
+     const b=e.getBoundingClientRect(),s=getComputedStyle(e);
+     return b.width>0&&b.height>0&&s.visibility!=='hidden'&&s.display!=='none'&&!e.closest('[hidden],[aria-hidden="true"]');
+   };
+   const els=[...document.querySelectorAll(selector)].filter(visible);
+   let receipt=null;
+   if(els.length===1){try{receipt=JSON.parse(els[0].innerText);}catch{}}
+   const root=document.querySelector('[data-testid="stMainBlockContainer"]')||document;
+   const charts=[...root.querySelectorAll('[data-testid="stPlotlyChart"]')].map(e=>{
+     const g=e.querySelector('.js-plotly-plot');
+     return {visible:visible(e),rendered:!!(g?._fullLayout&&g?.calcdata&&g.getBoundingClientRect().width>0&&g.getBoundingClientRect().height>0),
+       run:g?._fullLayout?.meta?.r246a_run_id??null};
+   });
+   const tabs=[...root.querySelectorAll('[role="tab"][aria-selected="true"]')].filter(visible);
+   const activePanels=[...root.querySelectorAll('[role="tabpanel"]')].filter(visible);
+   const contentSelector='[data-testid="stDataFrame"],[data-testid="stTable"],[data-testid="stMetric"],[data-testid="stAlert"],[data-testid="stMarkdownContainer"]';
+   // An active table, text or metric is a legitimate result, even if other
+   // tabs contain already-published charts. Never infer rendered hidden charts.
+   const visibleContent=(activePanels.length?activePanels:[root]).some(panel=>
+     [...panel.querySelectorAll(contentSelector)].some(visible));
+   return {receipt,receiptCount:els.length,charts,hiddenCharts:charts.filter(c=>!c.visible).length,
+     selectedTabs:tabs.map(e=>e.innerText.trim()),visibleContent,
+     closedExpanders:[...root.querySelectorAll('details:not([open])')].filter(visible).length,
+     busy:[...document.querySelectorAll('[data-testid="stStatusWidget"]')].filter(visible).length,
+     exceptions:[...document.querySelectorAll('[data-testid="stException"]')].filter(visible).length};
+ },selector);
+}
+export async function ready(p,previous,page=null,options={}){
+ const started=performance.now(),deadline=started+180000,milestones={};
+ let last=null;
+ try{
+   while(performance.now()<deadline){
+     const snapshot=await inspectReady(p);
+     const state=readiness(snapshot,previous,page,options);
+     for(const [key,value] of Object.entries(state.gates)){
+       if(value&&!(key in milestones))milestones[key]=performance.now()-started;
+     }
+     last={expectedPage:page,expectedSource:options.sourceKind??null,expectedTab:options.tab??null,
+       expectedRun:options.expectedRun??null,receiptCount:snapshot.receiptCount,
+       receipt:snapshot.receipt?{run:snapshot.receipt.run,page:snapshot.receipt.page,source_kind:snapshot.receipt.source_kind,charts:snapshot.receipt.charts}:null,
+       selectedTabs:snapshot.selectedTabs,charts:snapshot.charts,visibleContent:snapshot.visibleContent,
+       busy:snapshot.busy,exceptions:snapshot.exceptions,...state,milestones};
+     if(snapshot.receipt)accept(pages.get(p),snapshot.receipt);
+     if(snapshot.exceptions)throw Error('Visible application exception');
+     if(state.ready){
+       await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+       const confirmed=await inspectReady(p);
+       const final=readiness(confirmed,previous,page,options);
+       if(final.ready&&confirmed.receipt.run===snapshot.receipt.run){
+         const proof={...last,ready_ms:performance.now()-started};
+         pages.get(p).lastReadiness=proof;
+         console.log('R246A READINESS '+JSON.stringify(proof));
+         return confirmed.receipt;
+       }
+     }
+     await p.waitForTimeout(50);
+   }
+   throw Error('Readiness timeout: '+JSON.stringify(last));
+ }catch(e){
+   pages.get(p).lastReadiness={...last,failed:true};
+   console.log('R246A READINESS FAILURE '+JSON.stringify(last));
+   throw e;
+ }
 }
 export async function track(p,label,fn,{boundary='existing qualified helper',detail=null}={}){
  if(!active)return fn();
  await attach(p);
  const st=pages.get(p),prior=st.last,net=[st.http,st.wsIn,st.wsOut],start=performance.now();
+ const readinessBefore=st.lastReadiness;
  let error=false;
  try{return await fn();}
  catch(e){error=true;throw e;}
@@ -73,7 +143,8 @@ export async function track(p,label,fn,{boundary='existing qualified helper',det
    const record={label,detail,boundary,viewport:st.viewport,wall_ms:ms,status:error?'FAIL':'PASS',
      full_runs:runs.length,server_ms:runs.reduce((a,r)=>a+1000*r.server_seconds,0),
      http_encoded_bytes:st.http-net[0],ws_received_payload_bytes:st.wsIn-net[1],ws_sent_payload_bytes:st.wsOut-net[2],
-     run_ids:runs.map(r=>r.run),receipt_history_truncated:prior!==null&&i<0};
+     run_ids:runs.map(r=>r.run),receipt_history_truncated:prior!==null&&i<0,
+     readiness:st.lastReadiness!==readinessBefore?st.lastReadiness:null};
    records.push(record);
    console.log('R246A OPERATION '+JSON.stringify(record));
  }

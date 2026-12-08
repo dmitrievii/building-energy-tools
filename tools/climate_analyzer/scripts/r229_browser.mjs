@@ -2432,9 +2432,22 @@ async function websiteCensusBrowser(){
    let previous=await performanceCensus.receipt(p);
    await performanceCensus.track(p,'source.epw.activate',async()=>{
      await p.locator('.st-key-_r223_analyze_epw button').click({timeout:90000});
-     previous=await performanceCensus.ready(p,previous.run,'Overview');
+     previous=await performanceCensus.ready(p,previous.run,'Overview',{sourceKind:'epw'});
    },{boundary:'click to committed active EPW Overview'});
    completed.push('Overview');
+   // The default Dataset tab contains only tables. Independently qualify
+   // the actual chart-bearing Monthly summary tab, without assuming a rerun.
+   const monthlyTab=p.getByRole('tab',{name:'Monthly summary',exact:true});
+   const datasetTab=p.getByRole('tab',{name:'Dataset',exact:true});
+   await wait(p,monthlyTab);
+   await performanceCensus.track(p,'navigation.tab',async()=>{
+     await monthlyTab.click({timeout:30000});
+     await performanceCensus.ready(p,null,'Overview',{sourceKind:'epw',tab:'Monthly summary',expectedRun:previous.run,requireChart:true});
+   },{detail:'Overview:Monthly summary',boundary:'client tab click to visible current-run chart'});
+   await performanceCensus.track(p,'navigation.tab',async()=>{
+     await datasetTab.click({timeout:30000});
+     await performanceCensus.ready(p,null,'Overview',{sourceKind:'epw',tab:'Dataset',expectedRun:previous.run});
+   },{detail:'Overview:Dataset',boundary:'client tab click to visible active table'});
    async function nav(page,g){
      await ensureSidebarOpen(p);
      const key=g?'_r220_page_'+page.replaceAll(' ','_'):'_r219_nav_'+page.replaceAll(' ','_')+'_button';
@@ -2449,7 +2462,7 @@ async function websiteCensusBrowser(){
      const prior=await performanceCensus.receipt(p);
      await performanceCensus.track(p,'navigation.page',async()=>{
        await button.click({timeout:90000});
-       previous=await performanceCensus.ready(p,prior.run,page);
+       previous=await performanceCensus.ready(p,prior.run,page,{sourceKind:'epw'});
      },{detail:page,boundary:'click to matching script receipt and visible charts'});
      completed.push(page);
    }
