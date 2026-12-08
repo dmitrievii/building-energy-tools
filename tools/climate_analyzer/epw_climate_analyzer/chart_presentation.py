@@ -691,6 +691,8 @@ def install_global_chart_presentation(st: Any | None = None) -> None:
         return
 
     def global_plotly_chart(fig: Any, *args: Any, **kwargs: Any) -> Any:
+        from .chart_performance_probe import clock,record,record_presentation
+        presentation_started=clock()
         capture_index=int(st.session_state.get("_mem_r5_capture_index",0))+1
         st.session_state["_mem_r5_capture_index"]=capture_index
         settings = settings_from_state(st.session_state)
@@ -702,11 +704,15 @@ def install_global_chart_presentation(st: Any | None = None) -> None:
         set_period_axis_scope(fig,context=st.session_state.get("_p6_report_context"))
         from .heatmap_controls import local_heatmap_settings
         local=local_heatmap_settings(st,fig)
+        record("heatmap_controls_and_identity",presentation_started)
+        geometry_started=clock()
         settings=replace(settings,heatmap_geometry=local["geometry"],heatmap_arrangement=local["arrangement"],
                          heatmap_mode=local["mode"],contour_interval=local["interval"],
                          contour_labels=local["labels"],contour_width=local["width"],contour_contrast=local["contrast"],
                          boundary_guides=local["boundary_guides"])
         apply_chart_presentation(fig, settings)
+        record("shared_geometry_and_layout",geometry_started)
+        editor_started=clock()
         from .circular_contours import STATUS as CIRCULAR_STATUS
         status=(fig.layout.meta or {}).get(CIRCULAR_STATUS,{}) if isinstance(fig.layout.meta,dict) else {}
         if status.get("reason"):st.caption(setting_message(st.session_state,"circular_fallback",reason=status["reason"]))
@@ -739,7 +745,15 @@ def install_global_chart_presentation(st: Any | None = None) -> None:
         if not settings.is_auto:
             # A preset/custom canvas is intentionally deterministic.
             kwargs["use_container_width"] = False
-        result=original(fig, *args, **kwargs)
+        record("chart_editor_localization_and_legend",editor_started)
+        from .longterm_heatmap_transport import compact_transport
+        enqueue_started=clock()
+        # The report/export figure is restored even if Streamlit fails.
+        # Compact only the published trace, after all scientific/layout work.
+        with compact_transport(fig) as transport:
+            record_presentation(fig,transport,local)
+            result=original(fig, *args, **kwargs)
+        record("streamlit_enqueue",enqueue_started)
         if st.session_state.get("_p6_report_context"):
             from .p6_report import capture_control
             capture_control(st,fig,capture_index)

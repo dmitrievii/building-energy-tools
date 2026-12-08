@@ -23,7 +23,20 @@ async function committed(previous,view){
      view==='Duration curve'?types.includes('scatter')&&(/duration|frequency/i.test(g._fullLayout.xaxis?.title?.text||'')):
      view==='Histogram'?types.includes('histogram')||types.includes('bar'):
      view==='Monthly boxplot'?types.includes('box'):false;
-   return correct?{...r,types,title}:false;
+   if(!correct)return false;
+   let calendar=null;
+   if(view==='Heat map'){
+     const idx=g.data.findIndex(t=>t.type==='heatmap');
+     const t=g.data[idx],cd=g.calcdata?.[idx]?.[0],contract=t.meta?.r245c_regular_calendar;
+     if(!cd?.z)return false;
+     const sample=(row,col)=>cd.z[row]?.[col]??null;
+     calendar={contract:contract??null,axis:g._fullLayout.xaxis.type,
+       shape:[cd.z.length,cd.z[0]?.length],edges:cd.x?.length,
+       first_edge:cd.x?.[0],last_edge:cd.x?.at(-1),
+       sample:[sample(0,0),sample(0,1),sample(1,3),sample(cd.z.length-1,cd.z[0].length-1)],
+       contour:types.includes('contour')};
+   }
+   return {...r,types,title,calendar};
  },{selector,previous,view},{timeout:180000});
  const r=await handle.jsonValue();await handle.dispose();
  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
@@ -63,6 +76,18 @@ try{
        assert.ok(r.chart.traces[0].vertices<r.chart.traces[0].duration.count*.5);
      }
      if(view==='Histogram'&&r.rows>=100000)assert.equal(r.chart.traces[0].reduction,'histogram');
+     if(view==='Heat map'&&r.rows>=100000){
+       const g=r.calendar,c=g.contract;
+       assert.ok(c,'Expected compact date transport for large daily heatmap');
+       assert.equal(g.contour,false,'Default large grid must not duplicate contour matrix');
+       assert.equal(r.chart.presentation.mode,'Tiles');
+       assert.equal(g.axis,'date');
+       assert.deepEqual(g.shape,[c.rows,c.columns]);
+       assert.equal(g.edges,c.columns+1);
+       assert.equal(g.first_edge,Date.parse(c.first+'T00:00:00Z')-43200000);
+       assert.equal(g.last_edge,Date.parse(c.last+'T00:00:00Z')+43200000);
+       assert.equal(g.sample[0],null,'Missing first observation must stay missing');
+     }
      evidence.push({pass,view,wall_seconds:wall,...r});
      console.log('R245B FULL INTERACTION '+JSON.stringify(evidence.at(-1)));
      await fs.writeFile(dir+'/interactions.json',JSON.stringify(evidence,null,2));

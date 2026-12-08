@@ -79,3 +79,17 @@ def finish(token,st,completed):
         with st.container(key="_r245b_interaction_receipt"):
             st.text(json.dumps(payload,sort_keys=True,default=str))
     finally:_ACTIVE.reset(token)
+
+
+def record_presentation(fig,transport,local):
+    p=_ACTIVE.get()
+    if p is None or p["chart"] is None:return
+    import numpy as np
+    # Record actual published traces, not just the pre-presentation figure.
+    traces=[]
+    for t in fig.data:
+        shape=np.shape(t.z) if t.type in ("heatmap","contour") else ()
+        traces.append({"type":t.type,"shape":list(shape),"cells":int(np.prod(shape)) if shape else 0,
+            "opacity":getattr(t,"opacity",None)})
+    p["chart"]["presentation"]={"mode":local.get("mode"),"geometry":local.get("geometry"),
+                                  "traces":traces,"transport":transport}
