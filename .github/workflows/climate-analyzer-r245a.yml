@@ -306,3 +306,53 @@ jobs:
         with:
           name: r244b-memory-${{ matrix.years }}-years
           path: tools/climate_analyzer/artifacts/r244b/
+
+  chart-performance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        years: [1, 10, 47, 100]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build cloud dependency runtime
+        run: |
+          docker build -t r245a-runtime -f - . <<'DOCKER'
+          FROM python:3.14-slim
+          COPY tools/climate_analyzer/requirements.txt tools/climate_analyzer/requirements-cloud-constraints.txt /tmp/
+          RUN pip install --no-cache-dir -r /tmp/requirements.txt && pip check
+          WORKDIR /repo/tools/climate_analyzer
+          DOCKER
+      - name: Exact chart workload and payload measurements in 1536 MiB
+        env:
+          YEARS: ${{ matrix.years }}
+        run: |
+          set -euo pipefail
+          mkdir -p tools/climate_analyzer/artifacts/r245a
+          name=r245a-$YEARS
+          trap 'docker inspect "$name" > tools/climate_analyzer/artifacts/r245a/docker-inspect.json 2>/dev/null || true; docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          docker run --name "$name" --memory=1536m --memory-swap=1536m -v "$PWD:/repo" -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 r245a-runtime python -m scripts.r245a_chart_performance --years "$YEARS"
+          test "$(docker inspect -f '{{.State.OOMKilled}}' "$name")" = false
+          test "$(docker inspect -f '{{.State.ExitCode}}' "$name")" = 0
+      - name: Browser transfer and rendering measurement
+        working-directory: tools/climate_analyzer
+        run: |
+          set -euo pipefail
+          npm install --no-save playwright-core@1.55.0
+          python3 -m http.server 8515 --bind 127.0.0.1 --directory artifacts/r245a > artifacts/r245a/http.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8515/index.html && break; sleep 1; done
+          node scripts/r245a_chart_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r245a-charts-${{ matrix.years }}-years
+          path: |
+            tools/climate_analyzer/artifacts/r245a/*timing.json
+            tools/climate_analyzer/artifacts/r245a/docker-inspect.json
+            tools/climate_analyzer/artifacts/r245a/http.log
