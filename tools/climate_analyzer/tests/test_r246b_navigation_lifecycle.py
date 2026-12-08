@@ -47,6 +47,37 @@ def test_fallback_requires_real_fragment_and_respects_rollback(monkeypatch):
     from types import SimpleNamespace
     monkeypatch.delenv("IGE_R246B_NAVIGATION_FRAGMENT",raising=False)
     assert not nav.navigation_fragment_enabled(SimpleNamespace())
+    assert not nav.navigation_fragment_enabled(SimpleNamespace(fragment=lambda f:f))
+    monkeypatch.setenv("IGE_R246B_NAVIGATION_FRAGMENT","1")
     assert nav.navigation_fragment_enabled(SimpleNamespace(fragment=lambda f:f))
     monkeypatch.setenv("IGE_R246B_NAVIGATION_FRAGMENT","0")
     assert not nav.navigation_fragment_enabled(SimpleNamespace(fragment=lambda f:f))
+
+def test_client_navigation_direct_authority_and_untracked_expanders(monkeypatch):
+    monkeypatch.setenv("IGE_R246B_NAVIGATION_FRAGMENT","2")
+    from streamlit.testing.v1 import AppTest
+    app=AppTest.from_string("""
+import streamlit as st
+from epw_climate_analyzer.sidebar_layout import render_navigation,navigation_mode
+from epw_climate_analyzer.ui_contract import NAVIGATION_PAGES
+st.session_state["actual_mode"]=navigation_mode(st)
+st.write(render_navigation(st,NAVIGATION_PAGES))
+""").run(timeout=30)
+    assert not list(app.exception)
+    assert app.session_state["actual_mode"]=="client"
+    assert app.session_state[NAVIGATION_KEY]=="Overview"
+    # All admitted routes are mounted even in browser-collapsed groups.
+    assert app.sidebar.button(key=nav.page_button_key("Temperature"))
+    app.sidebar.button(key=nav.page_button_key("Temperature")).click().run(timeout=30)
+    assert not list(app.exception)
+    assert app.session_state[NAVIGATION_KEY]=="Temperature"
+    app.sidebar.button(key="_r219_nav_Overview_button").click().run(timeout=30)
+    assert not list(app.exception)
+    assert app.session_state[NAVIGATION_KEY]=="Overview"
+
+def test_direct_route_rejects_stale_nonadmitted_page():
+    state={NAVIGATION_KEY:"Temperature","_r219_available_pages":("Temperature","Overview")}
+    nav._direct_route(state,"Compare Climates")
+    assert state[NAVIGATION_KEY]=="Temperature"
+    nav._direct_route(state,"Overview")
+    assert state[NAVIGATION_KEY]=="Overview"

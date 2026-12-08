@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.46B incremental navigation and lifecycle qualification
+name: Climate Analyzer R2.46B HF1 direct routing and client navigation qualification
 on:
   push:
     branches: [climate-analyzer-r246b]
@@ -70,6 +70,7 @@ jobs:
       run:
         working-directory: tools/climate_analyzer
     env:
+      IGE_R246B_NAVIGATION_FRAGMENT: '2'
       IGE_R246A_CENSUS: '1'
       IGE_R239_BROWSER: '1'
       IGE_R237_HF1_MOBILE: '1'
@@ -121,6 +122,7 @@ jobs:
       run:
         working-directory: tools/climate_analyzer
     env:
+      IGE_R246B_NAVIGATION_FRAGMENT: '2'
       IGE_R246A_CENSUS: '1'
       IGE_R235_MEASURED: '1'
       IGE_R235B_SCIENCE: '1'
@@ -197,7 +199,7 @@ jobs:
             -v "$PWD:/repo" -w /repo \
             -e IGE_R235Q_CLOUD_BROWSER=1 -e IGE_R235HF1_BROWSER=1 \
             -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 \
-            r235q-runtime python -m streamlit run tools/climate_analyzer/app.py --server.port=8513
+            -e IGE_R246B_NAVIGATION_FRAGMENT=2 r235q-runtime python -m streamlit run tools/climate_analyzer/app.py --server.port=8513
           trap 'docker logs r235q-cloud > "$EVIDENCE/cloud.log" 2>&1 || true; docker inspect r235q-cloud > "$EVIDENCE/docker-inspect.json" || true; docker rm -f r235q-cloud >/dev/null || true' EXIT
           docker exec r235q-cloud python -m pip list --format=json > "$EVIDENCE/cloud-packages.json"
           for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
@@ -222,6 +224,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
+      IGE_R246B_NAVIGATION_FRAGMENT: '2'
       IGE_R246A_CENSUS: '1'
       IGE_R235Q_EPW_BROWSER: '1'
       IGE_GEOGRAPHIC_CACHE_DIR: /tmp/r235q-geographic-cache
@@ -437,7 +440,7 @@ jobs:
       fail-fast: false
       matrix:
         width: [390, 1280]
-        incremental: ['0','1']
+        incremental: ['0','1','2']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

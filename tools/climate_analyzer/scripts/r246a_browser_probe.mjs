@@ -128,6 +128,11 @@ export async function ready(p,previous,page=null,options={}){
    throw e;
  }
 }
+export function transportSnapshot(p){
+ const s=pages.get(p);
+ if(!s)throw Error('Missing census page attachment');
+ return {http:s.http,wsIn:s.wsIn,wsOut:s.wsOut};
+}
 export async function track(p,label,fn,{boundary='existing qualified helper',detail=null}={}){
  if(!active)return fn();
  await attach(p);

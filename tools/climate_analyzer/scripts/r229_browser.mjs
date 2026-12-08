@@ -1214,9 +1214,21 @@ async function swissBrowser(){
 // figure, rather than a global busy indicator that includes chart UI work.
 // R2.43C HF1: source archive belongs to Data Quality; chart exports use
 // exactly the production popover. Never expose a qualification-only download.
+// Native client expanders and historical server group buttons share a
+// canonical identity. Select only the actual header, never descendant pages.
+function navigationGroup(p,g){
+ const k='.st-key-_r219_group_'+g;
+ return p.locator(k+' summary, '+k+':not(:has(summary)) button').filter({visible:true});
+}
+async function groupExpanded(p,g){
+ const k='.st-key-_r219_group_'+g;
+ const details=p.locator(k+' details');
+ if(await details.count())return details.first().evaluate(e=>e.open);
+ return (await navigationGroup(p,g).innerText()).includes('▾');
+}
 async function nativeSourceButton(p){
  const page=p.locator('.st-key-_r220_page_Data_Quality button').filter({visible:true});
- const group=p.locator('.st-key-_r219_group_Explore button').filter({visible:true});
+ const group=navigationGroup(p,'Explore');
  await wait(p,group);
  if(!await page.isVisible()){await group.click();await fileIdle(p);}
  await wait(p,page);await page.click();await fileIdle(p);
@@ -1394,14 +1406,13 @@ async function qualifyPhysicalDomain(p,country,sourceCsv=null){
  const spec=country==='DEU'?{page:'Precipitation and Snow',code:'JA_RR',quantity:'total_precipitation_depth_mm'}:
    country==='AUT'?{page:'Temperature',code:'tl_mittel',quantity:'dry_bulb_temperature_c'}:
    {page:'Temperature',code:'tre200y0',quantity:'dry_bulb_temperature_c'};
- const group=p.locator('.st-key-_r219_group_Climate button').filter({visible:true});
+ const group=navigationGroup(p,'Climate');
  const page=p.locator('.st-key-_r220_page_'+spec.page.replaceAll(' ','_')+' button').filter({visible:true});
  await wait(p,group);
  if(!await page.isVisible()){
    // Climate is the canonical shared parent. A collapsed group is not
    // evidence that its children are inadmissible.
-   const before=await group.innerText();
-   assert.ok(before.includes('▸'),'Expected collapsed Climate navigation: '+before);
+   assert.equal(await groupExpanded(p,'Climate'),false,'Expected collapsed Climate navigation');
    await group.click();await fileIdle(p);
  }
  await wait(p,page);assert.equal(await page.count(),1);
@@ -1497,7 +1508,7 @@ async function qualifyPhysicalDomain(p,country,sourceCsv=null){
    coarseHourlyPagesBlocked:true,comparison},null,2));
  await p.screenshot({path:out+'/r235b-'+country+'-physical.png',fullPage:true});
  if(process.env.IGE_R243HF3_BROWSER==='1'){
-   const explore=p.locator('.st-key-_r219_group_Explore button').filter({visible:true});
+   const explore=navigationGroup(p,'Explore');
    const overlay=p.locator('.st-key-_r220_page_Time_Series_and_Overlay button').filter({visible:true});
    if(!await overlay.isVisible()){await wait(p,explore);await explore.click();await fileIdle(p);}
    await wait(p,overlay);await overlay.click();await fileIdle(p);
@@ -1871,7 +1882,7 @@ async function integratedBrowser(country){
      const pending=p.waitForEvent('download',{timeout:120000});await download.click();
      const raw=await pending;await raw.saveAs(out+'/r242a-hourly-pred.csv');
      assert.ok((await fs.readFile(out+'/r242a-hourly-pred.csv','utf8')).split(/\r?\n/)[0].includes('sea_level_pressure_provider_reduced_pa'));
-     const group=p.locator('.st-key-_r219_group_Climate button').filter({visible:true});
+     const group=navigationGroup(p,'Climate');
      const page=p.locator('.st-key-_r220_page_Humidity_and_Psychrometrics button').filter({visible:true});
      if(!await page.isVisible()){await wait(p,group);await group.click();await fileIdle(p);}
      await wait(p,page);await page.click();await fileIdle(p);
@@ -1900,7 +1911,7 @@ async function integratedBrowser(country){
      const raw=await pending;await raw.saveAs(out+'/r237-hourly-DEU-source.csv');
      const rawCsv=await fs.readFile(out+'/r237-hourly-DEU-source.csv','utf8');
      assert.ok(rawCsv.split(/\r?\n/)[0].includes('dry_bulb_temperature_c'));
-     const group=p.locator('.st-key-_r219_group_Climate button').filter({visible:true});
+     const group=navigationGroup(p,'Climate');
      const page=p.locator('.st-key-_r220_page_Temperature button').filter({visible:true});
      if(!await page.isVisible()){await wait(p,group);await group.click();await fileIdle(p);}
      await wait(p,page);await page.click();await fileIdle(p);
@@ -2149,7 +2160,7 @@ async function comparisonMeasuredBrowser(){
  try{
    await performanceCensus.track(p,'startup.entry',async()=>{await p.goto(root);await locale(p,'en');},{boundary:'navigation to language control'});await fileIdle(p);
    await qualifyComparisonAdmission(p);
-   const group=p.locator('.st-key-_r219_group_Explore button').filter({visible:true});
+   const group=navigationGroup(p,'Explore');
    const page=p.locator('.st-key-_r220_page_Compare_Climates button').filter({visible:true});
    await wait(p,group);if(!await page.isVisible()){await group.click();await fileIdle(p);}
    await wait(p,page);await page.click();await fileIdle(p);
@@ -2252,7 +2263,7 @@ async function comparisonMeasuredBrowser(){
      try{
        const p2=await isolated.newPage();await p2.goto(root);await locale(p2,'en');
        await qualifyComparisonAdmission(p2);
-       const group=p2.locator('.st-key-_r219_group_Explore button');
+       const group=navigationGroup(p2,'Explore');
        const page=p2.locator('.st-key-_r220_page_Compare_Climates button');
        await wait(p2,group);if(!await page.isVisible()){await group.click();await fileIdle(p2);}
        await wait(p2,page);await page.click();await fileIdle(p2);
@@ -2373,7 +2384,7 @@ async function epwReleaseBrowser(){
    assert.equal(fields.archive,selected.id+'.zip','Wrong source archive identity');
    await checkpoint('active-epw-provenance',{name,sourceText,fields});
    await p.screenshot({path:out+'/r235q-epw-activated.png',fullPage:true});
-   const group=p.locator('.st-key-_r219_group_Explore button').filter({visible:true});
+   const group=navigationGroup(p,'Explore');
    const page=p.locator('.st-key-_r220_page_Compare_Climates button').filter({visible:true});
    await wait(p,group);if(!await page.isVisible()){await group.click();await fileIdle(p);}
    await wait(p,page);await page.click();await fileIdle(p);
@@ -2448,7 +2459,9 @@ async function websiteCensusBrowser(){
      await datasetTab.click({timeout:30000});
      await performanceCensus.ready(p,null,'Overview',{sourceKind:'epw',tab:'Dataset',expectedRun:previous.run});
    },{detail:'Overview:Dataset',boundary:'client tab click to visible active table'});
-   const incremental=process.env.IGE_R246B_NAVIGATION_FRAGMENT!=='0';
+   const mode=({0:'legacy',1:'fragment',2:'client'})[process.env.IGE_R246B_NAVIGATION_FRAGMENT||'0'];
+   const incremental=mode!=='legacy';
+   const client=mode==='client';
    const navReceipt=p.locator('.st-key-_r246b_navigation_receipt').filter({visible:true});
    const navState=async()=>{await wait(p,navReceipt);return JSON.parse((await navReceipt.innerText()).trim());};
    async function navCommit(prior,expectedOpen,page,group=null){
@@ -2467,13 +2480,39 @@ async function websiteCensusBrowser(){
    }
    async function toggleNav(g,open){
      await ensureSidebarOpen(p);
-     const group=p.locator('.st-key-_r219_group_'+g+' button').filter({visible:true});
+     const group=navigationGroup(p,g);
      await wait(p,group);
      const prior=await navState(),before=await performanceCensus.receipt(p);
-     assert.notEqual(prior.open_groups.includes(g),open,'Toggle must change the actual group state');
+     assert.notEqual(await groupExpanded(p,g),open,'Toggle must change the actual group state');
      await performanceCensus.track(p,'navigation.group',async()=>{
+       const transport=performanceCensus.transportSnapshot(p);
+       const clicked=performance.now();
        await group.click({timeout:30000});
-       const result=await navCommit(prior,open,prior.page,g);
+       let result,fragmentTiming=null;
+       if(client){
+         const details=p.locator('.st-key-_r219_group_'+g+' details');
+         await p.waitForFunction(({g,open})=>{
+           const d=document.querySelector('.st-key-_r219_group_'+g+' details');
+           return d&&d.open===open;
+         },{g,open},{timeout:30000});
+         await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+         assert.equal(await groupExpanded(p,g),open);
+         result=await navState();
+         assert.equal(result.mode,'client');
+         assert.equal(result.revision,prior.revision,'Client toggle reexecuted navigation tree');
+         assert.equal(result.app_runs,prior.app_runs,'Client toggle reexecuted application');
+         assert.equal((await performanceCensus.receipt(p)).run,before.run);
+         const end=performanceCensus.transportSnapshot(p);
+         assert.equal(end.wsOut,transport.wsOut,'Client toggle sent WebSocket payload');
+         assert.equal(end.wsIn,transport.wsIn,'Client toggle received WebSocket payload');
+       }else{
+         result=await navCommit(prior,open,prior.page,g);
+       }
+       if(mode==='fragment'){
+         const timing=p.locator('.st-key-_r246b_fragment_timing').filter({visible:true});
+         await wait(p,timing);
+         fragmentTiming=JSON.parse(await timing.innerText()).last;
+       }
        if(incremental){
          assert.equal(result.app_runs,prior.app_runs,'Local group toggle reexecuted app.main');
          assert.equal((await performanceCensus.receipt(p)).run,before.run,'Local group toggle replaced scientific receipt');
@@ -2484,14 +2523,14 @@ async function websiteCensusBrowser(){
        const first=groups[g][0];
        const child=p.locator('.st-key-_r220_page_'+first.replaceAll(' ','_')+' button').filter({visible:true});
        assert.equal(await child.isVisible(),open,'Rendered child visibility disagrees with group state');
-       console.log('R246B NAVIGATION '+JSON.stringify({kind:'group',group:g,open,incremental,app_runs_delta:result.app_runs-prior.app_runs,revision_delta:result.revision-prior.revision}));
+       console.log('R246B NAVIGATION '+JSON.stringify({kind:'group',group:g,open,incremental,mode,app_runs_delta:result.app_runs-prior.app_runs,revision_delta:result.revision-prior.revision,fragmentTiming,click_to_check_ms:performance.now()-clicked}));
      },{detail:g+':'+(open?'open':'close'),boundary:'native click to committed navigation tree'});
    }
    // Matched legacy/incremental experiments, five repetitions per direction.
    for(const g of Object.keys(groups)){
      for(let i=0;i<5;i++){
        const prior=await navState();
-       if(prior.open_groups.includes(g))await toggleNav(g,false);
+       if(await groupExpanded(p,g))await toggleNav(g,false);
        await toggleNav(g,true);await toggleNav(g,false);
      }
    }
@@ -2504,9 +2543,17 @@ async function websiteCensusBrowser(){
      }
      await wait(p,button);
      const prior=await performanceCensus.receipt(p);
+     const navBefore=await navState();
      await performanceCensus.track(p,'navigation.page',async()=>{
        await button.click({timeout:90000});
        previous=await performanceCensus.ready(p,prior.run,page,{sourceKind:'epw'});
+       const after=await navState();
+       assert.equal(after.page,page);
+       assert.equal(after.app_runs-navBefore.app_runs,1,'Page change must execute exactly one app.main');
+       const escalations=after.escalations-navBefore.escalations;
+       assert.equal(escalations,mode==='fragment'?1:0,'Unexpected fragment escalation');
+       console.log('R246B ROUTE '+JSON.stringify({mode,page,app_runs_delta:after.app_runs-navBefore.app_runs,
+         escalations,fragment_invocations_delta:after.fragment_invocations-navBefore.fragment_invocations}));
      },{detail:page,boundary:'click to matching script receipt and visible charts'});
      completed.push(page);
    }
@@ -2526,17 +2573,33 @@ async function websiteCensusBrowser(){
      const selected=p.locator('.st-key-_r220_page_Temperature button').filter({visible:true});
      const prior=await navState(),before=await performanceCensus.receipt(p);
      await performanceCensus.track(p,'navigation.reselect',async()=>{
-       await selected.click({timeout:30000});
-       const after=await navCommit(prior,true,'Temperature','Climate');
+       let after;
+       if(client){
+         const row=p.locator('.st-key-_r246b_active_row_receipt').filter({visible:true});
+         await wait(p,row);
+         const first=JSON.parse(await row.innerText());
+         await selected.click({timeout:30000});
+         await p.waitForFunction(first=>{
+           const nodes=[...document.querySelectorAll('.st-key-_r246b_active_row_receipt')].filter(e=>e.getClientRects().length);
+           if(nodes.length!==1)return false;
+           try{return JSON.parse(nodes[0].innerText).fragment_invocations>first.fragment_invocations;}catch{return false;}
+         },first,{timeout:30000});
+         after=JSON.parse(await row.innerText());
+       }else{
+         await selected.click({timeout:30000});
+         after=await navCommit(prior,true,'Temperature','Climate');
+       }
        assert.equal(after.app_runs,prior.app_runs,'Same page reselect reexecuted app.main');
        assert.equal((await performanceCensus.receipt(p)).run,before.run);
-       console.log('R246B NAVIGATION '+JSON.stringify({kind:'reselect',incremental,app_runs_delta:after.app_runs-prior.app_runs}));
+       console.log('R246B NAVIGATION '+JSON.stringify({kind:'reselect',incremental,mode,app_runs_delta:after.app_runs-prior.app_runs}));
      },{detail:'Temperature',boundary:'same-page click to committed local tree'});
    }
    if(width>=600){
+     const priorOpen=client?await groupExpanded(p,'Climate'):null;
      await canonicalExport(p,'Chart data · CSV');
      await canonicalExport(p,'Filtered data · CSV');
      await setLocale(p,'de');await setLocale(p,'en');
+     if(client)assert.equal(await groupExpanded(p,'Climate'),priorOpen,'Client expansion state lost across export/locale reruns');
    }
    assert.ok(pages.every(([page])=>completed.includes(page)),'EPW page coverage incomplete');
  }catch(e){
@@ -2547,7 +2610,7 @@ async function websiteCensusBrowser(){
    const expected=pages.map(([page])=>page);
    const missing=expected.filter(page=>!completed.includes(page));
    await fs.mkdir('artifacts/r246a',{recursive:true});
-   await fs.writeFile('artifacts/r246a/navigation-coverage.json',JSON.stringify({width,incremental:process.env.IGE_R246B_NAVIGATION_FRAGMENT!=='0',completed,expected,missing,status:failure||missing.length?'FAIL':'PASS',failure},null,2));
+   await fs.writeFile('artifacts/r246a/navigation-coverage.json',JSON.stringify({width,navigation_mode:process.env.IGE_R246B_NAVIGATION_FRAGMENT||'0',completed,expected,missing,status:failure||missing.length?'FAIL':'PASS',failure},null,2));
    await performanceCensus.save();await ctx.close();
  }
 }
@@ -2728,7 +2791,7 @@ try{
   await checkUnified(p,'en','onebuilding',2761369);
   const originalFindFile=(await fileReceipt(p,'station_climate_choice_file').innerText()).trim();
   const originalActive=(await p.getByTestId('stAlert').filter({hasText:'Current climate:'}).innerText()).trim();
-  const group=p.locator('.st-key-_r219_group_Explore button');
+  const group=navigationGroup(p,'Explore');
   await wait(p,group);
   if(!await p.locator('.st-key-_r220_page_Compare_Climates button').isVisible())await group.click();
   const nav=p.locator('.st-key-_r220_page_Compare_Climates button');
