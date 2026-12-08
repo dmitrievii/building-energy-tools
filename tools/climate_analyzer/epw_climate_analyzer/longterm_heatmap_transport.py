@@ -63,7 +63,12 @@ def compact_transport(fig):
     contract={"version":1,"columns":len(t.x),"rows":len(t.y),"cells":cells,
               "first":first,"last":str(t.x[-1]),"step_ms":DAY_MS}
     try:
-        t.update(x=None,x0=first,dx=DAY_MS,xtype="scaled",meta={**_meta(t),"r245c_regular_calendar":contract})
+        # An empty coordinate array is ignored by Plotly's explicitly
+        # scaled x-axis, just like an absent array. Unlike x=None, it keeps
+        # the existing x property in its original insertion position.
+        # This preserves byte-level JSON/report snapshot identity on restore
+        # without touching the matrix or using private Plotly properties.
+        t.update(x=[],x0=first,dx=DAY_MS,xtype="scaled",meta={**_meta(t),"r245c_regular_calendar":contract})
         yield contract
     finally:
         # Plotly.update recursively merges dictionary-valued meta. Assign

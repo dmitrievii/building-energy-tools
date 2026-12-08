@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.45C long-term exact heatmap presentation qualification
+name: Climate Analyzer R2.45C HF1 canonical restoration and performance qualification
 on:
   push:
     branches: [climate-analyzer-r245c]
