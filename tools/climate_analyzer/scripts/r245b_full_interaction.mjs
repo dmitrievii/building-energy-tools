@@ -4,7 +4,9 @@ import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const dir='artifacts/r245b';await fs.mkdir(dir,{recursive:true});
 const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
+import * as census from './r246a_browser_probe.mjs';
 const page=await browser.newPage({locale:'en-US',viewport:{width:1280,height:900}});
+await census.attach(page);
 const evidence=[];
 const selector='.st-key-_r245b_interaction_receipt';
 const control=page.locator('.st-key-explorer_temperature_chart_type__i18n_en').filter({visible:true});
@@ -86,8 +88,10 @@ try{
  for(const pass of ['cold','warm']){
    for(const view of ['Heat map','Duration curve','Histogram','Monthly boxplot']){
      const start=performance.now();
-     await choose(view);
-     const r=await committed(previous.run,view);
+     const r=await census.track(page,'analysis.chart',async()=>{
+       await choose(view);
+       return committed(previous.run,view);
+     },{detail:view,boundary:'native selector to matching rendered chart'});
      const wall=(performance.now()-start)/1000;
      assert.equal(r.rows,previous.rows,'Active fixture changed');
      assert.ok(r.server_seconds>=0&&Number.isFinite(wall));
@@ -142,4 +146,4 @@ try{
  await fs.writeFile(dir+'/failure.json',JSON.stringify({error:String(e),body:(await page.locator('body').innerText()).slice(0,20000),evidence},null,2));
  await page.screenshot({path:dir+'/failure.png',fullPage:true}).catch(()=>{});
  throw e;
-}finally{await browser.close();}
+}finally{await census.save();await browser.close();}

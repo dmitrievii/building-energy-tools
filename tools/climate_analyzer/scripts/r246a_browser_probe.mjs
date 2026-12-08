@@ -1,0 +1,100 @@
+// R2.46A bounded browser-side operation census; no query text or URLs saved.
+import fs from 'node:fs/promises';
+import {performance} from 'node:perf_hooks';
+export const active=process.env.IGE_R246A_CENSUS==='1';
+const dir='artifacts/r246a',records=[],pages=new WeakMap(),allPages=[];
+const selector='.st-key-_r246a_pipeline_receipt';
+export async function attach(p){
+ if(!active||pages.has(p))return;
+ const state={viewport:p.viewportSize(),http:0,wsIn:0,wsOut:0,runs:[],last:null};
+ pages.set(p,state);allPages.push(state);
+ const cdp=await p.context().newCDPSession(p);
+ await cdp.send('Network.enable');
+ cdp.on('Network.loadingFinished',e=>state.http+=e.encodedDataLength||0);
+ const bytes=e=>e.response.opcode===2?Buffer.from(e.response.payloadData,'base64').length:Buffer.byteLength(e.response.payloadData||'');
+ cdp.on('Network.webSocketFrameReceived',e=>state.wsIn+=bytes(e));
+ cdp.on('Network.webSocketFrameSent',e=>state.wsOut+=bytes(e));
+ await p.exposeBinding('__r246aReceive',(_,r)=>accept(state,r));
+ await p.addInitScript(({selector})=>{
+   if(window!==window.top)return;
+   let last=null;
+   function sample(){
+     const elements=[...document.querySelectorAll(selector)].filter(e=>e.getClientRects().length);
+     if(elements.length!==1)return;
+     try{
+       const r=JSON.parse(elements[0].innerText);
+       if(r.run&&r.run!==last){last=r.run;window.__r246aReceive(r).catch(()=>{});}
+     }catch{}
+   }
+   new MutationObserver(sample).observe(document,{subtree:true,childList:true,characterData:true});
+ },{selector});
+}
+function accept(state,r){
+ if(!r?.run||state.runs.some(v=>v.run===r.run))return;
+ state.last=r.run;state.runs.push(r);
+ if(state.runs.length>512)state.runs.shift();
+}
+export async function receipt(p){
+ const h=await p.waitForFunction(selector=>{
+   const els=[...document.querySelectorAll(selector)].filter(e=>e.getClientRects().length);
+   if(els.length!==1)return false;
+   try{return JSON.parse(els[0].innerText);}catch{return false;}
+ },selector,{timeout:180000});
+ try{const r=await h.jsonValue();accept(pages.get(p),r);return r;}finally{await h.dispose();}
+}
+export async function ready(p,previous,page=null){
+ const h=await p.waitForFunction(({selector,previous,page})=>{
+   const els=[...document.querySelectorAll(selector)].filter(e=>e.getClientRects().length);
+   if(els.length!==1)return false;
+   let r;try{r=JSON.parse(els[0].innerText);}catch{return false;}
+   if(r.run===previous||(page&&r.page!==page))return false;
+   const charts=[...document.querySelectorAll('.js-plotly-plot')].filter(g=>g.getBoundingClientRect().width>0&&g.getBoundingClientRect().height>0);
+   if(charts.some(g=>!g._fullLayout||g._fullLayout.meta?.r246a_run_id!==r.run))return false;
+   if(r.charts>0&&!charts.length)return false;
+   if([...document.querySelectorAll('[data-testid="stStatusWidget"]')].some(e=>e.getClientRects().length))return false;
+   return r;
+ },{selector,previous,page},{timeout:180000});
+ const r=await h.jsonValue();await h.dispose();accept(pages.get(p),r);
+ await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ if(await p.getByTestId('stException').filter({visible:true}).count())throw Error('Application exception during '+r.page);
+ return r;
+}
+export async function track(p,label,fn,{boundary='existing qualified helper',detail=null}={}){
+ if(!active)return fn();
+ await attach(p);
+ const st=pages.get(p),prior=st.last,net=[st.http,st.wsIn,st.wsOut],start=performance.now();
+ let error=false;
+ try{return await fn();}
+ catch(e){error=true;throw e;}
+ finally{
+   const ms=performance.now()-start;
+   const i=st.runs.findIndex(r=>r.run===prior);
+   const runs=prior===null?st.runs.slice():i>=0?st.runs.slice(i+1):[];
+   const record={label,detail,boundary,viewport:st.viewport,wall_ms:ms,status:error?'FAIL':'PASS',
+     full_runs:runs.length,server_ms:runs.reduce((a,r)=>a+1000*r.server_seconds,0),
+     http_encoded_bytes:st.http-net[0],ws_received_payload_bytes:st.wsIn-net[1],ws_sent_payload_bytes:st.wsOut-net[2],
+     run_ids:runs.map(r=>r.run),receipt_history_truncated:prior!==null&&i<0};
+   records.push(record);
+   console.log('R246A OPERATION '+JSON.stringify(record));
+ }
+}
+export function distribution(values){
+ if(!values.length)return null;
+ const a=[...values].sort((a,b)=>a-b),n=a.length;
+ return {n,min:a[0],median:n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2,p95:n>=5?a[Math.ceil(.95*n)-1]:null,max:a[n-1]};
+}
+export async function save(){
+ if(!active)return;
+ await fs.mkdir(dir,{recursive:true});
+ const groups=new Map();
+ for(const r of records){
+   if(r.status!=='PASS')continue;
+   const key=JSON.stringify([r.label,r.detail,r.boundary,r.viewport]);
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(r.wall_ms);
+ }
+ const summary=[...groups].map(([key,v])=>({identity:JSON.parse(key),...distribution(v)}));
+ await fs.writeFile(dir+'/operations.json',JSON.stringify(records,null,2));
+ await fs.writeFile(dir+'/runs.json',JSON.stringify(allPages.map(p=>({viewport:p.viewport,runs:p.runs})),null,2));
+ await fs.writeFile(dir+'/distributions.json',JSON.stringify(summary,null,2));
+}

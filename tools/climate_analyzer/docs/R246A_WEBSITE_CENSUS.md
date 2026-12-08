@@ -1,0 +1,24 @@
+# R2.46A — End-to-end performance census (initial campaign)
+
+Baseline: main 399ffd5ee3e8cf032d48aa724105a9929977a2a3 (R2.45C HF1). No production algorithm or preference changes intended. Enable only on controlled runners with IGE_R246A_CENSUS=1.
+
+## Evidence contract
+- Full run receipts: session-local sequence, correlation UUID, page/source kind/row count, nested span intervals, cache hit/miss/build counts, repeated scientific-key build counts within a run (keys not emitted), observed memory before/after, chart count, bounded truncation counters.
+- Critical path: union of measured spans, not sum of nested durations; server residual separate. HTTP Session.send spans include synchronous requests and redirects; streamed body reads, background workers and non-requests clients are not separately attributed. Cache builds and copies are nested. Memory observations are not peak allocation measurements.
+- Browser: actual native controls; CDP HTTP encoded bytes and WebSocket payload bytes (not TCP/TLS overhead). Existing helpers include retries and quiet guard delay; do not compare those numbers to pure click-to-render without identifying boundary. Composite helper spans can overlap; do not add them. Matching run receipt, chart UUID and two animation frames for EPW navigation. Browser/server clock domains independent; remaining wall time not proven pure rendering. DOM receipt sampling can miss transient/interrupted runs; fragment runs are not full-run receipts.
+- Statistics: median/min/max by operation, boundary, detail, viewport; empirical P95 only with at least five samples (small samples descriptive, not production SLO evidence). Capture failures and partial artifacts.
+- No source IDs, query text or raw cache keys recorded in new census receipts. Existing qualification artifacts retain their established fixture evidence.
+
+## Coverage and exclusions
+| Domain | This campaign |
+|---|---|
+| EPW | Real local file upload/activation; all 16 non-source pages repeated desktop/mobile; source entry; desktop canonical CSV exports and locale |
+| Measured | Existing real AT/DE/CH selection, QC, annual download, native/physical explorer, chart selectors and live resolution matrix |
+| Catalogue | Existing Find/Measured search isolation, commit and startup helpers |
+| Comparison | Existing measured/mixed comparison qualification, helper timings (not every basket operation separately) |
+| Long-term | 1/10/47/100-year synthetic full app and isolated chart benchmarks |
+| Memory | Inherited long-term memory and cloud bounded jobs; snapshot observations |
+| Not yet exhaustively timed | Every subview, filter permutation, advanced solver parameter, map pan/zoom, report generation, PDF/SVG/HTML, multi-user load, public production network/activation, true browser main-thread/render and streamed HTTP subphase attribution |
+| Startup | Fresh runner and first entry observations; no universal cold/warm/reconnect distribution yet |
+
+The scope is an initial measurable census, not proof of exhaustive latency coverage. Follow-on priorities are driven by observed data. Preserve existing scientific and memory regression gates.

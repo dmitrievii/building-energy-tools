@@ -4,6 +4,7 @@
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import * as census from './r246a_browser_probe.mjs';
 const out='artifacts/r229';
 await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
@@ -1076,9 +1077,9 @@ async function verifyMeasuredProgress(p,provider){
 }
 async function swissBrowser(){
  const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900},acceptDownloads:true});
- const p=await context.newPage();const results=[];
+ const p=await context.newPage();await census.attach(p);const results=[];
  try{
-   await p.goto(root);await locale(p,'en');
+   await census.track(p,'startup.entry',async()=>{await p.goto(root);await locale(p,'en');},{boundary:'navigation to language control'});
    if(process.env.IGE_R236_BROWSER==='1')await qualifyColdWarmStartup(p,'CHE');
    else {await mode(p,'geosphere','en');await picker(p,'geosphere','en');}
    if(process.env.IGE_R235HF3_BROWSER==='1'){await fileIdle(p);await qualifySearchVisual(p,'geosphere','en');}
@@ -1166,9 +1167,11 @@ async function swissBrowser(){
      await verifyHighlight(p,'geosphere',{providerId:'BER'});
    }
    if(process.env.IGE_R235HF1_BROWSER==='1')await qualifyOptionalQC(p,key+'_y_variables','en','tre200y0 [°C]');
-   await p.locator('.st-key-'+key+'_y_load button').click();
-   await fileIdle(p);
-   await verifyMeasuredProgress(p,'meteoswiss');
+   await census.track(p,'download.measured.annual',async()=>{
+     await p.locator('.st-key-'+key+'_y_load button').click();
+     await fileIdle(p);
+     await verifyMeasuredProgress(p,'meteoswiss');
+   },{detail:'CHE',boundary:'click to provider success plus quiet guard'});
    const download=await nativeSourceButton(p);
    const pending=p.waitForEvent('download',{timeout:120000});await download.click();
    const file=await pending;assert.equal(file.suggestedFilename(),'meteoswiss_smn_BER_y.csv');
@@ -1695,11 +1698,11 @@ async function runIndependentStartupBenchmark(country){
  const sample=Number(process.env.IGE_R236_BENCHMARK_SAMPLE);
  assert.ok(Number.isInteger(sample)&&sample>=1&&sample<=5,'Explicit benchmark sample 1..5 required');
  const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900},acceptDownloads:true});
- const p=await context.newPage();
+ const p=await context.newPage();await census.attach(p);
  const record={country,sample,server:'fresh-process',browser:'fresh-context',app_entry_ms:null,error:null,measurements:startupEvidence};
  try{
    const begin=performance.now();
-   await p.goto(root);await locale(p,'en');
+   await census.track(p,'startup.entry',async()=>{await p.goto(root);await locale(p,'en');},{boundary:'navigation to language control'});
    await wait(p,p.getByText(cats.en['source.mode.geosphere'],{exact:true}).filter({visible:true}));
    record.app_entry_ms=Math.round((performance.now()-begin)*1000)/1000;
    // No artificial dwell, no waiting for prefetch, no Find Climate warm-up.
@@ -1750,9 +1753,9 @@ async function waitCatalogueAdmission(p){
 
 async function integratedBrowser(country){
  const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900},acceptDownloads:true});
- const p=await context.newPage();const results=[];
+ const p=await context.newPage();await census.attach(p);const results=[];
  try{
-   await p.goto(root);await locale(p,'en');
+   await census.track(p,'startup.entry',async()=>{await p.goto(root);await locale(p,'en');},{boundary:'navigation to language control'});
    if(process.env.IGE_R235HF3_BROWSER==='1'&&country==='AUT'){
      await mode(p,'find','en');await picker(p,'onebuilding','en');await fileIdle(p);
      await qualifySearchVisual(p,'onebuilding','en');
@@ -1839,9 +1842,11 @@ async function integratedBrowser(country){
      await verifyHighlight(p,'geosphere',{providerId:spec.id});
    }
    if(process.env.IGE_R235HF1_BROWSER==='1')await qualifyOptionalQC(p,fieldKey,'en',spec.field);
-   await p.locator('.st-key-'+key+'_'+annual+'_load button').click();
-   await fileIdle(p);
-   await verifyMeasuredProgress(p,country==='AUT'?'geosphere':'dwd');
+   await census.track(p,'download.measured.annual',async()=>{
+     await p.locator('.st-key-'+key+'_'+annual+'_load button').click();
+     await fileIdle(p);
+     await verifyMeasuredProgress(p,country==='AUT'?'geosphere':'dwd');
+   },{detail:country,boundary:'click to provider success plus quiet guard'});
    const download=await nativeSourceButton(p);
    const pending=p.waitForEvent('download',{timeout:120000});await download.click();
    const file=await pending;assert.equal(file.suggestedFilename(),spec.file);
@@ -1985,7 +1990,7 @@ async function integratedBrowser(country){
 
 async function continuityBrowser(){
  const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900},acceptDownloads:true});
- const p=await context.newPage();const results=[];
+ const p=await context.newPage();await census.attach(p);const results=[];
  const C='_r233_measured_countries',D='_r233_measured_datasets';
  const identity=p.locator('.st-key-_r235_station_identity').filter({visible:true});
  const draft=p.locator('.st-key-_r235a_request_receipt').filter({visible:true});
@@ -2048,7 +2053,7 @@ async function continuityBrowser(){
  }
  try{
    const cold=Date.now();
-   await p.goto(root);await locale(p,'en');await mode(p,'geosphere','en');await picker(p,'geosphere','en');
+   await census.track(p,'startup.entry',async()=>{await p.goto(root);await locale(p,'en');},{boundary:'navigation to language control'});await mode(p,'geosphere','en');await picker(p,'geosphere','en');
    const first=await read(cache);
    assert.equal(first.errors,0);assert.ok(first.retained,'Public catalogue snapshot not retained within budget');
    assert.ok(first.estimated_bytes>0&&first.estimated_bytes<=first.budget_bytes);
@@ -2116,7 +2121,7 @@ async function qualifyComparisonAdmission(p){
 }
 async function comparisonMeasuredBrowser(){
  const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900},acceptDownloads:true});
- const p=await context.newPage();const results=[];
+ const p=await context.newPage();await census.attach(p);const results=[];
  const specs=[
    {slot:'A',country:'AUT',dataset:'GeoSphere Austria',id:'105',station:'geosphere:105',prefix:'r235_at_105',collection:'klima-v2-1y',field:'tl_mittel [°C]',code:'tl_mittel'},
    {slot:'B',country:'DEU',dataset:'DWD',id:'00044',station:'dwd:00044',prefix:'r234d_00044',collection:'cdc-annual-kl',field:'JA_TT [°C]',code:'JA_TT'},
@@ -2140,7 +2145,7 @@ async function comparisonMeasuredBrowser(){
    assert.equal(await opt.count(),1,'Native selection not uniquely available: '+name);await opt.click();await fileIdle(p);
  }
  try{
-   await p.goto(root);await locale(p,'en');await fileIdle(p);
+   await census.track(p,'startup.entry',async()=>{await p.goto(root);await locale(p,'en');},{boundary:'navigation to language control'});await fileIdle(p);
    await qualifyComparisonAdmission(p);
    const group=p.locator('.st-key-_r219_group_Explore button').filter({visible:true});
    const page=p.locator('.st-key-_r220_page_Compare_Climates button').filter({visible:true});
@@ -2299,13 +2304,13 @@ async function comparisonMeasuredBrowser(){
 
 async function epwReleaseBrowser(){
  const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900}});
- const p=await context.newPage();const evidence=[];
+ const p=await context.newPage();await census.attach(p);const evidence=[];
  async function checkpoint(stage,extra={}){
    evidence.push({stage,...extra});
    await fs.writeFile(out+'/r235q-epw-hf1.json',JSON.stringify(evidence,null,2));
  }
  try{
-   await p.goto(root);await locale(p,'en');await mode(p,'find','en');
+   await census.track(p,'startup.entry',async()=>{await p.goto(root);await locale(p,'en');},{boundary:'navigation to language control'});await mode(p,'find','en');
    await choose(p,'onebuilding','en','Wien',2761369);await checkUnified(p,'en','onebuilding',2761369);
    const selected=await chooseFileVariant(p,'onebuilding','station_climate_choice_file','en');
    await rememberFile(p,'onebuilding','station_climate_choice_file',selected);
@@ -2401,8 +2406,87 @@ async function epwReleaseBrowser(){
  }finally{await context.close();}
 }
 
+async function websiteCensusBrowser(){
+ const width=Number(process.env.IGE_R246A_WIDTH||1280);
+ const ctx=await browser.newContext({locale:'en-US',viewport:{width,height:900},hasTouch:width<600,acceptDownloads:true});
+ const p=await ctx.newPage();await census.attach(p);
+ const completed=[];
+ try{
+   await census.track(p,'startup.full',async()=>{await p.goto(root);await locale(p,'en');await census.ready(p,null);},{boundary:'navigation to completed script and ready shell'});
+   await mode(p,'upload','en');
+   const uploader=p.getByTestId('stMainBlockContainer').getByTestId('stFileUploader');
+   await wait(p,uploader);
+   await census.track(p,'source.epw.upload',async()=>{
+     await uploader.locator('input[type=file]').setInputFiles('../../research/ige_cmip6/at_graz2021_point_original_output_20261102.epw');
+     await wait(p,p.locator('.st-key-_r223_analyze_epw button'));
+   },{boundary:'local file selection to analyze button'});
+   let previous=await census.receipt(p);
+   await census.track(p,'source.epw.activate',async()=>{
+     await p.locator('.st-key-_r223_analyze_epw button').click({timeout:90000});
+     previous=await census.ready(p,previous.run,'Overview');
+   },{boundary:'click to committed active EPW Overview'});
+   const groups={
+     Climate:['Temperature','Humidity and Psychrometrics','Solar and Radiation','Wind and Ventilation','Sky and Daylight','Precipitation and Snow'],
+     Explore:['Time Series and Overlay','Climate Anomalies','Compare Climates','Data Quality'],
+     Design:['Natural Ventilation','Shading analysis','HVAC and Passive Design','Outdoor Thermal Comfort']
+   };
+   const pages=[['Overview',null],...Object.entries(groups).flatMap(([g,ps])=>ps.map(page=>[page,g])),['Report',null]];
+   completed.push('Overview');
+   async function nav(page,g){
+     await ensureSidebarOpen(p);
+     const key=g?'_r220_page_'+page.replaceAll(' ','_'):'_r219_nav_'+page.replaceAll(' ','_')+'_button';
+     const button=p.locator('.st-key-'+key+' button').filter({visible:true});
+     if(!await button.isVisible()&&g){
+       const group=p.locator('.st-key-_r219_group_'+g+' button').filter({visible:true});
+       await wait(p,group);
+       const prior=await census.receipt(p);
+       await census.track(p,'navigation.group',async()=>{await group.click();await census.ready(p,prior.run);},{detail:g,boundary:'group click to completed script'});
+     }
+     await wait(p,button);
+     const prior=await census.receipt(p);
+     await census.track(p,'navigation.page',async()=>{
+       await button.click({timeout:90000});
+       previous=await census.ready(p,prior.run,page);
+     },{detail:page,boundary:'click to matching script receipt and visible charts'});
+     completed.push(page);
+   }
+   for(let pass=0;pass<2;pass++){
+     for(const [page,g] of pages){
+       if(previous.page===page)continue;
+       await nav(page,g);
+     }
+   }
+   for(let pass=0;pass<4;pass++){await nav('Temperature','Climate');await nav('Overview',null);}
+   await nav('Temperature','Climate');
+   if(width>=600){
+     await canonicalExport(p,'Chart data · CSV');
+     await canonicalExport(p,'Filtered data · CSV');
+     await setLocale(p,'de');await setLocale(p,'en');
+   }
+   assert.ok(pages.every(([page])=>completed.includes(page)),'EPW page coverage incomplete');
+   await fs.mkdir('artifacts/r246a',{recursive:true});
+   await fs.writeFile('artifacts/r246a/navigation-coverage.json',JSON.stringify({width,completed,expected:pages.map(([p])=>p)},null,2));
+ }catch(e){
+   await p.screenshot({path:out+'/r246a-navigation-failure.png',fullPage:true}).catch(()=>{});
+   throw e;
+ }finally{await census.save();await ctx.close();}
+}
+if(census.active){
+ const wrap=(fn,name,detail)=>async(p,...args)=>census.track(p,name,()=>fn(p,...args),{detail:detail?detail(args):null});
+ setLocale=wrap(setLocale,'presentation.locale',a=>a[0]);
+ choose=wrap(choose,'catalogue.geographic_commit',a=>a[0]);
+ verifyDraftIsolation=wrap(verifyDraftIsolation,'catalogue.search_isolation',a=>a[0]);
+ measureStartup=wrap(measureStartup,'catalogue.activation',a=>a.join(':'));
+ chooseMeasuredFilter=wrap(chooseMeasuredFilter,'measured.selection',a=>String(a[0]).endsWith('_variables')?'variable':String(a[0]).includes('countries')?'country':String(a[0]).includes('datasets')?'dataset':'other');
+ chooseMeasuredVariable=wrap(chooseMeasuredVariable,'measured.variable');
+ qualifyOptionalQC=wrap(qualifyOptionalQC,'measured.qc');
+ selectExplorerOption=wrap(selectExplorerOption,'analysis.control_commit',a=>a[1]);
+ canonicalExport=wrap(canonicalExport,'export.canonical_csv',a=>a[0]);
+ qualifyPhysicalDomain=wrap(qualifyPhysicalDomain,'analysis.native_domain',a=>a[0]);
+}
 try{
- if(benchmarkOnly){await runIndependentStartupBenchmark(r235Country);}
+ if(process.env.IGE_R246A_NAVIGATION==='1'){await websiteCensusBrowser();}
+ else if(benchmarkOnly){await runIndependentStartupBenchmark(r235Country);}
  else if(epwReleaseOnly){await epwReleaseBrowser();}
  else if(compareOnly){await comparisonMeasuredBrowser();}
  else if(continuityOnly){await continuityBrowser();}
@@ -2411,7 +2495,7 @@ try{
  else {
  for(const width of [390,1280]){
   const context=await browser.newContext({locale:'de-AT',viewport:{width,height:900},hasTouch:width<600});
-  const p=await context.newPage();
+  const p=await context.newPage();await census.attach(p);
   try{
    await p.goto(root);
    await locale(p,'de');
@@ -2549,9 +2633,9 @@ try{
  }
  // Actual comparison page, with existing reviewed EPW fixture, desktop.
  const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900}});
- const p=await context.newPage();
+ const p=await context.newPage();await census.attach(p);
  try{
-  await p.goto(root);await locale(p,'en');
+  await census.track(p,'startup.entry',async()=>{await p.goto(root);await locale(p,'en');},{boundary:'navigation to language control'});
   await mode(p,'upload','en');
   const uploader=p.getByTestId('stMainBlockContainer').getByTestId('stFileUploader');
   await wait(p,uploader);
@@ -2611,5 +2695,6 @@ try{
 }finally{
  await fs.writeFile(out+'/full-app.json',JSON.stringify(rows,null,2));
  await fs.writeFile(out+'/map-selection.json',JSON.stringify(rowsEvidence,null,2));
+ await census.save();
  await browser.close();
 }
