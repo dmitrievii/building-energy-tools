@@ -594,7 +594,10 @@ def month_hour_heatmap(
 def duration_chart(df: pd.DataFrame, column: str, title: str, unit: str, ascending: bool = False) -> go.Figure:
     """Create a sorted duration curve on a physical-hours axis."""
     values = duration_curve(df, column, ascending=ascending)
-    fig = px.line(values, x="duration_hours", y=column, title=title, labels={"duration_hours": "Sorted duration [h]", column: unit})
+    from .duration_compression import vertices,mark_trace
+    drawn,contract=vertices(values,column,"duration_hours")
+    fig = px.line(drawn, x="duration_hours", y=column, title=title, labels={"duration_hours": "Sorted duration [h]", column: unit})
+    if contract:mark_trace(fig.data[0],drawn,contract)
     fig.update_traces(line_color=metric_color(column), hovertemplate="Sorted duration: %{x:.2f} h<br>Value: %{y:.2f} " + unit + "<extra></extra>")
     fig.update_layout(template=PLOT_TEMPLATE, margin=dict(l=40, r=20, t=70, b=45))
     fig = _apply_axis_constraints(fig, column=column, y_values=values[column])
@@ -607,6 +610,22 @@ def duration_chart(df: pd.DataFrame, column: str, title: str, unit: str, ascendi
 
 def histogram_chart(df: pd.DataFrame, column: str, title: str, unit: str, bins: int = 40, *, record_counts: bool = False) -> go.Figure:
     """Histogram weighted by proven duration, or explicitly by record count."""
+    from . import longterm_chart_kernels as kernels
+    if kernels.compact_admitted(df,column):
+        axis_label="Number of observations" if record_counts else "Hours"
+        weight=1. if record_counts else native_interval_hours(df)
+        summary=kernels.histogram(df,column,bins,weight)
+        fig=go.Figure(go.Bar(x=summary.center.to_numpy(),y=summary.weight.to_numpy(),
+            width=(summary.right-summary.left).to_numpy(),marker_color=metric_color(column),
+            customdata=summary[["left","right","count"]].to_numpy(),
+            meta={"r245a_reduction":"histogram","weight_unit":axis_label},
+            hovertemplate="[%{customdata[0]:.3g}, %{customdata[1]:.3g}]<br>%{y:.3g}<extra></extra>"))
+        fig.update_layout(title=title,xaxis_title=unit,template=PLOT_TEMPLATE,yaxis_title=axis_label,
+                          bargap=0,margin=dict(l=40,r=20,t=70,b=45))
+        lo,hi=_axis_limits_for_column(column,df[column],pad_fraction=.03)
+        if lo is not None or hi is not None:
+            fig.update_xaxes(range=[lo,hi],autorangeoptions=dict(minallowed=lo,maxallowed=hi))
+        return fig
     data = df[[column]].dropna().copy()
     weight = "_record_count" if record_counts else "_duration_hours"
     axis_label = "Number of observations" if record_counts else "Hours"
@@ -629,6 +648,25 @@ def histogram_chart(df: pd.DataFrame, column: str, title: str, unit: str, bins: 
 
 def monthly_box_chart(df: pd.DataFrame, column: str, title: str, unit: str, violin: bool = False) -> go.Figure:
     """Create monthly boxplot/violin while preserving chronological year-months."""
+    from . import longterm_chart_kernels as kernels
+    if not violin and kernels.compact_admitted(df,column):
+        chronological_multiyear=time_basis(df)==CHRONOLOGICAL and is_multiyear(df)
+        summary,outliers=kernels.box_statistics(df,column,chronological_multiyear)
+        base_color=metric_color(column)
+        fig=go.Figure(go.Box(x=summary.period.tolist(),q1=summary.q1.to_numpy(),
+            median=summary["median"].to_numpy(),q3=summary.q3.to_numpy(),
+            lowerfence=summary.lower.to_numpy(),upperfence=summary.upper.to_numpy(),
+            boxpoints=False,marker_color=base_color,line_color=base_color,
+            customdata=summary[["count","minimum","maximum"]].to_numpy(),
+            meta={"r245a_reduction":"box","quartile_method":"Plotly linear / Langford 10"},
+            showlegend=False))
+        if len(outliers):
+            fig.add_trace(go.Scattergl(x=outliers.period.tolist(),y=outliers.value.to_numpy(),
+                mode="markers",marker=dict(color=base_color,size=4),name="Outliers",
+                meta={"r245a_reduction":"box_outliers"},showlegend=False))
+        fig=apply_common_layout(fig,title,"Period" if chronological_multiyear else "Month",unit)
+        fig.update_xaxes(categoryorder="array",categoryarray=summary.period.tolist() if chronological_multiyear else MONTH_LABELS)
+        return _apply_axis_constraints(fig,column=column,y_values=df[column])
     data = monthly_box_data(df, column)
     chronological_multiyear = time_basis(df) == CHRONOLOGICAL and is_multiyear(df)
     if chronological_multiyear:

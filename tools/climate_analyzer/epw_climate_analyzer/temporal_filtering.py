@@ -37,7 +37,9 @@ def available_years(df: pd.DataFrame) -> list[int]:
 def is_multiyear(df_or_index: pd.DataFrame | pd.DatetimeIndex) -> bool:
     """Return whether more than one calendar year occurs in the data."""
     index = _require_datetime_index(df_or_index) if isinstance(df_or_index, pd.DataFrame) else pd.DatetimeIndex(df_or_index)
-    return len(set(int(year) for year in index.year)) > 1
+    if len(index)<2:return False
+    years=index.year
+    return bool(years.min()!=years.max()) if not index.hasnans else len(set(int(year) for year in years if pd.notna(year)))>1
 
 
 def time_basis(df: pd.DataFrame) -> str:

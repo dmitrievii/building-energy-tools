@@ -964,6 +964,8 @@ def _render_canonical_analysis(legacy: Any, dataset: CanonicalClimateDataset) ->
         and st.session_state.get("humidity_explorer_variable", "Humidity ratio") != "Dew-point temperature"
     )
 
+    from .chart_performance_probe import clock,record
+    preparation_started=clock()
     if page == "Data Quality":
         full_df = prepare_historical_native_diagnostic_frame(dataset)
         filtered_df = full_df
@@ -1015,7 +1017,10 @@ def _render_canonical_analysis(legacy: Any, dataset: CanonicalClimateDataset) ->
         if page=="HVAC and Passive Design":
             from .p3_comfort import attach_adaptive
             full_df=attach_adaptive(full_df)
+        record("analysis_preparation",preparation_started)
+        filter_started=clock()
         filtered_df = legacy.sidebar_filters(full_df)
+        record("analysis_filtering",filter_started)
 
     # Preserve integrity metadata for an optional diagnostic *below* the
     # rendered graph and its scientific interpretation, not above the graph.
@@ -1064,13 +1069,16 @@ def _render_canonical_analysis(legacy: Any, dataset: CanonicalClimateDataset) ->
         if not select_overview(filtered_df,legacy.render_plot,location=f"{prepared_dataset.location.city}, {prepared_dataset.location.country}",source=prepared_dataset.display_name,reference_df=full_df):
             _render_historical_overview_enhanced(legacy, legacy._source_parity_original_historical_overview, prepared_dataset, filtered_df, full_df)
     elif page == "Temperature":
-        native = prepare_historical_native_analysis_frame(
-            prepared_dataset,
-            analysis_clock_mode=clock_mode,
-            local_timezone_name=local_timezone,
-            standard_utc_offset_hours=standard_offset,
-        )
-        native = legacy.apply_active_global_filter(native)
+        from .source_parity_ground import CANONICAL_GROUND_DEPTHS_M
+        native=None
+        if any(c in prepared_dataset.data for c in CANONICAL_GROUND_DEPTHS_M):
+            native = prepare_historical_native_analysis_frame(
+                prepared_dataset,
+                analysis_clock_mode=clock_mode,
+                local_timezone_name=local_timezone,
+                standard_utc_offset_hours=standard_offset,
+            )
+            native = legacy.apply_active_global_filter(native)
         legacy.render_temperature(filtered_df, ground_source_label="GeoSphere measured", ground_native_df=native)
     elif page == "Humidity and Psychrometrics":
         _render_humidity_capability(legacy, legacy._source_parity_original_humidity, filtered_df, fallback_pressure)

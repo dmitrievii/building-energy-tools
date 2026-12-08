@@ -166,3 +166,9 @@ def active_state(dataset):
     """Only an activated, session-owned measured source admits persistent science."""
     state=getattr(_LOCAL,"state",None)
     return state if state is not None and state.get("active_canonical_climate") is dataset else None
+
+
+def active_dataset():
+    """Private active scientific-cache owner, only within a measured lease."""
+    state=getattr(_LOCAL,"state",None)
+    return state.get("active_canonical_climate") if state is not None else None
