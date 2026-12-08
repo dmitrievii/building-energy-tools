@@ -508,7 +508,14 @@ def temporal_heatmap_matrix(
     # Preserve selected calendar slots even when an entire day/month/week
     # contains no finite observations. Missing cells remain NaN, not zero.
     if compare_across == HEATMAP_COMPARE_HOUR and basis == CHRONOLOGICAL and len(index):
+        # Axis coordinates are local civil calendar labels, not physical
+        # instants. Midnight may be nonexistent or ambiguous in historical
+        # timezone transitions. Strip the zone from the two endpoints only,
+        # BEFORE normalizing or generating the label range; retain original
+        # observation timestamps, local-hour bins, and all values.
         start,end=index.min(),index.max()
+        if index.tz is not None:
+            start,end=start.tz_localize(None),end.tz_localize(None)
         if group=="day":
             expected=pd.date_range(start.normalize(),end.normalize(),freq="D")
             columns=expected.strftime("%Y-%m-%d")

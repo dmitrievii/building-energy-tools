@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.44F HF1 compact QC and expanded download qualification
+name: Climate Analyzer R2.44F HF2 compact UX and civil calendar heatmap qualification
 on:
   push:
     branches: [climate-analyzer-r244f-hf1]
@@ -40,7 +40,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - run: python -m pip install -r requirements.txt pytest
-      - run: python -m pytest -q tests/test_r244f_compact_request.py tests/test_r235hf1_variable_table.py tests/test_r241_parameter_order.py tests/test_pressure_precipitation_contract.py tests/test_public_ux_contract.py tests/test_r244e_universal_comparison.py tests/test_r235c_measured_comparison.py tests/test_r244d_loaded_variables.py tests/test_ige_h1_station_year_ui.py tests/test_r244c_measured_progress.py tests/test_r244b_scientific_cache.py tests/test_r244a_measured_memory.py tests/test_r243q_hf3_native_export.py tests/test_i18n_widgets.py tests/test_r243q_integrated.py tests/test_r243c_hf3_universal_overlay.py tests/test_r243a_native_names.py tests/test_r243c_hf2_analysis_menu.py tests/test_r243c_canonical_controls.py tests/test_r243b_observed_plot_range.py tests/test_interannual_heatmaps_0_6_4.py
+      - run: python -m pytest -q tests/test_r244f_hf2_civil_heatmap.py tests/test_r244f_compact_request.py tests/test_r235hf1_variable_table.py tests/test_r241_parameter_order.py tests/test_pressure_precipitation_contract.py tests/test_public_ux_contract.py tests/test_r244e_universal_comparison.py tests/test_r235c_measured_comparison.py tests/test_r244d_loaded_variables.py tests/test_ige_h1_station_year_ui.py tests/test_r244c_measured_progress.py tests/test_r244b_scientific_cache.py tests/test_r244a_measured_memory.py tests/test_r243q_hf3_native_export.py tests/test_i18n_widgets.py tests/test_r243q_integrated.py tests/test_r243c_hf3_universal_overlay.py tests/test_r243a_native_names.py tests/test_r243c_hf2_analysis_menu.py tests/test_r243c_canonical_controls.py tests/test_r243b_observed_plot_range.py tests/test_interannual_heatmaps_0_6_4.py
       - run: python -m pytest -q tests --junitxml=artifacts/r235-full.xml
       - uses: actions/upload-artifact@v4
         if: always()
