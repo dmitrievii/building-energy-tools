@@ -70,6 +70,19 @@ def figure_to_dataframe(fig: Any) -> pd.DataFrame:
         if isinstance(meta,dict) and meta.get("presentation_only_trace") is True:
             continue
 
+        reduction=meta.get("r245a_reduction") if isinstance(meta,dict) else None
+        if reduction=="histogram":
+            for i,(x,y,details) in enumerate(zip(_as_list(trace.x),_as_list(trace.y),_as_list(trace.customdata))):
+                rows.append(dict(trace=trace_name,trace_type="histogram",point=i,x=x,y=y,
+                    bin_left=details[0],bin_right=details[1],record_count=int(details[2]),
+                    weight_unit=meta["weight_unit"]))
+            continue
+        if reduction=="box":
+            coords=[_as_list(getattr(trace,k)) for k in ("x","q1","median","q3","lowerfence","upperfence","customdata")]
+            for i,(x,q1,median,q3,lower,upper,details) in enumerate(zip(*coords)):
+                rows.append(dict(trace=trace_name,trace_type="box",point=i,x=x,q1=q1,median=median,q3=q3,
+                    lowerfence=lower,upperfence=upper,record_count=int(details[0]),minimum=details[1],maximum=details[2]))
+            continue
         z = getattr(trace, "z", None)
         if trace_type in {"scatter3d", "mesh3d"}:
             if getattr(trace, "visible", None) in (False, "legendonly"):

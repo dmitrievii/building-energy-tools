@@ -2947,7 +2947,11 @@ def render_generic_variable_page(
         from epw_climate_analyzer.aggregations import heatmap_scope_statistics,heatmap_has_single_observation_cells
         from epw_climate_analyzer.charts import TEMPERATURE_HEATMAP_COLUMNS
         single=reference_policy.heatmap_single(heatmap_period,compare_across) if reference_policy else heatmap_has_single_observation_cells(df,heatmap_period,compare_across)
-        statistic_options = list(reference_policy.heatmap_statistics(column,heatmap_period,compare_across)) if reference_policy else list(heatmap_scope_statistics(df,column,heatmap_period,compare_across))
+        if reference_policy:
+            statistic_options=list(reference_policy.heatmap_statistics(column,heatmap_period,compare_across))
+        else:
+            from epw_climate_analyzer.aggregations import heatmap_statistic_options
+            statistic_options=[heatmap_default_statistic(column)] if single else list(heatmap_statistic_options(column))
         preferred=heatmap_default_statistic(column)
         default_statistic = preferred if preferred in statistic_options else statistic_options[0]
         statistic_labels = {

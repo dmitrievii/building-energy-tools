@@ -1064,13 +1064,16 @@ def _render_canonical_analysis(legacy: Any, dataset: CanonicalClimateDataset) ->
         if not select_overview(filtered_df,legacy.render_plot,location=f"{prepared_dataset.location.city}, {prepared_dataset.location.country}",source=prepared_dataset.display_name,reference_df=full_df):
             _render_historical_overview_enhanced(legacy, legacy._source_parity_original_historical_overview, prepared_dataset, filtered_df, full_df)
     elif page == "Temperature":
-        native = prepare_historical_native_analysis_frame(
-            prepared_dataset,
-            analysis_clock_mode=clock_mode,
-            local_timezone_name=local_timezone,
-            standard_utc_offset_hours=standard_offset,
-        )
-        native = legacy.apply_active_global_filter(native)
+        from .source_parity_ground import CANONICAL_GROUND_DEPTHS_M
+        native=None
+        if any(c in prepared_dataset.data for c in CANONICAL_GROUND_DEPTHS_M):
+            native = prepare_historical_native_analysis_frame(
+                prepared_dataset,
+                analysis_clock_mode=clock_mode,
+                local_timezone_name=local_timezone,
+                standard_utc_offset_hours=standard_offset,
+            )
+            native = legacy.apply_active_global_filter(native)
         legacy.render_temperature(filtered_df, ground_source_label="GeoSphere measured", ground_native_df=native)
     elif page == "Humidity and Psychrometrics":
         _render_humidity_capability(legacy, legacy._source_parity_original_humidity, filtered_df, fallback_pressure)

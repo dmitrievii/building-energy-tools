@@ -413,7 +413,12 @@ def _chronological_heatmap_period_key(index: pd.DatetimeIndex, row_group: str) -
     idx = pd.DatetimeIndex(index)
     group = str(row_group).strip().lower()
     if group == "day":
-        return pd.Index(idx.strftime("%Y-%m-%d"), name="Date")
+        # Format unique civil dates, not each hourly/subhourly record.
+        # Removing the timezone is a label operation, never a UTC conversion.
+        wall=idx.tz_localize(None) if idx.tz is not None else idx
+        days=wall.to_numpy().astype("datetime64[D]")
+        unique,inverse=np.unique(days,return_inverse=True)
+        return pd.Index(pd.DatetimeIndex(unique).strftime("%Y-%m-%d").to_numpy()[inverse],name="Date")
     if group == "week":
         iso = idx.isocalendar()
         return pd.Index(
@@ -425,7 +430,13 @@ def _chronological_heatmap_period_key(index: pd.DatetimeIndex, row_group: str) -
     raise ValueError("row_group must be 'day', 'week' or 'month'")
 
 
-def temporal_heatmap_matrix(
+def temporal_heatmap_matrix(df,column,row_group="day",compare_across=HEATMAP_COMPARE_HOUR,statistic="Mean"):
+    from .longterm_chart_kernels import cached_frame
+    return cached_frame(df,column,"heatmap",(row_group,compare_across,statistic),
+        lambda:_temporal_heatmap_matrix(df,column,row_group,compare_across,statistic),hours=True)
+
+
+def _temporal_heatmap_matrix(
     df: pd.DataFrame,
     column: str,
     row_group: str = "day",
@@ -573,7 +584,12 @@ def monthly_hour_matrix(df: pd.DataFrame, column: str, aggfunc: str = "mean") ->
 
 def duration_curve(df: pd.DataFrame, column: str, ascending: bool = False, *, record_counts: bool = False) -> pd.DataFrame:
     """Return a sorted duration curve with both record rank and physical duration."""
-    values = df[column].dropna().sort_values(ascending=ascending).reset_index(drop=True)
+    from .longterm_chart_kernels import cached_frame
+    def sorted_values():
+        values=df[column].dropna().sort_values(ascending=True).reset_index(drop=True)
+        return values.to_frame(name=column)
+    values=cached_frame(df,column,"duration-sorted",(),sorted_values)[column]
+    if not ascending:values=values.iloc[::-1].reset_index(drop=True)
     out = pd.DataFrame({"rank_hour": range(1, len(values) + 1), column: values})
     if not record_counts:
         out["duration_hours"] = out["rank_hour"].astype(float) * native_interval_hours(df)
