@@ -98,3 +98,10 @@ export async function save(){
  await fs.writeFile(dir+'/runs.json',JSON.stringify(allPages.map(p=>({viewport:p.viewport,runs:p.runs})),null,2));
  await fs.writeFile(dir+'/distributions.json',JSON.stringify(summary,null,2));
 }
+
+// Qualification route admission: only the legacy geographic and live EPW
+// release paths require the generated file catalogue. Do not mask a missing
+// fixture for those routes; local EPW navigation does not consume it.
+export function requiresCatalogueFixture({navigationCensusOnly=false,swissOnly=false,r235Country='',continuityOnly=false,compareOnly=false}={}){
+ return !(navigationCensusOnly||swissOnly||r235Country||continuityOnly||compareOnly);
+}

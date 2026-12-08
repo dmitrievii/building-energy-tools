@@ -22,3 +22,11 @@ Baseline: main 399ffd5ee3e8cf032d48aa724105a9929977a2a3 (R2.45C HF1). No product
 | Startup | Fresh runner and first entry observations; no universal cold/warm/reconnect distribution yet |
 
 The scope is an initial measurable census, not proof of exhaustive latency coverage. Follow-on priorities are driven by observed data. Preserve existing scientific and memory regression gates.
+
+## HF1 browser admission recovery
+Original candidate 9f15e79: 5 browser failures. AUT, DEU and cloud-bounded browser failed before their intended measurements with ReferenceError: Cannot access 'census' before initialization (existing local catalogue receipt shadows imported namespace). Both new navigation jobs failed at module entry with ENOENT on artifacts/r229/catalog-file-fixture.json, which their local EPW upload route does not use. Both targeted Python gates passed at review time; complete regression still running. All eight chart benchmarks and four long-term memory jobs passed.
+- Rename only the new probe namespace to performanceCensus. Keep the existing catalogue receipt variables and original browser assertions.
+- Make the legacy fixture dependency explicit by route, including the new local EPW navigation census. Retain strict file loading for the live EPW and original geographical routes.
+- Add a dedicated Node qualification job for route/namespace contracts and descriptive percentile behavior. Preserve all 26 original integrated jobs, plus this new one.
+- Always publish partial navigation coverage and failure details even if later interactions fail.
+No scientific production calculation or new optimization in HF1. Full coverage and actual waiting-time findings remain pending successful measurement.

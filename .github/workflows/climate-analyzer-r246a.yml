@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.46A whole website performance census
+name: Climate Analyzer R2.46A HF1 browser admission and website census
 on:
   push:
     branches: [climate-analyzer-r246a]
@@ -6,6 +6,18 @@ on:
 permissions:
   contents: read
 jobs:
+  census-harness-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - working-directory: tools/climate_analyzer
+        run: |
+          node --check scripts/r229_browser.mjs
+          node --check scripts/r245b_full_interaction.mjs
+          node --test scripts/r246a_browser_probe.test.mjs
   localization-census:
     runs-on: ubuntu-latest
     defaults:
