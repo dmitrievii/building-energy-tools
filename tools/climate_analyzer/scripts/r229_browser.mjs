@@ -812,6 +812,19 @@ async function qualifyOptionalQC(p,key,l,value){
  const control=table.locator('.st-key-'+prefix+'_q_'+token);
  if(!meta.quality){assert.equal(await control.count(),0);return;}
  const check=control.locator('input[type=checkbox]');
+ if(process.env.IGE_R244F_HF1_BROWSER==='1'){
+   const row=table.locator('.st-key-'+prefix+'_row_'+token);
+   const compact=await row.evaluate(el=>{
+     const block=el.querySelector('[data-testid="stHorizontalBlock"]');
+     const cols=block.querySelectorAll(':scope > [data-testid="stColumn"]');
+     const qc=cols[cols.length-1];
+     return {captions:qc.querySelectorAll('[data-testid="stCaptionContainer"]').length,
+             checkboxes:qc.querySelectorAll('input[type="checkbox"]').length,
+             height:qc.getBoundingClientRect().height};
+   });
+   assert.equal(compact.captions,0,'QC code must not occupy a second line');
+   assert.equal(compact.checkboxes,1);
+ }
  assert.equal(await check.isChecked(),false);
  await control.locator('label').click();await fileIdle(p);
  assert.deepEqual((await measuredVariableReceipt(p,key)).flags,[meta.quality]);

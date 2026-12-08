@@ -424,10 +424,10 @@ def render(st,rows,prefix,*,archive_quality=False,availability=None,source_detai
                     d.write(r.unit)
                     e.write(stat(r,locale))
                     if r.quality:
-                        # Shared group is shown on every affected selected row.
+                        # Keep the optional group identity in help, not a
+                        # second line that doubles every flagged row's height.
                         _checkbox(f,state,qkey,r.quality,prefix+"_q_"+token,
-                                  disabled=r.code not in selected,help=r.quality_label)
-                        f.caption(r.quality_label)
+                                  disabled=r.code not in selected,help=r.quality_label or r.quality)
                     else:f.caption("—",help=l[14])
         selected,flags=admitted(eligible,state[key],state[qkey])
         st.caption(f"{l[12]}: {len(selected)} / {len(rows)} · {l[13]}: {len(flags)}")
