@@ -964,6 +964,8 @@ def _render_canonical_analysis(legacy: Any, dataset: CanonicalClimateDataset) ->
         and st.session_state.get("humidity_explorer_variable", "Humidity ratio") != "Dew-point temperature"
     )
 
+    from .chart_performance_probe import clock,record
+    preparation_started=clock()
     if page == "Data Quality":
         full_df = prepare_historical_native_diagnostic_frame(dataset)
         filtered_df = full_df
@@ -1015,7 +1017,10 @@ def _render_canonical_analysis(legacy: Any, dataset: CanonicalClimateDataset) ->
         if page=="HVAC and Passive Design":
             from .p3_comfort import attach_adaptive
             full_df=attach_adaptive(full_df)
+        record("analysis_preparation",preparation_started)
+        filter_started=clock()
         filtered_df = legacy.sidebar_filters(full_df)
+        record("analysis_filtering",filter_started)
 
     # Preserve integrity metadata for an optional diagnostic *below* the
     # rendered graph and its scientific interpretation, not above the graph.

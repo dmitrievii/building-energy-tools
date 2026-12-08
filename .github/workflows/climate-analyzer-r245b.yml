@@ -356,3 +356,51 @@ jobs:
             tools/climate_analyzer/artifacts/r245a/*timing.json
             tools/climate_analyzer/artifacts/r245a/docker-inspect.json
             tools/climate_analyzer/artifacts/r245a/http.log
+
+  full-interaction:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        years: [1, 10, 47, 100]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build cloud dependency runtime
+        run: |
+          docker build -t r245b-runtime -f - . <<'DOCKER'
+          FROM python:3.14-slim
+          COPY tools/climate_analyzer/requirements.txt tools/climate_analyzer/requirements-cloud-constraints.txt /tmp/
+          RUN pip install --no-cache-dir -r /tmp/requirements.txt && pip check
+          WORKDIR /repo
+          DOCKER
+      - name: Real Streamlit chart interaction under 1536 MiB
+        env:
+          YEARS: ${{ matrix.years }}
+        run: |
+          set -euo pipefail
+          export EVIDENCE="$PWD/tools/climate_analyzer/artifacts/r245b"
+          mkdir -p "$EVIDENCE"
+          cd tools/climate_analyzer
+          npm install --no-save playwright-core@1.55.0
+          node --check scripts/r245b_full_interaction.mjs
+          cd ../..
+          name=r245b-browser-$YEARS
+          trap 'docker logs "$name" > "$EVIDENCE/streamlit.log" 2>&1 || true; docker inspect "$name" > "$EVIDENCE/docker-inspect.json" || true; docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          docker run -d --name "$name" --memory=1536m --memory-swap=1536m --network host \
+            -v "$PWD:/repo" -e IGE_R245B_BROWSER_YEARS="$YEARS" -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 \
+            r245b-runtime python -m streamlit run tools/climate_analyzer/app.py --server.headless=true --server.port=8513
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8513/_stcore/health
+          cd tools/climate_analyzer
+          node scripts/r245b_full_interaction.mjs
+          test "$(docker inspect -f '{{.State.OOMKilled}}' "$name")" = false
+          test "$(docker inspect -f '{{.State.Running}}' "$name")" = true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r245b-full-interaction-${{ matrix.years }}-years
+          path: tools/climate_analyzer/artifacts/r245b/

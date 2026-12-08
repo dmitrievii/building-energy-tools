@@ -2414,10 +2414,14 @@ def render_plot(fig, text: str) -> None:
     from epw_climate_analyzer.figure_interpretation_contract import bind_figure_interpretation
     from epw_climate_analyzer.measured_memory import chart_checkpoint
     chart_checkpoint(fig)
+    from epw_climate_analyzer.chart_performance_probe import mark_chart
+    mark_chart(fig)
     bind_figure_interpretation(fig,text)
     render_chart_export_controls(fig)
     st.session_state[INTERPRETATION_KEY]=text
     phase=begin_phase()
+    from epw_climate_analyzer.chart_performance_probe import clock,record
+    started=clock()
     try:
         st.plotly_chart(
             fig,
@@ -2428,6 +2432,7 @@ def render_plot(fig, text: str) -> None:
     finally:
         st.session_state.pop(INTERPRETATION_KEY,None)
         end_phase(phase,"chart presentation and enqueue")
+        record("chart_presentation_enqueue",started)
     if isinstance(fig.layout.meta,dict) and fig.layout.meta.get("ige_i18n_interpretation_locale","en")!="en":
         from epw_climate_analyzer.i18n import tr
         st.markdown("#### "+tr("common.automatic_interpretation",locale=fig.layout.meta["ige_i18n_interpretation_locale"]))
@@ -2890,6 +2895,8 @@ def render_generic_variable_page(
     # locale-specific view may be cleaned up on navigation; the selection
     # must survive independently and remain valid for the active source.
     chart_type = choice(st,st.session_state,display("Chart type"),chart_types,format_func=display,key=chart_key)
+    from epw_climate_analyzer.chart_performance_probe import clock,record
+    figure_started=clock()
     if categorical:
         from epw_climate_analyzer.measured_canonical import categorical_figure
         labels={"en":("Category","Number of observations"),"de":("Kategorie","Anzahl der Beobachtungen"),
@@ -3033,6 +3040,7 @@ def render_generic_variable_page(
         else:
             fig = monthly_box_chart(chart_df, column, f"{title_prefix}: {variable_label} monthly boxplot", unit, violin=False)
 
+    record("figure_controls_and_build",figure_started)
     if reference_policy is not None:
         from epw_climate_analyzer.i18n.scientific import mark_narrative
         if chart_type!="Time series / Profile":
@@ -6983,6 +6991,9 @@ def main() -> None:
     profile_diagnostic("report sidebar status",render_report_status,st,report_area)
     if st.session_state.pop("_mem_r12_reset_notice",False):
         st.success(ui_text(st.session_state, "common.reset_notice"))
+    if os.environ.get("IGE_R245B_BROWSER_YEARS"):
+        from epw_climate_analyzer.chart_performance_probe import seed_fixture
+        seed_fixture(st.session_state,set_active_canonical_climate,NAVIGATION_KEY)
     active_file = get_active_climate_file()
     active_canonical = get_active_canonical_climate()
 
@@ -7225,10 +7236,15 @@ def _r237_render_measured_domain(dataset,page,fields,*,analysis_mode=None,standa
 def _execute_page():
     """Per-run UI shell and transient export cleanup; no request stored globally."""
     from epw_climate_analyzer.startup_runtime import begin_script,end_script
+    from epw_climate_analyzer import chart_performance_probe as perf_probe
+    probe=perf_probe.begin()
     _render_page_shell()
     token=begin_script(main)
     from epw_climate_analyzer.measured_memory import AdmissionError
-    try:main()
+    completed=False
+    try:
+        main()
+        completed=True
     except AdmissionError as exc:
         st.warning(str(exc))
         # Recovery must remain reachable even if admission stopped navigation.
@@ -7237,6 +7253,7 @@ def _execute_page():
     finally:
         st.session_state.pop("_active_filtered_export_df",None)
         end_script(token,st.session_state.get(NAVIGATION_KEY,"Climate File Source"))
+        perf_probe.finish(probe,st,completed)
 
 if __name__ == "__main__":
     import os
