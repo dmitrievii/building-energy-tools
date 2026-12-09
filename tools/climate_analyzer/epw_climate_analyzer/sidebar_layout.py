@@ -356,11 +356,11 @@ def toggle_group(state,group):
 def navigation_mode(st):
     """0 legacy direct callbacks, 1 fragment escalation, 2 client groups.
 
-    Keep the already-qualified direct route as default pending HF1 browser
-    evidence. The client candidate is explicitly selected in qualification.
+    R2.46B FINAL: qualified client groups are the production default.
+    Explicit mode 0 retains the legacy direct route for rollback.
     """
     import os,inspect
-    mode=os.environ.get("IGE_R246B_NAVIGATION_FRAGMENT","0")
+    mode=os.environ.get("IGE_R246B_NAVIGATION_FRAGMENT","2")
     if mode=="1" and callable(getattr(st,"fragment",None)):return "fragment"
     if mode=="2" and callable(getattr(st,"expander",None)):
         try:

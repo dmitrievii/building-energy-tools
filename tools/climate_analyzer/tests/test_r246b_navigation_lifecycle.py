@@ -53,8 +53,12 @@ def test_fallback_requires_real_fragment_and_respects_rollback(monkeypatch):
     monkeypatch.setenv("IGE_R246B_NAVIGATION_FRAGMENT","0")
     assert not nav.navigation_fragment_enabled(SimpleNamespace(fragment=lambda f:f))
 
-def test_client_navigation_direct_authority_and_untracked_expanders(monkeypatch):
-    monkeypatch.setenv("IGE_R246B_NAVIGATION_FRAGMENT","2")
+@pytest.mark.parametrize("configured",[None,"2"])
+def test_client_navigation_direct_authority_and_untracked_expanders(monkeypatch,configured):
+    if configured is None:
+        monkeypatch.delenv("IGE_R246B_NAVIGATION_FRAGMENT",raising=False)
+    else:
+        monkeypatch.setenv("IGE_R246B_NAVIGATION_FRAGMENT",configured)
     from streamlit.testing.v1 import AppTest
     app=AppTest.from_string("""
 import streamlit as st
@@ -126,3 +130,22 @@ def test_hf3_extreme_rankings_match_original_reduction():
     actual=extreme_day_summary(df)
     for name,(field,ascending) in specs.items():
         pd.testing.assert_frame_equal(actual[name],original.sort_values(field,ascending=ascending).head(10).round(2))
+
+
+def test_production_default_mounts_supported_client_component(monkeypatch):
+    monkeypatch.delenv("IGE_R246B_NAVIGATION_FRAGMENT",raising=False)
+    from streamlit.testing.v1 import AppTest
+    app=AppTest.from_string("""
+import streamlit as st
+from epw_climate_analyzer.sidebar_layout import render_nav_style,render_navigation,navigation_mode
+from epw_climate_analyzer.ui_contract import NAVIGATION_PAGES
+render_nav_style(st)
+st.session_state["actual_mode"]=navigation_mode(st)
+st.write(render_navigation(st,NAVIGATION_PAGES))
+""").run(timeout=30)
+    assert not list(app.exception)
+    assert app.session_state["actual_mode"]=="client"
+    assert app.sidebar.button(key=nav.page_button_key("Temperature"))
+    app.sidebar.button(key=nav.page_button_key("Temperature")).click().run(timeout=30)
+    assert not list(app.exception)
+    assert app.session_state[NAVIGATION_KEY]=="Temperature"

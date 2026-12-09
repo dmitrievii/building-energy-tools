@@ -186,6 +186,14 @@ if not render_service(st,st.sidebar,diagnostics):
             self.assertEqual(quality.call_count,1)
 
     def test_group_expansion_survives_reruns_and_tracks_queued_route_changes(self):
+        # This test exercises the retained server-owned legacy button tree.
+        # The production client-owned native tree is qualified separately
+        # through actual browser clicks, expansion persistence and WS checks.
+        import os
+        from unittest.mock import patch
+        legacy=patch.dict(os.environ,{"IGE_R246B_NAVIGATION_FRAGMENT":"0"})
+        legacy.start()
+        self.addCleanup(legacy.stop)
         from streamlit.testing.v1 import AppTest
         source="""
 import streamlit as st
