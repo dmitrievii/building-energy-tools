@@ -1,0 +1,149 @@
+name: Climate Analyzer R2.47Q HF2 native session and historical axis qualification
+on:
+  push:
+    branches: [climate-analyzer-r247q-hf2]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  IGE_R247B_SOURCE_ACQUISITION: '1'
+  IGE_R247C_CHRONOLOGICAL_LOD: '1'
+  IGE_R247D_METEOGRAM: '1'
+  IGE_R247E_PROGRESSIVE_HEATMAP: '1'
+  IGE_R246B_NAVIGATION_FRAGMENT: '2'
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12','3.14']
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: python -m pip install -r requirements.txt pytest
+      - run: python -m pytest -q tests/test_r247q_hf1.py tests/test_session_reaper_disconnect_163.py tests/test_mem_perf_r12_hf1.py
+      - run: node --check scripts/mem_perf_r11_endurance.mjs && node --test scripts/mem_perf_r11_native_gate.test.mjs
+
+  prior-mem-perf-r11-footprint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python scripts/mem_perf_r11_profile.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r11-library-profile
+          path: tools/climate_analyzer/artifacts/mem-perf-r11/
+
+  prior-mem-perf-r11-endurance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: npm install --no-save playwright-core@1.55.0
+      - name: Run 50 sequential real browser sessions
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/mem-perf-r11
+          PYTHONPATH="$PWD" STREAMLIT_SERVER_DISCONNECTED_SESSION_TTL=2 streamlit run scripts/mem_perf_r11_fixture.py --server.headless=true --server.port=8511 > artifacts/mem-perf-r11/server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8511/_stcore/health && break; sleep 1; done
+          node scripts/mem_perf_r11_endurance.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r11-browser-endurance
+          path: tools/climate_analyzer/artifacts/mem-perf-r11/
+
+  targeted-admission:
+    needs: [contract, prior-mem-perf-r11-footprint, prior-mem-perf-r11-endurance]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: r11-library-profile
+          path: profile
+      - uses: actions/download-artifact@v4
+        with:
+          name: r11-browser-endurance
+          path: endurance
+      - name: Require exact figure reconciliation and all 50 direct-close cycles
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          HEAD: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          jobs=json.loads(os.environ["NEEDS"])
+          head=os.environ["HEAD"]
+          prior="5a482b9471e5b78b94e8d83c3bb1ed571aeda13d"
+          assert subprocess.check_output(["git","rev-parse",head+"^"],text=True).strip()==prior
+          expected=[".github/workflows/climate-analyzer-r247q-hf2.yml","tools/climate_analyzer/docs/R247Q_HF2_NATIVE_RECOVERY.md","tools/climate_analyzer/scripts/mem_perf_r11_endurance.mjs","tools/climate_analyzer/scripts/mem_perf_r11_native_gate.mjs","tools/climate_analyzer/scripts/mem_perf_r11_native_gate.test.mjs","tools/climate_analyzer/scripts/mem_perf_r11_profile.py","tools/climate_analyzer/tests/test_r247q_hf1.py"]
+          changed=subprocess.check_output(["git","diff","--name-only",prior,head],text=True).splitlines()
+          assert sorted(changed)==expected
+          p=json.loads(Path("profile/library_profile.json").read_text())
+          e=json.loads(Path("endurance/endurance.json").read_text())
+          assert all(x["result"]=="success" for x in jobs.values())
+          assert p["qualified_figure_property_parity"] and p["exact_psychrometric_parity"] and p["within_variant_reproducibility"]
+          assert len(p["trials"])==6 and len(p["figure_reconciliation"])==14
+          assert all(x["qualified"] and not x["unexpected"] for x in p["figure_reconciliation"])
+          assert e["completed"]==e["observed"]==e["cycles"]==50 and e["error"] is None
+          b=e["initial"]["reaper"]
+          for i,row in enumerate(e["rows"],1):
+              r=row["reaper"]
+              assert row["cycle"]==i and row["qualified"] and not row["problems"]
+              assert r["policy_verified"] is True and r["status"]=="running"
+              assert r["active_sessions"]==1 and r["disconnected_sessions"]==0 and not r["allocator_recovery_pending"]
+              assert r["pending_retired_finalization"]==r["stopping_script_threads"]==r["shutdown_failures"]==0
+              assert r.get("retired_clear_failures",0)==0
+              for k in ("native_closes","closed_on_disconnect","disconnect_events"):
+                  assert r[k]-b.get(k,0)==i
+              assert r["expired_reaped"]==b["expired_reaped"]
+              assert row["recovery"]["completed_probes"]-e["initial"]["recovery"]["completed_probes"]>=i
+              assert r["last_post_session_recovery"]["status"]=="complete"
+          receipt={"status":"PASS","head":head,"parent":prior,"cycles":50,
+                   "figure_cases":14,"psychrometric_parity":True,
+                   "scope":"Targeted HF2 only; HF1 cumulative census and production admission still separate",
+                   "warm_anonymous_range_bytes":e["warmAnonymousRangeBytes"],
+                   "warm_first_to_last_bytes":e["warmFirstToLastBytes"]}
+          Path("r247q-hf2-targeted.json").write_text(json.dumps(receipt,indent=2))
+          print(json.dumps(receipt,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r247q-hf2-targeted
+          path: r247q-hf2-targeted.json

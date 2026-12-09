@@ -112,7 +112,8 @@ def differences(a,b,path=()):
 
 def reconcile(name,old,current):
     """Exact historical reference plus the specifically approved upright
-    3D camera policy. No generic layout, trace or data ignore list.
+    3D camera and removal of the obsolete global axis-range policy on
+    precisely the alternate line fixture. No general property exclusions.
 
     The legacy seven fixtures have no calendar coordinates or explicit
     heatmap color domain; their other properties must remain identical.
@@ -123,9 +124,20 @@ def reconcile(name,old,current):
         scene=expected["layout"].setdefault("scene",{})
         scene["dragmode"]="turntable"
         scene.setdefault("camera",{})["up"]={"x":0,"y":0,"z":1}
+    # The second historical line fixture explicitly set the old GLOBAL
+    # axis range. R2.20 scopes manual ranges to a chart identity instead.
+    # Require exactly the original known input and exactly its removal,
+    # never ignore arbitrary axis changes.
+    policy_valid=True
+    if name=="2:line":
+        axis=expected.get("layout",{}).get("xaxis",{})
+        policy_valid=(axis.get("title",{}).get("text")=="Hour" and
+                      axis.get("range")==[10.0,8000.0] and axis.get("autorange") is False)
+        if policy_valid:
+            del axis["range"];del axis["autorange"]
     changes=list(differences(old,current))
     unexpected=list(differences(expected,current))
-    return {"case":name,"exact_historical_json":not changes,"qualified":not unexpected,
+    return {"case":name,"exact_historical_json":not changes,"qualified":policy_valid and not unexpected,"historical_input_policy_valid":policy_valid,
             "changes":changes,"unexpected":unexpected}
 
 def main():
