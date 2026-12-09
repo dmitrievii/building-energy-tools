@@ -15,7 +15,8 @@ from scripts.r247a_census import dates,labels
 import app
 
 st.set_page_config(layout="wide")
-st.session_state.setdefault("language","en")
+from epw_climate_analyzer.i18n import set_locale
+set_locale(st.session_state,"en")
 st.session_state[app.NAVIGATION_KEY]="Time Series and Overlay"
 from epw_climate_analyzer.chart_presentation import install_global_chart_presentation
 install_global_chart_presentation(st)

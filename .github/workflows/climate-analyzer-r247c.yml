@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.47C chronological LOD qualification
+name: Climate Analyzer R2.47C HF1 export control recovery and full qualification
 on:
   push:
     branches: [climate-analyzer-r247c]
@@ -158,5 +158,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: r247c-admission
+          name: r247c-hf1-admission
           path: r247c-summary.json

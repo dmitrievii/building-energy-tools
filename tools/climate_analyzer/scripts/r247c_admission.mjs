@@ -48,7 +48,7 @@ for(const f of files.filter(x=>path.basename(x)==='result.json')){
   assert.deepEqual(r.result.map(x=>x.operation),['overview','detail','reset']);
   assert.deepEqual(r.result.map(x=>x.mode),['extrema','exact','extrema']);
   assert(r.result.every(x=>x.actual_vertices===x.vertices&&!x.connectgaps&&x.source_value_parity===true));
-  assert(r.exact_export?.status==='PASS'&&r.exact_export.rows===411456,'full filtered download identity');
+  assert(r.exact_export?.status==='PASS'&&r.exact_export.rows===411456&&r.exact_export.source_value_parity==='PASS'&&r.exact_export.timestamp_parity==='PASS'&&r.exact_export.missing===Math.floor((411456-1)/157)+1&&r.exact_export.viewport==='detail'&&r.exact_export.default_selection==='filtered','full filtered download identity');
   ui.push(r);
  }catch(e){failures.push(f+' '+String(e));}
 }

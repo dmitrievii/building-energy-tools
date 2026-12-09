@@ -2377,7 +2377,10 @@ def render_chart_export_controls(fig, *, exact_export=None) -> None:
     # Stable within a rerun, unlike the legacy monotonically increasing plot key.
     ordinal=int(st.session_state.get("_mem_r2_chart_ordinal",0))+1
     st.session_state["_mem_r2_chart_ordinal"]=ordinal
-    export_key=f"mem_r2_export_{st.session_state.get(NAVIGATION_KEY)}_{ordinal}"
+    # The LOD export control has an explicit machine identity independent
+    # of page-title whitespace, localization, and legacy widget selections.
+    export_key=(f"mem_r2_export_r247c_{ordinal}" if exact_export is not None
+                else f"mem_r2_export_{st.session_state.get(NAVIGATION_KEY)}_{ordinal}")
     _, export_col = st.columns([24, 1], gap="small")
     with export_col:
         with st.popover("⇩"):
