@@ -2368,7 +2368,7 @@ def next_plot_key(prefix: str = "plot") -> str:
     return f"{prefix}_{st.session_state.get(NAVIGATION_KEY,'source')}_{st.session_state['_plotly_element_counter']}"
 
 
-def render_chart_export_controls(fig) -> None:
+def render_chart_export_controls(fig, *, exact_export=None) -> None:
     """Prepare only the explicitly requested download, never during chart rendering."""
     from epw_climate_analyzer.exporting import (
         dataframe_to_csv_bytes,figure_export_stem,figure_to_csv_bytes,safe_export_stem,
@@ -2387,7 +2387,14 @@ def render_chart_export_controls(fig) -> None:
             filtered=None;active=None
             if st.session_state.get(NAVIGATION_KEY)!="Compare Climates":
                 filtered=st.session_state.get("_active_filtered_export_df")
-                if hasattr(filtered,"to_csv"):options.append("Filtered data · CSV")
+                if exact_export is not None:
+                    # In the reduced view the default is the authoritative
+                    # full filtered export, not the representative vertices.
+                    options.insert(0,"Filtered data · CSV")
+                    from epw_climate_analyzer.chronological_lod import export_note
+                    from epw_climate_analyzer.i18n import get_locale
+                    st.caption(export_note(get_locale(st.session_state)))
+                elif hasattr(filtered,"to_csv"):options.append("Filtered data · CSV")
                 active=get_active_climate_file()
                 if active is not None:options.append("Source weather · EPW")
             choice=st.selectbox(setting_text(st.session_state,"Export type"),options,key=export_key+"_type",label_visibility="collapsed",format_func=lambda value:setting_text(st.session_state,value))
@@ -2395,9 +2402,14 @@ def render_chart_export_controls(fig) -> None:
                 try:
                     require_html_headroom("Chart download preparation")
                     if choice=="Chart data · CSV":
+                        # LOD chart data are the plotted representative vertices.
+                        # Exact full filtered source rows have their own CSV option.
                         payload=figure_to_csv_bytes(fig);filename=f"{stem}.csv";mime="text/csv"
                     elif choice=="Filtered data · CSV":
-                        payload=dataframe_to_csv_bytes(filtered);filename=f"{stem}_filtered.csv";mime="text/csv"
+                        table=exact_export() if exact_export is not None else filtered
+                        from epw_climate_analyzer.measured_memory import checkpoint
+                        if exact_export is not None:checkpoint("Chronological exact CSV buffer",16*1024**2+len(table)*(48+32*len(table.columns)))
+                        payload=dataframe_to_csv_bytes(table);filename=f"{stem}_filtered.csv";mime="text/csv"
                     else:
                         payload=active.payload
                         filename=safe_export_stem(active.name,default="source_weather")+".epw"
@@ -2410,7 +2422,7 @@ def render_chart_export_controls(fig) -> None:
                 except Exception as exc:st.error(str(exc))
 
 
-def render_plot(fig, text: str) -> None:
+def render_plot(fig, text: str, *, exact_export=None) -> None:
     """Render a Plotly figure, local export control and interpretation."""
     from epw_climate_analyzer.p6_report import INTERPRETATION_KEY
     from epw_climate_analyzer.startup_runtime import begin_phase,end_phase
@@ -2420,7 +2432,8 @@ def render_plot(fig, text: str) -> None:
     from epw_climate_analyzer.chart_performance_probe import mark_chart
     mark_chart(fig)
     bind_figure_interpretation(fig,text)
-    render_chart_export_controls(fig)
+    if exact_export is None:render_chart_export_controls(fig)
+    else:render_chart_export_controls(fig,exact_export=exact_export)
     st.session_state[INTERPRETATION_KEY]=text
     phase=begin_phase()
     from epw_climate_analyzer.chart_performance_probe import clock,record
@@ -6049,6 +6062,16 @@ def render_time_series_overlay(df: pd.DataFrame, *, reference_fields=None, datas
     display=choice(st,st.session_state,m("display_mode"),displays,key="overlay_display_mode",format_func=label)
 
     if mixed:
+        from epw_climate_analyzer import chronological_lod as lod
+        if lod.supports_overlay(specs,references,display):
+            try:
+                viewport=lod.viewport_controls(st,specs,references,locale,dataset.climate_id)
+                fig,_=universal.build(df,specs,references,display,viewport=viewport)
+            except (ValueError,KeyError) as exc:
+                st.error(m("construction_error",reason=str(exc)));return
+            render_plot(overlay_display(fig,st.session_state),tr("overlay.reference_note",locale=locale),
+                        exact_export=lambda:universal.exact_native_export(specs,references))
+            return
         try:
             fig,tables=universal.build(df,specs,references,display)
         except universal.CategoricalAxesError:

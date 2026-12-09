@@ -195,7 +195,7 @@ def _native_trace(field, spec, table):
               "aggregation":field.statistic},
         hovertemplate="%{x}<br>%{y} " + field.unit + "<extra>%{fullData.name}</extra>")
 
-def build(frame, specs, fields, display):
+def build(frame, specs, fields, display, *, viewport=None):
     """One chart with independent series, shared time axis and exact units.
 
     Native series use reference points only. Prepared physical series retain
@@ -205,6 +205,8 @@ def build(frame, specs, fields, display):
     if not specs:
         raise ValueError("At least one series is required")
     from .measured_memory import checkpoint,overlay_bytes
+    if viewport is not None:
+        return _build_viewport(specs,fields,display,viewport),[]
     point_count=sum(len(fields[s.column[len(PREFIX):]].values) if s.column.startswith(PREFIX) and s.column[len(PREFIX):] in fields else len(frame) for s in specs)
     checkpoint("Overlay construction",overlay_bytes(point_count))
     if display not in ("Overlaid axes", "Multi-panel meteogram"):
@@ -298,3 +300,43 @@ def export_table(tables):
     checkpoint("Overlay export table",16*1024**2+sum(len(t)*(32+16*len(t.columns)) for t in tables))
     result = pd.concat(tables, ignore_index=True, sort=False)
     return result.set_index("timestamp")
+
+def _build_viewport(specs,fields,display,viewport):
+    """Display-only route, no full tidy table or physical resampling."""
+    from .chronological_lod import supports_overlay,coordinates
+    if not supports_overlay(specs,fields,display):
+        raise ValueError("Viewport route requires qualified chronological scalar reference series")
+    units=list(dict.fromkeys(s.unit for s in specs))
+    if len(units)>2:raise ValueError("An overlay may contain at most two distinct units.")
+    fig=go.Figure()
+    for spec in specs:
+        field=fields[spec.column[len(PREFIX):]]
+        if spec.unit!=field.unit:raise ValueError("Native field unit mismatch")
+        x,y,receipt=coordinates(field.values,field.resolution,viewport)
+        dash,width,opacity=ts._validate_style(spec)
+        color=spec.color or metric_color(field.quantity)
+        fig.add_trace(go.Scatter(x=x,y=y,mode="lines+markers" if receipt["mode"]=="extrema" or receipt["source_rows"]<=300 else "lines",
+            name=spec.label+" · Native",line={"color":color,"dash":dash,"width":width},marker={"color":color,"size":3},
+            yaxis="y" if spec.unit==units[0] else "y2",opacity=opacity,connectgaps=False,
+            meta={"ige_time_kind":"reference_label","source_code":field.code,"variable":field.quantity,
+                  "unit":field.unit,"resolution":field.resolution,"aggregation":field.statistic,"r247c_lod":receipt},
+            hovertemplate="%{x}<br>%{y} "+field.unit+"<extra>%{fullData.name}</extra>"))
+    end=viewport.end
+    if end-viewport.start<pd.Timedelta(minutes=1):end=viewport.start+pd.Timedelta(minutes=1)
+    fig.update_layout(title="Climate time-series overlay",template="plotly_white",hovermode="closest",
+        xaxis={"title":"Time","type":"date","range":[viewport.start,end]},
+        yaxis={"title":units[0]},margin={"r":70 if len(units)==2 else 30},
+        legend={"orientation":"h","yanchor":"bottom","y":1.02,"xanchor":"left","x":0.0},
+        meta={"ige_overlay_contract":"R243C-reference-overlay-v1","display":display,"r247c_lod":True})
+    if len(units)==2:fig.update_layout(yaxis2={"title":units[1],"overlaying":"y","side":"right","showgrid":False})
+    return fig
+
+def exact_native_export(specs,fields):
+    """Original filtered export materialized only on explicit request."""
+    from .measured_memory import checkpoint
+    checkpoint("Chronological exact native export",16*1024**2+sum(len(fields[s.column[len(PREFIX):]].values)*240 for s in specs))
+    tables=[]
+    for spec in specs:
+        field=fields[spec.column[len(PREFIX):]]
+        tables.append(_native_table(field,spec,field.values.index.min(),field.values.index.max()+pd.Timedelta(nanoseconds=1)))
+    return export_table(tables)
