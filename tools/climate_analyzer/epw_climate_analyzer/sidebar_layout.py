@@ -178,6 +178,10 @@ section[data-testid="stSidebar"] [class*="st-key-_r219_group_"] button {
 }
 /* Client-native navigation: same flat header, avoid nested row indentation
    and do not inherit group font weight on destination buttons. */
+.st-key-_r246b_fast_toggle_script {display:none!important}
+section[data-testid="stSidebar"] .st-key-_r220_navigation_tree [class*="st-key-_r246b_client_group_"] summary {
+    transition:none!important;
+}
 section[data-testid="stSidebar"] .st-key-_r220_navigation_tree [class*="st-key-_r246b_client_group_"] summary {
     font-weight:550; min-height:2rem;
 }
@@ -226,8 +230,44 @@ section[data-testid="stSidebar"] .st-key-_r219_service_button button:focus-visib
 }
 </style>"""
 
+# R2.46B HF3: Streamlit 1.63.0 keeps details.open true during its 500 ms
+# WAAPI close animation. Finish only the clicked navigation group's native
+# height animation; the framework's own finish handler commits the state.
+NAV_FAST_TOGGLE_HTML = """<script>
+(() => {
+  const selector='section[data-testid="stSidebar"] .st-key-_r220_navigation_tree [class*="st-key-_r246b_client_group_"] details';
+  const installed=Symbol.for('ige.r246b.navHeightFinish.v1');
+  if(document[installed])return;
+  document[installed]=true;
+  document.addEventListener('click',event=>{
+    const summary=event.target?.closest?.('summary');
+    const details=summary?.parentElement;
+    if(!details?.matches?.(selector))return;
+    if(typeof details.getAnimations!=='function')return;
+    let frames=0;
+    const finishHeight=()=>{
+      if(!details.isConnected||!details.matches(selector))return;
+      for(const animation of details.getAnimations()){
+        const effect=animation.effect;
+        if(effect?.target!==details||!effect.getKeyframes?.().some(frame=>'height' in frame))continue;
+        if(animation.playState==='running'||animation.playState==='pending'){
+          try{animation.finish();}catch{} // native fallback
+        }
+      }
+      if(++frames<3)requestAnimationFrame(finishHeight);
+    };
+    requestAnimationFrame(finishHeight);
+  },true);
+})();
+</script>"""
+
 def render_nav_style(st):
     st.html(NAV_CSS)
+    if navigation_mode(st)=="client":
+        # Constant first-party script only; no external resources or inputs.
+        import inspect
+        if "unsafe_allow_javascript" in inspect.signature(st.html).parameters:
+            st.container(key="_r246b_fast_toggle_script").html(NAV_FAST_TOGGLE_HTML,unsafe_allow_javascript=True)
 
 def _nav_row(area,label,key,icon,selected,on_click,args):
     return area.button(label,key=key,icon=f":material/{icon}:",use_container_width=True,

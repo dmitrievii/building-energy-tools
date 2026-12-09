@@ -181,3 +181,9 @@ export async function save(){
 export function requiresCatalogueFixture({navigationCensusOnly=false,swissOnly=false,r235Country='',continuityOnly=false,compareOnly=false}={}){
  return !(navigationCensusOnly||swissOnly||r235Country||continuityOnly||compareOnly);
 }
+
+// Qualification-only classification; exact station identity and a new receipt
+// are independently required. No retry for HTTP status, corrupt data or parsing.
+export function retryableEpwAcquisition(outcome){
+ return outcome?.status==='error'&&['ConnectTimeout','ReadTimeout'].includes(outcome.type);
+}

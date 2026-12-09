@@ -85,9 +85,44 @@ test('navigation admission rejects missing evidence, latency and nonzero client 
  }
  assert.equal(assessNavigation(campaigns).status,'PASS');
  assert.equal(assessNavigation(campaigns.slice(1)).status,'FAIL');
+ const mobile=campaigns.find(c=>c.coverage.width===390&&c.coverage.navigation_mode==='2');
+ for(const r of mobile.operations.filter(r=>r.detail==='Overview'))r.wall_ms=800;
+ assert.match(assessNavigation(campaigns).failures.join(';'),/matched legacy tolerance/);
+ for(const r of mobile.operations.filter(r=>r.detail==='Overview'))r.wall_ms=700;
  const candidate=campaigns.find(c=>c.coverage.width===1280&&c.coverage.navigation_mode==='2');
+ for(const r of candidate.operations.filter(r=>r.detail==='Climate:close'))r.wall_ms=600;
+ assert.match(assessNavigation(campaigns).failures.join(';'),/Climate:close median/);
+ for(const r of candidate.operations.filter(r=>r.detail==='Climate:close'))r.wall_ms=100;
  candidate.operations[0].ws_sent_payload_bytes=1;
  assert.match(assessNavigation(campaigns).failures.join(';'),/nonzero WS/);
  for(const r of candidate.operations.filter(r=>r.label==='navigation.group'))r.wall_ms=151;
  assert.match(assessNavigation(campaigns).failures.join(';'),/150 ms/);
+});
+
+import {retryableEpwAcquisition} from './r246a_browser_probe.mjs';
+test('only transient EPW connection/read timeouts allow a second live acquisition',()=>{
+ for(const type of ['ConnectTimeout','ReadTimeout'])assert.equal(retryableEpwAcquisition({status:'error',type}),true);
+ for(const type of ['HTTPError','ValueError','BadZipFile','ConnectionError'])assert.equal(retryableEpwAcquisition({status:'error',type}),false);
+ assert.equal(retryableEpwAcquisition({status:'success',type:'ConnectTimeout'}),false);
+});
+test('native height finisher is scoped, idempotent and preserves non-height animations',async()=>{
+ const source=await fs.readFile(new URL('../epw_climate_analyzer/sidebar_layout.py',import.meta.url),'utf8');
+ const match=source.match(/NAV_FAST_TOGGLE_HTML = """<script>\s*([\s\S]*?)<\/script>"""/);
+ assert.ok(match);
+ let listener=null,installed=0,finished=0,otherFinished=0;
+ const frames=[];
+ const document={addEventListener:(name,fn,capture)=>{assert.equal(name,'click');assert.equal(capture,true);listener=fn;installed++;}};
+ const animation={playState:'running',finish(){finished++;this.playState='finished';}};
+ const other={playState:'running',finish(){otherFinished++;}};
+ const details={isConnected:true,matches:()=>true,getAnimations:()=>[animation,other]};
+ animation.effect={target:details,getKeyframes:()=>[{height:'20px'}]};
+ other.effect={target:details,getKeyframes:()=>[{opacity:1}]};
+ const run=new Function('document','requestAnimationFrame',match[1]);
+ run(document,cb=>frames.push(cb));run(document,cb=>frames.push(cb));
+ assert.equal(installed,1);
+ listener({target:{closest:()=>({parentElement:{matches:()=>false}})}});
+ assert.equal(frames.length,0);
+ listener({target:{closest:()=>({parentElement:details})}});
+ while(frames.length)frames.shift()();
+ assert.equal(finished,1);assert.equal(otherFinished,0);
 });

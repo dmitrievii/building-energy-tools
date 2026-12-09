@@ -81,3 +81,48 @@ def test_direct_route_rejects_stale_nonadmitted_page():
     assert state[NAVIGATION_KEY]=="Temperature"
     nav._direct_route(state,"Overview")
     assert state[NAVIGATION_KEY]=="Overview"
+
+
+def test_hf3_daily_amplitude_matches_original_for_gaps_and_missing_values():
+    import numpy as np
+    import pandas as pd
+    from epw_climate_analyzer.statistics import _daily_temperature_amplitude
+    index=pd.date_range("2020-02-26",periods=24*8,freq="h")
+    values=np.sin(np.arange(len(index)))*19.5
+    values[24:48]=np.nan
+    frame=pd.DataFrame({"dry_bulb_temperature_c":values},index=index).drop(index[72:96])
+    for subset in (frame,frame.iloc[3:75],frame.iloc[:0],frame.iloc[24:48]):
+        old=subset["dry_bulb_temperature_c"].resample("D").agg(lambda v:v.max()-v.min()).dropna()
+        pd.testing.assert_series_equal(_daily_temperature_amplitude(subset),old)
+
+def test_hf3_extreme_rankings_match_original_reduction():
+    import numpy as np
+    import pandas as pd
+    from epw_climate_analyzer.statistics import extreme_day_summary
+    index=pd.date_range("2020-02-20",periods=24*20,freq="h")
+    columns=["dry_bulb_temperature_c","dew_point_temperature_c","humidity_ratio_g_kg",
+             "moist_air_enthalpy_kj_kg","global_horizontal_radiation_wh_m2",
+             "wind_speed_m_s","liquid_precipitation_depth_mm"]
+    rng=np.random.default_rng(42)
+    df=pd.DataFrame(rng.normal(50,100,(len(index),len(columns))),index=index,columns=columns)
+    df.iloc[48:72]=np.nan
+    df=df.drop(index[96:120])
+    original=df.resample("D").agg(
+        mean_dry_bulb_c=("dry_bulb_temperature_c","mean"),
+        min_dry_bulb_c=("dry_bulb_temperature_c","min"),
+        max_dry_bulb_c=("dry_bulb_temperature_c","max"),
+        max_dew_point_c=("dew_point_temperature_c","max"),
+        max_humidity_ratio_g_kg=("humidity_ratio_g_kg","max"),
+        max_enthalpy_kj_kg=("moist_air_enthalpy_kj_kg","max"),
+        ghi_kwh_m2=("global_horizontal_radiation_wh_m2",lambda v:v.clip(lower=0).sum()/1000.0),
+        max_wind_speed_m_s=("wind_speed_m_s","max"),
+        precipitation_mm=("liquid_precipitation_depth_mm","sum")).dropna(how="all")
+    original.index=original.index.strftime("%Y-%m-%d")
+    specs={"Coldest days":("min_dry_bulb_c",True),"Hottest days":("max_dry_bulb_c",False),
+           "Highest-enthalpy days":("max_enthalpy_kj_kg",False),
+           "Most humid days":("max_humidity_ratio_g_kg",False),
+           "Highest-radiation days":("ghi_kwh_m2",False),"Windiest days":("max_wind_speed_m_s",False),
+           "Wettest days":("precipitation_mm",False)}
+    actual=extreme_day_summary(df)
+    for name,(field,ascending) in specs.items():
+        pd.testing.assert_frame_equal(actual[name],original.sort_values(field,ascending=ascending).head(10).round(2))

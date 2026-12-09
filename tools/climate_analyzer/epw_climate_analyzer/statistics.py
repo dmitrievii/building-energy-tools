@@ -135,7 +135,11 @@ def _daily_temperature_amplitude(df: pd.DataFrame) -> pd.Series:
     """Return daily dry-bulb temperature amplitudes in Kelvin."""
     if "dry_bulb_temperature_c" not in df.columns:
         return pd.Series(dtype=float)
-    return df["dry_bulb_temperature_c"].resample("D").agg(lambda values: values.max() - values.min()).dropna()
+    # Same daily max-minus-min, using vectorized reductions rather than
+    # a Python callback for each day (also for every monthly tab).
+    values=df["dry_bulb_temperature_c"]
+    extrema=values.resample("D").agg(["max","min"])
+    return (extrema["max"]-extrema["min"]).rename(values.name).dropna()
 
 
 def calculated_statistics_tables(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
@@ -327,10 +331,14 @@ def extreme_day_summary(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
         max_dew_point_c=("dew_point_temperature_c", "max"),
         max_humidity_ratio_g_kg=("humidity_ratio_g_kg", "max"),
         max_enthalpy_kj_kg=("moist_air_enthalpy_kj_kg", "max"),
-        ghi_kwh_m2=("global_horizontal_radiation_wh_m2", lambda values: values.clip(lower=0).sum() / 1000.0),
         max_wind_speed_m_s=("wind_speed_m_s", "max"),
         precipitation_mm=("liquid_precipitation_depth_mm", "sum"),
-    ).dropna(how="all")
+    )
+    # Clip once, not once per calendar day; retain original per-day Series.sum
+    # and division order, including empty/all-NaN bins.
+    radiation=df["global_horizontal_radiation_wh_m2"].clip(lower=0)
+    daily.insert(6,"ghi_kwh_m2",radiation.resample("D").agg(lambda values:values.sum()/1000.0))
+    daily=daily.dropna(how="all")
     daily.index = daily.index.strftime("%Y-%m-%d")
     return {
         "Coldest days": daily.sort_values("min_dry_bulb_c", ascending=True).head(10).round(2),

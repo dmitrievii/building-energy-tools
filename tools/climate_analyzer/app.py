@@ -2320,6 +2320,7 @@ def render_climate_catalogue_browser(catalog, *, namespace, on_download, action_
         def clear_acquisition_receipt():
             if namespace=="onebuilding":
                 state.pop("_r244f_hf3_epw_acquisition",None)
+                state["_r246b_epw_request_sequence"]=int(state.get("_r246b_epw_request_sequence",0))+1
 
         if st.button(action_label, type="primary",key=keys["download"],on_click=clear_acquisition_receipt):
             try:
@@ -2332,12 +2333,14 @@ def render_climate_catalogue_browser(catalog, *, namespace, on_download, action_
                 )
                 on_download(result, source_text, selected)
                 if namespace=="onebuilding":
-                    state["_r244f_hf3_epw_acquisition"]={"status":"success","station":str(selected.get("station_id",""))}
+                    state["_r244f_hf3_epw_acquisition"]={"status":"success","station":str(selected.get("station_id","")),
+                        "request_sequence":state.get("_r246b_epw_request_sequence",0)}
                 st.rerun()
             except Exception as exc:
                 if namespace=="onebuilding":
                     state["_r244f_hf3_epw_acquisition"]={"status":"error","station":str(selected.get("station_id","")),
-                        "type":type(exc).__name__,"detail":str(exc)[:1000]}
+                        "type":type(exc).__name__,"detail":str(exc)[:1000],
+                        "request_sequence":state.get("_r246b_epw_request_sequence",0)}
                     import logging
                     logging.getLogger(__name__).exception("EPW catalogue acquisition failed")
                     import os
@@ -3816,7 +3819,10 @@ def render_calculated_epw_statistics(df: pd.DataFrame) -> None:
     def show(value):return label(value,locale)
     st.subheader(show("Calculated EPW statistics"))
     st.caption(show("All metrics below are calculated from the active EPW hourly data and the derived psychrometric, solar-position and decision-indicator columns."))
+    from epw_climate_analyzer import website_performance_probe as overview_probe
+    started=overview_probe.clock()
     tables=calculated_statistics_tables(df)
+    overview_probe.record("Overview statistics tables",started,category="science")
     tab_names=["Dataset","Temperature","Humidity and psychrometrics","Solar and daylight","Wind","Sky, precipitation and snow","Decision indicators","Monthly summary","Seasonal summary","Extreme days"]
     tabs=st.tabs([show(n) for n in tab_names])
     def display(table,name,filename,kind):
@@ -3831,7 +3837,9 @@ def render_calculated_epw_statistics(df: pd.DataFrame) -> None:
         (7,"Month",monthly_climate_summary,"epw_monthly_summary.csv"),
         (8,"Season",seasonal_climate_summary,"epw_seasonal_summary.csv")):
         with tabs[idx]:
+            started=overview_probe.clock()
             table=summary(df)
+            overview_probe.record("Overview "+axis+" summary",started,category="science")
             display(table,tab_names[idx],filename,"summary")
             metric=summary_metric_selector(st,st.session_state,table,axis,locale)
             if metric is not None:
@@ -3840,7 +3848,9 @@ def render_calculated_epw_statistics(df: pd.DataFrame) -> None:
                 fig=chart_display(fig,table,axis,metric,locale)
                 st.plotly_chart(fig,use_container_width=True,config={"displaylogo":False,"scrollZoom":True},key=next_plot_key())
     with tabs[9]:
+        started=overview_probe.clock()
         extremes=extreme_day_summary(df)
+        overview_probe.record("Overview extreme days",started,category="science")
         mode=localized_selectbox(st,st.session_state,show("Extreme-day ranking"),list(extremes),key="r227_extreme_mode",format_func=show)
         table=extremes[mode].reset_index().rename(columns={"index":"Date"})
         display(table,mode,f"epw_{mode.lower().replace('-','_').replace(' ','_')}.csv","summary")

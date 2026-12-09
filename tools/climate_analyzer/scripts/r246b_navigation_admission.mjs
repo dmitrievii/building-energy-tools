@@ -32,6 +32,9 @@ export function assessNavigation(campaigns){
    if(mode==='2'){
      check(toggles.every(r=>r.full_runs===0&&r.ws_received_payload_bytes===0&&r.ws_sent_payload_bytes===0),id+' client group rerun or nonzero WS payload');
      check(group!==null&&group.median<=150,id+' group median exceeds 150 ms');
+     for(const [detail,summary] of Object.entries(byGroup)){
+       check(summary!==null&&summary.median<=150,id+' '+detail+' median exceeds 150 ms');
+     }
      if(width===1280){
        check(temperature!==null&&temperature.median<=604,id+' Temperature median exceeds 604 ms');
        check(overview!==null&&overview.median<=856,id+' Overview median exceeds 856 ms');
@@ -42,9 +45,19 @@ export function assessNavigation(campaigns){
  const comparisons=widths.map(width=>{
    const legacy=rows.find(r=>r.width===width&&r.mode==='0'), candidate=rows.find(r=>r.width===width&&r.mode==='2');
    const deltas=Object.fromEntries(['group','temperature','overview'].map(k=>[k,legacy?.[k]&&candidate?.[k]?candidate[k].median-legacy[k].median:null]));
+   // Separate runners can vary; report the exact deltas and require mobile
+   // parity within a predeclared 10% / 50 ms tolerance, not a waived regression.
+   if(width===390&&legacy&&candidate){
+     for(const k of ['temperature','overview']){
+       if(legacy[k]&&candidate[k]){
+         const limit=legacy[k].median+Math.max(50,legacy[k].median*.10);
+         check(candidate[k].median<=limit,'390:2 '+k+' exceeds matched legacy tolerance');
+       }
+     }
+   }
    return {width,candidate_minus_legacy_median_ms:deltas};
  });
- return {status:failures.length?'FAIL':'PASS',thresholds:{group_median_ms:150,desktop_temperature_median_ms:604,desktop_overview_median_ms:856},rows,comparisons,failures};
+ return {status:failures.length?'FAIL':'PASS',thresholds:{group_median_ms:150,each_group_direction_median_ms:150,desktop_temperature_median_ms:604,desktop_overview_median_ms:856,mobile_legacy_tolerance:{absolute_ms:50,relative:0.10,combine:"max"}},rows,comparisons,failures};
 }
 async function main(){
  const root=process.argv[2];if(!root)throw Error('Evidence directory required');

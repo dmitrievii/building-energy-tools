@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.46B HF2 namespace recovery and navigation admission
+name: Climate Analyzer R2.46B HF3 native collapse and Overview acceleration
 on:
   push:
     branches: [climate-analyzer-r246b]
@@ -506,5 +506,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: r246b-hf2-navigation-admission
+          name: r246b-hf3-navigation-admission
           path: navigation-admission.json

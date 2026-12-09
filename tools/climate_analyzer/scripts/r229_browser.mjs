@@ -2335,23 +2335,32 @@ async function epwReleaseBrowser(){
    await wait(p,download);await download.scrollIntoViewIfNeeded();
    await fileIdle(p);
    await checkpoint('before-download',{selected});
-   // The old test navigated away immediately after the click, possibly racing
-   // the download/activation rerun. Require the admitted active navigation
-   // tree before ANY follow-up click; never retry a failed source request.
-   await download.click({timeout:90000});
-   await checkpoint('download-clicked');
-   // The Q1 failure artifact proves activation succeeded and the app
-   // navigated to Overview. The active source text is only on Climate source.
-   // The live provider may fail independently of browser navigation. Wait
-   // for the authoritative acquisition outcome, not only a downstream
-   // navigation button, and report the exact failure immediately.
-   const acquisition=await p.waitForFunction(()=>{
-     const el=document.querySelector('.st-key-_r244f_hf3_epw_acquisition');
-     if(!el)return false;
-     try{const r=JSON.parse(el.innerText);return ['success','error'].includes(r.status)?r:false;}catch{return false;}
-   },{},{timeout:300000});
-   const outcome=await acquisition.jsonValue();await acquisition.dispose();
-   await checkpoint('download-outcome',{outcome});
+   // Retry only a positively identified transient connection/read timeout,
+   // once, through the same actual UI and exact selected provider archive.
+   // Require a fresh acquisition sequence, never a stale success or error.
+   let outcome=null,previousSequence=-1;
+   for(let attempt=1;attempt<=2;attempt++){
+     await wait(p,download);await fileIdle(p);
+     await assertFile(p,'onebuilding','station_climate_choice_file','en',selected);
+     await download.click({timeout:90000});
+     await checkpoint('download-clicked',{attempt});
+     const acquisition=await p.waitForFunction(({previousSequence})=>{
+       const els=[...document.querySelectorAll('.st-key-_r244f_hf3_epw_acquisition')].filter(e=>e.getClientRects().length);
+       for(const el of els){
+         try{const r=JSON.parse(el.innerText);
+           if(['success','error'].includes(r.status)&&Number.isInteger(r.request_sequence)&&r.request_sequence>previousSequence)return r;
+         }catch{}
+       }
+       return false;
+     },{previousSequence},{timeout:300000});
+     outcome=await acquisition.jsonValue();await acquisition.dispose();
+     await checkpoint('download-outcome',{attempt,outcome});
+     assert.equal(outcome.station,selected.id,'Acquisition changed selected station');
+     previousSequence=outcome.request_sequence;
+     if(outcome.status==='success'||!performanceCensus.retryableEpwAcquisition(outcome)||attempt===2)break;
+     console.log('R246B EPW TRANSIENT RETRY '+JSON.stringify({attempt,outcome}));
+     await fileIdle(p);
+   }
    assert.equal(outcome.status,'success','EPW acquisition failed: '+JSON.stringify(outcome));
    assert.equal(outcome.station,selected.id);
    await wait(p,overview);
