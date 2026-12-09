@@ -480,7 +480,7 @@ try {
   for(let i=7;i<topRows.length;i++)assertNear(topRows[i].top-topRows[i-1].top,navPitch,3,'Settings pitch '+topRows[i].text);
   report.metrics.sidebarCollapsed=collapsed;
   await page.screenshot({path:OUT_DIR+'/12-sidebar-collapsed.png',fullPage:true});
-  await sidebar.locator('.st-key-_r219_group_Design button').click();
+  await sidebar.locator('.st-key-_r219_group_Design summary, .st-key-_r219_group_Design:not(:has(summary)) button').filter({visible:true}).click();
   await sidebar.locator('.st-key-_r220_page_Natural_Ventilation button').waitFor({state:'visible'});
   await page.mouse.move(900,400);
   const expanded=await measureSidebar();

@@ -129,7 +129,8 @@ async function nav(p,page){
  const sidebar=p.getByTestId('stSidebar');
  const target=sidebar.locator('.st-key-'+route.key+' button');
  if(route.group&&await target.filter({visible:true}).count()===0){
-   const group=await uniqueVisible(p,sidebar.locator('.st-key-_r219_group_'+route.group+' button'),'navigation group '+route.group,60000,true);
+   const key='.st-key-_r219_group_'+route.group;
+   const group=await uniqueVisible(p,sidebar.locator(key+' summary, '+key+':not(:has(summary)) button'),'navigation group '+route.group,60000,true);
    await group.click();
    await settle(p);
  }
@@ -169,7 +170,7 @@ async function upload(p,name,buffer){
    await uniqueVisible(p,receipt,'uploaded filename '+name,15000);
    const target=await uniqueVisible(p,analyze,'settled Analyze '+name,15000,true);
    await target.click({timeout:15000});
-   await p.getByTestId('stSidebar').locator('.st-key-_r219_group_Climate button').waitFor({timeout:90000});
+   await p.getByTestId('stSidebar').locator('.st-key-_r219_group_Climate summary, .st-key-_r219_group_Climate:not(:has(summary)) button').filter({visible:true}).waitFor({timeout:90000});
    await settle(p);
    console.log('R232 EPW upload receipt '+JSON.stringify({name,elapsedMs:Math.round(performance.now()-started),net,status:'PASS'}));
  }catch(e){

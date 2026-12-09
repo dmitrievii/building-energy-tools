@@ -93,6 +93,29 @@ def save_displayed_chart(state,fig,context,interpretation,button_key):
             record_capture(state,fig,context,interpretation,button_key,entries,item["id"])
         state[CAPTURE_MESSAGE_KEY]={"key":button_key,"ok":True,
                                     "message":f"{message} {len(entries)} chart(s) in report."}
+        # Synthetic qualification only: read back persisted snapshot bytes,
+        # not the original figure or the reduced browser publication.
+        if os.environ.get("IGE_R247Q_REPORT_CAPTURE")=="1" and os.environ.get("IGE_R245B_BROWSER_YEARS") in ("47","100"):
+            import base64
+            import numpy as np
+            from .figure_interpretation_contract import validate_snapshot_content
+            from .progressive_heatmap import matrix_digest
+            state.pop("_r247q_report_capture",None)
+            saved=next(x for x in entries if x["id"]==item["id"])
+            validate_snapshot_content(saved)
+            stored=json.loads(saved["figure"])
+            heat=[t for t in stored["data"] if t.get("type")=="heatmap" and not (t.get("meta") or {}).get("presentation_only_trace")]
+            if len(heat)==1:
+                trace=heat[0];z=trace["z"]
+                if isinstance(z,dict):
+                    shape=tuple(int(n) for n in z["shape"].split(","))
+                    z=np.frombuffer(base64.b64decode(z["bdata"]),dtype=np.dtype(z["dtype"]).newbyteorder("<")).reshape(shape)
+                else:z=np.asarray(z,dtype=float)
+                state["_r247q_report_capture"]={"id":saved["id"],"shape":list(z.shape),
+                    "sha256":matrix_digest(z),"first":str(trace["x"][0]),"last":str(trace["x"][-1]),
+                    "contour":any(t.get("type")=="contour" for t in stored["data"]),
+                    "progressive":(stored["layout"].get("meta") or {}).get("r247e_progressive"),
+                    "page":saved["context"].get("page"),"count":len(entries),"status":"PASS"}
     except Exception as exc:
         state[CAPTURE_MESSAGE_KEY]={"key":button_key,"ok":False,"message":f"Chart not saved: {exc}"}
 
@@ -146,6 +169,12 @@ def capture_control(st,fig,key):
         if notice.get("ok"):st.success(notice["message"])
         else:st.warning(notice["message"])
     st.caption(tr("report.global.count_size",locale=capture_locale,count=str(len(st.session_state.get(REPORT_KEY,[]))),size=f"{sum(len(x['figure'].encode()) for x in st.session_state.get(REPORT_KEY,[]))/1024**2:.2f}"))
+    import os
+    if os.environ.get("IGE_R247Q_REPORT_CAPTURE")=="1" and os.environ.get("IGE_R245B_BROWSER_YEARS") in ("47","100") and notice.get("key")==button_key:
+        receipt=state.get("_r247q_report_capture")
+        if notice.get("ok") and receipt:
+            with st.container(key="_r247q_report_capture_receipt"):
+                st.text(json.dumps(receipt,sort_keys=True))
 
 def save_all_displayed(state):
     previous=state.get(REPORT_KEY,[])

@@ -166,6 +166,28 @@ try{
   await measure('contours',()=>mode('Contours'),'heatmap','Contours');
   await measure('full-reset',()=>mode('Tiles'),'heatmap','Tiles','full');
  }
+ if(candidate&&process.env.IGE_R247Q_REPORT_CAPTURE==='1'){
+   // Capture from a reduced monthly screen, then verify the actual saved
+   // full daily report snapshot using its independent readback receipt.
+   await calendar('Monthly overview');
+   const shown=await committed('heatmap','Tiles','monthly');
+   assert.equal(shown.calendar.independent_summary_parity,'PASS');
+   const add=page.getByRole('button',{name:'Add to report',exact:true}).filter({visible:true});
+   assert.equal(await add.count(),1,'Expected one actual report capture control');
+   const t=performance.now();await add.click();
+   const locator=page.locator('.st-key-_r247q_report_capture_receipt').filter({visible:true});
+   await locator.waitFor({state:'visible',timeout:120000});
+   const reportCapture=JSON.parse(await locator.innerText());
+   assert.equal(reportCapture.status,'PASS');
+   assert.equal(reportCapture.sha256,authority.sha);
+   assert.deepEqual(reportCapture.shape,[24,years===47?17144:36525]);
+   assert.equal(reportCapture.first,'1980-01-01');
+   assert.equal(reportCapture.contour,false);assert.equal(reportCapture.progressive,null);
+   assert.equal(reportCapture.page,'Temperature');assert.equal(reportCapture.count,1);
+   reportCapture.viewport='monthly';reportCapture.wall_seconds=(performance.now()-t)/1000;
+   console.log('R247Q REPORT CAPTURE '+JSON.stringify(reportCapture));
+   await fs.writeFile(dir+'/interactions.json',JSON.stringify({years,width,candidate,evidence,reportCapture},null,2));
+ }
  await page.screenshot({path:dir+'/final.png',fullPage:true});
 }catch(e){
  const failure={error:String(e),body:(await page.locator('body').innerText()).slice(0,20000),evidence};

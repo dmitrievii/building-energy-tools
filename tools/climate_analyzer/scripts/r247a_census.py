@@ -139,6 +139,9 @@ def run_operation(report,name,out,ds,state,fn):
         save(out/"report.json",report)
 
 def analyze(ds,fields,out,report):
+    import os
+    from epw_climate_analyzer import chronological_lod as lod,meteogram_virtual as virtual,native_export_stream as stream
+    integrated=os.environ.get("IGE_R247Q_CENSUS")=="1"
     from epw_climate_analyzer import charts
     from epw_climate_analyzer.exporting import dataframe_to_csv_bytes
     from epw_climate_analyzer.historical import prepare_historical_analysis_frame
@@ -184,6 +187,37 @@ def analyze(ds,fields,out,report):
         run_operation(report,kind,out,ds,state,lambda item,k=kind:single(item,k))
     def overlay_case(item,display,subset):
         specs=[OverlaySeries(f.code,"native:"+str(k),f.unit,"Native") for k,f in subset.items()]
+        if integrated:
+            if virtual.supports(specs,subset,display):
+                view=virtual.common_view(specs,subset)
+                # Record all pages, publish representative first page panel
+                # through the original isolated browser harness.
+                item["route"]="virtual-native-meteogram";item["pages"]=[]
+                with stage(item,"overlay"):
+                    for n in range(1,(len(specs)+1)//2+1):
+                        page=virtual.Page(n,2,len(specs));panels=[]
+                        for i,fig in virtual.iter_panels(specs,subset,view,page):
+                            panels.append(dict(fig.layout.meta["r247d_panel"]))
+                            if n==1 and i==0:publish(fig,item["name"],out,item)
+                            del fig
+                        item["pages"].append(panels)
+                with stage(item,"csv"):
+                    payload=stream.prepare(specs,subset,compressed=True)
+                item["csv_bytes"]=len(payload);item["export_format"]="zip"
+                item["export_rows"]=sum(len(f.values) for f in subset.values())
+                return
+            if lod.supports_overlay(specs,subset,display):
+                item["route"]="progressive-native-overlay"
+                with stage(item,"overlay"):
+                    fig,_=overlay.build(pd.DataFrame(index=ds.data.index[:0]),specs,subset,display,viewport=lod.full_view(specs,subset))
+                publish(fig,item["name"],out,item)
+                del fig
+                with stage(item,"csv"):
+                    payload=stream.prepare(specs,subset,compressed=True)
+                item["csv_bytes"]=len(payload);item["export_format"]="zip"
+                item["export_rows"]=sum(len(f.values) for f in subset.values())
+                return
+        item["route"]="legacy-native-overlay"
         with stage(item,"overlay"):
             fig,tables=overlay.build(pd.DataFrame(index=ds.data.index[:0]),specs,subset,display)
         with stage(item,"exact_table_check"):
@@ -241,10 +275,13 @@ def run(args):
             with stage(report,"live_acquisition"),journal.capture(args.provider):
                 with mem.operation("Measured download",report["request_estimated_bytes"]):
                     journal.event("admitted")
-                    ds=fetch(first,last,codes)
-                    journal.event("source_returned",rows=len(ds.data),columns=len(ds.data.columns))
-                    mem.checkpoint("Measured dataset activation",mem.analysis_bytes(len(ds.data),len(ds.data.columns)))
-                    journal.event("activation_admitted")
+                    from epw_climate_analyzer.source_acquisition import source_scope
+                    with source_scope() as scope:
+                        ds=fetch(first,last,codes)
+                        journal.event("source_returned",rows=len(ds.data),columns=len(ds.data.columns))
+                        mem.checkpoint("Measured dataset activation",mem.analysis_bytes(len(ds.data),len(ds.data.columns)))
+                        journal.event("activation_admitted")
+                        if scope is not None:report["source_transport"]=dict(scope["receipt"])
             with stage(report,"field_binding"):
                 if args.provider=="meteoswiss":
                     # Match the production measured-operation admission boundary.
@@ -258,6 +295,7 @@ def run(args):
             report["source_reference"]=ds.provenance.source_reference
         report.update(rows=len(ds.data),columns=len(ds.data.columns),observed=[str(ds.start),str(ds.end)],
             frame_bytes=int(ds.data.memory_usage(index=True,deep=True).sum()),coverage_ratio=len(ds.data)/n)
+        report["source_digest"]=digest(ds.data)
         analyze(ds,fields,out,report)
         report["status"]="FAIL" if any(o["status"]=="FAIL" for o in report["operations"]) else "PARTIAL" if any(o["status"]=="SAFE_REFUSAL" for o in report["operations"]) or report.get("unavailable_selected_codes") or report.get("selection_shortfall") or (args.provider!="synthetic" and len(ds.data)<n) else "PASS"
     except mem.AdmissionError as exc:

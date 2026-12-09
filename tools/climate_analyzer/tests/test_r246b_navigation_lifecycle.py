@@ -149,3 +149,21 @@ st.write(render_navigation(st,NAVIGATION_PAGES))
     app.sidebar.button(key=nav.page_button_key("Temperature")).click().run(timeout=30)
     assert not list(app.exception)
     assert app.session_state[NAVIGATION_KEY]=="Temperature"
+
+
+def test_component_registration_survives_sequential_runtime_replacement(monkeypatch):
+    monkeypatch.setenv("IGE_R246B_NAVIGATION_FRAGMENT","2")
+    from streamlit.testing.v1 import AppTest
+    script="""
+import streamlit as st
+from epw_climate_analyzer.sidebar_layout import render_nav_style,render_navigation
+from epw_climate_analyzer.ui_contract import NAVIGATION_PAGES
+render_nav_style(st)
+render_navigation(st,NAVIGATION_PAGES)
+"""
+    for _ in range(3):
+        at=AppTest.from_string(script).run(timeout=30)
+        assert not list(at.exception)
+        at.sidebar.button(key=nav.page_button_key("Temperature")).click().run(timeout=30)
+        assert not list(at.exception)
+        assert at.session_state[NAVIGATION_KEY]=="Temperature"

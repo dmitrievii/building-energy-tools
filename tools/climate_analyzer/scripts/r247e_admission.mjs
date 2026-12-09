@@ -54,13 +54,20 @@ for(const key of expected){
    }
   }
   assert.equal(c[3].calendar.independent_summary_parity,'PASS');
+  if(process.env.IGE_R247Q_REPORT_CAPTURE==='1'){
+    const receipt=pair.candidate.reportCapture;
+    assert(receipt?.status==='PASS'&&receipt.sha256===base&&receipt.viewport==='monthly','report capture source authority');
+    assert.deepEqual(receipt.shape,shape);
+    assert.equal(receipt.contour,false);assert.equal(receipt.progressive,null);
+    assert.equal(receipt.count,1);assert.equal(receipt.page,'Temperature');
+  }
   assert(c[5].calendar.contour&&c[6].calendar.contour);
   assert(!c[4].calendar.contour&&!c[7].calendar.contour);
   // Comparison of like publication boundaries (warm full contour vs
   // warm exact one-year contour). Matrix size is deliberately different.
   assert(c[5].websocket_bytes<b[2].websocket_bytes*.2,'contour transfer reduction below 80%');
   measurements.push({key,baseline:b,candidate:c,contour_speedup:b[2].wall_seconds/c[5].wall_seconds,
-     contour_byte_ratio:c[5].websocket_bytes/b[2].websocket_bytes});
+     contour_byte_ratio:c[5].websocket_bytes/b[2].websocket_bytes,report_capture:pair.candidate.reportCapture??null});
  }catch(e){failures.push(key+' '+String(e));}
 }
 // Admit acceleration across the complete paired campaign, not an
@@ -72,7 +79,7 @@ if(measurements.length===expected.size){
 const summary={status:failures.length?'FAIL':'PASS',expected:expected.size,observed:cases.size,failures,measurements};
 await fs.writeFile('r247e-summary.json',JSON.stringify(summary,null,2));
 console.log(JSON.stringify({status:summary.status,expected:summary.expected,observed:summary.observed,failures,
- measurements:measurements.map(x=>({key:x.key,contour_speedup:x.contour_speedup,contour_byte_ratio:x.contour_byte_ratio,
+ measurements:measurements.map(x=>({key:x.key,contour_speedup:x.contour_speedup,contour_byte_ratio:x.contour_byte_ratio,report_capture:x.report_capture,
  baseline:x.baseline.map(o=>({name:o.operation,seconds:o.wall_seconds,bytes:o.websocket_bytes,heap:o.heap?.JSHeapUsedSize,shape:o.calendar?.shape,stages:o.stages})),
  candidate:x.candidate.map(o=>({name:o.operation,seconds:o.wall_seconds,bytes:o.websocket_bytes,heap:o.heap?.JSHeapUsedSize,shape:o.calendar?.shape,stages:o.stages}))}))},null,2));
 if(failures.length)process.exitCode=1;

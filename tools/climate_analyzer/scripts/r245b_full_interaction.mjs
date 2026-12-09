@@ -15,6 +15,7 @@ async function browserMemory(){
 }
 await census.attach(page);
 const evidence=[];
+const integrated=process.env.IGE_R247Q_CENSUS==='1';
 const selector='.st-key-_r245b_interaction_receipt';
 const control=page.locator('.st-key-explorer_temperature_chart_type__i18n_en').filter({visible:true});
 async function committed(previous,view){
@@ -43,7 +44,7 @@ async function committed(previous,view){
        shape:[cd.z.length,cd.z[0]?.length],edges:cd.x?.length,
        first_edge:cd.x?.[0],last_edge:cd.x?.at(-1),
        sample:[sample(0,0),sample(0,1),sample(1,3),sample(cd.z.length-1,cd.z[0].length-1)],
-       contour:types.includes('contour')};
+       contour:types.includes('contour'),progressive:g._fullLayout.meta?.r247e_progressive??null};
    }
    return {...r,types,title,calendar};
  },{selector,previous,view},{timeout:180000});
@@ -110,6 +111,13 @@ try{
      if(view==='Histogram'&&r.rows>=100000)assert.equal(r.chart.traces[0].reduction,'histogram');
      if(view==='Heat map'&&r.rows>=100000){
        const g=r.calendar,c=g.contract;
+       if(integrated){
+         assert.equal(g.progressive?.mode,'monthly');
+         assert.equal(g.contour,false);
+         assert.deepEqual(g.shape,[24,r.rows===411456?564:1200]);
+         assert.deepEqual(r.chart.presentation.r247e_source.shape,[24,r.rows/24]);
+         assert.equal(g.axis,'date');
+       }else{
        assert.ok(c,'Expected compact date transport for large daily heatmap');
        assert.equal(g.contour,false,'Default large grid must not duplicate contour matrix');
        assert.equal(r.chart.presentation.mode,'Tiles');
@@ -119,6 +127,7 @@ try{
        assert.equal(g.first_edge,Date.parse(c.first+'T00:00:00Z')-43200000);
        assert.equal(g.last_edge,Date.parse(c.last+'T00:00:00Z')+43200000);
        assert.equal(g.sample[0],null,'Missing first observation must stay missing');
+       }
      }
      evidence.push({pass,view,wall_seconds:wall,...r});
      console.log('R245B FULL INTERACTION '+JSON.stringify(evidence.at(-1)));
@@ -126,7 +135,7 @@ try{
      previous=r;
    }
  }
- if(previous.rows>=100000){
+ if(previous.rows>=100000&&!integrated){
    await choose('Heat map');
    previous=await committed(previous.run,'Heat map');
    const modes=page.getByTestId('stRadio').filter({hasText:'Heat-map visualization'}).filter({visible:true});

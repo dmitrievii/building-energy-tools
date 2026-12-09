@@ -307,10 +307,10 @@ export default function(component) {
 }
 """
 
-# Register one definition per imported module, not once per app rerun.
-from functools import lru_cache
-
-@lru_cache(maxsize=1)
+# Registration belongs to the current Streamlit runtime registry, not the
+# lifetime of this imported Python module. AppTest and restarted runtimes
+# can replace the registry while retaining imported modules. Register the
+# same stable component definition in the active runtime before mounting.
 def _fast_toggle_component():
     from streamlit.components.v2 import component
     return component("ige_r246b_nav_fast_toggle",

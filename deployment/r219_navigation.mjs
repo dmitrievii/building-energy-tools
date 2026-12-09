@@ -42,7 +42,9 @@ export async function clickGroupedNavigation(frame,oldLabel) {
   if(!route)throw new Error('Unregistered navigation label: '+oldLabel);
   const [group,page]=route;
   const grouped=['Climate','Design','Explore'].includes(group);
-  const groupButton=sidebar.locator('.st-key-_r219_group_'+slug(group)+' button');
+  const groupKey='.st-key-_r219_group_'+slug(group);
+  const nativeSummary=sidebar.locator(groupKey+' summary').filter({visible:true});
+  const groupButton=sidebar.locator(groupKey+':not(:has(summary)) button').filter({visible:true});
   const target=sidebar.locator(grouped?'.st-key-_r220_page_'+slug(page)+' button':'.st-key-_r219_nav_'+slug(group)+'_button button');
   if(process.env.R219_ALLOW_LEGACY_NAV==='1'){
     const legacy=sidebar.locator('label').filter({has:frame.getByText(oldLabel,{exact:true})}).first();
@@ -66,10 +68,17 @@ export async function clickGroupedNavigation(frame,oldLabel) {
     }
   }
   if(grouped){
-    await groupButton.waitFor({state:'visible',timeout:30000});
-    if(!(await target.isVisible().catch(()=>false))&&
-        (await groupButton.innerText()).trim().endsWith('▸')){
-      await groupButton.click({timeout:15000});
+    await sidebar.locator(groupKey+' summary, '+groupKey+':not(:has(summary)) button').filter({visible:true}).waitFor({state:'visible',timeout:30000});
+    if(await nativeSummary.count()===1){
+      const details=nativeSummary.locator('..');
+      if(!await details.evaluate(el=>el.open))await nativeSummary.click({timeout:15000});
+      if(!await details.evaluate(el=>el.open))throw new Error('Native navigation group did not open: '+group);
+    }else{
+      await groupButton.waitFor({state:'visible',timeout:30000});
+      if(!(await target.isVisible().catch(()=>false))&&
+          (await groupButton.innerText()).trim().endsWith('▸')){
+        await groupButton.click({timeout:15000});
+      }
     }
   }
   await target.waitFor({state:'visible',timeout:60000});
