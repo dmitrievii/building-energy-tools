@@ -7,6 +7,8 @@ import json
 import subprocess
 import sys
 import time
+import tempfile
+from copy import deepcopy
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -24,7 +26,7 @@ def snapshot():
             "plotly_validator_cache_entries":len(cache) if isinstance(cache,dict) else None,
             "numba_modules":sum(n=="numba" or n.startswith("numba.") for n in names)}
 
-def run_worker(variant):
+def run_worker(variant,figure_dir=None):
     from epw_climate_analyzer import p66_memory as mem
     from epw_climate_analyzer import chart_presentation as present
     rows=[]; hashes={}
@@ -89,26 +91,71 @@ def run_worker(variant):
             payload=phase(key+" validated JSON",lambda:pio.to_json(fig,validate=True,remove_uids=True))
             canonical=json.dumps(json.loads(payload),sort_keys=True,separators=(",",":"))
             hashes[key]=hashlib.sha256(canonical.encode()).hexdigest()
+            if figure_dir is not None:
+                # Persist separately, not in the measured worker's retained heap.
+                (Path(figure_dir)/key.replace(":","-")).write_text(canonical,encoding="utf-8")
             del fig,payload,canonical
             phase(key+" reclaim",reclaim)
     return {"variant":variant,"baseline":BASELINE,"samples":rows,"figure_hashes":hashes,"science_hashes":science_hashes,"final":snapshot()}
+
+def differences(a,b,path=()):
+    if isinstance(a,dict) and isinstance(b,dict):
+        for k in sorted(a.keys()|b.keys()):
+            if k not in a:yield {"path":list(path+(k,)),"kind":"added","new":b[k]}
+            elif k not in b:yield {"path":list(path+(k,)),"kind":"removed","old":a[k]}
+            else:yield from differences(a[k],b[k],path+(k,))
+    elif isinstance(a,list) and isinstance(b,list) and len(a)==len(b):
+        for i,(x,y) in enumerate(zip(a,b)):
+            yield from differences(x,y,path+(i,))
+    elif a!=b:
+        yield {"path":list(path),"kind":"changed","old":a,"new":b}
+
+def reconcile(name,old,current):
+    """Exact historical reference plus the specifically approved upright
+    3D camera policy. No generic layout, trace or data ignore list.
+
+    The legacy seven fixtures have no calendar coordinates or explicit
+    heatmap color domain; their other properties must remain identical.
+    Unexpected differences fail with their exact property paths.
+    """
+    expected=deepcopy(old)
+    if name.split(":")[1] in ("surface","scatter3d"):
+        scene=expected["layout"].setdefault("scene",{})
+        scene["dragmode"]="turntable"
+        scene.setdefault("camera",{})["up"]={"x":0,"y":0,"z":1}
+    changes=list(differences(old,current))
+    unexpected=list(differences(expected,current))
+    return {"case":name,"exact_historical_json":not changes,"qualified":not unexpected,
+            "changes":changes,"unexpected":unexpected}
 
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--worker",choices=("R10","R11"))
     p.add_argument("--output",default="artifacts/mem-perf-r11/library_profile.json")
     p.add_argument("--repetitions",type=int,default=3)
+    p.add_argument("--figure-dir")
     args=p.parse_args()
     if args.worker:
-        print(json.dumps(run_worker(args.worker)));return
+        print(json.dumps(run_worker(args.worker,args.figure_dir)));return
     output=Path(args.output);output.parent.mkdir(parents=True,exist_ok=True)
     trials=[]
-    for i in range(args.repetitions):
-        for variant in (("R10","R11") if i%2==0 else ("R11","R10")):
-            raw=subprocess.check_output([sys.executable,__file__,"--worker",variant],cwd=ROOT,text=True,timeout=240)
-            trials.append(json.loads(raw.splitlines()[-1]))
-    reference=trials[0]["figure_hashes"]
-    parity=all(t["figure_hashes"]==reference for t in trials)
+    with tempfile.TemporaryDirectory(prefix="r11-figures-") as root:
+        for i in range(args.repetitions):
+            for variant in (("R10","R11") if i%2==0 else ("R11","R10")):
+                folder=Path(root)/f"{i}-{variant}"
+                folder.mkdir()
+                raw=subprocess.check_output([sys.executable,__file__,"--worker",variant,"--figure-dir",str(folder)],cwd=ROOT,text=True,timeout=240)
+                trials.append(json.loads(raw.splitlines()[-1]))
+        reference=trials[0]["figure_hashes"]
+        parity=all(t["figure_hashes"]==reference for t in trials)
+        reproducible=all(t["figure_hashes"]==next(r["figure_hashes"] for r in trials if r["variant"]==t["variant"]) for t in trials)
+        reconciled=[]
+        for key in sorted(reference):
+            file=key.replace(":","-")
+            old=json.loads((Path(root)/"0-R10"/file).read_text())
+            current=json.loads((Path(root)/"0-R11"/file).read_text())
+            reconciled.append(reconcile(key,old,current))
+        qualified=reproducible and all(r["qualified"] for r in reconciled)
     science=all(h==trials[0]["science_hashes"][0] for t in trials for h in t["science_hashes"])
     from statistics import median
     summary={}
@@ -119,9 +166,14 @@ def main():
                           "median_validator_modules":median(t["final"]["plotly_groups"].get("plotly.validators",0) for t in selected)}
     output.write_text(json.dumps({"schema":"MEM-PERF-R11","trials":trials,"exact_figure_json_parity":parity,
                                   "exact_psychrometric_parity":science,"summary":summary,
+                                  "qualified_figure_property_parity":qualified,"within_variant_reproducibility":reproducible,
+                                  "figure_reconciliation":reconciled,
                                   "scope":"isolated sequential synthetic chart-family trials; RSS deltas include native allocations and imports, not per-module ownership"},indent=2))
-    print("Figure parity:",parity)
+    print("Exact historical figure JSON parity:",parity)
+    print("Qualified figure property parity:",qualified)
+    for r in reconciled:
+        print("R11 PROPERTY "+json.dumps(r,sort_keys=True))
     print("Psychrometric parity:",science)
     print(json.dumps(summary,indent=2))
-    if not parity or not science:raise SystemExit(1)
+    if not qualified or not science:raise SystemExit(1)
 if __name__=="__main__":main()

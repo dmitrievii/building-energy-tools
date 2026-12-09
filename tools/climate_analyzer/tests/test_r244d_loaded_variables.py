@@ -77,9 +77,32 @@ render_time_series_overlay(df,reference_fields={"t":t},dataset=dataset)
     assert not app.exception and not app.error
     assert set(app.session_state["_active_filtered_export_df"].time_kind)=={"physical_interval"}
 
-def test_real_overlay_auto_panels_for_three_units():
+@pytest.mark.parametrize("virtual",["0","1"])
+def test_real_overlay_auto_panels_for_three_units(monkeypatch,virtual):
     from streamlit.testing.v1 import AppTest
-    script=PRELUDE+"\n"+source_function("render_time_series_overlay")+"""
+    monkeypatch.setenv("IGE_R247D_METEOGRAM",virtual)
+    # Execute both actual application functions. Only the terminal renderer
+    # and export publication are instrumented; page selection/building is real.
+    script=PRELUDE+"\n"+source_function("render_native_meteogram")+"\n"+source_function("render_time_series_overlay")+"""
+st.session_state["test_panels"]=[]
+st.session_state["test_shared_export"]=False
+def render_plot(fig,text):
+    apply_chart_presentation(fig,ChartPresentationSettings())
+    apply_explorer_display(fig)
+    st.session_state["test_traces"]=[list(t.y) for t in fig.data]
+    m=(fig.layout.meta or {}).get("r247d_panel")
+    if m is not None:st.session_state["test_panels"].append(dict(m))
+    st.plotly_chart(fig,key="test_overlay_"+str(m["ordinal"] if m is not None else 0))
+def render_chart_export_controls(fig,*,exact_payload=None,exact_only=False):
+    assert exact_only and callable(exact_payload)
+    import io
+    from zipfile import ZipFile
+    with ZipFile(io.BytesIO(exact_payload(True))) as z:
+        table=pd.read_csv(z.open("filtered_native.csv"))
+        st.session_state["test_export_codes"]=sorted(table.source_code.unique())
+        st.session_state["test_export_rows"]=len(table)
+    st.session_state["test_shared_export"]=True
+
 idx=pd.date_range("2024-01-01",periods=3,freq="D",tz="UTC")
 df=pd.DataFrame(index=pd.DatetimeIndex([],tz="UTC"))
 fields={k:Field(k,q,unit,"mean","daily","Published labels",pd.Series([1.,2.,3.],index=idx))
@@ -93,4 +116,17 @@ render_time_series_overlay(df,reference_fields=fields,dataset=dataset)
     assert not app.exception and not app.error
     display=app.selectbox(key="overlay_display_mode__i18n_en")
     assert display.disabled and display.options==["Multi-panel meteogram"]
-    assert len(app.session_state["test_traces"])==3
+    if virtual=="0":
+        assert len(app.session_state["test_traces"])==3
+    else:
+        panels=app.session_state["test_panels"]
+        assert [p["ordinal"] for p in panels]==[1,2]
+        assert all(p["mode"]=="exact" for p in panels)
+        assert app.session_state["test_shared_export"]
+        assert app.session_state["test_export_codes"]==["h","t","w"]
+        assert app.session_state["test_export_rows"]==9
+        next(w for w in app.selectbox if w.key.startswith("_r247d_page_")).set_value(2).run()
+        assert not app.exception and not app.error
+        assert [p["ordinal"] for p in app.session_state["test_panels"]]==[3]
+        assert app.session_state["test_export_codes"]==["h","t","w"]
+        assert app.session_state["test_export_rows"]==9

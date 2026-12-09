@@ -17,6 +17,15 @@ const previous=JSON.parse(await fs.readFile(process.argv[3],'utf8'));
 assert.equal(previous.status,'PASS');assert.equal(previous.observed,167);
 const baseline=new Map(previous.rows.map(r=>[[r.provider,r.resolution,r.years,r.width].join(':'),r]));
 assert.equal(baseline.size,167);
+const priorQ=process.argv[4]?JSON.parse(await fs.readFile(process.argv[4],'utf8')):null;
+const qBaseline=new Map();
+if(priorQ){
+ assert.equal(priorQ.status,'FAIL');assert.equal(priorQ.observed,167);
+ assert.equal(priorQ.failures.length,1);
+ assert(priorQ.failures[0].includes('meteoswiss-hourly-47-all')&&priorQ.failures[0].includes('regressed operation histogram'));
+ for(const r of priorQ.rows)qBaseline.set(r.key,r);
+ assert.equal(qBaseline.size,166);
+}
 for(const file of paths.filter(p=>path.basename(p)==='report.json')){
  try{
   const r=JSON.parse(await fs.readFile(file,'utf8')),key=[r.provider,r.resolution,r.years,r.width].join(':');
@@ -42,9 +51,22 @@ for(const file of paths.filter(p=>path.basename(p)==='report.json')){
       for(const o of old.operations.filter(x=>x.status==='PASS'))assert(r.operations.find(x=>x.name===o.name)?.status==='PASS','regressed operation '+o.name);
     }
   }
+  if(priorQ&&qBaseline.has(key)){
+    const q=qBaseline.get(key);
+    if(q.status!=='SAFE_REFUSAL')assert(r.status!=='SAFE_REFUSAL','R2.47Q source admission regression');
+    for(const o of q.operations.filter(x=>x.status==='PASS'))assert(r.operations.find(x=>x.name===o.name)?.status==='PASS','R2.47Q operation regression '+o.name);
+  }
   if(r.provider==='meteoswiss'&&r.resolution==='hourly'&&r.years===47&&['20','all'].includes(String(r.width))){
    assert(r.status!=='SAFE_REFUSAL'&&r.rows>=402672&&r.columns===(String(r.width)==='all'?27:20),'large Swiss source activation');
    assert(r.operations.find(o=>o.name==='histogram')?.status==='PASS'&&r.operations.find(o=>o.name==='native-export')?.status==='PASS');
+   if(priorQ&&String(r.width)==='all'){
+     for(const name of ['histogram','box','heatmap-year','native-export']){
+       const o=r.operations.find(x=>x.name===name);
+       assert(o?.status==='PASS'&&o.bound_admission?.kind===name&&o.bound_admission.fields===undefined,'Swiss single-field recovery '+name);
+       assert(o.bound_admission.estimated_extra_bytes<607*1024**2,'full source gate charged again');
+     }
+     assert(r.memory_after_acquisition&&r.memory_after_binding,'missing memory attribution');
+   }
   }
   for(const op of r.operations){
    assert(['PASS','SAFE_REFUSAL'].includes(op.status),op.name+' operation');
@@ -79,7 +101,7 @@ for(const f of paths.filter(p=>path.basename(p)==='interactions.json')){
 }
 for(const width of [390,1280])for(const n of [411456,876600])if(apps.filter(a=>a.width===width&&a.rows===n).length!==1)failures.push('missing/duplicate real app '+width+':'+n);
 const counts={};for(const r of rows)counts[r.status]=(counts[r.status]||0)+1;
-const summary={status:failures.length?'FAIL':'PASS',expected:expected.size,observed:seen.size,counts,failures,baseline_run:48317473441,rows,apps};
+const summary={status:failures.length?'FAIL':'PASS',expected:expected.size,observed:seen.size,counts,failures,baseline_run:48317473441,prior_q_run:priorQ?48411886780:null,rows,apps};
 await fs.writeFile('r247q-summary.json',JSON.stringify(summary,null,2));
 console.log(JSON.stringify({status:summary.status,expected:summary.expected,observed:summary.observed,counts,failures,apps,
  routes:rows.reduce((a,r)=>{for(const o of r.operations)if(o.route)a[o.route]=(a[o.route]||0)+1;return a;},{})},null,2));

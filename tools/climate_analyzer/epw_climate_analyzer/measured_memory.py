@@ -132,6 +132,32 @@ def analysis(dataset,state):
     frame=dataset.data
     return operation("Measured analysis",analysis_bytes(len(frame),len(frame.columns)),state=state)
 
+def bound_analysis(dataset,state,*,kind,rows,fields=1):
+    """Lease for an operation on already materialized, validated fields.
+
+    Full-source normalization/preparation still uses analysis(). Here the
+    source and bound fields are already included in live cgroup usage.
+    Single-field projections/filters/chart work retain a substantial per-row
+    allowance; progressive routes retain one active series' work plus fixed
+    overhead. Their actual figure/ZIP allocations have further checkpoints.
+    Never use this for unbound inputs or unrestricted physical aggregation.
+    """
+    rows=int(rows);fields=int(fields)
+    if rows<0 or fields<1:raise ValueError("Invalid bound operation dimensions")
+    if kind in ("histogram","box","heatmap-year","native-export"):
+        if fields!=1:raise ValueError("Single-field operation requires one bound field")
+        extra=32*MIB+rows*384
+    elif kind in ("progressive-native-overlay","virtual-native-meteogram"):
+        # Full-view scans and one series' LOD allocation, plus bounded
+        # retained panel traces. ZIP materialization has its own live guard.
+        extra=64*MIB+rows*128+fields*2*MIB
+    else:
+        raise ValueError("Unqualified bound operation "+str(kind))
+    # Do not impose a new larger outer estimate on formerly qualified
+    # narrow workloads. The existing per-stage guards remain authoritative.
+    extra=min(extra,analysis_bytes(len(dataset.data),len(dataset.data.columns)))
+    return operation("Bound measured "+kind,extra,state=state)
+
 def chart_checkpoint(fig):
     if not getattr(_LOCAL,"depth",0):return
     points=0

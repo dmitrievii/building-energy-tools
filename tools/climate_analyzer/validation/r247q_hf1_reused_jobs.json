@@ -1,0 +1,475 @@
+{
+  "schema": 1,
+  "prior_run": 48411886780,
+  "prior_head": "52002c88d4d8ab919537c69439f43a9e01274981",
+  "prior_total": 131,
+  "prior_conclusion": "failure",
+  "reused": [
+    {
+      "name": "b-acquisition (dwd, 10min, 1, 2)",
+      "id": 148689441459,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (dwd, 10min, 47, 2)",
+      "id": 148689445843,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (dwd, annual, 1, 2)",
+      "id": 148689441454,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (dwd, daily, 1, 2)",
+      "id": 148689441773,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (dwd, hourly, 1, 2)",
+      "id": 148689441450,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (dwd, hourly, 47, 10)",
+      "id": 148689445897,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (dwd, hourly, 47, 2)",
+      "id": 148689441689,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (dwd, hourly, 47, 20)",
+      "id": 148689445928,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (dwd, hourly, 47, all)",
+      "id": 148689445826,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (dwd, monthly, 1, 2)",
+      "id": 148689441403,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (geosphere, 10min, 1, 2)",
+      "id": 148689441384,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (geosphere, 10min, 47, 2)",
+      "id": 148689441679,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (geosphere, annual, 1, 2)",
+      "id": 148689441517,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (geosphere, daily, 1, 2)",
+      "id": 148689441304,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (geosphere, hourly, 1, 2)",
+      "id": 148689441410,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (geosphere, hourly, 47, 10)",
+      "id": 148689441381,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (geosphere, hourly, 47, 2)",
+      "id": 148689441455,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (geosphere, hourly, 47, 20)",
+      "id": 148689441329,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (geosphere, hourly, 47, all)",
+      "id": 148689441626,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (geosphere, monthly, 1, 2)",
+      "id": 148689441514,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (meteoswiss, 10min, 1, 2)",
+      "id": 148689445755,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (meteoswiss, 10min, 47, 2)",
+      "id": 148689451819,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (meteoswiss, annual, 1, 2)",
+      "id": 148689445943,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (meteoswiss, daily, 1, 2)",
+      "id": 148689445910,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (meteoswiss, hourly, 1, 2)",
+      "id": 148689445860,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (meteoswiss, hourly, 47, 10)",
+      "id": 148689453105,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (meteoswiss, hourly, 47, 2)",
+      "id": 148689445924,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (meteoswiss, hourly, 47, 20)",
+      "id": 148689451826,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (meteoswiss, hourly, 47, all)",
+      "id": 148689451751,
+      "conclusion": "success"
+    },
+    {
+      "name": "b-acquisition (meteoswiss, monthly, 1, 2)",
+      "id": 148689446031,
+      "conclusion": "success"
+    },
+    {
+      "name": "c-scale (100, hourly, 1)",
+      "id": 148689441676,
+      "conclusion": "success"
+    },
+    {
+      "name": "c-scale (100, hourly, 2)",
+      "id": 148689440772,
+      "conclusion": "success"
+    },
+    {
+      "name": "c-scale (47, 10min, 1)",
+      "id": 148689440594,
+      "conclusion": "success"
+    },
+    {
+      "name": "c-scale (47, 10min, 2)",
+      "id": 148689440697,
+      "conclusion": "success"
+    },
+    {
+      "name": "c-scale (47, hourly, 1)",
+      "id": 148689440656,
+      "conclusion": "success"
+    },
+    {
+      "name": "c-scale (47, hourly, 2)",
+      "id": 148689440766,
+      "conclusion": "success"
+    },
+    {
+      "name": "c-scale (47, hourly, 3)",
+      "id": 148689440396,
+      "conclusion": "success"
+    },
+    {
+      "name": "c-ui (1280)",
+      "id": 148689439579,
+      "conclusion": "success"
+    },
+    {
+      "name": "c-ui (390)",
+      "id": 148689439451,
+      "conclusion": "success"
+    },
+    {
+      "name": "cloud-bounded-browser",
+      "id": 148689439671,
+      "conclusion": "success"
+    },
+    {
+      "name": "comparison-browser",
+      "id": 148689439214,
+      "conclusion": "success"
+    },
+    {
+      "name": "d-scale (100, hourly, 6)",
+      "id": 148689440384,
+      "conclusion": "success"
+    },
+    {
+      "name": "d-scale (47, 10min, 2)",
+      "id": 148689440529,
+      "conclusion": "success"
+    },
+    {
+      "name": "d-scale (47, 10min, 6)",
+      "id": 148689440358,
+      "conclusion": "success"
+    },
+    {
+      "name": "d-scale (47, hourly, 27)",
+      "id": 148689440446,
+      "conclusion": "success"
+    },
+    {
+      "name": "d-scale (47, hourly, 3)",
+      "id": 148689439951,
+      "conclusion": "success"
+    },
+    {
+      "name": "d-scale (47, hourly, 6)",
+      "id": 148689440417,
+      "conclusion": "success"
+    },
+    {
+      "name": "d-ui (1280)",
+      "id": 148689439808,
+      "conclusion": "success"
+    },
+    {
+      "name": "d-ui (390)",
+      "id": 148689439763,
+      "conclusion": "success"
+    },
+    {
+      "name": "d-ui-rollback (1280)",
+      "id": 148689439399,
+      "conclusion": "success"
+    },
+    {
+      "name": "d-ui-rollback (390)",
+      "id": 148689439351,
+      "conclusion": "success"
+    },
+    {
+      "name": "e-paired-browser (100, 1280)",
+      "id": 148689439452,
+      "conclusion": "success"
+    },
+    {
+      "name": "e-paired-browser (100, 390)",
+      "id": 148689439895,
+      "conclusion": "success"
+    },
+    {
+      "name": "e-paired-browser (47, 1280)",
+      "id": 148689439975,
+      "conclusion": "success"
+    },
+    {
+      "name": "e-paired-browser (47, 390)",
+      "id": 148689439589,
+      "conclusion": "success"
+    },
+    {
+      "name": "epw-release-browser",
+      "id": 148689439344,
+      "conclusion": "success"
+    },
+    {
+      "name": "full-interaction (100, 1280)",
+      "id": 148689439761,
+      "conclusion": "success"
+    },
+    {
+      "name": "full-interaction (100, 390)",
+      "id": 148689439417,
+      "conclusion": "success"
+    },
+    {
+      "name": "full-interaction (47, 1280)",
+      "id": 148689439586,
+      "conclusion": "success"
+    },
+    {
+      "name": "full-interaction (47, 390)",
+      "id": 148689439328,
+      "conclusion": "success"
+    },
+    {
+      "name": "live-resolution-matrix (dwd)",
+      "id": 148689439851,
+      "conclusion": "success"
+    },
+    {
+      "name": "live-resolution-matrix (geosphere)",
+      "id": 148689439823,
+      "conclusion": "success"
+    },
+    {
+      "name": "live-resolution-matrix (meteoswiss)",
+      "id": 148689439216,
+      "conclusion": "success"
+    },
+    {
+      "name": "localization-census",
+      "id": 148689439345,
+      "conclusion": "success"
+    },
+    {
+      "name": "navigation-performance-admission",
+      "id": 148698501293,
+      "conclusion": "success"
+    },
+    {
+      "name": "prior-chart-presentation-smoke-browser-presentation-smoke",
+      "id": 148689439584,
+      "conclusion": "success"
+    },
+    {
+      "name": "prior-geosphere-precip-snow-live-smoke-provider-backed-live-smoke",
+      "id": 148689439618,
+      "conclusion": "success"
+    },
+    {
+      "name": "prior-live-audit-live-audit",
+      "id": 148689439762,
+      "conclusion": "success"
+    },
+    {
+      "name": "prior-r14-pilot-lifecycle",
+      "id": 148689439816,
+      "conclusion": "success"
+    },
+    {
+      "name": "prior-r143-parity-compare",
+      "id": 148695182797,
+      "conclusion": "success"
+    },
+    {
+      "name": "prior-r143-parity-lifecycle (0)",
+      "id": 148689439794,
+      "conclusion": "success"
+    },
+    {
+      "name": "prior-r143-parity-lifecycle (1)",
+      "id": 148689440152,
+      "conclusion": "success"
+    },
+    {
+      "name": "prior-r143-persistent-lifecycle (0)",
+      "id": 148689439490,
+      "conclusion": "success"
+    },
+    {
+      "name": "prior-r143-persistent-lifecycle (1)",
+      "id": 148689439530,
+      "conclusion": "success"
+    },
+    {
+      "name": "shared-browser (AUT)",
+      "id": 148689440020,
+      "conclusion": "success"
+    },
+    {
+      "name": "shared-browser (CHE)",
+      "id": 148689440153,
+      "conclusion": "success"
+    },
+    {
+      "name": "shared-browser (DEU)",
+      "id": 148689440090,
+      "conclusion": "success"
+    },
+    {
+      "name": "website-navigation-census (1280)",
+      "id": 148689439664,
+      "conclusion": "success"
+    },
+    {
+      "name": "website-navigation-census (390)",
+      "id": 148689439845,
+      "conclusion": "success"
+    }
+  ],
+  "prior_failures": [
+    {
+      "id": 148689439376,
+      "name": "prior-mem-perf-r11-endurance",
+      "conclusion": "failure"
+    },
+    {
+      "id": 148689439380,
+      "name": "prior-ci-quality-gates",
+      "conclusion": "failure"
+    },
+    {
+      "id": 148689439750,
+      "name": "prior-mem-perf-r11-footprint",
+      "conclusion": "failure"
+    },
+    {
+      "id": 148689439962,
+      "name": "full-regression (3.12)",
+      "conclusion": "failure"
+    },
+    {
+      "id": 148689439981,
+      "name": "full-regression (3.14)",
+      "conclusion": "failure"
+    },
+    {
+      "id": 148695954892,
+      "name": "e-admission",
+      "conclusion": "failure"
+    },
+    {
+      "id": 148698580195,
+      "name": "c-admission",
+      "conclusion": "failure"
+    },
+    {
+      "id": 148698611133,
+      "name": "d-admission",
+      "conclusion": "failure"
+    },
+    {
+      "id": 148705534061,
+      "name": "census-admission",
+      "conclusion": "failure"
+    },
+    {
+      "id": 148708977428,
+      "name": "b-admission",
+      "conclusion": "failure"
+    },
+    {
+      "id": 148709167994,
+      "name": "production-admission",
+      "conclusion": "failure"
+    }
+  ],
+  "allowed_changed_paths": [
+    ".github/workflows/climate-analyzer-r247q.yml",
+    "tools/climate_analyzer/docs/R247Q_INTEGRATED_QUALIFICATION.md",
+    "tools/climate_analyzer/epw_climate_analyzer/measured_memory.py",
+    "tools/climate_analyzer/scripts/mem_perf_r11_endurance.mjs",
+    "tools/climate_analyzer/scripts/mem_perf_r11_profile.py",
+    "tools/climate_analyzer/scripts/r247a_census.py",
+    "tools/climate_analyzer/scripts/r247q_census_admission.mjs",
+    "tools/climate_analyzer/scripts/r247q_hf1_reuse.py",
+    "tools/climate_analyzer/tests/test_r244a_measured_memory.py",
+    "tools/climate_analyzer/tests/test_r244d_loaded_variables.py",
+    "tools/climate_analyzer/tests/test_r247q_hf1.py",
+    "tools/climate_analyzer/validation/r247q_hf1_reused_jobs.json"
+  ]
+}

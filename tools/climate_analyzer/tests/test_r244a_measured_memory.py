@@ -105,3 +105,31 @@ def test_large_csv_is_not_serialized_until_explicit_request():
     assert st.result[0]==("Native",b"exact,source")
     assert st.result[1]["file_name"]=="source.csv"
     assert st.result[1]["on_click"]=="ignore"
+
+
+def test_bound_analysis_preserves_reserve_and_full_preparation_gate(monkeypatch):
+    import pandas as pd
+    n=402672
+    # A lightweight shape witness, no large fixture allocation.
+    class Shape:
+        columns=range(27)
+        def __len__(self):return n
+    ds=SimpleNamespace(data=Shape())
+    state={"active_canonical_climate":ds}
+    reading=[(738*m.MIB,1536*m.MIB)]
+    monkeypatch.setattr(m.memory,"container_memory",lambda:reading[0])
+    monkeypatch.setattr(m.memory,"_trim_allocator",lambda:None)
+    assert m.analysis_bytes(n,27)>606*m.MIB
+    with pytest.raises(m.AdmissionError):
+        with m.analysis(ds,state):pass
+    for kind in ("histogram","box","heatmap-year","native-export"):
+        with m.bound_analysis(ds,state,kind=kind,rows=n) as r:
+            assert r["estimated_extra_bytes"]==32*m.MIB+n*384
+            assert m.checkpoint("small allocation",16*m.MIB)
+    with m.bound_analysis(ds,state,kind="virtual-native-meteogram",rows=n,fields=23):
+        reading[0]=(1340*m.MIB,1536*m.MIB)
+        with pytest.raises(m.AdmissionError):m.checkpoint("next allocation",16*m.MIB)
+    with pytest.raises(ValueError):m.bound_analysis(ds,state,kind="unknown",rows=n)
+    with pytest.raises(ValueError):m.bound_analysis(ds,state,kind="histogram",rows=n,fields=27)
+    assert state["active_canonical_climate"] is ds
+    assert m._reserve(1536*m.MIB)==192*m.MIB

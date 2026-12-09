@@ -122,11 +122,21 @@ def publish(fig,name,out,item):
         plot_points=sum(len(t.y) if t.y is not None else 0 for t in fig.data if hasattr(t,"y")))
     del payload
 
-def run_operation(report,name,out,ds,state,fn):
-    item={"name":name,"status":"RUNNING"};report["operations"].append(item)
+def memory_composition():
+    value=p66_memory._memory_reading()
+    if value is None:return {}
+    try:
+        stats=dict(line.split() for line in (value[2]/"memory.stat").read_text().splitlines())
+        return {k:int(stats[k]) for k in ("anon","file","shmem","inactive_file","active_file","kernel","slab") if k in stats}
+    except (OSError,ValueError):return {}
+
+def run_operation(report,name,out,ds,state,fn,*,bound=None):
+    item={"name":name,"status":"RUNNING","memory_composition_before":memory_composition()};report["operations"].append(item)
     t=perf_counter()
     try:
-        with mem.analysis(ds,state):
+        lease=mem.analysis(ds,state) if bound is None else mem.bound_analysis(ds,state,**bound)
+        with lease as admission_receipt:
+            if bound is not None:item["bound_admission"]={**bound,**admission_receipt}
             fn(item)
         item["status"]="PASS"
     except mem.AdmissionError as exc:
@@ -135,7 +145,7 @@ def run_operation(report,name,out,ds,state,fn):
         item.update(status="FAIL",error=repr(exc),traceback=traceback.format_exc())
     finally:
         gc.collect();p66_memory._trim_allocator()
-        item.update(seconds=perf_counter()-t,after=reading())
+        item.update(seconds=perf_counter()-t,after=reading(),memory_composition_after=memory_composition())
         save(out/"report.json",report)
 
 def analyze(ds,fields,out,report):
@@ -184,7 +194,8 @@ def analyze(ds,fields,out,report):
             apply_chart_presentation(fig,ChartPresentationSettings())
         publish(fig,kind,out,item)
     for kind in (["histogram","box","heatmap-year"] if field.resolution in ("hourly","10min","daily") else ["histogram","heatmap-year"] if field.resolution=="monthly" else ["histogram"]):
-        run_operation(report,kind,out,ds,state,lambda item,k=kind:single(item,k))
+        run_operation(report,kind,out,ds,state,lambda item,k=kind:single(item,k),
+            bound={"kind":kind,"rows":len(field.values)} if integrated else None)
     def overlay_case(item,display,subset):
         specs=[OverlaySeries(f.code,"native:"+str(k),f.unit,"Native") for k,f in subset.items()]
         if integrated:
@@ -237,13 +248,23 @@ def analyze(ds,fields,out,report):
     # distinct units by the canonical contract, so use first two unit families.
     units=list(dict.fromkeys(f.unit for f in numeric.values()))[:2]
     two={k:f for k,f in numeric.items() if f.unit in units}
-    run_operation(report,"overlay",out,ds,state,lambda item:overlay_case(item,"Overlaid axes",two))
-    run_operation(report,"meteogram",out,ds,state,lambda item:overlay_case(item,"Multi-panel meteogram",numeric))
+    def bound_route(subset,display):
+        if not integrated:return None
+        specs=[OverlaySeries(f.code,"native:"+str(k),f.unit,"Native") for k,f in subset.items()]
+        route=("virtual-native-meteogram" if virtual.supports(specs,subset,display) else
+               "progressive-native-overlay" if lod.supports_overlay(specs,subset,display) else None)
+        if route is None:return None
+        return {"kind":route,"rows":max(len(f.values) for f in subset.values()),"fields":len(subset)}
+    run_operation(report,"overlay",out,ds,state,lambda item:overlay_case(item,"Overlaid axes",two),
+        bound=bound_route(two,"Overlaid axes"))
+    run_operation(report,"meteogram",out,ds,state,lambda item:overlay_case(item,"Multi-panel meteogram",numeric),
+        bound=bound_route(numeric,"Multi-panel meteogram"))
     def export_one(item):
         with stage(item,"projection"):frame=project(field)
         with stage(item,"csv"):payload=normalized_export(frame,field)
         item["csv_bytes"]=len(payload);item["export_rows"]=len(frame)
-    run_operation(report,"native-export",out,ds,state,export_one)
+    run_operation(report,"native-export",out,ds,state,export_one,
+        bound={"kind":"native-export","rows":len(field.values)} if integrated else None)
     assert digest(ds.data)==before,"Source mutated"
     assert state["active_canonical_climate"] is ds
     report["source_identity"]="PASS"
@@ -282,6 +303,7 @@ def run(args):
                         mem.checkpoint("Measured dataset activation",mem.analysis_bytes(len(ds.data),len(ds.data.columns)))
                         journal.event("activation_admitted")
                         if scope is not None:report["source_transport"]=dict(scope["receipt"])
+            report["memory_after_acquisition"]=memory_composition()
             with stage(report,"field_binding"):
                 if args.provider=="meteoswiss":
                     # Match the production measured-operation admission boundary.
@@ -289,6 +311,7 @@ def run(args):
                         fields,rejected=science.fields(ds)
                 else:
                     fields,rejected=science.fields(ds)
+            report["memory_after_binding"]=memory_composition()
             report["rejected_fields"]={str(k):str(v) for k,v in rejected.items()}
             missing=set(codes)-{f.code for f in fields.values() if f.values.count()>0}
             report["unavailable_selected_codes"]=sorted(missing)

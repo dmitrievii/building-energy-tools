@@ -31,8 +31,20 @@ try {
    const p=await ctx.newPage();
    try {
      await p.goto(url);
-     await p.getByRole('checkbox',{name:'Generate test chart'}).check({timeout:30000});
-     await p.locator('[data-testid="stPlotlyChart"]').waitFor({timeout:30000});
+     const checkbox=p.getByRole('checkbox',{name:'Generate test chart',exact:true});
+     await checkbox.waitFor({state:'attached',timeout:30000});
+     // React Aria's visually hidden native input is covered by its label.
+     // Click the real accessible label, not a forced click or JS mutation.
+     const widget=p.getByTestId('stCheckbox').filter({hasText:'Generate test chart'}).filter({visible:true});
+     const label=widget.locator('label').filter({hasText:'Generate test chart'}).filter({visible:true});
+     if(await checkbox.isChecked()===false){
+       if(await label.count()===1)await label.click({timeout:30000});
+       else {await checkbox.focus();await checkbox.press('Space');}
+     }
+     await p.waitForFunction(()=>[...document.querySelectorAll('input[type="checkbox"]')].some(x=>x.checked),null,{timeout:30000});
+     if(!await checkbox.isChecked())throw Error('Generate test chart was not selected');
+     await p.locator('[data-testid="stPlotlyChart"] .js-plotly-plot').waitFor({timeout:30000});
+     await p.waitForFunction(()=>[...document.querySelectorAll('.js-plotly-plot')].some(g=>g.data?.length&&g._fullLayout),null,{timeout:30000});
    } finally {await ctx.close();}
    let observation;
    const deadline=Date.now()+15000;
