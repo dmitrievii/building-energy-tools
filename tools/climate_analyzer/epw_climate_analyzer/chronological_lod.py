@@ -109,14 +109,14 @@ def full_view(specs,fields,bins=800):
     if not bounds:raise ValueError("No valid selected observations")
     return View(min(a for a,b in bounds),max(b for a,b in bounds)+pd.Timedelta(nanoseconds=1),bins)
 
-def viewport_controls(st,specs,fields,locale,source_id):
+def viewport_controls(st,specs,fields,locale,source_id,*,full_override=None):
     """Explicit server viewport independent of scientific filter/export scope.
 
     Native Plotly relayout is local to the already delivered vertices; date
     controls request a new detail window. No unsupported JS event bridge.
     """
     import hashlib
-    full=full_view(specs,fields)
+    full=full_override if full_override is not None else full_view(specs,fields)
     key=hashlib.sha256(str((source_id,full.start,full.end,tuple(s.column for s in specs))).encode()).hexdigest()[:16]
     labels={
         "de":("Darstellungszeitraum","Gesamtzeitraum","Detailzeitraum","Von","Bis (einschließlich)","Darstellungsdichte","Übersicht: exakte Extremwerte je Zeitintervall. Detailzeitraum wählen, um Originalwerte abzurufen. Datenfilter und CSV bleiben unverändert."),

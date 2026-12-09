@@ -1,0 +1,203 @@
+name: Climate Analyzer R2.47D virtual meteogram and exact export qualification
+on:
+  push:
+    branches: [climate-analyzer-r247d]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.14']
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: python -m pip install -r requirements.txt pytest
+      - run: python -m pytest -q tests/test_r247d_virtual.py tests/test_r247c_lod.py tests/test_r247b_acquisition.py tests/test_r247a*.py tests/test_r23*.py tests/test_r242*.py tests/test_r243*.py tests/test_r244a_measured_memory.py tests/test_r244b_scientific_cache.py
+      - run: node --check scripts/r247d_admission.mjs && node --check scripts/r247d_ui_browser.mjs
+  scale:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - years: 47
+            resolution: hourly
+            width: 3
+          - years: 47
+            resolution: hourly
+            width: 6
+          - years: 47
+            resolution: hourly
+            width: 27
+          - years: 100
+            resolution: hourly
+            width: 6
+          - years: 47
+            resolution: 10min
+            width: 2
+          - years: 47
+            resolution: 10min
+            width: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build cloud-compatible runtime
+        run: |
+          docker build -t r247d-runtime -f - . <<'DOCKER'
+          FROM python:3.14-slim
+          COPY tools/climate_analyzer/requirements.txt tools/climate_analyzer/requirements-cloud-constraints.txt /tmp/
+          RUN pip install --no-cache-dir -r /tmp/requirements.txt && pip check
+          WORKDIR /repo/tools/climate_analyzer
+          DOCKER
+      - name: Bounded original and virtual meteogram benchmark
+        env:
+          YEARS: ${{ matrix.years }}
+          RES: ${{ matrix.resolution }}
+          WIDTH: ${{ matrix.width }}
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          cd tools/climate_analyzer
+          npm install --no-save playwright-core@1.55.0
+          dir="artifacts/r247d/$RES-$YEARS-$WIDTH"
+          mkdir -p "$dir"
+          name="r247d-$RES-$YEARS-$WIDTH"
+          docker create --name "$name" --memory=1536m --memory-swap=1536m -v "$root:/repo" -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 r247d-runtime python -m scripts.r247d_benchmark --years "$YEARS" --resolution "$RES" --width "$WIDTH" --out "$dir"
+          python3 -m scripts.r247a_container_monitor --name "$name" --out "$dir" --case "$RES:$YEARS:$WIDTH" --timeout 2400
+          docker run --rm -v "$root:/repo" r247d-runtime python -c 'from plotly.offline import get_plotlyjs; from pathlib import Path; Path("artifacts/r247d/plotly.js").write_text(get_plotlyjs())'
+          node scripts/r247a_browser.mjs "$dir" artifacts/r247d/plotly.js
+          sudo find "$dir" -maxdepth 1 -type f -name '*.json' ! -name report.json ! -name browser.json ! -name docker-inspect.json ! -name execution.json -delete
+          sudo rm -f artifacts/r247d/plotly.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r247d-scale-${{ matrix.resolution }}-${{ matrix.years }}-${{ matrix.width }}
+          path: tools/climate_analyzer/artifacts/r247d/
+          if-no-files-found: error
+  ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [390,1280]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build runtime
+        run: |
+          docker build -t r247d-runtime -f - . <<'DOCKER'
+          FROM python:3.14-slim
+          COPY tools/climate_analyzer/requirements.txt tools/climate_analyzer/requirements-cloud-constraints.txt /tmp/
+          RUN pip install --no-cache-dir -r /tmp/requirements.txt && pip check
+          WORKDIR /repo/tools/climate_analyzer
+          DOCKER
+      - name: Actual Streamlit panel pagination, viewport and ZIP export fixture
+        env:
+          IGE_R247D_WIDTH: ${{ matrix.width }}
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          cd tools/climate_analyzer
+          npm install --no-save playwright-core@1.55.0
+          mkdir -p artifacts/r247d-ui
+          name=r247d-ui-$IGE_R247D_WIDTH
+          trap 'docker logs "$name" > artifacts/r247d-ui/streamlit.log 2>&1 || true; docker inspect "$name" > artifacts/r247d-ui/docker-inspect.json || true; docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          docker run -d --name "$name" --memory=1536m --memory-swap=1536m --network host -v "$root:/repo" -e PYTHONPATH=/repo/tools/climate_analyzer -e IGE_R247D_METEOGRAM=1 -e IGE_R247C_CHRONOLOGICAL_LOD=1 -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 r247d-runtime python -m streamlit run scripts/r247d_ui_fixture.py --server.headless=true --server.port=8513
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8513/_stcore/health
+          node scripts/r247d_ui_browser.mjs
+          test "$(docker inspect -f '{{.State.OOMKilled}}' "$name")" = false
+          test "$(docker inspect -f '{{.State.Running}}' "$name")" = true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r247d-ui-${{ matrix.width }}
+          path: tools/climate_analyzer/artifacts/r247d-ui/
+          if-no-files-found: error
+  ui-rollback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [390,1280]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build runtime
+        run: |
+          docker build -t r247c-runtime -f - . <<'DOCKER'
+          FROM python:3.14-slim
+          COPY tools/climate_analyzer/requirements.txt tools/climate_analyzer/requirements-cloud-constraints.txt /tmp/
+          RUN pip install --no-cache-dir -r /tmp/requirements.txt && pip check
+          WORKDIR /repo/tools/climate_analyzer
+          DOCKER
+      - name: R2.47C exact export rollback interaction (R2.47D disabled)
+        env:
+          IGE_R247C_WIDTH: ${{ matrix.width }}
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          cd tools/climate_analyzer
+          npm install --no-save playwright-core@1.55.0
+          mkdir -p artifacts/r247c-ui
+          name=r247c-ui-$IGE_R247C_WIDTH
+          trap 'docker logs "$name" > artifacts/r247c-ui/streamlit.log 2>&1 || true; docker inspect "$name" > artifacts/r247c-ui/docker-inspect.json || true; docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          docker run -d --name "$name" --memory=1536m --memory-swap=1536m --network host -v "$root:/repo" -e PYTHONPATH=/repo/tools/climate_analyzer -e IGE_R247D_METEOGRAM=0 -e IGE_R247C_CHRONOLOGICAL_LOD=1 -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 r247c-runtime python -m streamlit run scripts/r247c_ui_fixture.py --server.headless=true --server.port=8513
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8513/_stcore/health
+          node scripts/r247c_ui_browser.mjs
+          test "$(docker inspect -f '{{.State.OOMKilled}}' "$name")" = false
+          test "$(docker inspect -f '{{.State.Running}}' "$name")" = true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r247d-c-rollback-${{ matrix.width }}
+          path: tools/climate_analyzer/artifacts/r247c-ui/
+          if-no-files-found: error
+  admission:
+    needs: [contract,scale,ui,ui-rollback]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r247d-*
+          path: evidence
+      - run: node tools/climate_analyzer/scripts/r247d_admission.mjs evidence
+      - name: Require all qualification jobs
+        if: always()
+        run: |
+          test '${{ needs.contract.result }}' = success
+          test '${{ needs.scale.result }}' = success
+          test '${{ needs.ui.result }}' = success
+          test '${{ needs.ui-rollback.result }}' = success
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r247d-admission
+          path: r247d-summary.json
