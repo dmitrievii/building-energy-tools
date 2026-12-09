@@ -246,7 +246,12 @@ def run(args):
                     mem.checkpoint("Measured dataset activation",mem.analysis_bytes(len(ds.data),len(ds.data.columns)))
                     journal.event("activation_admitted")
             with stage(report,"field_binding"):
-                fields,rejected=science.fields(ds)
+                if args.provider=="meteoswiss":
+                    # Match the production measured-operation admission boundary.
+                    with mem.operation("MeteoSwiss field binding",mem.analysis_bytes(len(ds.data),len(ds.data.columns))):
+                        fields,rejected=science.fields(ds)
+                else:
+                    fields,rejected=science.fields(ds)
             report["rejected_fields"]={str(k):str(v) for k,v in rejected.items()}
             missing=set(codes)-{f.code for f in fields.values() if f.values.count()>0}
             report["unavailable_selected_codes"]=sorted(missing)

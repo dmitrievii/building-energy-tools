@@ -177,6 +177,98 @@ RULES={
     "hvac_design_inputs":(("dry_bulb_temperature_c","relative_humidity_pct","atmospheric_station_pressure_pa"),"h"),
     "outdoor_thermal_comfort_inputs":(("dry_bulb_temperature_c","relative_humidity_pct","wind_speed_m_s","global_horizontal_radiation_wh_m2"),"h"),
 }
+_CAPABILITY_QUANTITIES=frozenset(q for required,_ in RULES.values() for q in required)
+# Exact timestamp triples. Awareness is part of timestamp identity; NaT is
+# a common missing-bound sentinel, not a physical interval. No value rounding.
+_COINCIDENCE_DTYPE=np.dtype([("reference","i8"),("start","i8"),("end","i8"),
+    ("reference_aware","u1"),("start_aware","u1"),("end_aware","u1")])
+_NAT=np.iinfo(np.int64).min
+
+def capability_input(frame):
+    """Only eligibility metadata, finite mask and original temporal keys.
+
+    Other normalized columns (source values, validation strings, duration)
+    have no role in capability(). Full scientific normalization remains
+    available on demand through the original normalize_field operator.
+    """
+    if frame.attrs.get("quantity") not in _CAPABILITY_QUANTITIES:
+        return None
+    from .measured_memory import checkpoint
+    checkpoint("MeteoSwiss compact capability input",16*1024**2+len(frame)*32)
+    result=pd.DataFrame({"start":frame.start.copy(deep=True),
+                         "end":frame.end.copy(deep=True),
+                         "value":np.where(np.isfinite(frame.value),np.float32(1),np.float32(np.nan))},
+                        index=frame.index,copy=False)
+    result.attrs=dict(frame.attrs)
+    return result
+
+def _datetime_keys(frame):
+    arrays=[]
+    for values in (frame.index,frame.start,frame.end):
+        # The production normalizers emit only datetime64 or datetime64tz.
+        # Non-datetime public callers use the retained exact compatibility path.
+        if not pd.api.types.is_datetime64_any_dtype(values.dtype):
+            return None
+        index=pd.DatetimeIndex(values)
+        try:
+            arrays.append((index.as_unit("ns").asi8,index.tz is not None))
+        except (OverflowError,ValueError):
+            return None
+    return arrays
+
+def _same_time(a,b):
+    x,aware=a;y,other=b
+    equal=x==y
+    if aware!=other:equal &= x==_NAT
+    return equal
+
+def _coincidence_count(frames):
+    """Count unique finite observation triples, never just matching labels.
+
+    The common production path is aligned, unique reference labels: boolean
+    masks suffice. The general datetime route uses fixed-width structured
+    keys and exact set intersection, including duplicate/NaT semantics.
+    """
+    from .measured_memory import checkpoint
+    if not frames:return 0
+    count=max(len(f) for f in frames)
+    checkpoint("MeteoSwiss temporal coincidence",16*1024**2+count*(48+8*len(frames)))
+    arrays=[_datetime_keys(f) for f in frames]
+    if any(a is None for a in arrays):
+        # Maintain the previous public semantics for nonstandard object keys;
+        # never allocate this expensive path without admission under a lease.
+        checkpoint("MeteoSwiss non-datetime coincidence",16*1024**2+sum(len(f)*320 for f in frames))
+        common=None
+        for f in frames:
+            good=f.loc[np.isfinite(f.value)]
+            keys=set(zip(good.index,good.start,good.end))
+            common=keys if common is None else common&keys
+        return len(common or ())
+    first=frames[0]
+    base=arrays[0]
+    if first.index.is_unique and all(len(f)==len(first) and _same_time(base[0],a[0]).all()
+                                       for f,a in zip(frames,arrays)):
+        mask=np.asarray(np.isfinite(first.value),dtype=bool).copy()
+        for f,a in zip(frames[1:],arrays[1:]):
+            mask &= np.asarray(np.isfinite(f.value),dtype=bool)
+            mask &= _same_time(base[1],a[1])
+            mask &= _same_time(base[2],a[2])
+        return int(np.count_nonzero(mask))
+    # General case: exact triples, deduplicated. Never build Python timestamps
+    # or tuples for each observation on the normalized datetime path.
+    checkpoint("MeteoSwiss unaligned coincidence",16*1024**2+count*160)
+    common=None
+    for f,a in zip(frames,arrays):
+        valid=np.asarray(np.isfinite(f.value),dtype=bool)
+        keys=np.empty(int(np.count_nonzero(valid)),dtype=_COINCIDENCE_DTYPE)
+        for name,(values,aware) in zip(("reference","start","end"),a):
+            keys[name]=values[valid]
+            keys[name+"_aware"]=(keys[name]!=_NAT) if aware else 0
+        keys=np.unique(keys)
+        common=keys if common is None else np.intersect1d(common,keys,assume_unique=True)
+        if not len(common):return 0
+    return len(common)
+
 def capability(analysis, normalized, *, min_samples=1):
     if analysis not in RULES:
         return False,"unqualified_analysis"
@@ -202,12 +294,7 @@ def capability(analysis, normalized, *, min_samples=1):
         return False,"missing_source_identity"
     if len({tuple(f.attrs.get(k) for k in identity_keys) for f in choices.values()})!=1:
         return False,"mixed_station_provider_resolution_or_network"
-    common=None
-    for f in choices.values():
-        good=f.loc[np.isfinite(f.value)]
-        keys=set(zip(good.index,good.start,good.end))
-        common=keys if common is None else common&keys
-    if len(common or ())<min_samples:
+    if _coincidence_count(tuple(choices.values()))<min_samples:
         return False,"insufficient_coincident_valid_observations"
     return True,"candidate_input_contract_only"
 

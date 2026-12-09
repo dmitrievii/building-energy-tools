@@ -16,7 +16,7 @@ from .meteoswiss_registry import reconcile_dictionary, normalize_parameter
 from .meteoswiss_network_science import (dictionary_audit, normalize_network_parameter,
     monthly_anomalies, annual_trend)
 from .meteoswiss_physics import inventory_windows
-from .meteoswiss_scientific import RULES, capability, calendar_aggregate
+from .meteoswiss_scientific import RULES, capability, capability_input, calendar_aggregate
 from .climate_model import (ClimateLocation, ClimateProvenance, ClimateTemporalMetadata,
     build_canonical_dataset)
 from .i18n import get_locale
@@ -146,11 +146,14 @@ def load_dataset(bundle,station_id,resolution,first,last,selected,*,fetch=None):
     absent=tuple(c for c in selected if c not in raw.columns)
     frame=raw.reindex(columns=list(selected)).copy()
     frame.attrs.update(raw.attrs)
+    # The unselected archive columns are not needed after the exact projection.
+    del raw
     from .observation_coverage import attach
     attach(frame, ((c,c) for c in selected), resolution,lo,hi+pd.Timedelta(seconds=1),
            absent_columns=absent, allow_native_text=True, calendar=n.calendar)
     audits={k:variables[k] for k in selected}
     selected_windows={k:windows[k] for k in selected}
+    from .measured_memory import checkpoint
     diagnostics=[];normalized={}
     for code in selected:
         if code in absent:
@@ -158,11 +161,15 @@ def load_dataset(bundle,station_id,resolution,first,last,selected,*,fetch=None):
                 "status":"not_returned","unit":audits[code]["unit"],"reason":"No source column in returned archives"})
             continue
         try:
+            checkpoint("MeteoSwiss field normalization",16*1024**2+len(frame)*112)
             v=normalize_field(frame,n.key,code,audits,selected_windows)
             diagnostics.append({"code":code,"raw_nonmissing":int(frame[code].notna().sum()),
                 "normalized_nonmissing":int(v.value.notna().sum()),"status":audits[code]["status"],
                 "unit":v.attrs.get("unit"),"reason":""})
-            normalized[code]=v
+            compact=capability_input(v)
+            if compact is not None:normalized[code]=compact
+            # Retain no full normalized intermediate beyond this audit.
+            del v,compact
         except ValueError as exc:
             diagnostics.append({"code":code,"raw_nonmissing":int(frame[code].notna().sum()),
                 "normalized_nonmissing":0,"status":"refused","unit":audits[code]["unit"],"reason":str(exc)})
@@ -174,6 +181,7 @@ def load_dataset(bundle,station_id,resolution,first,last,selected,*,fetch=None):
     for analysis in RULES:
         ok,reason=capability(analysis,normalized)
         capability_report[analysis]={"eligible_inputs":bool(ok),"reason":reason}
+    normalized.clear()
     frame.attrs.update(r233c3_native_only=True,network=n.key,series_kind=n.series_kind,
         resolution=resolution,calendar=n.calendar,source_parameter_audit=audits,
         inventory_windows=selected_windows,metadata_sha256=bundle["metadata_sha256"],

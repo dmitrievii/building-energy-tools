@@ -204,28 +204,32 @@ def _field(code,q,stat,res,reference,v,*,bounds=None,evidence=""):
 
 def _swiss(dataset):
     f=dataset.data;a=f.attrs;out={};refused={}
+    from .measured_memory import checkpoint
     for code in a["source_parameter_audit"]:
         try:
+            checkpoint("MeteoSwiss scientific field normalization",16*1024**2+len(f)*112)
             norm=normalize_field(f,a["network"],code,a["source_parameter_audit"],a["inventory_windows"])
             q=norm.attrs["quantity"]
             if q=="total_precipitation_mm":q=TOTAL
             if norm.attrs.get("native_only"):
                 from .analytical_coverage import swiss_native_field
                 out[code]=swiss_native_field(a["network"],code,norm,a["source_parameter_audit"][code])
+                del norm
                 continue
             if q not in GROUPS:
                 raise ValueError("No qualified physical diagram")
             if norm.attrs["unit"]!=_unit(q):raise ValueError("Canonical unit mismatch")
             res=RES[a["resolution"]];stat=norm.attrs["statistic"]
-            bounds=norm[["start","end","hours"]]
+            bounds=norm[["start","end","hours"]].copy(deep=True)
             ref=norm.attrs.get("timing","provider_reference")
             if stat=="energy_from_mean":stat="sum"
             # The normalizer owns source-specific range/identity validation.
             # Do not impose a second generic positivity gate on signed fields.
-            out[code]=Field(code,q,_unit(q),stat,res,ref,norm.value,bounds,
+            out[code]=Field(code,q,_unit(q),stat,res,ref,norm.value.copy(deep=True),bounds,
                 evidence="MeteoSwiss exact registry + inventory; "+a["network"]+" / "+a["series_kind"],
                 native_title=a["source_parameter_audit"][code].get("description",""),
                 calendar=norm.attrs.get("statistic_calendar",a.get("calendar","utc_reference")))
+            del norm
         except (ValueError,KeyError) as exc:refused[code]=str(exc)
     return out,refused
 

@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.47A HF1 acquisition and incident reconciliation
+name: Climate Analyzer R2.47A HF2 MeteoSwiss capability memory qualification
 on:
   push:
     branches: [climate-analyzer-r247a]
@@ -9,6 +9,10 @@ permissions:
 jobs:
   contract:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.14']
     defaults:
       run:
         working-directory: tools/climate_analyzer
@@ -16,12 +20,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.14'
+          python-version: ${{ matrix.python }}
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - run: python -m pip install -r requirements.txt pytest
-      - run: python -m pytest -q tests/test_r247a_census.py tests/test_r247a_hf1.py
+      - run: python -m pytest -q tests/test_r247a_census.py tests/test_r247a_hf1.py tests/test_r247a_hf2.py tests/test_r233c*.py tests/test_r237*.py tests/test_r242f_analytical_coverage.py tests/test_r243*.py tests/test_r244a_measured_memory.py tests/test_r244b_scientific_cache.py
       - run: node --check scripts/r247a_browser.mjs && node --check scripts/r247a_admission.mjs && node --check scripts/r245b_full_interaction.mjs
 
   live:
@@ -30,13 +34,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - provider: geosphere
-            resolution: 10min
-          - provider: geosphere
-            resolution: hourly
-          - provider: meteoswiss
-            resolution: hourly
+        provider: [meteoswiss]
+        resolution: [10min, hourly, daily, monthly, annual]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -123,14 +122,35 @@ jobs:
           path: evidence
           github-token: ${{ github.token }}
           run-id: 48301007588
-      - name: Remove only the failed baseline provider groups and old aggregate
+      - name: Verify HF1 GeoSphere provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          rm -rf evidence/r247a-live-geosphere-10min evidence/r247a-live-geosphere-hourly evidence/r247a-live-meteoswiss-hourly evidence/r247a-census-summary
+          set -euo pipefail
+          gh api repos/${{ github.repository }}/actions/runs/48308194180 > hf1-run.json
+          gh api 'repos/${{ github.repository }}/actions/runs/48308194180/jobs?per_page=100' > hf1-jobs.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open("hf1-run.json"))
+          assert r["head_sha"]=="fd59a82e033aa34ed786555099fcefce38c816ff" and r["status"]=="completed"
+          jobs={j["name"]:j["conclusion"] for j in json.load(open("hf1-jobs.json"))["jobs"]}
+          assert jobs["live (geosphere, 10min)"]==jobs["live (geosphere, hourly)"]=="success"
+          assert jobs["live (meteoswiss, hourly)"]==jobs["census-admission"]=="failure"
+          PY
+      - name: Remove superseded groups and old aggregate
+        run: |
+          rm -rf evidence/r247a-live-geosphere-10min evidence/r247a-live-geosphere-hourly evidence/r247a-live-meteoswiss-* evidence/r247a-census-summary
       - uses: actions/download-artifact@v4
         with:
-          pattern: r247a-live-*
+          pattern: r247a-live-geosphere-*
           path: evidence
-      - run: IGE_R247A_HF1=1 node tools/climate_analyzer/scripts/r247a_admission.mjs evidence
+          github-token: ${{ github.token }}
+          run-id: 48308194180
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r247a-live-meteoswiss-*
+          path: evidence
+      - run: IGE_R247A_HF1=1 IGE_R247A_HF2=1 node tools/climate_analyzer/scripts/r247a_admission.mjs evidence
       - name: Require all replacement jobs
         if: always()
         run: |
@@ -139,8 +159,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: r247a-hf1-census-summary
+          name: r247a-hf2-census-summary
           path: |
             r247a-summary.json
             baseline-run.json
             baseline-jobs.json
+            hf1-run.json
+            hf1-jobs.json

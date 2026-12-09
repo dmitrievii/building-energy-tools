@@ -17,11 +17,13 @@ for(const p of ['geosphere','dwd','meteoswiss'])for(const r of res){
 }
 const paths=await walk(root);
 const hf1=process.env.IGE_R247A_HF1==='1';
+const hf2=process.env.IGE_R247A_HF2==='1';
 const replaced=new Set();
 for(const [p,r] of [['geosphere','10min'],['geosphere','hourly'],['meteoswiss','hourly']]){
  for(const y of [1,47])replaced.add([p,r,y,2].join(':'));
  if(r==='hourly')for(const w of [5,10,20,'all'])replaced.add([p,r,47,w].join(':'));
 }
+if(hf2)for(const r of res)for(const y of [1,47])replaced.add(['meteoswiss',r,y,2].join(':'));
 const executions=new Map();
 for(const file of paths.filter(p=>path.basename(p)==='execution.json')){
  try{
@@ -49,6 +51,11 @@ for(const file of paths.filter(p=>path.basename(p)==='report.json')){
    if(d.State.OOMKilled||d.State.ExitCode!==0||d.HostConfig.Memory!==1536*1024**2)failures.push(key+' container admission');
    if(!['PASS','PARTIAL','SAFE_REFUSAL'].includes(r.status))failures.push(key+' source '+r.status);
    if(r.status!=='SAFE_REFUSAL'&&r.source_identity!=='PASS')failures.push(key+' source identity missing');
+   if(hf2&&r.provider==='meteoswiss'&&r.resolution==='hourly'&&r.years===47&&['20','all'].includes(String(r.width))){
+     const n=String(r.width)==='all'?27:20;
+     if(!['PASS','PARTIAL'].includes(r.status)||r.station!=='BER'||r.rows<402672||r.selected?.length!==n||r.columns!==n||r.source_identity!=='PASS'||r.acquisition_diagnostics?.counts?.activation_admitted!==1)failures.push(key+' mandatory large source activation');
+     if(r.operations.find(o=>o.name==='histogram')?.status!=='PASS'||r.operations.find(o=>o.name==='native-export')?.status!=='PASS')failures.push(key+' mandatory scalar chart/export');
+   }
    if(r.status!=='SAFE_REFUSAL'){
      const required=['preparation-cold','preparation-warm','histogram','overlay','meteogram','native-export'];
      if(['10min','hourly','daily'].includes(r.resolution))required.push('box');
@@ -63,7 +70,7 @@ for(const file of paths.filter(p=>path.basename(p)==='report.json')){
        if(hits.length!==required||hits.some(x=>x.status!=='PASS')||!hits.some(x=>x.width===390&&x.network==='local')||!hits.some(x=>x.width===1280&&x.network==='local')||(required===3&&!hits.some(x=>x.width===390&&x.network==='emulated-wan')))failures.push(key+' '+o.name+' browser evidence');
      }
    }
-   rows.push({...r,browser:b,evidence_origin:hf1?(replaced.has(key)?'HF1 replacement':'R2.47A run 48301007588'):'R2.47A',execution:execution??null});
+   rows.push({...r,browser:b,evidence_origin:hf2?(r.provider==='meteoswiss'?'HF2 replacement':replaced.has(key)?'HF1 run 48308194180':'R2.47A run 48301007588'):hf1?(replaced.has(key)?'HF1 replacement':'R2.47A run 48301007588'):'R2.47A',execution:execution??null});
  }catch(e){failures.push(file+' '+String(e));}
 }
 for(const key of expected)if(!seen.has(key))failures.push('missing '+key);
@@ -80,7 +87,7 @@ for(const width of [390,1280])for(const rows of [411456,876600])if(apps.filter(a
 const counts={};for(const r of rows)counts[r.status]=(counts[r.status]||0)+1;
 const incidents=[...executions.values()].filter(e=>e.status!=='COMPLETE'||e.supervisor_error);
 const summary={status:failures.length?'FAIL':'PASS',expected:expected.size,observed:seen.size,counts,failures,rows,apps,
-  evidence_reuse:hf1?{baseline_run:48301007588,baseline_sha:'b44875a03bd44c33090fd7872d6997a3564afd7f',expected_retained_cases:expected.size-replaced.size,expected_replacements:replaced.size,terminal_receipts:executions.size}:null,incidents};
+  evidence_reuse:hf1?{baseline_run:48301007588,baseline_sha:'b44875a03bd44c33090fd7872d6997a3564afd7f',hf1_run:hf2?48308194180:null,hf2_new_cases:hf2?14:null,expected_retained_cases:expected.size-replaced.size,expected_replacements:replaced.size,terminal_receipts:executions.size}:null,incidents};
 await fs.writeFile('r247a-summary.json',JSON.stringify(summary,null,2));
 console.log(JSON.stringify({status:summary.status,expected:summary.expected,observed:summary.observed,counts,failures,evidence_reuse:summary.evidence_reuse,incidents:incidents.map(e=>({case:e.case,status:e.status,container_state:e.container_state,sampled_peak_bytes:e.sampled_peak_bytes,last_cgroup_sample:e.last_cgroup_sample,last_acquisition_event:e.last_acquisition_event,report_status:e.report_status}))},null,2));
 if(failures.length)process.exitCode=1;
