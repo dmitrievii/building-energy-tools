@@ -1,0 +1,62 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+const root=process.argv[2]||'evidence';
+async function walk(dir){
+ const out=[];
+ for(const e of await fs.readdir(dir,{withFileTypes:true})){
+   const p=path.join(dir,e.name);if(e.isDirectory())out.push(...await walk(p));else out.push(p);
+ }
+ return out;
+}
+const failures=[],rows=[],apps=[],seen=new Set();
+const expected=new Set(),res=['10min','hourly','daily','monthly','annual'];
+for(const r of res)for(const y of [1,10,25,47,100])for(const w of [1,5,10,20,50])expected.add(['synthetic',r,y,w].join(':'));
+for(const p of ['geosphere','dwd','meteoswiss'])for(const r of res){
+ for(const y of [1,47])expected.add([p,r,y,2].join(':'));
+ if(r==='hourly')for(const w of [5,10,20,'all'])expected.add([p,r,47,w].join(':'));
+}
+const paths=await walk(root);
+for(const file of paths.filter(p=>path.basename(p)==='report.json')){
+ try{
+   const r=JSON.parse(await fs.readFile(file,'utf8'));
+   const key=[r.provider,r.resolution,r.years,r.width].join(':');
+   if(!expected.has(key)||seen.has(key))failures.push('unexpected/duplicate '+key);
+   seen.add(key);
+   const dir=path.dirname(file),b=JSON.parse(await fs.readFile(path.join(dir,'browser.json'),'utf8'));
+   const d=JSON.parse(await fs.readFile(path.join(dir,'docker-inspect.json'),'utf8'))[0];
+   if(d.State.OOMKilled||d.State.ExitCode!==0||d.HostConfig.Memory!==1536*1024**2)failures.push(key+' container admission');
+   if(!['PASS','PARTIAL','SAFE_REFUSAL'].includes(r.status))failures.push(key+' source '+r.status);
+   if(r.status!=='SAFE_REFUSAL'&&r.source_identity!=='PASS')failures.push(key+' source identity missing');
+   if(r.status!=='SAFE_REFUSAL'){
+     const required=['preparation-cold','preparation-warm','histogram','overlay','meteogram','native-export'];
+     if(['10min','hourly','daily'].includes(r.resolution))required.push('box');
+     if(r.resolution!=='annual')required.push('heatmap-year');
+     for(const name of required)if(r.operations.filter(o=>o.name===name).length!==1)failures.push(key+' missing/duplicate operation '+name);
+   }
+   for(const o of r.operations){
+     if(!['PASS','SAFE_REFUSAL'].includes(o.status))failures.push(key+' '+o.name+' '+o.status);
+     if(o.file){
+       const hits=b.filter(x=>x.operation===o.name);
+       const required=r.years===47?3:2;
+       if(hits.length!==required||hits.some(x=>x.status!=='PASS')||!hits.some(x=>x.width===390&&x.network==='local')||!hits.some(x=>x.width===1280&&x.network==='local')||(required===3&&!hits.some(x=>x.width===390&&x.network==='emulated-wan')))failures.push(key+' '+o.name+' browser evidence');
+     }
+   }
+   rows.push({...r,browser:b});
+ }catch(e){failures.push(file+' '+String(e));}
+}
+for(const key of expected)if(!seen.has(key))failures.push('missing '+key);
+for(const file of paths.filter(p=>path.basename(p)==='interactions.json')){
+ try{
+   const a=JSON.parse(await fs.readFile(file,'utf8'));
+   const modes=JSON.parse(await fs.readFile(path.join(path.dirname(file),'mode-comparison.json'),'utf8'));
+   const width=a[0]?.browser_memory?.viewport,rows=a[0]?.rows;
+   if(a.length!==9||modes.length!==2||!a.every(x=>x.browser_memory?.viewport===width)||!modes.every(x=>x.calendar?.matrix_parity==='PASS'))failures.push(file+' incomplete real browser evidence');
+   apps.push({width,rows,interactions:a,modes});
+ }catch(e){failures.push(file+' '+String(e));}
+}
+for(const width of [390,1280])for(const rows of [411456,876600])if(apps.filter(a=>a.width===width&&a.rows===rows).length!==1)failures.push('missing/duplicate real app '+width+':'+rows);
+const counts={};for(const r of rows)counts[r.status]=(counts[r.status]||0)+1;
+const summary={status:failures.length?'FAIL':'PASS',expected:expected.size,observed:seen.size,counts,failures,rows,apps};
+await fs.writeFile('r247a-summary.json',JSON.stringify(summary,null,2));
+console.log(JSON.stringify({status:summary.status,expected:summary.expected,observed:summary.observed,counts,failures},null,2));
+if(failures.length)process.exitCode=1;

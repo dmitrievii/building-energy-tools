@@ -5,7 +5,14 @@ import assert from 'node:assert/strict';
 const dir='artifacts/r245b';await fs.mkdir(dir,{recursive:true});
 const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
 import * as census from './r246a_browser_probe.mjs';
-const page=await browser.newPage({locale:'en-US',viewport:{width:1280,height:900}});
+const width=Number(process.env.IGE_R247A_WIDTH||1280);
+const page=await browser.newPage({locale:'en-US',viewport:{width,height:900}});
+const metrics=await page.context().newCDPSession(page);
+await metrics.send('Performance.enable');
+async function browserMemory(){
+ const [p,d]=await Promise.all([metrics.send('Performance.getMetrics'),metrics.send('Memory.getDOMCounters')]);
+ return {viewport:width,...Object.fromEntries(p.metrics.filter(m=>['JSHeapUsedSize','JSHeapTotalSize'].includes(m.name)).map(m=>[m.name,m.value])),...d};
+}
 await census.attach(page);
 const evidence=[];
 const selector='.st-key-_r245b_interaction_receipt';
@@ -63,6 +70,7 @@ async function committed(previous,view){
  }
  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  assert.equal(await page.getByTestId('stException').count(),0);
+ r.browser_memory=await browserMemory();
  return r;
 }
 async function choose(view){
