@@ -24,6 +24,7 @@ from epw_climate_analyzer.climate_model import CanonicalClimateDataset,ClimateLo
 from epw_climate_analyzer.scientific_cache import inventory
 from scripts.r244b_performance_qualification import reading
 from scripts.r243q_live_matrix import CODES,STATIONS
+from scripts.r247a_incidents import AcquisitionJournal,exception_chain,atomic_json
 
 RES={"10min":("10min",10),"hourly":("h",60),"daily":("D",1440),"monthly":("MS",43200),"annual":("YS",525600)}
 YEARS=(1,10,25,47,100)
@@ -40,7 +41,7 @@ def labels(first,last,res):
     return pd.date_range(first,pd.Timestamp(last)+pd.Timedelta(days=1),freq=RES[res][0],inclusive="left",tz="UTC")
 
 def save(path,data):
-    path.write_text(json.dumps(data,indent=2,default=str,allow_nan=False),encoding="utf-8")
+    atomic_json(path,data)
 
 @contextmanager
 def stage(record,name):
@@ -220,6 +221,8 @@ def run(args):
     report={"schema":1,"provider":args.provider,"resolution":args.resolution,"years":args.years,
         "width":args.width,"requested":[str(first),str(last)],"requested_rows":n,
         "initial":reading(),"operations":[],"status":"RUNNING"}
+    journal=AcquisitionJournal(out/"acquisition.jsonl")
+    save(out/"report.json",report)
     try:
         assert report["initial"]["limit"]==1536*mem.MIB,"Real 1536 MiB cgroup required"
         if args.provider=="synthetic":
@@ -233,10 +236,15 @@ def run(args):
             report.update(seed=seed,station=sid,selected=list(codes),available=available)
             if args.width!="all" and len(codes)<int(args.width):
                 report["selection_shortfall"]=int(args.width)-len(codes)
-            with stage(report,"live_acquisition"):
-                with mem.operation("Measured download",mem.request_bytes(n,len(codes),provider=args.provider)):
+            report["request_estimated_bytes"]=mem.request_bytes(n,len(codes),provider=args.provider)
+            save(out/"report.json",report)
+            with stage(report,"live_acquisition"),journal.capture(args.provider):
+                with mem.operation("Measured download",report["request_estimated_bytes"]):
+                    journal.event("admitted")
                     ds=fetch(first,last,codes)
+                    journal.event("source_returned",rows=len(ds.data),columns=len(ds.data.columns))
                     mem.checkpoint("Measured dataset activation",mem.analysis_bytes(len(ds.data),len(ds.data.columns)))
+                    journal.event("activation_admitted")
             with stage(report,"field_binding"):
                 fields,rejected=science.fields(ds)
             report["rejected_fields"]={str(k):str(v) for k,v in rejected.items()}
@@ -250,9 +258,10 @@ def run(args):
     except mem.AdmissionError as exc:
         report.update(status="SAFE_REFUSAL",reason=str(exc))
     except Exception as exc:
-        report.update(status="FAIL",error=repr(exc),traceback=traceback.format_exc())
+        report.update(status="FAIL",error=repr(exc),exception_chain=exception_chain(exc),traceback=traceback.format_exc())
     finally:
         report["final"]=reading()
+        report["acquisition_diagnostics"]=journal.summary()
         save(out/"report.json",report)
         print("R247A CASE "+json.dumps(report,default=str),flush=True)
     return report["status"]!="FAIL"
