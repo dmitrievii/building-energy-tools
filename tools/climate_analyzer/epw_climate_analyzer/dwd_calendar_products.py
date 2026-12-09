@@ -95,13 +95,13 @@ def get(url):
         for r in RESOLUTIONS for p in PRODUCTS)
     if not allowed or u.scheme!="https" or u.netloc!="opendata.dwd.de" or u.query or u.fragment:
         raise ValueError("Invalid official calendar product URL")
-    with requests.get(url,timeout=(10,90),stream=True,allow_redirects=False) as response:
-        if response.status_code!=200:raise ValueError("DWD calendar HTTP "+str(response.status_code))
-        data=bytearray()
-        for chunk in response.iter_content(65536):
-            data.extend(chunk)
-            if len(data)>kl.MAX_ZIP:raise ValueError("Calendar download exceeds budget")
-        return bytes(data)
+    from .source_acquisition import source_bytes,collect_chunks
+    def download():
+        with requests.get(url,timeout=(10,90),stream=True,allow_redirects=False) as response:
+            if response.status_code!=200:raise ValueError("DWD calendar HTTP "+str(response.status_code))
+            return collect_chunks(response.iter_content(65536),kl.MAX_ZIP,error="Calendar download exceeds budget")
+    return source_bytes("dwd",url,None,kl.MAX_ZIP,download)
+
 
 def parse_index(res,p,html,metadata):
     parser=kl.Links();parser.feed(html)

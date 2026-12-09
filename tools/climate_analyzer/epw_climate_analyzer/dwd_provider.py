@@ -57,15 +57,13 @@ def _get_kl(url):
     if (parsed.scheme!="https" or parsed.netloc!="opendata.dwd.de"
             or parsed.query or parsed.fragment or not re.fullmatch(expected,parsed.path)):
         raise ValueError("Invalid official historical KL URL")
-    with requests.get(url,timeout=(10,90),stream=True,allow_redirects=False) as response:
-        if response.status_code!=200:
-            raise ValueError(f"DWD KL HTTP status {response.status_code}")
-        data=bytearray()
-        for chunk in response.iter_content(chunk_size=65536):
-            data.extend(chunk)
-            if len(data)>kl.MAX_ZIP:
-                raise ValueError("DWD KL download exceeds size limit")
-        return bytes(data)
+    from .source_acquisition import source_bytes,collect_chunks
+    def download():
+        with requests.get(url,timeout=(10,90),stream=True,allow_redirects=False) as response:
+            if response.status_code!=200:raise ValueError(f"DWD KL HTTP status {response.status_code}")
+            return collect_chunks(response.iter_content(65536),kl.MAX_ZIP,error="DWD KL download exceeds size limit")
+    return source_bytes("dwd",url,None,kl.MAX_ZIP,download)
+
 
 def fetch_kl_catalogue(resolution,get=_get_kl):
     metadata=legacy.parse_station_metadata(get(kl.station_list_url(resolution)))

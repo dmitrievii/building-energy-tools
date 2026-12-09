@@ -114,13 +114,18 @@ def load(st,label,provider,resolution,first,last,selected,flags,fetch,activate):
     from .measured_progress import display,emit
     with display(st,label,provider):
         rows=requested_rows(first,last,resolution)
-        with operation("Measured download",request_bytes(rows,len(selected),provider=provider,flags=len(flags)),state=st.session_state):
-            dataset=fetch()
-            emit("validate")
-            frame=dataset.data
-            checkpoint("Measured dataset activation",analysis_bytes(len(frame),len(frame.columns)))
-            emit("activate")
-            activate(dataset)
+        from .source_acquisition import source_scope,request_plan
+        plan=request_plan(rows,len(selected),provider=provider,flags=len(flags))
+        with operation("Measured download",plan["conservative_admission_bytes"],state=st.session_state):
+            with source_scope() as source:
+                dataset=fetch()
+                if source is not None:
+                    dataset.data.attrs["r247b_source_transport"]={**source["receipt"],"admission":plan}
+                emit("validate")
+                frame=dataset.data
+                checkpoint("Measured dataset activation",analysis_bytes(len(frame),len(frame.columns)))
+                emit("activate")
+                activate(dataset)
     return dataset
 
 def analysis(dataset,state):

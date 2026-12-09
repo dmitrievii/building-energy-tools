@@ -184,15 +184,13 @@ def parse_archive_index(product, html, minutes=10, metadata=None):
 def _get(url):
     if not url.startswith((BASE, HOURLY_BASE)):
         raise ValueError("Invalid DWD URL")
-    with requests.get(url, timeout=(10, 90), stream=True, allow_redirects=False) as response:
-        if response.status_code != 200:
-            raise ValueError("DWD HTTP status " + str(response.status_code))
-        data = bytearray()
-        for chunk in response.iter_content(chunk_size=65536):
-            data.extend(chunk)
-            if len(data) > MAX_DOWNLOAD:
-                raise ValueError("DWD response exceeds bounded download size")
-        return bytes(data)
+    from .source_acquisition import source_bytes,collect_chunks
+    def download():
+        with requests.get(url,timeout=(10,90),stream=True,allow_redirects=False) as response:
+            if response.status_code!=200:raise ValueError("DWD HTTP status "+str(response.status_code))
+            return collect_chunks(response.iter_content(65536),MAX_DOWNLOAD,error="DWD response exceeds bounded download size")
+    return source_bytes("dwd",url,None,MAX_DOWNLOAD,download)
+
 
 def parse_station_metadata(payload):
     """DWD fixed-width station list, retaining leading zeros and native names."""
@@ -391,14 +389,16 @@ def fetch_station_dataset(station, archives, start, end, canonical_variables, ge
         fields = requested & {v[0] for v in specs[product][2].values()}
         if not fields:
             continue
-        parts = []
+        from .source_acquisition import FrameAssembly
+        assembly=FrameAssembly()
         for a in files:
             if a.start > end or a.end + pd.Timedelta(days=1) <= start:
                 continue
             checkpoint("DWD next archive",32*1024**2)
-            parts.append(parse_product_zip(a, get(a.url), fields, start, end))
+            assembly.add(parse_product_zip(a, get(a.url), fields, start, end))
             references.append(a.url)
             advance()
+        parts=assembly.frames()
         if parts:
             checkpoint("DWD product assembly",16*1024**2+sum(len(f)*(64+32*len(f.columns)) for f in parts))
             merged = pd.concat(parts).sort_index()

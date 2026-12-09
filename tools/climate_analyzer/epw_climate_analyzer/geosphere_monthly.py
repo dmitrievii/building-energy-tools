@@ -272,7 +272,8 @@ def fetch_monthly_provider_frame(
     queries = plan_monthly_queries(station_id, start, end, parameters)
     from .geosphere_extra_fields import native_token_fields
     tokens=native_token_fields(geosphere.parse_parameters(metadata),parameters)
-    frames: list[pd.DataFrame] = []
+    from .source_acquisition import FrameAssembly
+    assembly=FrameAssembly()
     references: list[str] = []
     endpoint = geosphere.resource_spec(MONTHLY_RESOURCE_ID).endpoint
     total = len(queries)
@@ -310,9 +311,10 @@ def fetch_monthly_provider_frame(
                 time.sleep(geosphere.RETRY_BACKOFF_BASE_SECONDS * (2 ** (attempt - 1)))
         if payload is None:
             raise RuntimeError("GeoSphere monthly provider request failed.") from last_error
-        frames.append(geosphere.parse_station_data_response(payload, station_id, parameters,
+        assembly.add(geosphere.parse_station_data_response(payload, station_id, parameters,
             **({"strict_identity": True} if strict_identity else {}),
             **({"native_token_fields":tokens} if tokens else {})))
+        del payload
         references.append(f"{endpoint}?{urlencode(query)}")
         _emit_progress(
             progress_callback,
@@ -323,6 +325,9 @@ def fetch_monthly_provider_frame(
             query=query,
         )
 
+    frames=assembly.frames()
+    from .measured_memory import checkpoint
+    checkpoint("GeoSphere monthly assembly",16*1024**2+sum(len(f)*(64+32*len(f.columns)) for f in frames))
     combined = pd.concat(frames, axis=0).sort_index(kind="mergesort")
     if combined.empty:
         raise ValueError("GeoSphere monthly resource returned no timestamps for the selected interval.")

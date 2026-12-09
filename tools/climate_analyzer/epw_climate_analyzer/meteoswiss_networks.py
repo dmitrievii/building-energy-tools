@@ -66,15 +66,21 @@ def official(network,url):
     return url
 
 def network_fetch(network,url,*,timeout=45,max_bytes=MAX_BYTES):
-    req=Request(official(network,url),headers={"User-Agent":"BuildingEnergyTools/MeteoSwiss-Candidate"})
-    with build_opener(_NoRedirect()).open(req,timeout=timeout) as response:
-        length=response.headers.get("Content-Length")
-        if length and int(length)>max_bytes:
-            raise ValueError("Network byte budget exceeded")
-        data=response.read(max_bytes+1)
-    if len(data)>max_bytes:
-        raise ValueError("Network byte budget exceeded")
-    return data
+    from .source_acquisition import source_bytes,collect_chunks
+    clean=official(network,url)
+    def download():
+        req=Request(clean,headers={"User-Agent":"BuildingEnergyTools/MeteoSwiss-Candidate"})
+        with build_opener(_NoRedirect()).open(req,timeout=timeout) as response:
+            length=response.headers.get("Content-Length")
+            if length and int(length)>max_bytes:
+                raise ValueError("Network byte budget exceeded")
+            from .source_acquisition import current
+            if current() is None:
+                data=response.read(max_bytes+1)
+                if len(data)>max_bytes:raise ValueError("Network byte budget exceeded")
+                return data
+            return collect_chunks(iter(lambda:response.read(65536),b""),max_bytes,error="Network byte budget exceeded")
+    return source_bytes("meteoswiss",clean,None,max_bytes,download)
 
 def _get(network,url,fetch):
     return fetch(official(network,url)) if fetch is not None else network_fetch(network,url)
@@ -239,15 +245,32 @@ def load_network_period(network,assets,station,resolution,start,end,*,fetch=None
     from .measured_memory import checkpoint
     from .measured_progress import archive_counter
     advance=archive_counter(len(chosen))
-    frames=[]; manifest=[]
+    from .source_acquisition import FrameAssembly,current
+    assembly=FrameAssembly()
+    frames=[]; manifest=[];common_attrs=None;common_columns=None
     for a in chosen:
         checkpoint("MeteoSwiss next archive",32*1024**2)
         f=load_network_asset(network,a,fetch)
         s=f.loc[(f.index>=lo)&(f.index<=hi)].copy()
         if not s.empty:
-            frames.append(s)
             manifest.append({"url":a.href,"lifecycle":a.lifecycle,"sha256":f.attrs["source_sha256"],"records":len(s)})
+            if current() is None:
+                frames.append(s)
+            else:
+                # Check the full original archive schema and identity before
+                # consolidating, including unselected fields and conflicts.
+                keys=("network","station_id","resolution","series_kind","calendar")
+                if common_attrs is None:
+                    common_attrs=s.attrs.copy();common_columns=list(s.columns)
+                if any(s.attrs.get(k)!=common_attrs.get(k) for k in keys) or set(s.columns)!=set(common_columns):
+                    raise ValueError("Mixed network, station, cadence or archive schema")
+                s=s[common_columns];s.attrs={}
+                assembly.add(s)
+        del f,s
         advance()
+    if current() is not None:
+        frames=assembly.frames()
+        for f in frames:f.attrs=dict(common_attrs)
     if not frames:
         raise ValueError("No observations within requested reference interval")
     checkpoint("MeteoSwiss archive assembly",32*1024**2+sum(len(f)*(64+32*len(f.columns)) for f in frames))

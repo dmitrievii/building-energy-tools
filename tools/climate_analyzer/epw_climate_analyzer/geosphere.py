@@ -241,49 +241,48 @@ def _validate_official_url(url: str) -> str:
 def _bounded_get_json(url: str, *, params: Mapping[str, object] | None = None, timeout_s: int = DEFAULT_TIMEOUT_SECONDS,
                       response_capture: Callable | None = None) -> dict[str, Any]:
     clean = _validate_official_url(url)
-    response = requests.get(
-        clean,
-        params=params,
-        timeout=(10, timeout_s),
-        headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
-        stream=True,
-        allow_redirects=False,
-    )
-    try:
-        if 300 <= response.status_code < 400:
-            raise ValueError("GeoSphere API redirects are not followed by the public adapter.")
-        response.raise_for_status()
-        declared = response.headers.get("content-length")
-        if declared:
-            try:
-                if int(declared) > MAX_RESPONSE_BYTES:
-                    raise ValueError("GeoSphere response exceeds the local response-size limit.")
-            except ValueError as exc:
-                if "exceeds" in str(exc):
-                    raise
-        chunks: list[bytes] = []
-        total = 0
-        for chunk in response.iter_content(chunk_size=64 * 1024):
-            if not chunk:
-                continue
-            total += len(chunk)
-            if total > MAX_RESPONSE_BYTES:
-                raise ValueError("GeoSphere response exceeds the local response-size limit.")
-            chunks.append(chunk)
-        from .measured_memory import checkpoint
-        checkpoint("GeoSphere response decode",16*1024**2+total*6)
-        payload = b"".join(chunks)
-        if response_capture is not None:
-            response_capture(clean, dict(params or {}), payload)
+    from .source_acquisition import source_bytes,collect_chunks
+    def download():
+        response = requests.get(
+            clean,params=params,timeout=(10,timeout_s),
+            headers={"User-Agent": USER_AGENT,"Accept":"application/json"},
+            stream=True,allow_redirects=False)
         try:
-            decoded = response.json() if not payload else requests.models.complexjson.loads(payload.decode("utf-8"))
-        except Exception as exc:
-            raise ValueError("GeoSphere API returned invalid JSON.") from exc
-        if not isinstance(decoded, dict):
-            raise ValueError("GeoSphere API JSON root must be an object.")
-        return decoded
-    finally:
-        response.close()
+            if 300<=response.status_code<400:
+                raise ValueError("GeoSphere API redirects are not followed by the public adapter.")
+            response.raise_for_status()
+            declared=response.headers.get("content-length")
+            if declared:
+                try:
+                    if int(declared)>MAX_RESPONSE_BYTES:
+                        raise ValueError("GeoSphere response exceeds the local response-size limit.")
+                except ValueError as exc:
+                    if "exceeds" in str(exc):raise
+            payload=collect_chunks(response.iter_content(chunk_size=64*1024),MAX_RESPONSE_BYTES,
+                error="GeoSphere response exceeds the local response-size limit.")
+            # Preserve the legacy empty-response test-double contract.
+            if not payload:
+                try:return None,response.json()
+                except Exception as exc:raise ValueError("GeoSphere API returned invalid JSON.") from exc
+            return payload,None
+        finally:
+            response.close()
+    fallback=None
+    def body():
+        nonlocal fallback
+        payload,fallback=download()
+        return payload if payload is not None else b""
+    payload=body() if response_capture is not None else source_bytes("geosphere",clean,params,MAX_RESPONSE_BYTES,body)
+    from .measured_memory import checkpoint
+    checkpoint("GeoSphere response decode",16*1024**2+len(payload)*6)
+    if response_capture is not None:response_capture(clean,dict(params or {}),payload)
+    try:
+        decoded=fallback if not payload else requests.models.complexjson.loads(payload.decode("utf-8"))
+    except Exception as exc:
+        raise ValueError("GeoSphere API returned invalid JSON.") from exc
+    if not isinstance(decoded,dict):
+        raise ValueError("GeoSphere API JSON root must be an object.")
+    return decoded
 
 
 def fetch_metadata(*, resource_id: str = GEOSPHERE_RESOURCE_ID, timeout_s: int = DEFAULT_TIMEOUT_SECONDS,
@@ -893,7 +892,8 @@ def fetch_station_provider_frame(
 ) -> tuple[pd.DataFrame, tuple[str, ...]]:
     parameters = tuple(dict.fromkeys(str(item).strip() for item in provider_parameters if str(item).strip()))
     queries = plan_data_queries(station_id, start, end, parameters, resource_id=resource_id)
-    frames: list[pd.DataFrame] = []
+    from .source_acquisition import FrameAssembly
+    assembly=FrameAssembly()
     references: list[str] = []
     from .measured_memory import checkpoint
     total_batches = len(queries)
@@ -911,9 +911,12 @@ def fetch_station_provider_frame(
             completed_root_batches=batch_number - 1,
         )
         for payload, successful_query in completed:
-            frames.append(parse_station_data_response(payload, station_id, parameters, **({"strict_identity": True} if strict_identity else {})))
+            assembly.add(parse_station_data_response(payload, station_id, parameters, **({"strict_identity": True} if strict_identity else {})))
             references.append(_query_reference(successful_query, resource_id))
+        del completed
+        payload=None
         _emit_progress(progress_callback, event="batch_complete", completed_batches=batch_number, total_batches=total_batches, batch_number=batch_number, query=query)
+    frames=assembly.frames()
     if not frames:
         raise ValueError("GeoSphere batching produced no requests.")
     checkpoint("GeoSphere batch assembly",32*1024**2+sum(len(f)*(64+32*len(f.columns)) for f in frames))

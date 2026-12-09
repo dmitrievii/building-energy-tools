@@ -1,0 +1,219 @@
+name: Climate Analyzer R2.47B bounded source acquisition
+on:
+  push:
+    branches: [climate-analyzer-r247b]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.14']
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: python -m pip install -r requirements.txt pytest
+      - run: python -m pytest -q tests/test_r247b_acquisition.py tests/test_r247a*.py tests/test_r23*.py tests/test_r242*.py tests/test_r243*.py tests/test_r244a_measured_memory.py tests/test_r244b_scientific_cache.py tests/test_r244c_measured_progress.py
+      - run: node --check scripts/r247b_admission.mjs
+  acquisition:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - provider: geosphere
+            resolution: 10min
+            years: 1
+            width: '2'
+          - provider: geosphere
+            resolution: hourly
+            years: 1
+            width: '2'
+          - provider: geosphere
+            resolution: daily
+            years: 1
+            width: '2'
+          - provider: geosphere
+            resolution: monthly
+            years: 1
+            width: '2'
+          - provider: geosphere
+            resolution: annual
+            years: 1
+            width: '2'
+          - provider: geosphere
+            resolution: hourly
+            years: 47
+            width: '2'
+          - provider: geosphere
+            resolution: hourly
+            years: 47
+            width: '10'
+          - provider: geosphere
+            resolution: hourly
+            years: 47
+            width: '20'
+          - provider: geosphere
+            resolution: hourly
+            years: 47
+            width: 'all'
+          - provider: geosphere
+            resolution: 10min
+            years: 47
+            width: '2'
+          - provider: dwd
+            resolution: 10min
+            years: 1
+            width: '2'
+          - provider: dwd
+            resolution: hourly
+            years: 1
+            width: '2'
+          - provider: dwd
+            resolution: daily
+            years: 1
+            width: '2'
+          - provider: dwd
+            resolution: monthly
+            years: 1
+            width: '2'
+          - provider: dwd
+            resolution: annual
+            years: 1
+            width: '2'
+          - provider: dwd
+            resolution: hourly
+            years: 47
+            width: '2'
+          - provider: dwd
+            resolution: hourly
+            years: 47
+            width: '10'
+          - provider: dwd
+            resolution: hourly
+            years: 47
+            width: '20'
+          - provider: dwd
+            resolution: hourly
+            years: 47
+            width: 'all'
+          - provider: dwd
+            resolution: 10min
+            years: 47
+            width: '2'
+          - provider: meteoswiss
+            resolution: 10min
+            years: 1
+            width: '2'
+          - provider: meteoswiss
+            resolution: hourly
+            years: 1
+            width: '2'
+          - provider: meteoswiss
+            resolution: daily
+            years: 1
+            width: '2'
+          - provider: meteoswiss
+            resolution: monthly
+            years: 1
+            width: '2'
+          - provider: meteoswiss
+            resolution: annual
+            years: 1
+            width: '2'
+          - provider: meteoswiss
+            resolution: hourly
+            years: 47
+            width: '2'
+          - provider: meteoswiss
+            resolution: hourly
+            years: 47
+            width: '10'
+          - provider: meteoswiss
+            resolution: hourly
+            years: 47
+            width: '20'
+          - provider: meteoswiss
+            resolution: hourly
+            years: 47
+            width: 'all'
+          - provider: meteoswiss
+            resolution: 10min
+            years: 47
+            width: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build cloud-compatible runtime
+        run: |
+          docker build -t r247b-runtime -f - . <<'DOCKER'
+          FROM python:3.14-slim
+          COPY tools/climate_analyzer/requirements.txt tools/climate_analyzer/requirements-cloud-constraints.txt /tmp/
+          RUN pip install --no-cache-dir -r /tmp/requirements.txt && pip check
+          WORKDIR /repo/tools/climate_analyzer
+          DOCKER
+      - name: Matched baseline, cold and warm acquisitions in fresh containers
+        env:
+          PROVIDER: ${{ matrix.provider }}
+          RES: ${{ matrix.resolution }}
+          YEARS: ${{ matrix.years }}
+          WIDTH: ${{ matrix.width }}
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          cd tools/climate_analyzer
+          echo '746bc1382085baa383cee3b5995d6fedda044479c2e6c0c81c526aa24d755971  epw_climate_analyzer/data/measured-v1.sqlite' | sha256sum -c -
+          mkdir -p artifacts/r247b
+          cache="$(mktemp -d)"
+          chmod 777 "$cache"
+          trap 'sudo rm -rf "$cache"' EXIT
+          failed=0
+          for phase in baseline cold warm; do
+            dir="artifacts/r247b/$PROVIDER-$RES-$YEARS-$WIDTH-$phase"
+            mkdir -p "$dir"
+            name="r247b-$PROVIDER-$RES-$YEARS-$WIDTH-$phase"
+            docker create --name "$name" --memory=1536m --memory-swap=1536m -v "$root:/repo" -v "$cache:/source-cache" -e IGE_R247B_SOURCE_ACQUISITION=0 -e IGE_R247B_SOURCE_CACHE=/source-cache -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 r247b-runtime python -m scripts.r247b_acquisition --provider "$PROVIDER" --resolution "$RES" --years "$YEARS" --width "$WIDTH" --phase "$phase" --out "$dir"
+            if ! python3 -m scripts.r247a_container_monitor --name "$name" --out "$dir" --case "$PROVIDER:$RES:$YEARS:$WIDTH:$phase" --timeout 1800; then failed=1; fi
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r247b-${{ matrix.provider }}-${{ matrix.resolution }}-${{ matrix.years }}-${{ matrix.width }}
+          path: tools/climate_analyzer/artifacts/r247b/
+          if-no-files-found: error
+  admission:
+    needs: [contract, acquisition]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r247b-*
+          path: evidence
+      - run: node tools/climate_analyzer/scripts/r247b_admission.mjs evidence
+      - name: Require contract and all acquisition jobs
+        if: always()
+        run: |
+          test '${{ needs.contract.result }}' = success
+          test '${{ needs.acquisition.result }}' = success
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r247b-admission
+          path: r247b-summary.json

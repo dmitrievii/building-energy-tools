@@ -93,13 +93,14 @@ def get(url):
             if re.fullmatch(re.escape(PREFIX[p])+suffix,name):allowed=True;break
     if not allowed or u.scheme!="https" or u.netloc!="opendata.dwd.de" or u.query or u.fragment:
         raise ValueError("Invalid official daily product URL")
-    with requests.get(url,timeout=(10,90),stream=True,allow_redirects=False) as response:
-        if response.status_code!=200:raise ValueError("DWD daily HTTP "+str(response.status_code))
-        data=bytearray()
-        for chunk in response.iter_content(65536):
-            data.extend(chunk)
-            if len(data)>kl.MAX_ZIP:raise ValueError("Daily download exceeds budget")
-        return bytes(data)
+    from .source_acquisition import source_bytes,collect_chunks
+    def download():
+        with requests.get(url,timeout=(10,90),stream=True,allow_redirects=False) as response:
+            if response.status_code!=200:raise ValueError("DWD daily HTTP "+str(response.status_code))
+            return collect_chunks(response.iter_content(65536),kl.MAX_ZIP,error="Daily download exceeds budget")
+    return source_bytes("dwd",url,None,kl.MAX_ZIP,download)
+
+
 def parse_index(p,html,metadata):
     parser=kl.Links();parser.feed(html)
     suffix=r"_([0-9]{5})_row\.zip" if p=="solar" else r"_([0-9]{5})_([0-9]{8})_([0-9]{8})_hist\.zip"
