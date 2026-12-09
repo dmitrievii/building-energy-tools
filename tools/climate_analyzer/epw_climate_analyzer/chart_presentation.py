@@ -706,8 +706,15 @@ def install_global_chart_presentation(st: Any | None = None) -> None:
         local=local_heatmap_settings(st,fig)
         record("heatmap_controls_and_identity",presentation_started)
         geometry_started=clock()
-        settings=replace(settings,heatmap_geometry=local["geometry"],heatmap_arrangement=local["arrangement"],
-                         heatmap_mode=local["mode"],contour_interval=local["interval"],
+        from . import progressive_heatmap as progressive
+        target=progressive.candidate(fig) if local["geometry"]=="Cartesian" else None
+        viewport=progressive.controls(st,fig,target,local,edit_key) if target is not None else None
+        # The authoritative source/report figure always stays exact daily
+        # tiles for progressive publication. Geometry is generated on a bounded
+        # display clone, never on the full source matrix.
+        source_local={**local,"mode":"Tiles"} if viewport is not None else local
+        settings=replace(settings,heatmap_geometry=source_local["geometry"],heatmap_arrangement=source_local["arrangement"],
+                         heatmap_mode=source_local["mode"],contour_interval=local["interval"],
                          contour_labels=local["labels"],contour_width=local["width"],contour_contrast=local["contrast"],
                          boundary_guides=local["boundary_guides"])
         apply_chart_presentation(fig, settings)
@@ -719,7 +726,7 @@ def install_global_chart_presentation(st: Any | None = None) -> None:
         render_chart_editor(st,fig,edit_key)
         if any(t.type=="heatmap" for t in fig.data):
             meta=dict(fig.layout.meta) if isinstance(fig.layout.meta,dict) else {}
-            meta["r219_heatmap_presentation"]=local
+            meta["r219_heatmap_presentation"]=source_local
             fig.update_layout(meta=meta)
         meta=fig.layout.meta if isinstance(fig.layout.meta,dict) else {}
         upload=st.session_state.get(_key("underlay_file"))
@@ -751,9 +758,15 @@ def install_global_chart_presentation(st: Any | None = None) -> None:
         # The report/export figure is restored even if Streamlit fails.
         # Compact only the published trace, after all scientific/layout work.
         from .website_performance_probe import publication
-        with compact_transport(fig) as transport, publication(fig):
-            record_presentation(fig,transport,local)
-            result=original(fig, *args, **kwargs)
+        from .i18n import get_locale
+        displayed=progressive.display_figure(fig,viewport,local,locale=get_locale(st.session_state)) if viewport is not None else fig
+        if viewport is not None and local["mode"]!="Tiles" and not (displayed.layout.meta or {}).get("r247e_progressive",{}).get("contour"):
+            st.caption({"de":"Keine zulässigen Konturen im gewählten Zeitraum; exakte Tageskacheln werden angezeigt.",
+                        "es":"Sin contornos admisibles en este periodo; se muestran las celdas diarias exactas.",
+                        "ru":"В выбранном периоде построение изолиний недоступно; показаны точные дневные ячейки."}.get(get_locale(st.session_state),"No eligible contours in the selected window; exact daily tiles are displayed."))
+        with compact_transport(displayed) as transport, publication(displayed):
+            record_presentation(displayed,transport,local,source=fig if viewport is not None else None)
+            result=original(displayed, *args, **kwargs)
         record("streamlit_enqueue",enqueue_started)
         if st.session_state.get("_p6_report_context"):
             from .p6_report import capture_control

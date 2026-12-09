@@ -85,7 +85,7 @@ def finish(token,st,completed):
     finally:_ACTIVE.reset(token)
 
 
-def record_presentation(fig,transport,local):
+def record_presentation(fig,transport,local,*,source=None):
     p=_ACTIVE.get()
     if p is None or p["chart"] is None:return
     import numpy as np
@@ -103,3 +103,10 @@ def record_presentation(fig,transport,local):
         traces.append(row)
     p["chart"]["presentation"]={"mode":local.get("mode"),"geometry":local.get("geometry"),
                                   "traces":traces,"transport":transport}
+
+    if source is not None:
+        from .progressive_heatmap import matrix_digest
+        t=next(t for t in source.data if t.type=="heatmap")
+        p["chart"]["presentation"]["r247e_source"]={"shape":list(np.shape(t.z)),"sha256":matrix_digest(t.z),
+            "first":str(t.x[0]) if len(t.x) else transport["first"],"last":str(t.x[-1]) if len(t.x) else transport["last"]}
+        p["chart"]["presentation"]["r247e_view"]=(fig.layout.meta or {}).get("r247e_progressive")

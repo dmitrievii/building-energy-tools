@@ -1,0 +1,106 @@
+name: Climate Analyzer R2.47E progressive heatmap qualification
+on:
+  push:
+    branches: [climate-analyzer-r247e]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12','3.14']
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: python -m pip install -r requirements.txt pytest
+      - run: python -m pytest -q tests/test_r247e_progressive.py tests/test_r247d_virtual.py tests/test_r247c_lod.py tests/test_r247b_acquisition.py tests/test_r247a*.py tests/test_r23*.py tests/test_r242*.py tests/test_r243*.py tests/test_r244a_measured_memory.py tests/test_r244b_scientific_cache.py tests/test_r245c_heatmap_transport.py tests/test_r245b_duration_compression.py tests/test_r245a_longterm_charts.py tests/test_r244f_hf2_civil_heatmap.py tests/test_interannual_heatmaps_0_6_4.py
+      - run: node --check scripts/r247e_browser.mjs && node --check scripts/r247e_admission.mjs
+  paired-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        years: [47,100]
+        width: [390,1280]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build cloud-compatible runtime
+        run: |
+          docker build -t r247e-runtime -f - . <<'DOCKER'
+          FROM python:3.14-slim
+          COPY tools/climate_analyzer/requirements.txt tools/climate_analyzer/requirements-cloud-constraints.txt /tmp/
+          RUN test -s /tmp/requirements-cloud-constraints.txt && pip install --no-cache-dir -r /tmp/requirements.txt && pip check
+          WORKDIR /repo
+          DOCKER
+      - name: Matched baseline and progressive actual Streamlit interaction
+        env:
+          IGE_R245B_BROWSER_YEARS: ${{ matrix.years }}
+          IGE_R247E_WIDTH: ${{ matrix.width }}
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          cd tools/climate_analyzer
+          npm install --no-save playwright-core@1.55.0
+          mkdir -p artifacts/r247e
+          failed=0
+          for flag in 0 1; do
+            export IGE_R247E_PROGRESSIVE_HEATMAP="$flag"
+            export IGE_R247E_OUT="artifacts/r247e/$flag"
+            mkdir -p "$IGE_R247E_OUT"
+            name="r247e-${IGE_R245B_BROWSER_YEARS}-${IGE_R247E_WIDTH}-$flag"
+            docker run -d --name "$name" --memory=1536m --memory-swap=1536m --network host -v "$root:/repo" -e IGE_R245B_BROWSER_YEARS -e IGE_R247E_PROGRESSIVE_HEATMAP -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 r247e-runtime python -m streamlit run tools/climate_analyzer/app.py --server.headless=true --server.port=8513
+            trap 'docker logs "$name" > "$IGE_R247E_OUT/streamlit.log" 2>&1 || true; docker inspect "$name" > "$IGE_R247E_OUT/docker-inspect.json" || true; docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+            for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+            if ! curl -fsS http://127.0.0.1:8513/_stcore/health || ! node scripts/r247e_browser.mjs; then failed=1; fi
+            docker logs "$name" > "$IGE_R247E_OUT/streamlit.log" 2>&1
+            docker inspect "$name" > "$IGE_R247E_OUT/docker-inspect.json"
+            if [ "$(docker inspect -f '{{.State.OOMKilled}}' "$name")" != false ] || [ "$(docker inspect -f '{{.State.Running}}' "$name")" != true ]; then failed=1; fi
+            docker rm -f "$name"
+            trap - EXIT
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r247e-browser-${{ matrix.years }}-${{ matrix.width }}
+          path: tools/climate_analyzer/artifacts/r247e/
+          if-no-files-found: error
+  admission:
+    needs: [contract,paired-browser]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r247e-browser-*
+          path: evidence
+      - run: node tools/climate_analyzer/scripts/r247e_admission.mjs evidence
+      - name: Require contract and browser jobs
+        if: always()
+        run: |
+          test '${{ needs.contract.result }}' = success
+          test '${{ needs.paired-browser.result }}' = success
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r247e-admission
+          path: r247e-summary.json
