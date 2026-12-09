@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.46B HF1 direct routing and client navigation qualification
+name: Climate Analyzer R2.46B HF2 namespace recovery and navigation admission
 on:
   push:
     branches: [climate-analyzer-r246b]
@@ -17,6 +17,7 @@ jobs:
         run: |
           node --check scripts/r229_browser.mjs
           node --check scripts/r245b_full_interaction.mjs
+          node --check scripts/r246b_navigation_admission.mjs
           node --test scripts/r246a_browser_probe.test.mjs
   localization-census:
     runs-on: ubuntu-latest
@@ -487,3 +488,23 @@ jobs:
           path: |
             tools/climate_analyzer/artifacts/r246a/
             tools/climate_analyzer/artifacts/r229/
+
+  navigation-performance-admission:
+    needs: website-navigation-census
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r246b-navigation-*
+          path: navigation-evidence
+      - run: node tools/climate_analyzer/scripts/r246b_navigation_admission.mjs navigation-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r246b-hf2-navigation-admission
+          path: navigation-admission.json

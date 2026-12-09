@@ -50,3 +50,44 @@ test('stale runs, wrong source/page, exceptions, busy state and missing chart sc
  assert.equal(readiness({...base,charts:[],hiddenCharts:0,selectedTabs:[],visibleContent:false},'old','Overview').ready,false);
  assert.equal(readiness({...base,receipt:{...base.receipt,charts:0},charts:[],hiddenCharts:0,selectedTabs:[]},'old','Overview').ready,true);
 });
+
+// Execute the actual census entry path, not just node --check. A lexical
+// shadow of the source-selection helper fails before the sentinel is reached.
+test('all three navigation modes reach the actual source-selection helper',async()=>{
+ const source=await fs.readFile(new URL('./r229_browser.mjs',import.meta.url),'utf8');
+ const begin=source.indexOf('async function websiteCensusBrowser(){');
+ const end=source.indexOf('\nif(performanceCensus.active){',begin);
+ assert.ok(begin>=0&&end>begin);
+ const body=source.slice(begin,end);
+ for(const selected of ['0','1','2']){
+   const sentinel=new Error('source helper reached');
+   let calls=0;
+   const page={screenshot:async()=>{}};
+   const context={newPage:async()=>page,close:async()=>{}};
+   const probe={attach:async()=>{},track:async()=>{},save:async()=>{}};
+   const storage={mkdir:async()=>{},writeFile:async()=>{}};
+   const load=(p,key,locale)=>{assert.equal(p,page);assert.equal(key,'upload');assert.equal(locale,'en');calls++;throw sentinel;};
+   const invoke=new Function('browser','performanceCensus','mode','root','fs','out','process',body+'\nreturn websiteCensusBrowser();');
+   await assert.rejects(invoke({newContext:async()=>context},probe,load,'',storage,'',{env:{IGE_R246B_NAVIGATION_FRAGMENT:selected}}),e=>e===sentinel);
+   assert.equal(calls,1);
+ }
+});
+
+import {assessNavigation} from './r246b_navigation_admission.mjs';
+test('navigation admission rejects missing evidence, latency and nonzero client traffic',()=>{
+ const campaigns=[];
+ for(const width of [390,1280])for(const mode of ['0','1','2']){
+   const operations=[];
+   const sample=(label,detail,wall_ms)=>({label,detail,wall_ms,status:'PASS',viewport:{width},receipt_history_truncated:false,full_runs:mode==='2'?0:1,ws_received_payload_bytes:0,ws_sent_payload_bytes:0});
+   for(const g of ['Climate','Explore','Design'])for(const direction of ['open','close'])for(let i=0;i<5;i++)operations.push(sample('navigation.group',g+':'+direction,100));
+   for(let i=0;i<8;i++){operations.push(sample('navigation.page','Temperature',500),sample('navigation.page','Overview',700));}
+   campaigns.push({coverage:{width,navigation_mode:mode,status:'PASS',missing:[],expected:Array(16).fill('page')},operations});
+ }
+ assert.equal(assessNavigation(campaigns).status,'PASS');
+ assert.equal(assessNavigation(campaigns.slice(1)).status,'FAIL');
+ const candidate=campaigns.find(c=>c.coverage.width===1280&&c.coverage.navigation_mode==='2');
+ candidate.operations[0].ws_sent_payload_bytes=1;
+ assert.match(assessNavigation(campaigns).failures.join(';'),/nonzero WS/);
+ for(const r of candidate.operations.filter(r=>r.label==='navigation.group'))r.wall_ms=151;
+ assert.match(assessNavigation(campaigns).failures.join(';'),/150 ms/);
+});

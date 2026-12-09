@@ -2459,9 +2459,9 @@ async function websiteCensusBrowser(){
      await datasetTab.click({timeout:30000});
      await performanceCensus.ready(p,null,'Overview',{sourceKind:'epw',tab:'Dataset',expectedRun:previous.run});
    },{detail:'Overview:Dataset',boundary:'client tab click to visible active table'});
-   const mode=({0:'legacy',1:'fragment',2:'client'})[process.env.IGE_R246B_NAVIGATION_FRAGMENT||'0'];
-   const incremental=mode!=='legacy';
-   const client=mode==='client';
+   const navigationMode=({0:'legacy',1:'fragment',2:'client'})[process.env.IGE_R246B_NAVIGATION_FRAGMENT||'0'];
+   const incremental=navigationMode!=='legacy';
+   const client=navigationMode==='client';
    const navReceipt=p.locator('.st-key-_r246b_navigation_receipt').filter({visible:true});
    const navState=async()=>{await wait(p,navReceipt);return JSON.parse((await navReceipt.innerText()).trim());};
    async function navCommit(prior,expectedOpen,page,group=null){
@@ -2508,7 +2508,7 @@ async function websiteCensusBrowser(){
        }else{
          result=await navCommit(prior,open,prior.page,g);
        }
-       if(mode==='fragment'){
+       if(navigationMode==='fragment'){
          const timing=p.locator('.st-key-_r246b_fragment_timing').filter({visible:true});
          await wait(p,timing);
          fragmentTiming=JSON.parse(await timing.innerText()).last;
@@ -2523,7 +2523,7 @@ async function websiteCensusBrowser(){
        const first=groups[g][0];
        const child=p.locator('.st-key-_r220_page_'+first.replaceAll(' ','_')+' button').filter({visible:true});
        assert.equal(await child.isVisible(),open,'Rendered child visibility disagrees with group state');
-       console.log('R246B NAVIGATION '+JSON.stringify({kind:'group',group:g,open,incremental,mode,app_runs_delta:result.app_runs-prior.app_runs,revision_delta:result.revision-prior.revision,fragmentTiming,click_to_check_ms:performance.now()-clicked}));
+       console.log('R246B NAVIGATION '+JSON.stringify({kind:'group',group:g,open,incremental,mode:navigationMode,app_runs_delta:result.app_runs-prior.app_runs,revision_delta:result.revision-prior.revision,fragmentTiming,click_to_check_ms:performance.now()-clicked}));
      },{detail:g+':'+(open?'open':'close'),boundary:'native click to committed navigation tree'});
    }
    // Matched legacy/incremental experiments, five repetitions per direction.
@@ -2533,6 +2533,15 @@ async function websiteCensusBrowser(){
        if(await groupExpanded(p,g))await toggleNav(g,false);
        await toggleNav(g,true);await toggleNav(g,false);
      }
+   }
+   async function clientExpansionSnapshot(){
+     return Object.fromEntries(await Promise.all(Object.keys(groups).map(async g=>[g,await groupExpanded(p,g)])));
+   }
+   async function assertClientExpansion(expected,stage){
+     if(!client)return;
+     const actual=await clientExpansionSnapshot();
+     assert.deepEqual(actual,expected,'Client expansion state lost: '+stage);
+     console.log('R246B PERSISTENCE '+JSON.stringify({stage,expected,actual,status:'PASS'}));
    }
    async function nav(page,g){
      await ensureSidebarOpen(p);
@@ -2544,6 +2553,7 @@ async function websiteCensusBrowser(){
      await wait(p,button);
      const prior=await performanceCensus.receipt(p);
      const navBefore=await navState();
+     const expansionBefore=client?await clientExpansionSnapshot():null;
      await performanceCensus.track(p,'navigation.page',async()=>{
        await button.click({timeout:90000});
        previous=await performanceCensus.ready(p,prior.run,page,{sourceKind:'epw'});
@@ -2551,10 +2561,11 @@ async function websiteCensusBrowser(){
        assert.equal(after.page,page);
        assert.equal(after.app_runs-navBefore.app_runs,1,'Page change must execute exactly one app.main');
        const escalations=after.escalations-navBefore.escalations;
-       assert.equal(escalations,mode==='fragment'?1:0,'Unexpected fragment escalation');
-       console.log('R246B ROUTE '+JSON.stringify({mode,page,app_runs_delta:after.app_runs-navBefore.app_runs,
+       assert.equal(escalations,navigationMode==='fragment'?1:0,'Unexpected fragment escalation');
+       console.log('R246B ROUTE '+JSON.stringify({mode:navigationMode,page,app_runs_delta:after.app_runs-navBefore.app_runs,
          escalations,fragment_invocations_delta:after.fragment_invocations-navBefore.fragment_invocations}));
      },{detail:page,boundary:'click to matching script receipt and visible charts'});
+     if(client)await assertClientExpansion(expansionBefore,'page:'+page);
      completed.push(page);
    }
    for(let pass=0;pass<2;pass++){
@@ -2591,15 +2602,22 @@ async function websiteCensusBrowser(){
        }
        assert.equal(after.app_runs,prior.app_runs,'Same page reselect reexecuted app.main');
        assert.equal((await performanceCensus.receipt(p)).run,before.run);
-       console.log('R246B NAVIGATION '+JSON.stringify({kind:'reselect',incremental,mode,app_runs_delta:after.app_runs-prior.app_runs}));
+       console.log('R246B NAVIGATION '+JSON.stringify({kind:'reselect',incremental,mode:navigationMode,app_runs_delta:after.app_runs-prior.app_runs}));
      },{detail:'Temperature',boundary:'same-page click to committed local tree'});
    }
    if(width>=600){
-     const priorOpen=client?await groupExpanded(p,'Climate'):null;
+     const expansionBefore=client?await clientExpansionSnapshot():null;
      await canonicalExport(p,'Chart data · CSV');
+     if(client)await assertClientExpansion(expansionBefore,'export:chart');
      await canonicalExport(p,'Filtered data · CSV');
-     await setLocale(p,'de');await setLocale(p,'en');
-     if(client)assert.equal(await groupExpanded(p,'Climate'),priorOpen,'Client expansion state lost across export/locale reruns');
+     if(client)await assertClientExpansion(expansionBefore,'export:filtered');
+   }
+   if(width>=600||client){
+     const expansionBefore=client?await clientExpansionSnapshot():null;
+     await setLocale(p,'de');
+     if(client)await assertClientExpansion(expansionBefore,'locale:de');
+     await setLocale(p,'en');
+     if(client)await assertClientExpansion(expansionBefore,'locale:en');
    }
    assert.ok(pages.every(([page])=>completed.includes(page)),'EPW page coverage incomplete');
  }catch(e){
