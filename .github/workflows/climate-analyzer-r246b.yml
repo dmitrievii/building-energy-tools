@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.46B HF4 native animation admission and paired runner qualification
+name: Climate Analyzer R2.46B HF5 supported component execution and final admission
 on:
   push:
     branches: [climate-analyzer-r246b]
@@ -531,5 +531,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: r246b-hf4-navigation-admission
+          name: r246b-hf5-navigation-admission
           path: navigation-admission.json

@@ -105,34 +105,43 @@ test('only transient EPW connection/read timeouts allow a second live acquisitio
  for(const type of ['HTTPError','ValueError','BadZipFile','ConnectionError'])assert.equal(retryableEpwAcquisition({status:'error',type}),false);
  assert.equal(retryableEpwAcquisition({status:'success',type:'ConnectTimeout'}),false);
 });
-test('native height finisher is scoped, idempotent and preserves non-height animations',async()=>{
+test('native component height finisher is scoped, cleanup-safe and preserves other animations',async()=>{
  const source=await fs.readFile(new URL('../epw_climate_analyzer/sidebar_layout.py',import.meta.url),'utf8');
- const match=source.match(/NAV_FAST_TOGGLE_HTML = """[\s\S]*?<script>\s*([\s\S]*?)<\/script>"""/);
+ const match=source.match(/NAV_FAST_TOGGLE_JS = """([\s\S]*?)"""/);
  assert.ok(match);
- let listener=null,installed=0,finished=0,otherFinished=0,observerCallback=null;
+ assert.match(source,/js=NAV_FAST_TOGGLE_JS,isolate_styles=False/);
+ assert.doesNotMatch(source,/unsafe_allow_javascript/);
+ let listener=null,installed=0,finished=0,otherFinished=0,observerCallback=null,removed=0,disconnected=0;
  const frames=[];
  const sidebar={};
- const document={querySelector:()=>sidebar,addEventListener:(name,fn,capture)=>{assert.equal(name,'click');assert.equal(capture,true);listener=fn;installed++;}};
+ const document={querySelector:()=>sidebar,addEventListener:(name,fn,capture)=>{assert.equal(name,'click');assert.equal(capture,true);listener=fn;installed++;},removeEventListener:(name,fn,capture)=>{assert.equal(name,'click');assert.equal(fn,listener);assert.equal(capture,true);removed++;}};
  const animation={playState:'running',finish(){finished++;this.playState='finished';}};
  const other={playState:'running',finish(){otherFinished++;}};
  const details={isConnected:true,matches:()=>true,closest:()=>sidebar,style:{height:'100px',overflow:'hidden'},getAnimations:()=>[animation,other]};
  animation.effect={target:details,getKeyframes:()=>[{height:'20px'}]};
  other.effect={target:details,getKeyframes:()=>[{opacity:1}]};
- class Observer{constructor(cb){observerCallback=cb;}observe(node,options){assert.equal(node,sidebar);assert.deepEqual(options.attributeFilter,['style']);}}
- const run=new Function('document','requestAnimationFrame','MutationObserver',match[1]);
- run(document,cb=>frames.push(cb),Observer);run(document,cb=>frames.push(cb),Observer);
+ class Observer{constructor(cb){observerCallback=cb;}observe(node,options){assert.equal(node,sidebar);assert.deepEqual(options.attributeFilter,['style']);}disconnect(){disconnected++;}}
+ const run=new Function('document','requestAnimationFrame','MutationObserver',match[1].replace('export default function(component)','return function(component)'));
+ const mount=run(document,cb=>frames.push(cb),Observer);
+ const cleanup=mount({});mount({});
  assert.equal(installed,1);
  listener({target:{closest:()=>({closest:()=>({matches:()=>false})})}});
  assert.equal(frames.length,0);
  listener({target:{closest:()=>({closest:()=>details})}});
- observerCallback([{target:details}]); // coalesce click and style mutation
+ observerCallback([{target:details}]);
  while(frames.length)frames.shift()();
  assert.equal(finished,1);assert.equal(otherFinished,0);
- assert.equal(document[Symbol.for('ige.r246b.navHeightFinish.v2')].finished,1);
+ assert.equal(document[Symbol.for('ige.r246b.navHeightFinish.v3')].finished,1);
  animation.playState='running';
- observerCallback([{target:details}]); // route-driven native height resize
+ observerCallback([{target:details}]);
  while(frames.length)frames.shift()();
  assert.equal(finished,2);assert.equal(otherFinished,0);
+ cleanup();assert.equal(removed,1);assert.equal(disconnected,1);
+ assert.equal(document[Symbol.for('ige.r246b.navHeightFinish.v3')].installed,false);
+ const cleanup2=mount({});
+ assert.equal(installed,2);
+ assert.equal(document[Symbol.for('ige.r246b.navHeightFinish.v3')].mounts,2);
+ cleanup2();
 });
 test('EPW retry uses the actual assertFile helper signature',async()=>{
  const source=await fs.readFile(new URL('./r229_browser.mjs',import.meta.url),'utf8');

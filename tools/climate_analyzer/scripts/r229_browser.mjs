@@ -2471,19 +2471,20 @@ async function websiteCensusBrowser(){
    const navigationMode=({0:'legacy',1:'fragment',2:'client'})[process.env.IGE_R246B_NAVIGATION_FRAGMENT||'0'];
    const incremental=navigationMode!=='legacy';
    const client=navigationMode==='client';
-   // Verify the actual production HTML script, not a Playwright-injected
+   // Verify the actual production component JS, not a Playwright-injected
    // substitute. Make a missing installation distinguishable from latency.
    const fastToggleState=()=>p.evaluate(()=>{
-     const s=document[Symbol.for('ige.r246b.navHeightFinish.v2')];
+     const s=document[Symbol.for('ige.r246b.navHeightFinish.v3')];
      return s?{...s}:null;
    });
    if(client){
-     await p.waitForFunction(()=>document[Symbol.for('ige.r246b.navHeightFinish.v2')]?.installed===true,
+     await p.waitForFunction(()=>document[Symbol.for('ige.r246b.navHeightFinish.v3')]?.installed===true,
        {},{timeout:10000}).catch(async e=>{
        const diagnostic=await p.evaluate(()=>{
          const host=document.querySelector('.st-key-_r246b_fast_toggle_script');
          return {carrier:!!host,marker:!!host?.querySelector('[data-ige-nav-fast-toggle]'),
-           scripts:host?.querySelectorAll('script').length??0,
+           component:!!host?.querySelector('.stBidiComponent'),
+           frontendState:document[Symbol.for('ige.r246b.navHeightFinish.v3')]??null,
            actualGroupKeys:[...document.querySelectorAll('[class*="st-key-_r219_group_"]')].map(e=>e.className)};
        });
        throw Error('Navigation fast-toggle installation failed: '+JSON.stringify(diagnostic),{cause:e});
