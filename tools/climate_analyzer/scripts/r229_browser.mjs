@@ -2341,7 +2341,7 @@ async function epwReleaseBrowser(){
    let outcome=null,previousSequence=-1;
    for(let attempt=1;attempt<=2;attempt++){
      await wait(p,download);await fileIdle(p);
-     await assertFile(p,'onebuilding','station_climate_choice_file','en',selected);
+     await assertFile(p,'station_climate_choice_file','en',selected);
      await download.click({timeout:90000});
      await checkpoint('download-clicked',{attempt});
      const acquisition=await p.waitForFunction(({previousSequence})=>{
@@ -2471,6 +2471,25 @@ async function websiteCensusBrowser(){
    const navigationMode=({0:'legacy',1:'fragment',2:'client'})[process.env.IGE_R246B_NAVIGATION_FRAGMENT||'0'];
    const incremental=navigationMode!=='legacy';
    const client=navigationMode==='client';
+   // Verify the actual production HTML script, not a Playwright-injected
+   // substitute. Make a missing installation distinguishable from latency.
+   const fastToggleState=()=>p.evaluate(()=>{
+     const s=document[Symbol.for('ige.r246b.navHeightFinish.v2')];
+     return s?{...s}:null;
+   });
+   if(client){
+     await p.waitForFunction(()=>document[Symbol.for('ige.r246b.navHeightFinish.v2')]?.installed===true,
+       {},{timeout:10000}).catch(async e=>{
+       const diagnostic=await p.evaluate(()=>{
+         const host=document.querySelector('.st-key-_r246b_fast_toggle_script');
+         return {carrier:!!host,marker:!!host?.querySelector('[data-ige-nav-fast-toggle]'),
+           scripts:host?.querySelectorAll('script').length??0,
+           actualGroupKeys:[...document.querySelectorAll('[class*="st-key-_r219_group_"]')].map(e=>e.className)};
+       });
+       throw Error('Navigation fast-toggle installation failed: '+JSON.stringify(diagnostic),{cause:e});
+     });
+     console.log('R246B FAST TOGGLE INSTALLED '+JSON.stringify(await fastToggleState()));
+   }
    const navReceipt=p.locator('.st-key-_r246b_navigation_receipt').filter({visible:true});
    const navState=async()=>{await wait(p,navReceipt);return JSON.parse((await navReceipt.innerText()).trim());};
    async function navCommit(prior,expectedOpen,page,group=null){
@@ -2493,6 +2512,7 @@ async function websiteCensusBrowser(){
      await wait(p,group);
      const prior=await navState(),before=await performanceCensus.receipt(p);
      assert.notEqual(await groupExpanded(p,g),open,'Toggle must change the actual group state');
+     const fastBefore=client?await fastToggleState():null;
      await performanceCensus.track(p,'navigation.group',async()=>{
        const transport=performanceCensus.transportSnapshot(p);
        const clicked=performance.now();
@@ -2534,6 +2554,13 @@ async function websiteCensusBrowser(){
        assert.equal(await child.isVisible(),open,'Rendered child visibility disagrees with group state');
        console.log('R246B NAVIGATION '+JSON.stringify({kind:'group',group:g,open,incremental,mode:navigationMode,app_runs_delta:result.app_runs-prior.app_runs,revision_delta:result.revision-prior.revision,fragmentTiming,click_to_check_ms:performance.now()-clicked}));
      },{detail:g+':'+(open?'open':'close'),boundary:'native click to committed navigation tree'});
+     if(client){
+       const after=await fastToggleState();
+       console.log('R246B FAST TOGGLE '+JSON.stringify({group:g,open,before:fastBefore,after}));
+       assert.ok(after&&after.clicks>fastBefore.clicks,'Production handler did not observe the native click');
+       assert.equal(after.errors,fastBefore.errors,'Native height animation finish failed');
+       if(!open)assert.ok(after.finished>fastBefore.finished,'Native collapse animation was not accelerated');
+     }
    }
    // Matched legacy/incremental experiments, five repetitions per direction.
    for(const g of Object.keys(groups)){

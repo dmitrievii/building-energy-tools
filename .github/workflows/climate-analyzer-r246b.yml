@@ -1,4 +1,4 @@
-name: Climate Analyzer R2.46B HF3 native collapse and Overview acceleration
+name: Climate Analyzer R2.46B HF4 native animation admission and paired runner qualification
 on:
   push:
     branches: [climate-analyzer-r246b]
@@ -436,12 +436,11 @@ jobs:
 
   website-navigation-census:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         width: [390, 1280]
-        incremental: ['0','1','2']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -455,39 +454,62 @@ jobs:
           RUN pip install --no-cache-dir -r /tmp/requirements.txt && pip check
           WORKDIR /repo
           DOCKER
-      - name: Every EPW analysis page under enforced memory limit
+      - name: Three architectures sequentially on the same runner and enforced memory limit
         env:
           IGE_R246A_WIDTH: ${{ matrix.width }}
-          IGE_R246B_NAVIGATION_FRAGMENT: ${{ matrix.incremental }}
           IGE_R246A_CENSUS: '1'
           IGE_R246A_NAVIGATION: '1'
         run: |
           set -euo pipefail
-          export EVIDENCE="$PWD/tools/climate_analyzer/artifacts/r246a"
-          mkdir -p "$EVIDENCE"
-          cd tools/climate_analyzer
+          root="$PWD"
+          app="$root/tools/climate_analyzer"
+          evidence="$app/artifacts/r246b-paired"
+          mkdir -p "$evidence"
+          cd "$app"
           npm install --no-save playwright-core@1.55.0
           node --check scripts/r246a_browser_probe.mjs
           node --check scripts/r229_browser.mjs
-          cd ../..
-          name=r246a-nav-$IGE_R246A_WIDTH
-          trap 'docker logs "$name" > "$EVIDENCE/streamlit.log" 2>&1 || true; docker inspect "$name" > "$EVIDENCE/docker-inspect.json" || true; docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
-          docker run -d --name "$name" --memory=1536m --memory-swap=1536m --network host \
-            -v "$PWD:/repo" -e IGE_R246A_CENSUS=1 -e IGE_R246B_NAVIGATION_FRAGMENT="$IGE_R246B_NAVIGATION_FRAGMENT" -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 \
-            r246a-runtime python -m streamlit run tools/climate_analyzer/app.py --server.headless=true --server.port=8513
-          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
-          curl -fsS http://127.0.0.1:8513/_stcore/health
-          cd tools/climate_analyzer
-          node scripts/r229_browser.mjs
-          test "$(docker inspect -f '{{.State.OOMKilled}}' "$name")" = false
-          test "$(docker inspect -f '{{.State.Running}}' "$name")" = true
+          # Counterbalance legacy/client order across the two viewports.
+          if [ "$IGE_R246A_WIDTH" = 390 ]; then modes="0 2 1"; else modes="2 0 1"; fi
+          failed=0
+          name=""
+          trap 'if [ -n "$name" ]; then docker rm -f "$name" >/dev/null 2>&1 || true; fi' EXIT
+          for mode in $modes; do
+            export IGE_R246B_NAVIGATION_FRAGMENT="$mode"
+            target="$evidence/mode-$mode"
+            mkdir -p "$target"
+            rm -rf "$app/artifacts/r246a" "$app/artifacts/r229"
+            mkdir -p "$app/artifacts/r246a" "$app/artifacts/r229"
+            name=r246a-nav-$IGE_R246A_WIDTH-$mode
+            docker run -d --name "$name" --memory=1536m --memory-swap=1536m --network host \
+              -v "$root:/repo" -e IGE_R246A_CENSUS=1 -e IGE_R246B_NAVIGATION_FRAGMENT="$mode" -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 \
+              r246a-runtime python -m streamlit run tools/climate_analyzer/app.py --server.headless=true --server.port=8513
+            healthy=0
+            for i in $(seq 1 60); do
+              if curl -fsS http://127.0.0.1:8513/_stcore/health; then healthy=1; break; fi
+              sleep 1
+            done
+            if [ "$healthy" = 1 ]; then
+              if ! node scripts/r229_browser.mjs; then failed=1; fi
+            else
+              failed=1
+            fi
+            docker logs "$name" > "$target/streamlit.log" 2>&1 || true
+            docker inspect "$name" > "$target/docker-inspect.json" || failed=1
+            if [ "$(docker inspect -f '{{.State.OOMKilled}}' "$name")" != false ]; then failed=1; fi
+            if [ "$(docker inspect -f '{{.State.Running}}' "$name")" != true ]; then failed=1; fi
+            mv "$app/artifacts/r246a" "$target/"
+            mv "$app/artifacts/r229" "$target/"
+            docker rm -f "$name" >/dev/null
+            name=""
+          done
+          exit "$failed"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: r246b-navigation-${{ matrix.width }}-fragment-${{ matrix.incremental }}
-          path: |
-            tools/climate_analyzer/artifacts/r246a/
-            tools/climate_analyzer/artifacts/r229/
+          name: r246b-navigation-${{ matrix.width }}-paired
+          path: tools/climate_analyzer/artifacts/r246b-paired/
+          if-no-files-found: error
 
   navigation-performance-admission:
     needs: website-navigation-census
@@ -503,8 +525,11 @@ jobs:
           pattern: r246b-navigation-*
           path: navigation-evidence
       - run: node tools/climate_analyzer/scripts/r246b_navigation_admission.mjs navigation-evidence
+      - name: Require both paired browser jobs to pass
+        if: always()
+        run: test '${{ needs.website-navigation-census.result }}' = success
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: r246b-hf3-navigation-admission
+          name: r246b-hf4-navigation-admission
           path: navigation-admission.json

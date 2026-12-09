@@ -178,7 +178,10 @@ section[data-testid="stSidebar"] [class*="st-key-_r219_group_"] button {
 }
 /* Client-native navigation: same flat header, avoid nested row indentation
    and do not inherit group font weight on destination buttons. */
-.st-key-_r246b_fast_toggle_script {display:none!important}
+.st-key-_r246b_fast_toggle_script {position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;pointer-events:none!important}
+/* CI receipts are not navigation rows. Keep them DOM-readable without
+   changing the group's native measured height when the active row moves. */
+.st-key-_r246b_active_row_receipt {position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;pointer-events:none!important}
 section[data-testid="stSidebar"] .st-key-_r220_navigation_tree [class*="st-key-_r246b_client_group_"] summary {
     transition:none!important;
 }
@@ -233,41 +236,76 @@ section[data-testid="stSidebar"] .st-key-_r219_service_button button:focus-visib
 # R2.46B HF3: Streamlit 1.63.0 keeps details.open true during its 500 ms
 # WAAPI close animation. Finish only the clicked navigation group's native
 # height animation; the framework's own finish handler commits the state.
-NAV_FAST_TOGGLE_HTML = """<script>
+NAV_FAST_TOGGLE_HTML = """<div data-ige-nav-fast-toggle="v2" hidden></div><script>
 (() => {
-  const selector='section[data-testid="stSidebar"] .st-key-_r220_navigation_tree [class*="st-key-_r246b_client_group_"] details';
-  const installed=Symbol.for('ige.r246b.navHeightFinish.v1');
+  // Use the outer group keys already proven by all six native browser tests.
+  // The inner expander key's placement is an implementation detail.
+  const selector=':is(.st-key-_r219_group_Climate,.st-key-_r219_group_Explore,.st-key-_r219_group_Design) details';
+  const installed=Symbol.for('ige.r246b.navHeightFinish.v2');
   if(document[installed])return;
-  document[installed]=true;
-  document.addEventListener('click',event=>{
-    const summary=event.target?.closest?.('summary');
-    const details=summary?.parentElement;
-    if(!details?.matches?.(selector))return;
-    if(typeof details.getAnimations!=='function')return;
+  const state={installed:true,clicks:0,scheduled:0,finished:0,errors:0};
+  document[installed]=state;
+  const pending=new WeakSet();
+  const admitted=details=>details?.matches?.(selector)&&!!details.closest('[data-testid="stSidebar"]');
+  function schedule(details){
+    if(!admitted(details)||pending.has(details)||typeof details.getAnimations!=='function')return;
+    pending.add(details);
+    state.scheduled++;
     let frames=0;
     const finishHeight=()=>{
-      if(!details.isConnected||!details.matches(selector))return;
+      if(!details.isConnected||!admitted(details)){pending.delete(details);return;}
       for(const animation of details.getAnimations()){
         const effect=animation.effect;
         if(effect?.target!==details||!effect.getKeyframes?.().some(frame=>'height' in frame))continue;
-        if(animation.playState==='running'||animation.playState==='pending'){
-          try{animation.finish();}catch{} // native fallback
+        if(animation.playState==='running'||animation.pending){
+          try{animation.finish();state.finished++;}catch{state.errors++;}
         }
       }
-      if(++frames<3)requestAnimationFrame(finishHeight);
+      if(++frames<4)requestAnimationFrame(finishHeight);
+      else pending.delete(details);
     };
     requestAnimationFrame(finishHeight);
+  }
+  document.addEventListener('click',event=>{
+    const summary=event.target?.closest?.('summary');
+    const details=summary?.closest?.('details');
+    if(!admitted(details))return;
+    state.clicks++;
+    schedule(details);
   },true);
+  // Streamlit also animates height when a newly selected page changes the
+  // mounted navigation row. Watch only sidebar style changes, not all app
+  // mutations. Preserve native finish callbacks and never set details.open.
+  let sidebarObserver=null;
+  function observeSidebar(){
+    const sidebar=document.querySelector('[data-testid="stSidebar"]');
+    if(!sidebar)return false;
+    sidebarObserver=new MutationObserver(records=>{
+      for(const record of records){
+        const details=record.target;
+        if(admitted(details)&&details.style?.height&&details.style?.overflow==='hidden')schedule(details);
+      }
+    });
+    sidebarObserver.observe(sidebar,{subtree:true,attributes:true,attributeFilter:['style']});
+    return true;
+  }
+  if(!observeSidebar()){
+    const mountObserver=new MutationObserver(()=>{
+      if(observeSidebar())mountObserver.disconnect();
+    });
+    mountObserver.observe(document,{subtree:true,childList:true});
+  }
 })();
 </script>"""
 
 def render_nav_style(st):
     st.html(NAV_CSS)
     if navigation_mode(st)=="client":
-        # Constant first-party script only; no external resources or inputs.
+        # Explicit non-script HTML carrier; the pinned HtmlWithJs frontend
+        # sanitizes the body and executes its trusted inline script.
         import inspect
         if "unsafe_allow_javascript" in inspect.signature(st.html).parameters:
-            st.container(key="_r246b_fast_toggle_script").html(NAV_FAST_TOGGLE_HTML,unsafe_allow_javascript=True)
+            st.sidebar.container(key="_r246b_fast_toggle_script").html(NAV_FAST_TOGGLE_HTML,unsafe_allow_javascript=True)
 
 def _nav_row(area,label,key,icon,selected,on_click,args):
     return area.button(label,key=key,icon=f":material/{icon}:",use_container_width=True,

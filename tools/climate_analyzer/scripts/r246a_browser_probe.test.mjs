@@ -107,22 +107,39 @@ test('only transient EPW connection/read timeouts allow a second live acquisitio
 });
 test('native height finisher is scoped, idempotent and preserves non-height animations',async()=>{
  const source=await fs.readFile(new URL('../epw_climate_analyzer/sidebar_layout.py',import.meta.url),'utf8');
- const match=source.match(/NAV_FAST_TOGGLE_HTML = """<script>\s*([\s\S]*?)<\/script>"""/);
+ const match=source.match(/NAV_FAST_TOGGLE_HTML = """[\s\S]*?<script>\s*([\s\S]*?)<\/script>"""/);
  assert.ok(match);
- let listener=null,installed=0,finished=0,otherFinished=0;
+ let listener=null,installed=0,finished=0,otherFinished=0,observerCallback=null;
  const frames=[];
- const document={addEventListener:(name,fn,capture)=>{assert.equal(name,'click');assert.equal(capture,true);listener=fn;installed++;}};
+ const sidebar={};
+ const document={querySelector:()=>sidebar,addEventListener:(name,fn,capture)=>{assert.equal(name,'click');assert.equal(capture,true);listener=fn;installed++;}};
  const animation={playState:'running',finish(){finished++;this.playState='finished';}};
  const other={playState:'running',finish(){otherFinished++;}};
- const details={isConnected:true,matches:()=>true,getAnimations:()=>[animation,other]};
+ const details={isConnected:true,matches:()=>true,closest:()=>sidebar,style:{height:'100px',overflow:'hidden'},getAnimations:()=>[animation,other]};
  animation.effect={target:details,getKeyframes:()=>[{height:'20px'}]};
  other.effect={target:details,getKeyframes:()=>[{opacity:1}]};
- const run=new Function('document','requestAnimationFrame',match[1]);
- run(document,cb=>frames.push(cb));run(document,cb=>frames.push(cb));
+ class Observer{constructor(cb){observerCallback=cb;}observe(node,options){assert.equal(node,sidebar);assert.deepEqual(options.attributeFilter,['style']);}}
+ const run=new Function('document','requestAnimationFrame','MutationObserver',match[1]);
+ run(document,cb=>frames.push(cb),Observer);run(document,cb=>frames.push(cb),Observer);
  assert.equal(installed,1);
- listener({target:{closest:()=>({parentElement:{matches:()=>false}})}});
+ listener({target:{closest:()=>({closest:()=>({matches:()=>false})})}});
  assert.equal(frames.length,0);
- listener({target:{closest:()=>({parentElement:details})}});
+ listener({target:{closest:()=>({closest:()=>details})}});
+ observerCallback([{target:details}]); // coalesce click and style mutation
  while(frames.length)frames.shift()();
  assert.equal(finished,1);assert.equal(otherFinished,0);
+ assert.equal(document[Symbol.for('ige.r246b.navHeightFinish.v2')].finished,1);
+ animation.playState='running';
+ observerCallback([{target:details}]); // route-driven native height resize
+ while(frames.length)frames.shift()();
+ assert.equal(finished,2);assert.equal(otherFinished,0);
+});
+test('EPW retry uses the actual assertFile helper signature',async()=>{
+ const source=await fs.readFile(new URL('./r229_browser.mjs',import.meta.url),'utf8');
+ const begin=source.indexOf('async function epwReleaseBrowser(){');
+ const end=source.indexOf('async function websiteCensusBrowser(){',begin);
+ assert.ok(begin>=0&&end>begin);
+ const route=source.slice(begin,end);
+ assert.match(route,/for\(let attempt=1;attempt<=2;attempt\+\+\)\{[\s\S]*?await assertFile\(p,'station_climate_choice_file','en',selected\)/);
+ assert.doesNotMatch(route,/assertFile\(p,'onebuilding',/);
 });
