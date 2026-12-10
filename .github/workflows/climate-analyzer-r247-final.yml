@@ -1,0 +1,233 @@
+name: Climate Analyzer R2.47 FINAL guarded activation and live deployment
+on:
+  push:
+    branches: [climate-analyzer-r247-final]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: climate-analyzer-r247-final-release
+  cancel-in-progress: false
+jobs:
+  qualified-parent:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify qualified parent, main ancestry and exact release scope
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = fcd8dc104e362e958f9f33bc4a5611028aa8f10a
+          test "$(git rev-parse origin/main)" = 1383dca3a7192adff58a3f260c99b459a6470e9e
+          git merge-base --is-ancestor origin/main HEAD
+          gh api repos/${{ github.repository }}/actions/runs/48505819152 > qualified.json
+          python3 - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          r=json.load(open("qualified.json"))
+          assert r["head_sha"]=="fcd8dc104e362e958f9f33bc4a5611028aa8f10a" and r["status"]=="completed" and r["conclusion"]=="success"
+          expected=set(["tools/climate_analyzer/epw_climate_analyzer/source_acquisition.py","tools/climate_analyzer/epw_climate_analyzer/chronological_lod.py","tools/climate_analyzer/epw_climate_analyzer/meteogram_virtual.py","tools/climate_analyzer/epw_climate_analyzer/progressive_heatmap.py","tools/climate_analyzer/tests/test_r247b_acquisition.py","tools/climate_analyzer/tests/test_r247d_virtual.py","deployment/STREAMLIT_COMMUNITY_CLOUD.md",".github/workflows/climate-analyzer-r247-final.yml","tools/climate_analyzer/tests/test_r247_final_defaults.py","deployment/r247_final_live_performance.mjs"])
+          actual=set(subprocess.check_output(["git","diff","--name-only","HEAD^","HEAD"],text=True).splitlines())
+          assert actual==expected,(actual,expected)
+          for path,flag in [["tools/climate_analyzer/epw_climate_analyzer/source_acquisition.py","IGE_R247B_SOURCE_ACQUISITION"],["tools/climate_analyzer/epw_climate_analyzer/chronological_lod.py","IGE_R247C_CHRONOLOGICAL_LOD"],["tools/climate_analyzer/epw_climate_analyzer/meteogram_virtual.py","IGE_R247D_METEOGRAM"],["tools/climate_analyzer/epw_climate_analyzer/progressive_heatmap.py","IGE_R247E_PROGRESSIVE_HEATMAP"]]:
+              old=subprocess.check_output(["git","show","HEAD^:"+path],text=True)
+              before='os.environ.get("'+flag+'","0")'
+              after='os.environ.get("'+flag+'","1")'
+              assert old.count(before)==1
+              assert Path(path).read_text()==old.replace(before,after)
+          print("Exact four-default activation, qualified ancestry PASS")
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: r247q-hf3-production-admission
+          path: qualified
+          github-token: ${{ github.token }}
+          run-id: 48505819152
+      - name: Require final HF3 receipt
+        run: |
+          python3 - <<'PY'
+          import json
+          r=json.load(open("qualified/r247q-production-admission.json"))
+          assert r["status"]=="PASS" and r["head"]=="fcd8dc104e362e958f9f33bc4a5611028aa8f10a" and r["errors"]==[]
+          assert r["gates"]==dict.fromkeys("qbcde","PASS")
+          assert len(r["swiss_operations"])==8 and set(r["swiss_operations"].values())=={"PASS"}
+          PY
+
+  full-regression:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12','3.14']
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - run: python -m pip install -r requirements.txt pytest
+      - run: python -m pytest -q tests/test_r246b_navigation_lifecycle.py tests/test_r246a_website_probe.py tests/test_r245c_heatmap_transport.py tests/test_r219_sidebar_chart_state.py tests/test_r245b_duration_compression.py tests/test_r245a_longterm_charts.py tests/test_r244f_hf3_epw_transport.py tests/test_r244f_hf2_civil_heatmap.py tests/test_r244f_compact_request.py tests/test_r235hf1_variable_table.py tests/test_r241_parameter_order.py tests/test_pressure_precipitation_contract.py tests/test_public_ux_contract.py tests/test_r244e_universal_comparison.py tests/test_r235c_measured_comparison.py tests/test_r244d_loaded_variables.py tests/test_ige_h1_station_year_ui.py tests/test_r244c_measured_progress.py tests/test_r244b_scientific_cache.py tests/test_r244a_measured_memory.py tests/test_r247q_hf1.py tests/test_r243q_hf3_native_export.py tests/test_i18n_widgets.py tests/test_r243q_integrated.py tests/test_r243c_hf3_universal_overlay.py tests/test_r243a_native_names.py tests/test_r243c_hf2_analysis_menu.py tests/test_r243c_canonical_controls.py tests/test_r243b_observed_plot_range.py tests/test_interannual_heatmaps_0_6_4.py
+      - name: Require actual production defaults without feature overrides
+        run: |
+          python -m pytest -q tests/test_r247_final_defaults.py
+          python - <<'PY'
+          import os
+          from epw_climate_analyzer import source_acquisition, chronological_lod, meteogram_virtual, progressive_heatmap
+          for key in ('IGE_R247B_SOURCE_ACQUISITION','IGE_R247C_CHRONOLOGICAL_LOD','IGE_R247D_METEOGRAM','IGE_R247E_PROGRESSIVE_HEATMAP','IGE_R246B_NAVIGATION_FRAGMENT'):
+              assert key not in os.environ, key
+          assert all(m.enabled() for m in (source_acquisition,chronological_lod,meteogram_virtual,progressive_heatmap))
+          PY
+      - run: python -m pytest -q tests --junitxml=artifacts/r235-full.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r235-regression-${{ matrix.python }}
+          path: tools/climate_analyzer/artifacts/r235-full.xml
+
+  full-interaction:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        years: [47, 100]
+        width: [390, 1280]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build cloud-compatible runtime
+        run: |
+          docker build -t r247a-runtime -f - . <<'DOCKER'
+          FROM python:3.14-slim
+          COPY tools/climate_analyzer/requirements.txt tools/climate_analyzer/requirements-cloud-constraints.txt /tmp/
+          RUN pip install --no-cache-dir -r /tmp/requirements.txt && pip check
+          WORKDIR /repo
+          DOCKER
+      - name: Actual Streamlit hourly temperature interaction
+        env:
+          YEARS: ${{ matrix.years }}
+          IGE_R247A_WIDTH: ${{ matrix.width }}
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          export EVIDENCE="$root/tools/climate_analyzer/artifacts/r245b"
+          mkdir -p "$EVIDENCE"
+          cd tools/climate_analyzer
+          npm install --no-save playwright-core@1.55.0
+          cd "$root"
+          name=r247a-app-$YEARS-$IGE_R247A_WIDTH
+          trap 'docker logs "$name" > "$EVIDENCE/streamlit.log" 2>&1 || true; docker inspect "$name" > "$EVIDENCE/docker-inspect.json" || true; docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          docker run -d --name "$name" --memory=1536m --memory-swap=1536m --network host -v "$root:/repo" -e IGE_R245B_BROWSER_YEARS="$YEARS" -e IGE_R246A_CENSUS=1 -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 r247a-runtime python -m streamlit run tools/climate_analyzer/app.py --server.headless=true --server.port=8513
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8513/_stcore/health
+          cd tools/climate_analyzer
+          IGE_R247Q_CENSUS=1 IGE_R246A_CENSUS=1 node scripts/r245b_full_interaction.mjs
+          test "$(docker inspect -f '{{.State.OOMKilled}}' "$name")" = false
+          test "$(docker inspect -f '{{.State.Running}}' "$name")" = true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r247a-app-${{ matrix.years }}-${{ matrix.width }}
+          path: |
+            tools/climate_analyzer/artifacts/r245b/
+            tools/climate_analyzer/artifacts/r246a/
+          if-no-files-found: error
+
+  default-admission:
+    needs: [qualified-parent, full-regression, full-interaction]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r247a-app-*
+          path: evidence
+      - name: Verify four default-mode application runs
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          paths=list(Path("evidence").rglob("interactions.json"))
+          assert len(paths)==4
+          seen=set()
+          for f in paths:
+              a=json.loads(f.read_text())
+              d=json.loads((f.parent/"docker-inspect.json").read_text())[0]
+              assert len(a)==9 and not d["State"]["OOMKilled"] and d["State"]["Running"]
+              assert d["HostConfig"]["Memory"]==1536*1024**2
+              assert not any(e.split("=")[0] in {"IGE_R247B_SOURCE_ACQUISITION","IGE_R247C_CHRONOLOGICAL_LOD","IGE_R247D_METEOGRAM","IGE_R247E_PROGRESSIVE_HEATMAP"} for e in d["Config"]["Env"])
+              seen.add((a[0]["browser_memory"]["viewport"],a[0]["rows"]))
+              for x in a:
+                  if x["view"]=="Heat map":
+                      assert x["calendar"]["matrix_parity"]=="PASS" and x["calendar"]["progressive"]["mode"]=="monthly"
+          assert seen=={(390,411456),(1280,411456),(390,876600),(1280,876600)}
+          print("Default-mode real application interaction: 4/4 PASS")
+          PY
+
+  cumulative-merge:
+    needs: [default-admission]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fast-forward existing main only after all activation gates pass
+        env:
+          HEAD: ${{ github.sha }}
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          test "$REF" = refs/heads/climate-analyzer-r247-final
+          test "$(git rev-parse HEAD)" = "$HEAD"
+          git fetch origin main
+          actual="$(git rev-parse origin/main)"
+          if [ "$actual" != "$HEAD" ]; then
+            test "$actual" = 1383dca3a7192adff58a3f260c99b459a6470e9e
+            git merge-base --is-ancestor "$actual" "$HEAD"
+            git push origin "$HEAD:refs/heads/main"
+          fi
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$HEAD"
+          python3 -c 'import json,os; print(json.dumps({"status":"PASS","main":os.environ["HEAD"],"method":"non-forced fast-forward"},indent=2))' | tee merge-receipt.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r247-final-merge
+          path: merge-receipt.json
+
+  live-production:
+    needs: [cumulative-merge]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TARGET_URL: https://building-climate-analyzer.streamlit.app/
+      AUDIT_OUTPUT_DIR: artifacts/r247-final/live-audit
+      CHROME_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save playwright-core@1.55.0 axe-core@4.10.3
+      - name: Verify deployed source fingerprint and actual desktop/mobile UI
+        run: node deployment/live_browser_audit.mjs
+      - name: Measure hosted runtime startup and real catalogue activation
+        run: node deployment/r247_final_live_performance.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r247-final-live-production
+          path: artifacts/r247-final/
+          if-no-files-found: error

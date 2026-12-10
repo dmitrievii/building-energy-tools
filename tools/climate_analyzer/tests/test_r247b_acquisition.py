@@ -39,8 +39,11 @@ def test_cache_exact_identity_corruption_expiry_and_failure(tmp_path,monkeypatch
         s.source_bytes("dwd",URL,None,100,download)
         assert b["receipt"]["network_requests"]==1
 
-def test_transport_limit_and_candidate_default(monkeypatch):
+def test_transport_limit_and_production_default(monkeypatch,tmp_path):
     monkeypatch.delenv("IGE_R247B_SOURCE_ACQUISITION",raising=False)
+    monkeypatch.setenv("IGE_R247B_SOURCE_CACHE",str(tmp_path))
+    with s.source_scope() as scope:assert scope is not None
+    monkeypatch.setenv("IGE_R247B_SOURCE_ACQUISITION","0")
     with s.source_scope() as scope:assert scope is None
     with s.source_scope(force=True):
         assert s.collect_chunks(iter([b"abc",b"def"]),6)==b"abcdef"

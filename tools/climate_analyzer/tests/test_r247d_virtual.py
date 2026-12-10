@@ -40,6 +40,8 @@ def test_independent_page_build_and_full_window(monkeypatch):
         expected=fields[str(i)].values.loc[lambda x:(x.index>=detail.start)&(x.index<detail.end)]
         assert [pd.Timestamp(t) for t in f.data[0].x if t is not None]==list(expected.index)
     monkeypatch.delenv("IGE_R247D_METEOGRAM",raising=False)
+    assert v.supports(specs,fields,"Multi-panel meteogram")
+    monkeypatch.setenv("IGE_R247D_METEOGRAM","0")
     assert not v.supports(specs,fields,"Multi-panel meteogram")
     with pytest.raises(ValueError):v.Page(1,3,6)
 

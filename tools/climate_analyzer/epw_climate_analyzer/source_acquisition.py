@@ -24,7 +24,7 @@ _SCOPE=ContextVar("r247b_source_scope",default=None)
 _LOCK=RLock()
 
 def enabled():
-    return os.environ.get("IGE_R247B_SOURCE_ACQUISITION","0")=="1"
+    return os.environ.get("IGE_R247B_SOURCE_ACQUISITION","1")=="1"
 
 def current():
     return _SCOPE.get()

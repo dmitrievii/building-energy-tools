@@ -15,7 +15,7 @@ MAX_PANELS=2
 EXACT_PANEL_LIMIT=4800
 
 def enabled():
-    return os.environ.get("IGE_R247D_METEOGRAM","0")=="1"
+    return os.environ.get("IGE_R247D_METEOGRAM","1")=="1"
 
 def native_specs(specs,fields):
     # All selected records must have native reference authority. The old

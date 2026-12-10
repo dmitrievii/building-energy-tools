@@ -16,7 +16,7 @@ MAX_DETAIL_DAYS=1830
 MAX_OVERVIEW_MONTHS=2400
 
 def enabled():
-    return os.environ.get("IGE_R247E_PROGRESSIVE_HEATMAP","0")=="1"
+    return os.environ.get("IGE_R247E_PROGRESSIVE_HEATMAP","1")=="1"
 
 def candidate(fig):
     if not enabled():return None

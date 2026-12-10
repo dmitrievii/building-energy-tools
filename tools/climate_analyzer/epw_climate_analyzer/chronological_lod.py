@@ -15,7 +15,7 @@ MIN_BINS=200
 FIXED={"10min":10,"hourly":60,"daily":1440}
 
 def enabled():
-    return os.environ.get("IGE_R247C_CHRONOLOGICAL_LOD","0")=="1"
+    return os.environ.get("IGE_R247C_CHRONOLOGICAL_LOD","1")=="1"
 
 @dataclass(frozen=True)
 class View:
