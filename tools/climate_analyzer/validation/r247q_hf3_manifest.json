@@ -1,0 +1,2598 @@
+{
+  "sources": {
+    "q": {
+      "id": 48411886780,
+      "sha": "52002c88d4d8ab919537c69439f43a9e01274981",
+      "conclusion": "failure",
+      "total_jobs": 131,
+      "jobs": [
+        {
+          "id": 148689438695,
+          "name": "census-harness-contract",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439214,
+          "name": "comparison-browser",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439216,
+          "name": "live-resolution-matrix (meteoswiss)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439328,
+          "name": "full-interaction (47, 390)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439344,
+          "name": "epw-release-browser",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439345,
+          "name": "localization-census",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439351,
+          "name": "d-ui-rollback (390)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439376,
+          "name": "prior-mem-perf-r11-endurance",
+          "conclusion": "failure"
+        },
+        {
+          "id": 148689439380,
+          "name": "prior-ci-quality-gates",
+          "conclusion": "failure"
+        },
+        {
+          "id": 148689439399,
+          "name": "d-ui-rollback (1280)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439417,
+          "name": "full-interaction (100, 390)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439423,
+          "name": "live (geosphere, annual)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439451,
+          "name": "c-ui (390)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439452,
+          "name": "e-paired-browser (100, 1280)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439467,
+          "name": "live (meteoswiss, monthly)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439482,
+          "name": "live (geosphere, 10min)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439490,
+          "name": "prior-r143-persistent-lifecycle (0)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439508,
+          "name": "live (dwd, 10min)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439510,
+          "name": "live (meteoswiss, 10min)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439530,
+          "name": "prior-r143-persistent-lifecycle (1)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439567,
+          "name": "live (geosphere, hourly)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439579,
+          "name": "c-ui (1280)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439584,
+          "name": "prior-chart-presentation-smoke-browser-presentation-smoke",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439586,
+          "name": "full-interaction (47, 1280)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439589,
+          "name": "e-paired-browser (47, 390)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439592,
+          "name": "live (dwd, daily)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439605,
+          "name": "live (dwd, monthly)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439618,
+          "name": "prior-geosphere-precip-snow-live-smoke-provider-backed-live-smoke",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439664,
+          "name": "website-navigation-census (1280)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439671,
+          "name": "cloud-bounded-browser",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439687,
+          "name": "live (geosphere, monthly)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439696,
+          "name": "live (meteoswiss, hourly)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439722,
+          "name": "live (dwd, hourly)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439742,
+          "name": "live (geosphere, daily)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439750,
+          "name": "prior-mem-perf-r11-footprint",
+          "conclusion": "failure"
+        },
+        {
+          "id": 148689439761,
+          "name": "full-interaction (100, 1280)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439762,
+          "name": "prior-live-audit-live-audit",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439763,
+          "name": "d-ui (390)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439794,
+          "name": "prior-r143-parity-lifecycle (0)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439808,
+          "name": "d-ui (1280)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439816,
+          "name": "prior-r14-pilot-lifecycle",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439823,
+          "name": "live-resolution-matrix (geosphere)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439845,
+          "name": "website-navigation-census (390)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439851,
+          "name": "live-resolution-matrix (dwd)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439895,
+          "name": "e-paired-browser (100, 390)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439926,
+          "name": "live (dwd, annual)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439951,
+          "name": "d-scale (47, hourly, 3)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439962,
+          "name": "full-regression (3.12)",
+          "conclusion": "failure"
+        },
+        {
+          "id": 148689439975,
+          "name": "e-paired-browser (47, 1280)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689439981,
+          "name": "full-regression (3.14)",
+          "conclusion": "failure"
+        },
+        {
+          "id": 148689440020,
+          "name": "shared-browser (AUT)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440086,
+          "name": "synthetic (monthly, 10)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440090,
+          "name": "shared-browser (DEU)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440150,
+          "name": "synthetic (monthly, 25)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440152,
+          "name": "prior-r143-parity-lifecycle (1)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440153,
+          "name": "shared-browser (CHE)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440192,
+          "name": "synthetic (hourly, 100)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440227,
+          "name": "synthetic (monthly, 1)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440244,
+          "name": "synthetic (daily, 47)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440253,
+          "name": "synthetic (daily, 25)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440255,
+          "name": "synthetic (annual, 1)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440304,
+          "name": "synthetic (hourly, 47)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440358,
+          "name": "d-scale (47, 10min, 6)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440384,
+          "name": "d-scale (100, hourly, 6)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440392,
+          "name": "synthetic (annual, 47)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440396,
+          "name": "c-scale (47, hourly, 3)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440416,
+          "name": "synthetic (10min, 1)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440417,
+          "name": "d-scale (47, hourly, 6)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440438,
+          "name": "synthetic (hourly, 10)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440446,
+          "name": "d-scale (47, hourly, 27)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440490,
+          "name": "synthetic (annual, 10)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440529,
+          "name": "d-scale (47, 10min, 2)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440542,
+          "name": "synthetic (daily, 1)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440552,
+          "name": "synthetic (10min, 100)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440568,
+          "name": "synthetic (annual, 100)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440575,
+          "name": "synthetic (10min, 10)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440592,
+          "name": "synthetic (monthly, 100)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440594,
+          "name": "c-scale (47, 10min, 1)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440597,
+          "name": "live (meteoswiss, daily)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440599,
+          "name": "synthetic (hourly, 1)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440622,
+          "name": "synthetic (hourly, 25)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440648,
+          "name": "synthetic (daily, 10)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440656,
+          "name": "c-scale (47, hourly, 1)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440697,
+          "name": "c-scale (47, 10min, 2)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440752,
+          "name": "synthetic (10min, 47)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440766,
+          "name": "c-scale (47, hourly, 2)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440769,
+          "name": "synthetic (daily, 100)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440772,
+          "name": "c-scale (100, hourly, 2)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440783,
+          "name": "synthetic (annual, 25)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440785,
+          "name": "synthetic (10min, 25)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689440850,
+          "name": "synthetic (monthly, 47)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689441304,
+          "name": "b-acquisition (geosphere, daily, 1, 2)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689441329,
+          "name": "b-acquisition (geosphere, hourly, 47, 20)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689441381,
+          "name": "b-acquisition (geosphere, hourly, 47, 10)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689441384,
+          "name": "b-acquisition (geosphere, 10min, 1, 2)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689441403,
+          "name": "b-acquisition (dwd, monthly, 1, 2)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689441410,
+          "name": "b-acquisition (geosphere, hourly, 1, 2)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689441450,
+          "name": "b-acquisition (dwd, hourly, 1, 2)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689441454,
+          "name": "b-acquisition (dwd, annual, 1, 2)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689441455,
+          "name": "b-acquisition (geosphere, hourly, 47, 2)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689441459,
+          "name": "b-acquisition (dwd, 10min, 1, 2)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689441514,
+          "name": "b-acquisition (geosphere, monthly, 1, 2)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689441517,
+          "name": "b-acquisition (geosphere, annual, 1, 2)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689441626,
+          "name": "b-acquisition (geosphere, hourly, 47, all)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689441676,
+          "name": "c-scale (100, hourly, 1)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689441679,
+          "name": "b-acquisition (geosphere, 10min, 47, 2)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689441689,
+          "name": "b-acquisition (dwd, hourly, 47, 2)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689441773,
+          "name": "b-acquisition (dwd, daily, 1, 2)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689442690,
+          "name": "live (meteoswiss, annual)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689445755,
+          "name": "b-acquisition (meteoswiss, 10min, 1, 2)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689445826,
+          "name": "b-acquisition (dwd, hourly, 47, all)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689445843,
+          "name": "b-acquisition (dwd, 10min, 47, 2)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689445860,
+          "name": "b-acquisition (meteoswiss, hourly, 1, 2)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689445897,
+          "name": "b-acquisition (dwd, hourly, 47, 10)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689445910,
+          "name": "b-acquisition (meteoswiss, daily, 1, 2)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689445924,
+          "name": "b-acquisition (meteoswiss, hourly, 47, 2)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689445928,
+          "name": "b-acquisition (dwd, hourly, 47, 20)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689445943,
+          "name": "b-acquisition (meteoswiss, annual, 1, 2)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689446031,
+          "name": "b-acquisition (meteoswiss, monthly, 1, 2)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689451751,
+          "name": "b-acquisition (meteoswiss, hourly, 47, all)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689451819,
+          "name": "b-acquisition (meteoswiss, 10min, 47, 2)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689451826,
+          "name": "b-acquisition (meteoswiss, hourly, 47, 20)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148689453105,
+          "name": "b-acquisition (meteoswiss, hourly, 47, 10)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148695182797,
+          "name": "prior-r143-parity-compare",
+          "conclusion": "success"
+        },
+        {
+          "id": 148695954892,
+          "name": "e-admission",
+          "conclusion": "failure"
+        },
+        {
+          "id": 148698501293,
+          "name": "navigation-performance-admission",
+          "conclusion": "success"
+        },
+        {
+          "id": 148698580195,
+          "name": "c-admission",
+          "conclusion": "failure"
+        },
+        {
+          "id": 148698611133,
+          "name": "d-admission",
+          "conclusion": "failure"
+        },
+        {
+          "id": 148705534061,
+          "name": "census-admission",
+          "conclusion": "failure"
+        },
+        {
+          "id": 148708977428,
+          "name": "b-admission",
+          "conclusion": "failure"
+        },
+        {
+          "id": 148709167994,
+          "name": "production-admission",
+          "conclusion": "failure"
+        }
+      ],
+      "total_artifacts": 126
+    },
+    "hf1": {
+      "id": 48424853668,
+      "sha": "5a482b9471e5b78b94e8d83c3bb1ed571aeda13d",
+      "conclusion": "failure",
+      "total_jobs": 53,
+      "jobs": [
+        {
+          "id": 148735587367,
+          "name": "reuse-evidence",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735587800,
+          "name": "prior-mem-perf-r11-endurance",
+          "conclusion": "failure"
+        },
+        {
+          "id": 148735587808,
+          "name": "full-regression (3.12)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735587893,
+          "name": "synthetic (10min, 100)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735587894,
+          "name": "prior-mem-perf-r11-footprint",
+          "conclusion": "failure"
+        },
+        {
+          "id": 148735587895,
+          "name": "synthetic (daily, 1)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735587898,
+          "name": "synthetic (hourly, 100)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735587923,
+          "name": "live (geosphere, 10min)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735587957,
+          "name": "synthetic (10min, 47)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735587973,
+          "name": "synthetic (hourly, 10)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735587983,
+          "name": "prior-ci-quality-gates",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735587988,
+          "name": "synthetic (hourly, 25)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588015,
+          "name": "synthetic (10min, 1)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588045,
+          "name": "synthetic (daily, 100)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588047,
+          "name": "synthetic (monthly, 1)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588050,
+          "name": "census-harness-contract",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588051,
+          "name": "synthetic (monthly, 10)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588081,
+          "name": "full-regression (3.14)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588084,
+          "name": "synthetic (hourly, 47)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588104,
+          "name": "synthetic (monthly, 100)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588121,
+          "name": "synthetic (daily, 25)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588124,
+          "name": "synthetic (annual, 47)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588155,
+          "name": "synthetic (annual, 10)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588179,
+          "name": "synthetic (daily, 10)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588184,
+          "name": "synthetic (monthly, 47)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588185,
+          "name": "synthetic (annual, 100)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588197,
+          "name": "synthetic (monthly, 25)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588214,
+          "name": "synthetic (annual, 25)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588230,
+          "name": "synthetic (daily, 47)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588274,
+          "name": "live (dwd, monthly)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588360,
+          "name": "live (meteoswiss, 10min)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588371,
+          "name": "live (meteoswiss, hourly)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588409,
+          "name": "live (geosphere, annual)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588469,
+          "name": "live (meteoswiss, monthly)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588478,
+          "name": "live (geosphere, monthly)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588506,
+          "name": "live (dwd, 10min)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588530,
+          "name": "live (geosphere, daily)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588537,
+          "name": "live (geosphere, hourly)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588561,
+          "name": "live (dwd, annual)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588578,
+          "name": "synthetic (10min, 25)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588600,
+          "name": "live (dwd, daily)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588619,
+          "name": "live (dwd, hourly)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588622,
+          "name": "live (meteoswiss, daily)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588623,
+          "name": "synthetic (annual, 1)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588781,
+          "name": "synthetic (hourly, 1)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735588783,
+          "name": "synthetic (10min, 10)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148735591501,
+          "name": "live (meteoswiss, annual)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148747905974,
+          "name": "c-admission",
+          "conclusion": "failure"
+        },
+        {
+          "id": 148747906022,
+          "name": "b-admission",
+          "conclusion": "failure"
+        },
+        {
+          "id": 148747906068,
+          "name": "e-admission",
+          "conclusion": "failure"
+        },
+        {
+          "id": 148747906099,
+          "name": "d-admission",
+          "conclusion": "failure"
+        },
+        {
+          "id": 148749593556,
+          "name": "census-admission",
+          "conclusion": "failure"
+        },
+        {
+          "id": 148749793082,
+          "name": "production-admission",
+          "conclusion": "failure"
+        }
+      ],
+      "total_artifacts": 51
+    },
+    "hf2": {
+      "id": 48425909741,
+      "sha": "9e8c3bf1c833d358eaa81485e04d8c79abf09b5c",
+      "conclusion": "success",
+      "total_jobs": 5,
+      "jobs": [
+        {
+          "id": 148739356488,
+          "name": "contract (3.12)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148739356791,
+          "name": "prior-mem-perf-r11-endurance",
+          "conclusion": "success"
+        },
+        {
+          "id": 148739356822,
+          "name": "prior-mem-perf-r11-footprint",
+          "conclusion": "success"
+        },
+        {
+          "id": 148739356889,
+          "name": "contract (3.14)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148743117453,
+          "name": "targeted-admission",
+          "conclusion": "success"
+        }
+      ],
+      "total_artifacts": 3
+    },
+    "baseline": {
+      "id": 48317473441,
+      "sha": "29f7a51d7e6d8242a26db469d04a499e89862284",
+      "conclusion": "success",
+      "total_jobs": 8,
+      "jobs": [
+        {
+          "id": 148350651219,
+          "name": "contract (3.12)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148350651683,
+          "name": "live (meteoswiss, 10min)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148350651741,
+          "name": "live (meteoswiss, annual)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148350651773,
+          "name": "live (meteoswiss, hourly)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148350651861,
+          "name": "contract (3.14)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148350652076,
+          "name": "live (meteoswiss, monthly)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148350652108,
+          "name": "live (meteoswiss, daily)",
+          "conclusion": "success"
+        },
+        {
+          "id": 148354724957,
+          "name": "census-admission",
+          "conclusion": "success"
+        }
+      ],
+      "total_artifacts": 6
+    }
+  },
+  "entries": [
+    {
+      "name": "r247a-synthetic-10min-1",
+      "group": "census",
+      "source": "hf1",
+      "job": "synthetic (10min, 1)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588015,
+        "artifact_id": 16344796520,
+        "digest": "sha256:5ba5cb2c6333a6600eae7dec890cf5ad81cbd4b0d46c07d06f7b872382abeccf"
+      },
+      "job_id": 148735588015,
+      "artifact_id": 16344796520,
+      "digest": "sha256:5ba5cb2c6333a6600eae7dec890cf5ad81cbd4b0d46c07d06f7b872382abeccf"
+    },
+    {
+      "name": "r247a-synthetic-10min-10",
+      "group": "census",
+      "source": "hf1",
+      "job": "synthetic (10min, 10)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588783,
+        "artifact_id": 16344737544,
+        "digest": "sha256:1b49b2639779558cba1fab4bd93fdc66fe4f685a5660c6e4aae5ee876967d679"
+      },
+      "job_id": 148735588783,
+      "artifact_id": 16344737544,
+      "digest": "sha256:1b49b2639779558cba1fab4bd93fdc66fe4f685a5660c6e4aae5ee876967d679"
+    },
+    {
+      "name": "r247a-synthetic-10min-25",
+      "group": "census",
+      "source": "hf1",
+      "job": "synthetic (10min, 25)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588578,
+        "artifact_id": 16344222781,
+        "digest": "sha256:8792a51aac43b84b933d9d3f11ddd79584133f612d0465a562d49cf8d251e124"
+      },
+      "job_id": 148735588578,
+      "artifact_id": 16344222781,
+      "digest": "sha256:8792a51aac43b84b933d9d3f11ddd79584133f612d0465a562d49cf8d251e124"
+    },
+    {
+      "name": "r247a-synthetic-10min-47",
+      "group": "census",
+      "source": "hf1",
+      "job": "synthetic (10min, 47)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735587957,
+        "artifact_id": 16345246597,
+        "digest": "sha256:236ed0434a2de54bfcabaf1debb66c98eaec36ec09d0bf8621fcb26b69838df0"
+      },
+      "job_id": 148735587957,
+      "artifact_id": 16345246597,
+      "digest": "sha256:236ed0434a2de54bfcabaf1debb66c98eaec36ec09d0bf8621fcb26b69838df0"
+    },
+    {
+      "name": "r247a-synthetic-10min-100",
+      "group": "census",
+      "source": "hf1",
+      "job": "synthetic (10min, 100)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735587893,
+        "artifact_id": 16342829421,
+        "digest": "sha256:2de593463a4494039960190fc4ee449bd043815d0090104314eabc35cd56309a"
+      },
+      "job_id": 148735587893,
+      "artifact_id": 16342829421,
+      "digest": "sha256:2de593463a4494039960190fc4ee449bd043815d0090104314eabc35cd56309a"
+    },
+    {
+      "name": "r247a-synthetic-hourly-1",
+      "group": "census",
+      "source": "hf1",
+      "job": "synthetic (hourly, 1)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588781,
+        "artifact_id": 16345416352,
+        "digest": "sha256:b16b56e4c3f484a790f21083c1c67cd3612814efc16abd587a2078ecd0219fbb"
+      },
+      "job_id": 148735588781,
+      "artifact_id": 16345416352,
+      "digest": "sha256:b16b56e4c3f484a790f21083c1c67cd3612814efc16abd587a2078ecd0219fbb"
+    },
+    {
+      "name": "r247a-synthetic-hourly-10",
+      "group": "census",
+      "source": "hf1",
+      "job": "synthetic (hourly, 10)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735587973,
+        "artifact_id": 16345305486,
+        "digest": "sha256:c49cfeb2ce8465464afbfa6b9299a9683fd49907f2d7b040eedf7c62379ec7a6"
+      },
+      "job_id": 148735587973,
+      "artifact_id": 16345305486,
+      "digest": "sha256:c49cfeb2ce8465464afbfa6b9299a9683fd49907f2d7b040eedf7c62379ec7a6"
+    },
+    {
+      "name": "r247a-synthetic-hourly-25",
+      "group": "census",
+      "source": "hf1",
+      "job": "synthetic (hourly, 25)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735587988,
+        "artifact_id": 16345380314,
+        "digest": "sha256:bd5014723e1ae5ec7efcb977b4a2724143e7356d51d3f743c11bc77e27000392"
+      },
+      "job_id": 148735587988,
+      "artifact_id": 16345380314,
+      "digest": "sha256:bd5014723e1ae5ec7efcb977b4a2724143e7356d51d3f743c11bc77e27000392"
+    },
+    {
+      "name": "r247a-synthetic-hourly-47",
+      "group": "census",
+      "source": "hf1",
+      "job": "synthetic (hourly, 47)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588084,
+        "artifact_id": 16344536130,
+        "digest": "sha256:31dfaf604018eba64bbe0b685f75ce114a49a8ab5fd8ed1f97a4be4c7ee90b98"
+      },
+      "job_id": 148735588084,
+      "artifact_id": 16344536130,
+      "digest": "sha256:31dfaf604018eba64bbe0b685f75ce114a49a8ab5fd8ed1f97a4be4c7ee90b98"
+    },
+    {
+      "name": "r247a-synthetic-hourly-100",
+      "group": "census",
+      "source": "hf1",
+      "job": "synthetic (hourly, 100)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735587898,
+        "artifact_id": 16344611159,
+        "digest": "sha256:4cf9d738ad1f558464b9ad56c6abaf90ec95d377ac0115386544b29bbed424b8"
+      },
+      "job_id": 148735587898,
+      "artifact_id": 16344611159,
+      "digest": "sha256:4cf9d738ad1f558464b9ad56c6abaf90ec95d377ac0115386544b29bbed424b8"
+    },
+    {
+      "name": "r247a-synthetic-daily-1",
+      "group": "census",
+      "source": "hf1",
+      "job": "synthetic (daily, 1)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735587895,
+        "artifact_id": 16342239647,
+        "digest": "sha256:a75057e28864e8fa8f59819562b274b1e117e6b725cd4815353241ee151f5d2d"
+      },
+      "job_id": 148735587895,
+      "artifact_id": 16342239647,
+      "digest": "sha256:a75057e28864e8fa8f59819562b274b1e117e6b725cd4815353241ee151f5d2d"
+    },
+    {
+      "name": "r247a-synthetic-daily-10",
+      "group": "census",
+      "source": "hf1",
+      "job": "synthetic (daily, 10)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588179,
+        "artifact_id": 16343478873,
+        "digest": "sha256:18a3fa46810f60190f8b4f1116c33e6d8eaee877f2a5b8dd6d0f648824318f4c"
+      },
+      "job_id": 148735588179,
+      "artifact_id": 16343478873,
+      "digest": "sha256:18a3fa46810f60190f8b4f1116c33e6d8eaee877f2a5b8dd6d0f648824318f4c"
+    },
+    {
+      "name": "r247a-synthetic-daily-25",
+      "group": "census",
+      "source": "hf1",
+      "job": "synthetic (daily, 25)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588121,
+        "artifact_id": 16342319516,
+        "digest": "sha256:2ddfd4fce0ce606bdb9273fa72d0d78521a0df7a81bd9850c72546c9015114db"
+      },
+      "job_id": 148735588121,
+      "artifact_id": 16342319516,
+      "digest": "sha256:2ddfd4fce0ce606bdb9273fa72d0d78521a0df7a81bd9850c72546c9015114db"
+    },
+    {
+      "name": "r247a-synthetic-daily-47",
+      "group": "census",
+      "source": "hf1",
+      "job": "synthetic (daily, 47)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588230,
+        "artifact_id": 16343479291,
+        "digest": "sha256:efa0f4b090c43ea9eef5f05c4b9bd1af793805ed68e8c44b4dda13922e179884"
+      },
+      "job_id": 148735588230,
+      "artifact_id": 16343479291,
+      "digest": "sha256:efa0f4b090c43ea9eef5f05c4b9bd1af793805ed68e8c44b4dda13922e179884"
+    },
+    {
+      "name": "r247a-synthetic-daily-100",
+      "group": "census",
+      "source": "hf1",
+      "job": "synthetic (daily, 100)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588045,
+        "artifact_id": 16342614926,
+        "digest": "sha256:3e1f3859f26c2efe5ca57f9d3d421b7a3680d3bf6be07cec34474805fb1a137f"
+      },
+      "job_id": 148735588045,
+      "artifact_id": 16342614926,
+      "digest": "sha256:3e1f3859f26c2efe5ca57f9d3d421b7a3680d3bf6be07cec34474805fb1a137f"
+    },
+    {
+      "name": "r247a-synthetic-monthly-1",
+      "group": "census",
+      "source": "hf1",
+      "job": "synthetic (monthly, 1)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588047,
+        "artifact_id": 16344387620,
+        "digest": "sha256:2022b21e24546820372c49b6f3e1e8ad2bd9a662b64d26d5318d0b4c9b2add26"
+      },
+      "job_id": 148735588047,
+      "artifact_id": 16344387620,
+      "digest": "sha256:2022b21e24546820372c49b6f3e1e8ad2bd9a662b64d26d5318d0b4c9b2add26"
+    },
+    {
+      "name": "r247a-synthetic-monthly-10",
+      "group": "census",
+      "source": "hf1",
+      "job": "synthetic (monthly, 10)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588051,
+        "artifact_id": 16344172499,
+        "digest": "sha256:df11ad5f9d2c301212fcba1504570668edda261ca186cdb77503811124658b4d"
+      },
+      "job_id": 148735588051,
+      "artifact_id": 16344172499,
+      "digest": "sha256:df11ad5f9d2c301212fcba1504570668edda261ca186cdb77503811124658b4d"
+    },
+    {
+      "name": "r247a-synthetic-monthly-25",
+      "group": "census",
+      "source": "hf1",
+      "job": "synthetic (monthly, 25)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588197,
+        "artifact_id": 16345080217,
+        "digest": "sha256:9faa7850e07e38f6021676782bc88eb0d1062c993ccb9e012cc4dd0609248fd7"
+      },
+      "job_id": 148735588197,
+      "artifact_id": 16345080217,
+      "digest": "sha256:9faa7850e07e38f6021676782bc88eb0d1062c993ccb9e012cc4dd0609248fd7"
+    },
+    {
+      "name": "r247a-synthetic-monthly-47",
+      "group": "census",
+      "source": "hf1",
+      "job": "synthetic (monthly, 47)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588184,
+        "artifact_id": 16345261548,
+        "digest": "sha256:3eaee7626367f877f260a701f7d6f856eb090922be01d397bbcc6adebfd727f1"
+      },
+      "job_id": 148735588184,
+      "artifact_id": 16345261548,
+      "digest": "sha256:3eaee7626367f877f260a701f7d6f856eb090922be01d397bbcc6adebfd727f1"
+    },
+    {
+      "name": "r247a-synthetic-monthly-100",
+      "group": "census",
+      "source": "hf1",
+      "job": "synthetic (monthly, 100)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588104,
+        "artifact_id": 16345345809,
+        "digest": "sha256:5a961e9f93cd96655d06b55b5fcc0bce7bf69b602fe4e608e80f8548ec7f0268"
+      },
+      "job_id": 148735588104,
+      "artifact_id": 16345345809,
+      "digest": "sha256:5a961e9f93cd96655d06b55b5fcc0bce7bf69b602fe4e608e80f8548ec7f0268"
+    },
+    {
+      "name": "r247a-synthetic-annual-1",
+      "group": "census",
+      "source": "hf1",
+      "job": "synthetic (annual, 1)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588623,
+        "artifact_id": 16344466219,
+        "digest": "sha256:ad578fae12cd7f835c96ff238280e93fa337a31e943b8f6f5bf1420a4784afcc"
+      },
+      "job_id": 148735588623,
+      "artifact_id": 16344466219,
+      "digest": "sha256:ad578fae12cd7f835c96ff238280e93fa337a31e943b8f6f5bf1420a4784afcc"
+    },
+    {
+      "name": "r247a-synthetic-annual-10",
+      "group": "census",
+      "source": "hf1",
+      "job": "synthetic (annual, 10)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588155,
+        "artifact_id": 16344262363,
+        "digest": "sha256:07c9c94b024ac839d46fe53a1528b69ffab664a3c1b5cabab8dbd8f1d08ef735"
+      },
+      "job_id": 148735588155,
+      "artifact_id": 16344262363,
+      "digest": "sha256:07c9c94b024ac839d46fe53a1528b69ffab664a3c1b5cabab8dbd8f1d08ef735"
+    },
+    {
+      "name": "r247a-synthetic-annual-25",
+      "group": "census",
+      "source": "hf1",
+      "job": "synthetic (annual, 25)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588214,
+        "artifact_id": 16342239625,
+        "digest": "sha256:79ca5e2f69dcf6b33492fd050ef1a51bfb588f0f0ccd916b511d1c8b23c1e865"
+      },
+      "job_id": 148735588214,
+      "artifact_id": 16342239625,
+      "digest": "sha256:79ca5e2f69dcf6b33492fd050ef1a51bfb588f0f0ccd916b511d1c8b23c1e865"
+    },
+    {
+      "name": "r247a-synthetic-annual-47",
+      "group": "census",
+      "source": "hf1",
+      "job": "synthetic (annual, 47)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588124,
+        "artifact_id": 16345211461,
+        "digest": "sha256:c39d1f5844ac3879f836ee15565a5e5847c98084c674b59a51aa4c800597e0c3"
+      },
+      "job_id": 148735588124,
+      "artifact_id": 16345211461,
+      "digest": "sha256:c39d1f5844ac3879f836ee15565a5e5847c98084c674b59a51aa4c800597e0c3"
+    },
+    {
+      "name": "r247a-synthetic-annual-100",
+      "group": "census",
+      "source": "hf1",
+      "job": "synthetic (annual, 100)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588185,
+        "artifact_id": 16344269531,
+        "digest": "sha256:6c0e1767eba753a6e0e354d6191b06321c05ca2501eadb2222934e036aca7c2f"
+      },
+      "job_id": 148735588185,
+      "artifact_id": 16344269531,
+      "digest": "sha256:6c0e1767eba753a6e0e354d6191b06321c05ca2501eadb2222934e036aca7c2f"
+    },
+    {
+      "name": "r247a-live-geosphere-10min",
+      "group": "census",
+      "source": "hf1",
+      "job": "live (geosphere, 10min)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735587923,
+        "artifact_id": 16344853607,
+        "digest": "sha256:5f68f0b7a5e92d26abd26f7fbf71e7b3a80819aa0596f31d165d3249ed44fd9b"
+      },
+      "job_id": 148735587923,
+      "artifact_id": 16344853607,
+      "digest": "sha256:5f68f0b7a5e92d26abd26f7fbf71e7b3a80819aa0596f31d165d3249ed44fd9b"
+    },
+    {
+      "name": "r247a-live-geosphere-hourly",
+      "group": "census",
+      "source": "hf1",
+      "job": "live (geosphere, hourly)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588537,
+        "artifact_id": 16344473347,
+        "digest": "sha256:2c3723275b00f0af237c43857871aebe5ca542809b62b369ddf33135575c5141"
+      },
+      "job_id": 148735588537,
+      "artifact_id": 16344473347,
+      "digest": "sha256:2c3723275b00f0af237c43857871aebe5ca542809b62b369ddf33135575c5141"
+    },
+    {
+      "name": "r247a-live-geosphere-daily",
+      "group": "census",
+      "source": "hf1",
+      "job": "live (geosphere, daily)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588530,
+        "artifact_id": 16345051015,
+        "digest": "sha256:6e21c91ada70d507de11cad525ff6f1f50aed7c5f52f941e65ac937e15e3a112"
+      },
+      "job_id": 148735588530,
+      "artifact_id": 16345051015,
+      "digest": "sha256:6e21c91ada70d507de11cad525ff6f1f50aed7c5f52f941e65ac937e15e3a112"
+    },
+    {
+      "name": "r247a-live-geosphere-monthly",
+      "group": "census",
+      "source": "hf1",
+      "job": "live (geosphere, monthly)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588478,
+        "artifact_id": 16342714463,
+        "digest": "sha256:7b0b18c8dd48139f0109a5f7eb9288d84e924fb89f3215ba85d559a6adfbf015"
+      },
+      "job_id": 148735588478,
+      "artifact_id": 16342714463,
+      "digest": "sha256:7b0b18c8dd48139f0109a5f7eb9288d84e924fb89f3215ba85d559a6adfbf015"
+    },
+    {
+      "name": "r247a-live-geosphere-annual",
+      "group": "census",
+      "source": "hf1",
+      "job": "live (geosphere, annual)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588409,
+        "artifact_id": 16345475163,
+        "digest": "sha256:26fd8a534a7abfb4b560c996123a4e297b488324a105e31d2390153e730cf79f"
+      },
+      "job_id": 148735588409,
+      "artifact_id": 16345475163,
+      "digest": "sha256:26fd8a534a7abfb4b560c996123a4e297b488324a105e31d2390153e730cf79f"
+    },
+    {
+      "name": "r247a-live-dwd-10min",
+      "group": "census",
+      "source": "hf1",
+      "job": "live (dwd, 10min)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588506,
+        "artifact_id": 16344222777,
+        "digest": "sha256:e26fd93a337d0c341f2548a30fd141a8c95ad256ffa43491a367acbb1972a5e2"
+      },
+      "job_id": 148735588506,
+      "artifact_id": 16344222777,
+      "digest": "sha256:e26fd93a337d0c341f2548a30fd141a8c95ad256ffa43491a367acbb1972a5e2"
+    },
+    {
+      "name": "r247a-live-dwd-hourly",
+      "group": "census",
+      "source": "hf1",
+      "job": "live (dwd, hourly)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588619,
+        "artifact_id": 16345760346,
+        "digest": "sha256:e18c3ea06b70d6b2667894f91c314edbe4358f2663b52bbc94fd92df4c344c33"
+      },
+      "job_id": 148735588619,
+      "artifact_id": 16345760346,
+      "digest": "sha256:e18c3ea06b70d6b2667894f91c314edbe4358f2663b52bbc94fd92df4c344c33"
+    },
+    {
+      "name": "r247a-live-dwd-daily",
+      "group": "census",
+      "source": "hf1",
+      "job": "live (dwd, daily)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588600,
+        "artifact_id": 16345970103,
+        "digest": "sha256:1fe4ed44b0228425957c8e6dda33bd2715bea90deef919fce5c2c52272f11c52"
+      },
+      "job_id": 148735588600,
+      "artifact_id": 16345970103,
+      "digest": "sha256:1fe4ed44b0228425957c8e6dda33bd2715bea90deef919fce5c2c52272f11c52"
+    },
+    {
+      "name": "r247a-live-dwd-monthly",
+      "group": "census",
+      "source": "hf1",
+      "job": "live (dwd, monthly)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588274,
+        "artifact_id": 16345172360,
+        "digest": "sha256:3f747b1d4f98100b9c32e784978911ba81ba20147fec0f242dccd3fc0718108a"
+      },
+      "job_id": 148735588274,
+      "artifact_id": 16345172360,
+      "digest": "sha256:3f747b1d4f98100b9c32e784978911ba81ba20147fec0f242dccd3fc0718108a"
+    },
+    {
+      "name": "r247a-live-dwd-annual",
+      "group": "census",
+      "source": "hf1",
+      "job": "live (dwd, annual)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588561,
+        "artifact_id": 16343908815,
+        "digest": "sha256:4157e4be75d1f25d1d4f55f3712a6cbadbfdc526792eebbd557f187cabff5179"
+      },
+      "job_id": 148735588561,
+      "artifact_id": 16343908815,
+      "digest": "sha256:4157e4be75d1f25d1d4f55f3712a6cbadbfdc526792eebbd557f187cabff5179"
+    },
+    {
+      "name": "r247a-live-meteoswiss-10min",
+      "group": "census",
+      "source": "hf1",
+      "job": "live (meteoswiss, 10min)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588360,
+        "artifact_id": 16344601655,
+        "digest": "sha256:c82c0f0875a74f2c25191aa0727ff92765af9b0310691c987c69cc40519ded76"
+      },
+      "job_id": 148735588360,
+      "artifact_id": 16344601655,
+      "digest": "sha256:c82c0f0875a74f2c25191aa0727ff92765af9b0310691c987c69cc40519ded76"
+    },
+    {
+      "name": "r247a-live-meteoswiss-hourly",
+      "group": "census",
+      "source": "current",
+      "job": "live (meteoswiss, hourly)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588371,
+        "artifact_id": 16345449105,
+        "digest": "sha256:b8dc13ac768852182bcd7e985cedaa3d593c06d0314ee8d836de1c9c449d29d2"
+      }
+    },
+    {
+      "name": "r247a-live-meteoswiss-daily",
+      "group": "census",
+      "source": "hf1",
+      "job": "live (meteoswiss, daily)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588622,
+        "artifact_id": 16344059230,
+        "digest": "sha256:513e560e0c8c64e875f0183e92b4dfc7a6d7a5af3fc0e32d74ac7d8122341449"
+      },
+      "job_id": 148735588622,
+      "artifact_id": 16344059230,
+      "digest": "sha256:513e560e0c8c64e875f0183e92b4dfc7a6d7a5af3fc0e32d74ac7d8122341449"
+    },
+    {
+      "name": "r247a-live-meteoswiss-monthly",
+      "group": "census",
+      "source": "hf1",
+      "job": "live (meteoswiss, monthly)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735588469,
+        "artifact_id": 16344144286,
+        "digest": "sha256:c4c4011785f2d5b46fa725cc9b32c8b1c44a69e1c5dbc671eaf170fe91e15029"
+      },
+      "job_id": 148735588469,
+      "artifact_id": 16344144286,
+      "digest": "sha256:c4c4011785f2d5b46fa725cc9b32c8b1c44a69e1c5dbc671eaf170fe91e15029"
+    },
+    {
+      "name": "r247a-live-meteoswiss-annual",
+      "group": "census",
+      "source": "hf1",
+      "job": "live (meteoswiss, annual)",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735591501,
+        "artifact_id": 16345901261,
+        "digest": "sha256:2683eb43d62daf13f288f8721484dc4f7575173cd59730040e2c749e4e27d76b"
+      },
+      "job_id": 148735591501,
+      "artifact_id": 16345901261,
+      "digest": "sha256:2683eb43d62daf13f288f8721484dc4f7575173cd59730040e2c749e4e27d76b"
+    },
+    {
+      "name": "r247a-app-47-390",
+      "group": "census",
+      "source": "q",
+      "job": "full-interaction (47, 390)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689439328,
+        "artifact_id": 16339028408,
+        "digest": "sha256:90118217d5eaef7ec3aea9d109ef6dba29bc35a7dda2542a9b957b6df0ac25f9"
+      },
+      "job_id": 148689439328,
+      "artifact_id": 16339028408,
+      "digest": "sha256:90118217d5eaef7ec3aea9d109ef6dba29bc35a7dda2542a9b957b6df0ac25f9"
+    },
+    {
+      "name": "r247a-app-47-1280",
+      "group": "census",
+      "source": "current",
+      "job": "full-interaction (47, 1280)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689439586,
+        "artifact_id": 16336798873,
+        "digest": "sha256:b6449a7b4d2502e47ae5888fb3d5cf5a370c355234de63e049c0570f2b145327"
+      }
+    },
+    {
+      "name": "r247a-app-100-390",
+      "group": "census",
+      "source": "current",
+      "job": "full-interaction (100, 390)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689439417,
+        "artifact_id": 16336689181,
+        "digest": "sha256:8f1414dab59ac4e5bcc05e0a04161f376a7dc2a670a8c807d7d16e27a2c9b2f3"
+      }
+    },
+    {
+      "name": "r247a-app-100-1280",
+      "group": "census",
+      "source": "q",
+      "job": "full-interaction (100, 1280)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689439761,
+        "artifact_id": 16339970236,
+        "digest": "sha256:df949d87cf486ae41f2446f6982717df3a0ad97469f165ea052c43de104438b5"
+      },
+      "job_id": 148689439761,
+      "artifact_id": 16339970236,
+      "digest": "sha256:df949d87cf486ae41f2446f6982717df3a0ad97469f165ea052c43de104438b5"
+    },
+    {
+      "name": "r247b-geosphere-10min-1-2",
+      "group": "b",
+      "source": "q",
+      "job": "b-acquisition (geosphere, 10min, 1, 2)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689441384,
+        "artifact_id": 16340180559,
+        "digest": "sha256:eb8ae00ae1d623697ded10156578f6bc591e2d6e7b96da3fbfc4201606dee3d6"
+      },
+      "job_id": 148689441384,
+      "artifact_id": 16340180559,
+      "digest": "sha256:eb8ae00ae1d623697ded10156578f6bc591e2d6e7b96da3fbfc4201606dee3d6"
+    },
+    {
+      "name": "r247b-geosphere-hourly-1-2",
+      "group": "b",
+      "source": "q",
+      "job": "b-acquisition (geosphere, hourly, 1, 2)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689441410,
+        "artifact_id": 16338907371,
+        "digest": "sha256:9b424a442e55609c032a3de6e2b57b0edff796bfc95dac57b3533257b1679686"
+      },
+      "job_id": 148689441410,
+      "artifact_id": 16338907371,
+      "digest": "sha256:9b424a442e55609c032a3de6e2b57b0edff796bfc95dac57b3533257b1679686"
+    },
+    {
+      "name": "r247b-geosphere-daily-1-2",
+      "group": "b",
+      "source": "q",
+      "job": "b-acquisition (geosphere, daily, 1, 2)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689441304,
+        "artifact_id": 16339196812,
+        "digest": "sha256:0555b6fb77b94acc39f29fdd5f590cbd9812711147d77499a13bb543b0d6661f"
+      },
+      "job_id": 148689441304,
+      "artifact_id": 16339196812,
+      "digest": "sha256:0555b6fb77b94acc39f29fdd5f590cbd9812711147d77499a13bb543b0d6661f"
+    },
+    {
+      "name": "r247b-geosphere-monthly-1-2",
+      "group": "b",
+      "source": "q",
+      "job": "b-acquisition (geosphere, monthly, 1, 2)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689441514,
+        "artifact_id": 16338992028,
+        "digest": "sha256:046b4ccfff34aa5ba442151e14be295f049f922fdda5062cd9c67b89be2508dc"
+      },
+      "job_id": 148689441514,
+      "artifact_id": 16338992028,
+      "digest": "sha256:046b4ccfff34aa5ba442151e14be295f049f922fdda5062cd9c67b89be2508dc"
+    },
+    {
+      "name": "r247b-geosphere-annual-1-2",
+      "group": "b",
+      "source": "q",
+      "job": "b-acquisition (geosphere, annual, 1, 2)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689441517,
+        "artifact_id": 16339527592,
+        "digest": "sha256:88ab3709ab00199e4e4d66c35c04fba925f229493555ee2d84b5f8909e99dfa6"
+      },
+      "job_id": 148689441517,
+      "artifact_id": 16339527592,
+      "digest": "sha256:88ab3709ab00199e4e4d66c35c04fba925f229493555ee2d84b5f8909e99dfa6"
+    },
+    {
+      "name": "r247b-geosphere-hourly-47-2",
+      "group": "b",
+      "source": "q",
+      "job": "b-acquisition (geosphere, hourly, 47, 2)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689441455,
+        "artifact_id": 16340245699,
+        "digest": "sha256:99d02cbce0f2afbf5dd040f99ea4cefa0d5d9da2acb469b4d5139b37a16f2516"
+      },
+      "job_id": 148689441455,
+      "artifact_id": 16340245699,
+      "digest": "sha256:99d02cbce0f2afbf5dd040f99ea4cefa0d5d9da2acb469b4d5139b37a16f2516"
+    },
+    {
+      "name": "r247b-geosphere-hourly-47-10",
+      "group": "b",
+      "source": "q",
+      "job": "b-acquisition (geosphere, hourly, 47, 10)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689441381,
+        "artifact_id": 16340291108,
+        "digest": "sha256:ee87672aa9ff9802e80e8147f449ce1e75695fd933d82ce572c47a0b7e7772b8"
+      },
+      "job_id": 148689441381,
+      "artifact_id": 16340291108,
+      "digest": "sha256:ee87672aa9ff9802e80e8147f449ce1e75695fd933d82ce572c47a0b7e7772b8"
+    },
+    {
+      "name": "r247b-geosphere-hourly-47-20",
+      "group": "b",
+      "source": "q",
+      "job": "b-acquisition (geosphere, hourly, 47, 20)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689441329,
+        "artifact_id": 16340156702,
+        "digest": "sha256:07feceb0ec71a2f802d1e02dc43501a440d0da528208f5b12b0d160156c5b2a9"
+      },
+      "job_id": 148689441329,
+      "artifact_id": 16340156702,
+      "digest": "sha256:07feceb0ec71a2f802d1e02dc43501a440d0da528208f5b12b0d160156c5b2a9"
+    },
+    {
+      "name": "r247b-geosphere-hourly-47-all",
+      "group": "b",
+      "source": "q",
+      "job": "b-acquisition (geosphere, hourly, 47, all)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689441626,
+        "artifact_id": 16340505625,
+        "digest": "sha256:66fd61335edebc83b62412fdbde44bf9e994faede1e4c795ef36452c8ac2d2be"
+      },
+      "job_id": 148689441626,
+      "artifact_id": 16340505625,
+      "digest": "sha256:66fd61335edebc83b62412fdbde44bf9e994faede1e4c795ef36452c8ac2d2be"
+    },
+    {
+      "name": "r247b-geosphere-10min-47-2",
+      "group": "b",
+      "source": "q",
+      "job": "b-acquisition (geosphere, 10min, 47, 2)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689441679,
+        "artifact_id": 16341641529,
+        "digest": "sha256:bad398fa1a42ef9e0b1e4347ecc5c1f915496ab88902982e6b83f48ef0df1809"
+      },
+      "job_id": 148689441679,
+      "artifact_id": 16341641529,
+      "digest": "sha256:bad398fa1a42ef9e0b1e4347ecc5c1f915496ab88902982e6b83f48ef0df1809"
+    },
+    {
+      "name": "r247b-dwd-10min-1-2",
+      "group": "b",
+      "source": "current",
+      "job": "b-acquisition (dwd, 10min, 1, 2)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689441459,
+        "artifact_id": 16337463870,
+        "digest": "sha256:aecba02c6ffb8d1c307d847def0e8a500af67f354dc4bf616e7e89914dd1ab11"
+      }
+    },
+    {
+      "name": "r247b-dwd-hourly-1-2",
+      "group": "b",
+      "source": "q",
+      "job": "b-acquisition (dwd, hourly, 1, 2)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689441450,
+        "artifact_id": 16339533379,
+        "digest": "sha256:d597d6e434aa4a3ef4f63a6eb78486e04893f7cd4e9a61552eba7d4a13965088"
+      },
+      "job_id": 148689441450,
+      "artifact_id": 16339533379,
+      "digest": "sha256:d597d6e434aa4a3ef4f63a6eb78486e04893f7cd4e9a61552eba7d4a13965088"
+    },
+    {
+      "name": "r247b-dwd-daily-1-2",
+      "group": "b",
+      "source": "q",
+      "job": "b-acquisition (dwd, daily, 1, 2)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689441773,
+        "artifact_id": 16338752994,
+        "digest": "sha256:66286d9690ed7680e9f689b19a5edd4f743610c022363119c29529ce899c6e9f"
+      },
+      "job_id": 148689441773,
+      "artifact_id": 16338752994,
+      "digest": "sha256:66286d9690ed7680e9f689b19a5edd4f743610c022363119c29529ce899c6e9f"
+    },
+    {
+      "name": "r247b-dwd-monthly-1-2",
+      "group": "b",
+      "source": "q",
+      "job": "b-acquisition (dwd, monthly, 1, 2)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689441403,
+        "artifact_id": 16339663495,
+        "digest": "sha256:d9440b31f16bac23c4128fcf3225f81bab687d2ec8940e20206b532b8b3d1cef"
+      },
+      "job_id": 148689441403,
+      "artifact_id": 16339663495,
+      "digest": "sha256:d9440b31f16bac23c4128fcf3225f81bab687d2ec8940e20206b532b8b3d1cef"
+    },
+    {
+      "name": "r247b-dwd-annual-1-2",
+      "group": "b",
+      "source": "q",
+      "job": "b-acquisition (dwd, annual, 1, 2)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689441454,
+        "artifact_id": 16339533724,
+        "digest": "sha256:6df1f7d139ea76dfa38bae19f3aeb0fef151337f90d34fc6190c970ceea0023c"
+      },
+      "job_id": 148689441454,
+      "artifact_id": 16339533724,
+      "digest": "sha256:6df1f7d139ea76dfa38bae19f3aeb0fef151337f90d34fc6190c970ceea0023c"
+    },
+    {
+      "name": "r247b-dwd-hourly-47-2",
+      "group": "b",
+      "source": "q",
+      "job": "b-acquisition (dwd, hourly, 47, 2)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689441689,
+        "artifact_id": 16339668972,
+        "digest": "sha256:15cd9e041bf6c5bd40ecf0d10c97859b0645eb2e996d4ca2e2439a7ae0b90bbe"
+      },
+      "job_id": 148689441689,
+      "artifact_id": 16339668972,
+      "digest": "sha256:15cd9e041bf6c5bd40ecf0d10c97859b0645eb2e996d4ca2e2439a7ae0b90bbe"
+    },
+    {
+      "name": "r247b-dwd-hourly-47-10",
+      "group": "b",
+      "source": "q",
+      "job": "b-acquisition (dwd, hourly, 47, 10)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689445897,
+        "artifact_id": 16340051541,
+        "digest": "sha256:58ea97ca29115c239e90b3f227ce4936f19ba1eb89eddb2f53032464268da635"
+      },
+      "job_id": 148689445897,
+      "artifact_id": 16340051541,
+      "digest": "sha256:58ea97ca29115c239e90b3f227ce4936f19ba1eb89eddb2f53032464268da635"
+    },
+    {
+      "name": "r247b-dwd-hourly-47-20",
+      "group": "b",
+      "source": "q",
+      "job": "b-acquisition (dwd, hourly, 47, 20)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689445928,
+        "artifact_id": 16339272095,
+        "digest": "sha256:e0234d086592677f4c63bf569533a86ccd4495502c4bdde0bd4d8d6495f109eb"
+      },
+      "job_id": 148689445928,
+      "artifact_id": 16339272095,
+      "digest": "sha256:e0234d086592677f4c63bf569533a86ccd4495502c4bdde0bd4d8d6495f109eb"
+    },
+    {
+      "name": "r247b-dwd-hourly-47-all",
+      "group": "b",
+      "source": "q",
+      "job": "b-acquisition (dwd, hourly, 47, all)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689445826,
+        "artifact_id": 16339444637,
+        "digest": "sha256:4815fbabba591b28895c16770f59964746a8d5114406cc23fd3972b7cbee09c4"
+      },
+      "job_id": 148689445826,
+      "artifact_id": 16339444637,
+      "digest": "sha256:4815fbabba591b28895c16770f59964746a8d5114406cc23fd3972b7cbee09c4"
+    },
+    {
+      "name": "r247b-dwd-10min-47-2",
+      "group": "b",
+      "source": "q",
+      "job": "b-acquisition (dwd, 10min, 47, 2)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689445843,
+        "artifact_id": 16340221616,
+        "digest": "sha256:14832170312e34cf1e8610972dcc92c19be4110286465ebefea76fd10413cc5f"
+      },
+      "job_id": 148689445843,
+      "artifact_id": 16340221616,
+      "digest": "sha256:14832170312e34cf1e8610972dcc92c19be4110286465ebefea76fd10413cc5f"
+    },
+    {
+      "name": "r247b-meteoswiss-10min-1-2",
+      "group": "b",
+      "source": "q",
+      "job": "b-acquisition (meteoswiss, 10min, 1, 2)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689445755,
+        "artifact_id": 16340191733,
+        "digest": "sha256:a35b2ca4f7322e0adc4cb02fa661e4fcb756c0de4e5d8d3e5aafd1d5b1f5078c"
+      },
+      "job_id": 148689445755,
+      "artifact_id": 16340191733,
+      "digest": "sha256:a35b2ca4f7322e0adc4cb02fa661e4fcb756c0de4e5d8d3e5aafd1d5b1f5078c"
+    },
+    {
+      "name": "r247b-meteoswiss-hourly-1-2",
+      "group": "b",
+      "source": "q",
+      "job": "b-acquisition (meteoswiss, hourly, 1, 2)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689445860,
+        "artifact_id": 16339724407,
+        "digest": "sha256:38dde441a746cac7428c890f9b32d66f67aee6164402fe71c75b124c8cc0d0ed"
+      },
+      "job_id": 148689445860,
+      "artifact_id": 16339724407,
+      "digest": "sha256:38dde441a746cac7428c890f9b32d66f67aee6164402fe71c75b124c8cc0d0ed"
+    },
+    {
+      "name": "r247b-meteoswiss-daily-1-2",
+      "group": "b",
+      "source": "q",
+      "job": "b-acquisition (meteoswiss, daily, 1, 2)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689445910,
+        "artifact_id": 16339784584,
+        "digest": "sha256:c63a0b25ed3ad1ac4d0e11a3bffb7b7b091870156edf9e487f0c98438b7f3be8"
+      },
+      "job_id": 148689445910,
+      "artifact_id": 16339784584,
+      "digest": "sha256:c63a0b25ed3ad1ac4d0e11a3bffb7b7b091870156edf9e487f0c98438b7f3be8"
+    },
+    {
+      "name": "r247b-meteoswiss-monthly-1-2",
+      "group": "b",
+      "source": "q",
+      "job": "b-acquisition (meteoswiss, monthly, 1, 2)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689446031,
+        "artifact_id": 16340146886,
+        "digest": "sha256:130c84549b5a507bf03270e8d8be16b4df68d3b9665c9c4882ec9d46af31e487"
+      },
+      "job_id": 148689446031,
+      "artifact_id": 16340146886,
+      "digest": "sha256:130c84549b5a507bf03270e8d8be16b4df68d3b9665c9c4882ec9d46af31e487"
+    },
+    {
+      "name": "r247b-meteoswiss-annual-1-2",
+      "group": "b",
+      "source": "current",
+      "job": "b-acquisition (meteoswiss, annual, 1, 2)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689445943,
+        "artifact_id": 16337649651,
+        "digest": "sha256:0ef1ec171741daef112e4ecfd1b46c15408d6effae7224a1cf99c5170d05a3ae"
+      }
+    },
+    {
+      "name": "r247b-meteoswiss-hourly-47-2",
+      "group": "b",
+      "source": "q",
+      "job": "b-acquisition (meteoswiss, hourly, 47, 2)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689445924,
+        "artifact_id": 16339914686,
+        "digest": "sha256:96fd96f14cda4cdce64ace262e215dcd7cda01fc2e162982e1d864cb075d13f1"
+      },
+      "job_id": 148689445924,
+      "artifact_id": 16339914686,
+      "digest": "sha256:96fd96f14cda4cdce64ace262e215dcd7cda01fc2e162982e1d864cb075d13f1"
+    },
+    {
+      "name": "r247b-meteoswiss-hourly-47-10",
+      "group": "b",
+      "source": "q",
+      "job": "b-acquisition (meteoswiss, hourly, 47, 10)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689453105,
+        "artifact_id": 16338379544,
+        "digest": "sha256:16900d9e6d29476c5cd013d26d9be7b096084ad596bfbc4cd7f25cb9d11380ec"
+      },
+      "job_id": 148689453105,
+      "artifact_id": 16338379544,
+      "digest": "sha256:16900d9e6d29476c5cd013d26d9be7b096084ad596bfbc4cd7f25cb9d11380ec"
+    },
+    {
+      "name": "r247b-meteoswiss-hourly-47-20",
+      "group": "b",
+      "source": "current",
+      "job": "b-acquisition (meteoswiss, hourly, 47, 20)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689451826,
+        "artifact_id": 16337464929,
+        "digest": "sha256:d84e33804c09b5bb1e0249cf64e587e05172b85ca9a9241e430355839dfa3d07"
+      }
+    },
+    {
+      "name": "r247b-meteoswiss-hourly-47-all",
+      "group": "b",
+      "source": "q",
+      "job": "b-acquisition (meteoswiss, hourly, 47, all)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689451751,
+        "artifact_id": 16341440270,
+        "digest": "sha256:0fa79b70ad07b56f0446bf50fc4465a8192392dfc582958aa8d4f80ee0108ef7"
+      },
+      "job_id": 148689451751,
+      "artifact_id": 16341440270,
+      "digest": "sha256:0fa79b70ad07b56f0446bf50fc4465a8192392dfc582958aa8d4f80ee0108ef7"
+    },
+    {
+      "name": "r247b-meteoswiss-10min-47-2",
+      "group": "b",
+      "source": "q",
+      "job": "b-acquisition (meteoswiss, 10min, 47, 2)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689451819,
+        "artifact_id": 16340905352,
+        "digest": "sha256:7900d1eb839f565c5e18a8c61da314cf8306763b6b4f65b5bb66bf7756e5e72d"
+      },
+      "job_id": 148689451819,
+      "artifact_id": 16340905352,
+      "digest": "sha256:7900d1eb839f565c5e18a8c61da314cf8306763b6b4f65b5bb66bf7756e5e72d"
+    },
+    {
+      "name": "r247c-scale-hourly-47-1",
+      "group": "c",
+      "source": "q",
+      "job": "c-scale (47, hourly, 1)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689440656,
+        "artifact_id": 16339352245,
+        "digest": "sha256:dadda50e396ad4ab7ec6a0f33e50ba9a7900bc74da8eb7334b2b85a291563f4e"
+      },
+      "job_id": 148689440656,
+      "artifact_id": 16339352245,
+      "digest": "sha256:dadda50e396ad4ab7ec6a0f33e50ba9a7900bc74da8eb7334b2b85a291563f4e"
+    },
+    {
+      "name": "r247c-scale-hourly-47-2",
+      "group": "c",
+      "source": "q",
+      "job": "c-scale (47, hourly, 2)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689440766,
+        "artifact_id": 16339076758,
+        "digest": "sha256:71e1d599b81423a549669a48c1e8a2ec58a17c219d15b800afc21878f2a243ee"
+      },
+      "job_id": 148689440766,
+      "artifact_id": 16339076758,
+      "digest": "sha256:71e1d599b81423a549669a48c1e8a2ec58a17c219d15b800afc21878f2a243ee"
+    },
+    {
+      "name": "r247c-scale-hourly-47-3",
+      "group": "c",
+      "source": "q",
+      "job": "c-scale (47, hourly, 3)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689440396,
+        "artifact_id": 16338582425,
+        "digest": "sha256:13099796d4e33850e7a130ad3b5c1b0073f36919e5774be2a197a7746e3a8077"
+      },
+      "job_id": 148689440396,
+      "artifact_id": 16338582425,
+      "digest": "sha256:13099796d4e33850e7a130ad3b5c1b0073f36919e5774be2a197a7746e3a8077"
+    },
+    {
+      "name": "r247c-scale-hourly-100-1",
+      "group": "c",
+      "source": "q",
+      "job": "c-scale (100, hourly, 1)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689441676,
+        "artifact_id": 16340165655,
+        "digest": "sha256:d19aab5632e1c9d1dc508545305870c56675a8c4bf1e660e83542dfb1e7590cd"
+      },
+      "job_id": 148689441676,
+      "artifact_id": 16340165655,
+      "digest": "sha256:d19aab5632e1c9d1dc508545305870c56675a8c4bf1e660e83542dfb1e7590cd"
+    },
+    {
+      "name": "r247c-scale-hourly-100-2",
+      "group": "c",
+      "source": "current",
+      "job": "c-scale (100, hourly, 2)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689440772,
+        "artifact_id": 16337459024,
+        "digest": "sha256:7fe9cef8359620c352a45797d04cfdaf69efc2c4f13c4de08cddea8c1a8d00cf"
+      }
+    },
+    {
+      "name": "r247c-scale-10min-47-1",
+      "group": "c",
+      "source": "q",
+      "job": "c-scale (47, 10min, 1)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689440594,
+        "artifact_id": 16338382778,
+        "digest": "sha256:5290efc70c87e264770a4d678855b4ddcda0f8db863deafe9f7fb6afd97cd09d"
+      },
+      "job_id": 148689440594,
+      "artifact_id": 16338382778,
+      "digest": "sha256:5290efc70c87e264770a4d678855b4ddcda0f8db863deafe9f7fb6afd97cd09d"
+    },
+    {
+      "name": "r247c-scale-10min-47-2",
+      "group": "c",
+      "source": "current",
+      "job": "c-scale (47, 10min, 2)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689440697,
+        "artifact_id": 16337483834,
+        "digest": "sha256:944d6e6a8e974c88f613c6d52411cc48f8747ce60ed51636066124f14739def3"
+      }
+    },
+    {
+      "name": "r247c-ui-390",
+      "group": "c",
+      "source": "q",
+      "job": "c-ui (390)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689439451,
+        "artifact_id": 16339240047,
+        "digest": "sha256:9afaf01499a87549d441f9b918843cd938c3cd41e815373ffd2eb14d2dd8fe33"
+      },
+      "job_id": 148689439451,
+      "artifact_id": 16339240047,
+      "digest": "sha256:9afaf01499a87549d441f9b918843cd938c3cd41e815373ffd2eb14d2dd8fe33"
+    },
+    {
+      "name": "r247c-ui-1280",
+      "group": "c",
+      "source": "current",
+      "job": "c-ui (1280)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689439579,
+        "artifact_id": 16336923995,
+        "digest": "sha256:825c9851597f834fb138503f5500e3ef72c857903ee8d7b6656a7668d4eed15c"
+      }
+    },
+    {
+      "name": "r247d-scale-hourly-47-3",
+      "group": "d",
+      "source": "current",
+      "job": "d-scale (47, hourly, 3)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689439951,
+        "artifact_id": 16337778528,
+        "digest": "sha256:78410acce61cd78ae22e6ab40032982dcc311c27a4de51d99a0b84ff515d64e4"
+      }
+    },
+    {
+      "name": "r247d-scale-hourly-47-6",
+      "group": "d",
+      "source": "q",
+      "job": "d-scale (47, hourly, 6)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689440417,
+        "artifact_id": 16339896106,
+        "digest": "sha256:05b8466128f411fef2fd841c0d015080ae47b1f0eb372932ad107a2ae49d6434"
+      },
+      "job_id": 148689440417,
+      "artifact_id": 16339896106,
+      "digest": "sha256:05b8466128f411fef2fd841c0d015080ae47b1f0eb372932ad107a2ae49d6434"
+    },
+    {
+      "name": "r247d-scale-hourly-47-27",
+      "group": "d",
+      "source": "q",
+      "job": "d-scale (47, hourly, 27)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689440446,
+        "artifact_id": 16337823738,
+        "digest": "sha256:0a8bf7501cdea00d975665c6604b83d59267635b96e1aa559653bf0e201e4c09"
+      },
+      "job_id": 148689440446,
+      "artifact_id": 16337823738,
+      "digest": "sha256:0a8bf7501cdea00d975665c6604b83d59267635b96e1aa559653bf0e201e4c09"
+    },
+    {
+      "name": "r247d-scale-hourly-100-6",
+      "group": "d",
+      "source": "q",
+      "job": "d-scale (100, hourly, 6)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689440384,
+        "artifact_id": 16338178528,
+        "digest": "sha256:92ce6bf2c2a8bcf300294e93920e631c0d8bd9a0c7ffde860df3f0f705c770ad"
+      },
+      "job_id": 148689440384,
+      "artifact_id": 16338178528,
+      "digest": "sha256:92ce6bf2c2a8bcf300294e93920e631c0d8bd9a0c7ffde860df3f0f705c770ad"
+    },
+    {
+      "name": "r247d-scale-10min-47-2",
+      "group": "d",
+      "source": "q",
+      "job": "d-scale (47, 10min, 2)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689440529,
+        "artifact_id": 16340105052,
+        "digest": "sha256:0771bb0bee4dafa56506a139124e6851cc481d5b538decc1b34f502d4a31b4c2"
+      },
+      "job_id": 148689440529,
+      "artifact_id": 16340105052,
+      "digest": "sha256:0771bb0bee4dafa56506a139124e6851cc481d5b538decc1b34f502d4a31b4c2"
+    },
+    {
+      "name": "r247d-scale-10min-47-6",
+      "group": "d",
+      "source": "current",
+      "job": "d-scale (47, 10min, 6)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689440358,
+        "artifact_id": 16337114839,
+        "digest": "sha256:aac6a298a0f6349ff03079f3b1c3d9fddc946b349e2991a420234e33bade138b"
+      }
+    },
+    {
+      "name": "r247d-ui-390",
+      "group": "d",
+      "source": "current",
+      "job": "d-ui (390)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689439763,
+        "artifact_id": 16336978760,
+        "digest": "sha256:062358b8d075ff544436ebe6634c2878d03c504c52aeb586378ee7d835e70b0e"
+      }
+    },
+    {
+      "name": "r247d-c-rollback-390",
+      "group": "d",
+      "source": "q",
+      "job": "d-ui-rollback (390)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689439351,
+        "artifact_id": 16339455157,
+        "digest": "sha256:864b863be03387c51706b260004fd4e2ff0b5a7e1f09b7475299beef8a3a77f5"
+      },
+      "job_id": 148689439351,
+      "artifact_id": 16339455157,
+      "digest": "sha256:864b863be03387c51706b260004fd4e2ff0b5a7e1f09b7475299beef8a3a77f5"
+    },
+    {
+      "name": "r247d-ui-1280",
+      "group": "d",
+      "source": "current",
+      "job": "d-ui (1280)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689439808,
+        "artifact_id": 16337783815,
+        "digest": "sha256:d19ddeda6b2f8b9d85ac9b449c23d6cdf2219685a0bc9081a6c9c78a0e9d19e9"
+      }
+    },
+    {
+      "name": "r247d-c-rollback-1280",
+      "group": "d",
+      "source": "q",
+      "job": "d-ui-rollback (1280)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689439399,
+        "artifact_id": 16338161958,
+        "digest": "sha256:07188e22111cc7a12975dc9d3530fb2414356c728b48ee497149be5676e31c46"
+      },
+      "job_id": 148689439399,
+      "artifact_id": 16338161958,
+      "digest": "sha256:07188e22111cc7a12975dc9d3530fb2414356c728b48ee497149be5676e31c46"
+    },
+    {
+      "name": "r247e-browser-47-390",
+      "group": "e",
+      "source": "q",
+      "job": "e-paired-browser (47, 390)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689439589,
+        "artifact_id": 16339761735,
+        "digest": "sha256:4b7fa1995a6ff616dc4573d771f0a503c94e0bd2d3e7635fbfd47a7c751f7117"
+      },
+      "job_id": 148689439589,
+      "artifact_id": 16339761735,
+      "digest": "sha256:4b7fa1995a6ff616dc4573d771f0a503c94e0bd2d3e7635fbfd47a7c751f7117"
+    },
+    {
+      "name": "r247e-browser-47-1280",
+      "group": "e",
+      "source": "current",
+      "job": "e-paired-browser (47, 1280)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689439975,
+        "artifact_id": 16336659602,
+        "digest": "sha256:c18df070deb2006b1a56c26a00c7418ba71724b246f07cfbf532f779fd234873"
+      }
+    },
+    {
+      "name": "r247e-browser-100-390",
+      "group": "e",
+      "source": "q",
+      "job": "e-paired-browser (100, 390)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689439895,
+        "artifact_id": 16339920021,
+        "digest": "sha256:e695e397ef54431b698c4a7aafba713bf7c6bd25f12ee1290907c47e357b9181"
+      },
+      "job_id": 148689439895,
+      "artifact_id": 16339920021,
+      "digest": "sha256:e695e397ef54431b698c4a7aafba713bf7c6bd25f12ee1290907c47e357b9181"
+    },
+    {
+      "name": "r247e-browser-100-1280",
+      "group": "e",
+      "source": "current",
+      "job": "e-paired-browser (100, 1280)",
+      "conclusion": "success",
+      "original": {
+        "source": "q",
+        "job_id": 148689439452,
+        "artifact_id": 16337443013,
+        "digest": "sha256:fd5d3c5f03a563320cb6956649f0732acc1848b4c6d4538b00ada72f88a980cc"
+      }
+    },
+    {
+      "name": "r247a-hf2-census-summary",
+      "group": "baseline",
+      "source": "baseline",
+      "job": "census-admission",
+      "conclusion": "success",
+      "original": {
+        "source": "baseline",
+        "job_id": 148354724957,
+        "artifact_id": 16292866648,
+        "digest": "sha256:897f711c1951c27380ae3563d7de2dc022111f67713922e7b60dcd6dfbb4ff1f"
+      },
+      "job_id": 148354724957,
+      "artifact_id": 16292866648,
+      "digest": "sha256:897f711c1951c27380ae3563d7de2dc022111f67713922e7b60dcd6dfbb4ff1f"
+    },
+    {
+      "name": "r247q-census-summary",
+      "group": "prior-q",
+      "source": "q",
+      "job": "census-admission",
+      "conclusion": "failure",
+      "original": {
+        "source": "q",
+        "job_id": 148705534061,
+        "artifact_id": 16338714202,
+        "digest": "sha256:51e6526f3257f3eca104f728f9e872d4bdba0b98727bc89c60e849268c2e868c"
+      },
+      "job_id": 148705534061,
+      "artifact_id": 16338714202,
+      "digest": "sha256:51e6526f3257f3eca104f728f9e872d4bdba0b98727bc89c60e849268c2e868c"
+    },
+    {
+      "name": "r247q-hf1-reuse",
+      "group": "hf1",
+      "source": "hf1",
+      "job": "reuse-evidence",
+      "conclusion": "success",
+      "original": {
+        "source": "hf1",
+        "job_id": 148735587367,
+        "artifact_id": 16342703416,
+        "digest": "sha256:1a18ced056dbb6b35e7b557f640bb2d5822a1e9135946872d54956e3b0b855b7"
+      },
+      "job_id": 148735587367,
+      "artifact_id": 16342703416,
+      "digest": "sha256:1a18ced056dbb6b35e7b557f640bb2d5822a1e9135946872d54956e3b0b855b7"
+    },
+    {
+      "name": "r247q-hf2-targeted",
+      "group": "hf2",
+      "source": "hf2",
+      "job": "targeted-admission",
+      "conclusion": "success",
+      "original": {
+        "source": "hf2",
+        "job_id": 148743117453,
+        "artifact_id": 16345765850,
+        "digest": "sha256:fc36779eff2127e938fcdb59127a34cefda0e0754e8a004af104df57edfe21e7"
+      },
+      "job_id": 148743117453,
+      "artifact_id": 16345765850,
+      "digest": "sha256:fc36779eff2127e938fcdb59127a34cefda0e0754e8a004af104df57edfe21e7"
+    }
+  ]
+}

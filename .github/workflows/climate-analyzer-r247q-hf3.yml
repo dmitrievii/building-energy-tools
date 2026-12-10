@@ -1,0 +1,676 @@
+name: Climate Analyzer R2.47Q HF3 cumulative evidence recovery and final admission
+on:
+  push:
+    branches: [climate-analyzer-r247q-hf3]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  IGE_R247B_SOURCE_ACQUISITION: '1'
+  IGE_R247C_CHRONOLOGICAL_LOD: '1'
+  IGE_R247D_METEOGRAM: '1'
+  IGE_R247E_PROGRESSIVE_HEATMAP: '1'
+  IGE_R246B_NAVIGATION_FRAGMENT: '2'
+jobs:
+  census-harness-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - working-directory: tools/climate_analyzer
+        run: |
+          node --check scripts/r229_browser.mjs
+          node --check scripts/r245b_full_interaction.mjs
+          node --check scripts/r246b_navigation_admission.mjs
+          node --check scripts/r247q_census_admission.mjs
+          node --check scripts/mem_perf_r11_endurance.mjs
+          node --test scripts/r246a_browser_probe.test.mjs
+
+  full-regression:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12','3.14']
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - run: python -m pip install -r requirements.txt pytest
+      - run: python -m pytest -q tests/test_r246b_navigation_lifecycle.py tests/test_r246a_website_probe.py tests/test_r245c_heatmap_transport.py tests/test_r219_sidebar_chart_state.py tests/test_r245b_duration_compression.py tests/test_r245a_longterm_charts.py tests/test_r244f_hf3_epw_transport.py tests/test_r244f_hf2_civil_heatmap.py tests/test_r244f_compact_request.py tests/test_r235hf1_variable_table.py tests/test_r241_parameter_order.py tests/test_pressure_precipitation_contract.py tests/test_public_ux_contract.py tests/test_r244e_universal_comparison.py tests/test_r235c_measured_comparison.py tests/test_r244d_loaded_variables.py tests/test_ige_h1_station_year_ui.py tests/test_r244c_measured_progress.py tests/test_r244b_scientific_cache.py tests/test_r244a_measured_memory.py tests/test_r247q_hf1.py tests/test_r243q_hf3_native_export.py tests/test_i18n_widgets.py tests/test_r243q_integrated.py tests/test_r243c_hf3_universal_overlay.py tests/test_r243a_native_names.py tests/test_r243c_hf2_analysis_menu.py tests/test_r243c_canonical_controls.py tests/test_r243b_observed_plot_range.py tests/test_interannual_heatmaps_0_6_4.py
+      - run: python -m pytest -q tests --junitxml=artifacts/r235-full.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r235-regression-${{ matrix.python }}
+          path: tools/climate_analyzer/artifacts/r235-full.xml
+
+  prior-ci-quality-gates:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: tools/climate_analyzer/requirements.txt
+
+      - name: Install PDF regression dependency
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pytest
+
+      - name: Compile Python sources
+        run: python -m compileall -q app.py epw_climate_analyzer tests scripts
+
+      - name: Validate scientific reference register
+        run: python -m json.tool validation/scientific_reference_register.json >/dev/null
+
+      - name: Validate station catalog provenance
+        run: |
+          python -m json.tool epw_climate_analyzer/data/station_catalog.meta.json >/dev/null
+          python - <<'PY'
+          from epw_climate_analyzer.catalog_runtime import load_production_station_catalog, load_station_catalog_manifest
+
+          manifest = load_station_catalog_manifest()
+          catalog = load_production_station_catalog()
+          assert len(catalog) == manifest.station_count
+          print(f"Catalog provenance PASS: {manifest.catalog_version}, {len(catalog):,} records, SHA-256 {manifest.csv_sha256}")
+          PY
+
+      - name: Validate Community Cloud deployment contract
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          python -m json.tool deployment/streamlit-community-cloud.json >/dev/null
+          python - <<'PY'
+          import json
+          import pathlib
+          import tomllib
+
+          root = pathlib.Path('.')
+          contract = json.loads((root / 'deployment/streamlit-community-cloud.json').read_text(encoding='utf-8'))
+          config_path = root / contract['streamlit_config']
+          config = tomllib.loads(config_path.read_text(encoding='utf-8'))
+
+          assert contract['repository'] == 'dmitrievii/building-energy-tools'
+          assert contract['branch'] == 'main'
+          assert contract['entrypoint'] == 'tools/climate_analyzer/app.py'
+          assert contract['python_version'] == '3.12'
+          assert (root / contract['entrypoint']).is_file()
+          assert (root / contract['dependency_file']).is_file()
+          assert config_path == root / '.streamlit/config.toml'
+          assert config['server']['headless'] is True
+          assert config['server']['maxUploadSize'] == 10
+          assert config['browser']['gatherUsageStats'] is False
+          assert not (root / 'tools/climate_analyzer/.streamlit/config.toml').exists()
+          print('Community Cloud deployment contract PASS')
+          PY
+
+      - name: Run security and scientific regression tests
+        run: python -m pytest tests -v
+
+      - name: Import scientific modules
+        run: |
+          python - <<'PY'
+          import epw_climate_analyzer.aggregations
+          import epw_climate_analyzer.catalog_runtime
+          import epw_climate_analyzer.charts
+          import epw_climate_analyzer.climate_sources
+          import epw_climate_analyzer.comparison
+          import epw_climate_analyzer.decisions
+          import epw_climate_analyzer.epw_parser
+          import epw_climate_analyzer.interpretations
+          import epw_climate_analyzer.psychrometrics
+          import epw_climate_analyzer.release_info
+          import epw_climate_analyzer.solar
+          import epw_climate_analyzer.statistics
+          print('Module import smoke PASS')
+          PY
+
+      - name: Start Streamlit from repository root and verify health endpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          streamlit run tools/climate_analyzer/app.py --server.port=8501 > /tmp/climate-analyzer-streamlit.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+
+          healthy=0
+          for _ in $(seq 1 30); do
+            if curl --fail --silent --show-error http://127.0.0.1:8501/_stcore/health >/tmp/health.txt 2>/dev/null; then
+              healthy=1
+              break
+            fi
+            sleep 1
+          done
+
+          if [ "$healthy" -ne 1 ]; then
+            cat /tmp/climate-analyzer-streamlit.log
+            exit 1
+          fi
+
+          grep -qi 'ok' /tmp/health.txt
+          echo 'Community Cloud root-launch health smoke PASS'
+
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 210
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        provider: [meteoswiss]
+        resolution: [hourly]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build cloud-compatible runtime
+        run: |
+          docker build -t r247a-runtime -f - . <<'DOCKER'
+          FROM python:3.14-slim
+          COPY tools/climate_analyzer/requirements.txt tools/climate_analyzer/requirements-cloud-constraints.txt /tmp/
+          RUN pip install --no-cache-dir -r /tmp/requirements.txt && pip check
+          WORKDIR /repo/tools/climate_analyzer
+          DOCKER
+      - name: Fixed-station live requests under enforced memory limit
+        env:
+          PROVIDER: ${{ matrix.provider }}
+          RES: ${{ matrix.resolution }}
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          cd tools/climate_analyzer
+          npm install --no-save playwright-core@1.55.0
+          mkdir -p artifacts/r247a
+          echo '746bc1382085baa383cee3b5995d6fedda044479c2e6c0c81c526aa24d755971  epw_climate_analyzer/data/measured-v1.sqlite' | sha256sum -c -
+          docker run --rm -v "$root:/repo" r247a-runtime python -c 'from plotly.offline import get_plotlyjs; from pathlib import Path; Path("artifacts/r247a/plotly.js").write_text(get_plotlyjs())'
+          cases="1:2 47:2"
+          if [ "$RES" = hourly ]; then cases="$cases 47:5 47:10 47:20 47:all"; fi
+          failed=0
+          for case in $cases; do
+            years="${case%:*}"; width="${case#*:}"
+            dir="artifacts/r247a/$PROVIDER-$RES-$years-$width"
+            mkdir -p "$dir"
+            name="r247a-$PROVIDER-$RES-$years-$width"
+            docker create --name "$name" --memory=1536m --memory-swap=1536m -v "$root:/repo" -e IGE_R247Q_CENSUS=1 -e IGE_R247B_SOURCE_ACQUISITION -e IGE_R247C_CHRONOLOGICAL_LOD -e IGE_R247D_METEOGRAM -e IGE_R247E_PROGRESSIVE_HEATMAP -e IGE_R246B_NAVIGATION_FRAGMENT -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 r247a-runtime python -m scripts.r247a_census --provider "$PROVIDER" --resolution "$RES" --years "$years" --width "$width" --out "$dir"
+            if python3 -m scripts.r247a_container_monitor --name "$name" --out "$dir" --case "$PROVIDER:$RES:$years:$width" --timeout 1800; then
+              if ! timeout 900 node scripts/r247a_browser.mjs "$dir" artifacts/r247a/plotly.js; then failed=1; fi
+            else
+              failed=1
+            fi
+            sudo find "$dir" -maxdepth 1 -type f -name '*.json' ! -name report.json ! -name browser.json ! -name docker-inspect.json ! -name execution.json -delete
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r247a-live-${{ matrix.provider }}-${{ matrix.resolution }}
+          path: |
+            tools/climate_analyzer/artifacts/r247a/*/*.json
+            tools/climate_analyzer/artifacts/r247a/*/*.jsonl
+            tools/climate_analyzer/artifacts/r247a/*/container.log
+          if-no-files-found: error
+
+  full-interaction:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - years: 47
+            width: 1280
+          - years: 100
+            width: 390
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build cloud-compatible runtime
+        run: |
+          docker build -t r247a-runtime -f - . <<'DOCKER'
+          FROM python:3.14-slim
+          COPY tools/climate_analyzer/requirements.txt tools/climate_analyzer/requirements-cloud-constraints.txt /tmp/
+          RUN pip install --no-cache-dir -r /tmp/requirements.txt && pip check
+          WORKDIR /repo
+          DOCKER
+      - name: Actual Streamlit hourly temperature interaction
+        env:
+          YEARS: ${{ matrix.years }}
+          IGE_R247A_WIDTH: ${{ matrix.width }}
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          export EVIDENCE="$root/tools/climate_analyzer/artifacts/r245b"
+          mkdir -p "$EVIDENCE"
+          cd tools/climate_analyzer
+          npm install --no-save playwright-core@1.55.0
+          cd "$root"
+          name=r247a-app-$YEARS-$IGE_R247A_WIDTH
+          trap 'docker logs "$name" > "$EVIDENCE/streamlit.log" 2>&1 || true; docker inspect "$name" > "$EVIDENCE/docker-inspect.json" || true; docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          docker run -d --name "$name" --memory=1536m --memory-swap=1536m --network host -v "$root:/repo" -e IGE_R245B_BROWSER_YEARS="$YEARS" -e IGE_R246A_CENSUS=1 -e IGE_R247B_SOURCE_ACQUISITION -e IGE_R247C_CHRONOLOGICAL_LOD -e IGE_R247D_METEOGRAM -e IGE_R247E_PROGRESSIVE_HEATMAP -e IGE_R246B_NAVIGATION_FRAGMENT -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 r247a-runtime python -m streamlit run tools/climate_analyzer/app.py --server.headless=true --server.port=8513
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8513/_stcore/health
+          cd tools/climate_analyzer
+          IGE_R247Q_CENSUS=1 IGE_R246A_CENSUS=1 node scripts/r245b_full_interaction.mjs
+          test "$(docker inspect -f '{{.State.OOMKilled}}' "$name")" = false
+          test "$(docker inspect -f '{{.State.Running}}' "$name")" = true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r247a-app-${{ matrix.years }}-${{ matrix.width }}
+          path: |
+            tools/climate_analyzer/artifacts/r245b/
+            tools/climate_analyzer/artifacts/r246a/
+          if-no-files-found: error
+
+  b-acquisition:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        include:
+          - provider: 'dwd'
+            resolution: '10min'
+            years: 1
+            width: '2'
+          - provider: 'meteoswiss'
+            resolution: 'annual'
+            years: 1
+            width: '2'
+          - provider: 'meteoswiss'
+            resolution: 'hourly'
+            years: 47
+            width: '20'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build cloud-compatible runtime
+        run: |
+          docker build -t r247b-runtime -f - . <<'DOCKER'
+          FROM python:3.14-slim
+          COPY tools/climate_analyzer/requirements.txt tools/climate_analyzer/requirements-cloud-constraints.txt /tmp/
+          RUN pip install --no-cache-dir -r /tmp/requirements.txt && pip check
+          WORKDIR /repo/tools/climate_analyzer
+          DOCKER
+      - name: Matched baseline, cold and warm acquisitions in fresh containers
+        env:
+          PROVIDER: ${{ matrix.provider }}
+          RES: ${{ matrix.resolution }}
+          YEARS: ${{ matrix.years }}
+          WIDTH: ${{ matrix.width }}
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          cd tools/climate_analyzer
+          echo '746bc1382085baa383cee3b5995d6fedda044479c2e6c0c81c526aa24d755971  epw_climate_analyzer/data/measured-v1.sqlite' | sha256sum -c -
+          mkdir -p artifacts/r247b
+          cache="$(mktemp -d)"
+          chmod 777 "$cache"
+          trap 'sudo rm -rf "$cache"' EXIT
+          failed=0
+          for phase in baseline cold warm; do
+            dir="artifacts/r247b/$PROVIDER-$RES-$YEARS-$WIDTH-$phase"
+            mkdir -p "$dir"
+            name="r247b-$PROVIDER-$RES-$YEARS-$WIDTH-$phase"
+            docker create --name "$name" --memory=1536m --memory-swap=1536m -v "$root:/repo" -v "$cache:/source-cache" -e IGE_R247B_SOURCE_ACQUISITION=0 -e IGE_R247B_SOURCE_CACHE=/source-cache -e IGE_R247C_CHRONOLOGICAL_LOD -e IGE_R247D_METEOGRAM -e IGE_R247E_PROGRESSIVE_HEATMAP -e IGE_R246B_NAVIGATION_FRAGMENT -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 r247b-runtime python -m scripts.r247b_acquisition --provider "$PROVIDER" --resolution "$RES" --years "$YEARS" --width "$WIDTH" --phase "$phase" --out "$dir"
+            if ! python3 -m scripts.r247a_container_monitor --name "$name" --out "$dir" --case "$PROVIDER:$RES:$YEARS:$WIDTH:$phase" --timeout 1800; then failed=1; fi
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r247b-${{ matrix.provider }}-${{ matrix.resolution }}-${{ matrix.years }}-${{ matrix.width }}
+          path: tools/climate_analyzer/artifacts/r247b/
+          if-no-files-found: error
+
+  c-scale:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - years: 100
+            resolution: 'hourly'
+            width: 2
+          - years: 47
+            resolution: '10min'
+            width: 2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build cloud-compatible runtime
+        run: |
+          docker build -t r247c-runtime -f - . <<'DOCKER'
+          FROM python:3.14-slim
+          COPY tools/climate_analyzer/requirements.txt tools/climate_analyzer/requirements-cloud-constraints.txt /tmp/
+          RUN pip install --no-cache-dir -r /tmp/requirements.txt && pip check
+          WORKDIR /repo/tools/climate_analyzer
+          DOCKER
+      - name: Bounded baseline and progressive display benchmark
+        env:
+          YEARS: ${{ matrix.years }}
+          RES: ${{ matrix.resolution }}
+          WIDTH: ${{ matrix.width }}
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          cd tools/climate_analyzer
+          npm install --no-save playwright-core@1.55.0
+          dir="artifacts/r247c/$RES-$YEARS-$WIDTH"
+          mkdir -p "$dir"
+          name="r247c-$RES-$YEARS-$WIDTH"
+          docker create --name "$name" --memory=1536m --memory-swap=1536m -v "$root:/repo" -e IGE_R247B_SOURCE_ACQUISITION -e IGE_R247C_CHRONOLOGICAL_LOD -e IGE_R247D_METEOGRAM -e IGE_R247E_PROGRESSIVE_HEATMAP -e IGE_R246B_NAVIGATION_FRAGMENT -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 r247c-runtime python -m scripts.r247c_benchmark --years "$YEARS" --resolution "$RES" --width "$WIDTH" --out "$dir"
+          python3 -m scripts.r247a_container_monitor --name "$name" --out "$dir" --case "$RES:$YEARS:$WIDTH" --timeout 1200
+          docker run --rm -v "$root:/repo" r247c-runtime python -c 'from plotly.offline import get_plotlyjs; from pathlib import Path; Path("artifacts/r247c/plotly.js").write_text(get_plotlyjs())'
+          node scripts/r247a_browser.mjs "$dir" artifacts/r247c/plotly.js
+          sudo find "$dir" -maxdepth 1 -type f -name '*.json' ! -name report.json ! -name browser.json ! -name docker-inspect.json ! -name execution.json -delete
+          sudo rm -f artifacts/r247c/plotly.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r247c-scale-${{ matrix.resolution }}-${{ matrix.years }}-${{ matrix.width }}
+          path: tools/climate_analyzer/artifacts/r247c/
+          if-no-files-found: error
+
+  c-ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [1280]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build runtime
+        run: |
+          docker build -t r247c-runtime -f - . <<'DOCKER'
+          FROM python:3.14-slim
+          COPY tools/climate_analyzer/requirements.txt tools/climate_analyzer/requirements-cloud-constraints.txt /tmp/
+          RUN pip install --no-cache-dir -r /tmp/requirements.txt && pip check
+          WORKDIR /repo/tools/climate_analyzer
+          DOCKER
+      - name: Actual Streamlit viewport control and application renderer fixture
+        env:
+          IGE_R247C_WIDTH: ${{ matrix.width }}
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          cd tools/climate_analyzer
+          npm install --no-save playwright-core@1.55.0
+          mkdir -p artifacts/r247c-ui
+          name=r247c-ui-$IGE_R247C_WIDTH
+          trap 'docker logs "$name" > artifacts/r247c-ui/streamlit.log 2>&1 || true; docker inspect "$name" > artifacts/r247c-ui/docker-inspect.json || true; docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          docker run -d --name "$name" --memory=1536m --memory-swap=1536m --network host -v "$root:/repo" -e PYTHONPATH=/repo/tools/climate_analyzer -e IGE_R247C_CHRONOLOGICAL_LOD=1 -e IGE_R247B_SOURCE_ACQUISITION -e IGE_R247D_METEOGRAM -e IGE_R247E_PROGRESSIVE_HEATMAP -e IGE_R246B_NAVIGATION_FRAGMENT -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 r247c-runtime python -m streamlit run scripts/r247c_ui_fixture.py --server.headless=true --server.port=8513
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8513/_stcore/health
+          node scripts/r247c_ui_browser.mjs
+          test "$(docker inspect -f '{{.State.OOMKilled}}' "$name")" = false
+          test "$(docker inspect -f '{{.State.Running}}' "$name")" = true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r247c-ui-${{ matrix.width }}
+          path: tools/climate_analyzer/artifacts/r247c-ui/
+          if-no-files-found: error
+
+  d-scale:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - years: 47
+            resolution: 'hourly'
+            width: 3
+          - years: 47
+            resolution: '10min'
+            width: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build cloud-compatible runtime
+        run: |
+          docker build -t r247d-runtime -f - . <<'DOCKER'
+          FROM python:3.14-slim
+          COPY tools/climate_analyzer/requirements.txt tools/climate_analyzer/requirements-cloud-constraints.txt /tmp/
+          RUN pip install --no-cache-dir -r /tmp/requirements.txt && pip check
+          WORKDIR /repo/tools/climate_analyzer
+          DOCKER
+      - name: Bounded original and virtual meteogram benchmark
+        env:
+          YEARS: ${{ matrix.years }}
+          RES: ${{ matrix.resolution }}
+          WIDTH: ${{ matrix.width }}
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          cd tools/climate_analyzer
+          npm install --no-save playwright-core@1.55.0
+          dir="artifacts/r247d/$RES-$YEARS-$WIDTH"
+          mkdir -p "$dir"
+          name="r247d-$RES-$YEARS-$WIDTH"
+          docker create --name "$name" --memory=1536m --memory-swap=1536m -v "$root:/repo" -e IGE_R247B_SOURCE_ACQUISITION -e IGE_R247C_CHRONOLOGICAL_LOD -e IGE_R247D_METEOGRAM -e IGE_R247E_PROGRESSIVE_HEATMAP -e IGE_R246B_NAVIGATION_FRAGMENT -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 r247d-runtime python -m scripts.r247d_benchmark --years "$YEARS" --resolution "$RES" --width "$WIDTH" --out "$dir"
+          python3 -m scripts.r247a_container_monitor --name "$name" --out "$dir" --case "$RES:$YEARS:$WIDTH" --timeout 2400
+          docker run --rm -v "$root:/repo" r247d-runtime python -c 'from plotly.offline import get_plotlyjs; from pathlib import Path; Path("artifacts/r247d/plotly.js").write_text(get_plotlyjs())'
+          node scripts/r247a_browser.mjs "$dir" artifacts/r247d/plotly.js
+          sudo find "$dir" -maxdepth 1 -type f -name '*.json' ! -name report.json ! -name browser.json ! -name docker-inspect.json ! -name execution.json -delete
+          sudo rm -f artifacts/r247d/plotly.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r247d-scale-${{ matrix.resolution }}-${{ matrix.years }}-${{ matrix.width }}
+          path: tools/climate_analyzer/artifacts/r247d/
+          if-no-files-found: error
+
+  d-ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [390,1280]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build runtime
+        run: |
+          docker build -t r247d-runtime -f - . <<'DOCKER'
+          FROM python:3.14-slim
+          COPY tools/climate_analyzer/requirements.txt tools/climate_analyzer/requirements-cloud-constraints.txt /tmp/
+          RUN pip install --no-cache-dir -r /tmp/requirements.txt && pip check
+          WORKDIR /repo/tools/climate_analyzer
+          DOCKER
+      - name: Actual Streamlit panel pagination, viewport and ZIP export fixture
+        env:
+          IGE_R247D_WIDTH: ${{ matrix.width }}
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          cd tools/climate_analyzer
+          npm install --no-save playwright-core@1.55.0
+          mkdir -p artifacts/r247d-ui
+          name=r247d-ui-$IGE_R247D_WIDTH
+          trap 'docker logs "$name" > artifacts/r247d-ui/streamlit.log 2>&1 || true; docker inspect "$name" > artifacts/r247d-ui/docker-inspect.json || true; docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          docker run -d --name "$name" --memory=1536m --memory-swap=1536m --network host -v "$root:/repo" -e PYTHONPATH=/repo/tools/climate_analyzer -e IGE_R247D_METEOGRAM=1 -e IGE_R247C_CHRONOLOGICAL_LOD=1 -e IGE_R247B_SOURCE_ACQUISITION -e IGE_R247E_PROGRESSIVE_HEATMAP -e IGE_R246B_NAVIGATION_FRAGMENT -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 r247d-runtime python -m streamlit run scripts/r247d_ui_fixture.py --server.headless=true --server.port=8513
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8513/_stcore/health
+          node scripts/r247d_ui_browser.mjs
+          test "$(docker inspect -f '{{.State.OOMKilled}}' "$name")" = false
+          test "$(docker inspect -f '{{.State.Running}}' "$name")" = true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r247d-ui-${{ matrix.width }}
+          path: tools/climate_analyzer/artifacts/r247d-ui/
+          if-no-files-found: error
+
+  e-paired-browser:
+    env:
+      IGE_R247Q_REPORT_CAPTURE: '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        years: [47,100]
+        width: [1280]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build cloud-compatible runtime
+        run: |
+          docker build -t r247e-runtime -f - . <<'DOCKER'
+          FROM python:3.14-slim
+          COPY tools/climate_analyzer/requirements.txt tools/climate_analyzer/requirements-cloud-constraints.txt /tmp/
+          RUN test -s /tmp/requirements-cloud-constraints.txt && pip install --no-cache-dir -r /tmp/requirements.txt && pip check
+          WORKDIR /repo
+          DOCKER
+      - name: Matched baseline and progressive actual Streamlit interaction
+        env:
+          IGE_R245B_BROWSER_YEARS: ${{ matrix.years }}
+          IGE_R247E_WIDTH: ${{ matrix.width }}
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          cd tools/climate_analyzer
+          npm install --no-save playwright-core@1.55.0
+          mkdir -p artifacts/r247e
+          failed=0
+          for flag in 0 1; do
+            export IGE_R247E_PROGRESSIVE_HEATMAP="$flag"
+            export IGE_R247E_OUT="artifacts/r247e/$flag"
+            mkdir -p "$IGE_R247E_OUT"
+            name="r247e-${IGE_R245B_BROWSER_YEARS}-${IGE_R247E_WIDTH}-$flag"
+            docker run -d --name "$name" --memory=1536m --memory-swap=1536m --network host -v "$root:/repo" -e IGE_R245B_BROWSER_YEARS -e IGE_R247Q_REPORT_CAPTURE -e IGE_R247E_PROGRESSIVE_HEATMAP -e IGE_R247B_SOURCE_ACQUISITION -e IGE_R247C_CHRONOLOGICAL_LOD -e IGE_R247D_METEOGRAM -e IGE_R246B_NAVIGATION_FRAGMENT -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 r247e-runtime python -m streamlit run tools/climate_analyzer/app.py --server.headless=true --server.port=8513
+            trap 'docker logs "$name" > "$IGE_R247E_OUT/streamlit.log" 2>&1 || true; docker inspect "$name" > "$IGE_R247E_OUT/docker-inspect.json" || true; docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+            for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+            if ! curl -fsS http://127.0.0.1:8513/_stcore/health || ! node scripts/r247e_browser.mjs; then failed=1; fi
+            docker logs "$name" > "$IGE_R247E_OUT/streamlit.log" 2>&1
+            docker inspect "$name" > "$IGE_R247E_OUT/docker-inspect.json"
+            if [ "$(docker inspect -f '{{.State.OOMKilled}}' "$name")" != false ] || [ "$(docker inspect -f '{{.State.Running}}' "$name")" != true ]; then failed=1; fi
+            docker rm -f "$name"
+            trap - EXIT
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r247e-browser-${{ matrix.years }}-${{ matrix.width }}
+          path: tools/climate_analyzer/artifacts/r247e/
+          if-no-files-found: error
+
+  cumulative-admission:
+    needs: [census-harness-contract, full-regression, prior-ci-quality-gates, live, full-interaction, b-acquisition, c-scale, c-ui, d-scale, d-ui, e-paired-browser]
+    if: always()
+    runs-on: ubuntu-latest
+    env:
+      IGE_R247Q_REPORT_CAPTURE: '1'
+      GH_TOKEN: ${{ github.token }}
+      NEEDS: ${{ toJSON(needs) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Recover complete evidence with explicit IDs, checksums and job provenance
+        run: python3 tools/climate_analyzer/scripts/r247q_hf3_evidence.py
+      - name: Recompute every cumulative admission independently
+        run: |
+          set +e
+          failed=0
+          node tools/climate_analyzer/scripts/r247q_census_admission.mjs evidence/census evidence/baseline/r247a-hf2-census-summary/r247a-summary.json evidence/prior-q/r247q-census-summary/r247q-summary.json || failed=1
+          for stage in b c d e; do
+            node tools/climate_analyzer/scripts/r247${stage}_admission.mjs "evidence/$stage" || failed=1
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r247q-hf3-cumulative
+          path: |
+            r247q-hf3-evidence.json
+            r247q-summary.json
+            r247b-summary.json
+            r247c-summary.json
+            r247d-summary.json
+            r247e-summary.json
+          if-no-files-found: error
+
+  production-admission:
+    needs: [cumulative-admission]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: r247q-hf3-cumulative
+          path: evidence
+      - name: Require all integrated scientific and operational gates
+        env:
+          HEAD: ${{ github.sha }}
+          CUMULATIVE: ${{ needs.cumulative-admission.result }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          def read(name):
+              p=Path("evidence")/name
+              return json.loads(p.read_text()) if p.is_file() else {}
+          provenance=read("r247q-hf3-evidence.json")
+          summaries={k:read("r247"+k+"-summary.json") for k in ("q","b","c","d","e")}
+          sizes={"q":167,"b":30,"c":7,"d":6,"e":4}
+          errors=[k for k,s in summaries.items() if s.get("status")!="PASS" or s.get("expected")!=sizes[k] or s.get("observed")!=sizes[k] or s.get("failures")!=[]]
+          if provenance.get("status")!="PASS" or provenance.get("head")!=os.environ["HEAD"] or provenance.get("fresh_experiments")!=15 or provenance.get("retained_experiments")!=82 or provenance.get("retained_q_jobs")!=79 or provenance.get("hf2_cycles")!=50 or provenance.get("hf2_figures")!=14: errors.append("provenance")
+          if os.environ["CUMULATIVE"]!="success": errors.append("cumulative-admission")
+          swiss=next((x for x in summaries["q"].get("rows",[]) if x.get("key")=="meteoswiss:hourly:47:all"),{})
+          swiss_ops={x["name"]:x["status"] for x in swiss.get("operations",[])}
+          if any(swiss_ops.get(k)!="PASS" for k in ("preparation-cold","preparation-warm","histogram","box","heatmap-year","native-export")): errors.append("Swiss full-width recovery")
+          receipt={"status":"FAIL" if errors else "PASS","head":os.environ["HEAD"],"errors":errors,"gates":{k:s.get("status","MISSING") for k,s in summaries.items()},"swiss_operations":swiss_ops,"activation_performed":False}
+          Path("r247q-production-admission.json").write_text(json.dumps(receipt,indent=2))
+          print(json.dumps(receipt,indent=2))
+          assert not errors
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r247q-hf3-production-admission
+          path: r247q-production-admission.json
+          if-no-files-found: error
