@@ -25,6 +25,12 @@ jobs:
   native-browser:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [1280, 390]
+    env:
+      IGE_KLIMA_WIDTH: ${{ matrix.width }}
     defaults:
       run:
         working-directory: tools/climate_analyzer
@@ -44,9 +50,10 @@ jobs:
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8513/_stcore/health
           node scripts/r247_klima_browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: klima-server-log
+          name: klima-server-log-${{ matrix.width }}
           path: tools/climate_analyzer/klima-server.log
