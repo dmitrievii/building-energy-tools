@@ -11,6 +11,7 @@ def test_installed_epw_ground_wrapper_accepts_canonical_reference(reference):
            "render_historical_overview","render_canonical_data_quality","render_geosphere_source")
     original=Mock()
     legacy=SimpleNamespace(**{name:Mock() for name in names},render_ground_temperature_page=original,
+                           VARIABLES={},load_epw_from_bytes=Mock(),
                            get_active_climate_file=lambda:None)
     ui.install_source_parity_ui(legacy)
     df=pd.DataFrame({"dry_bulb_temperature_c":[10.]})
