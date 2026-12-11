@@ -167,3 +167,35 @@ render_navigation(st,NAVIGATION_PAGES)
         at.sidebar.button(key=nav.page_button_key("Temperature")).click().run(timeout=30)
         assert not list(at.exception)
         assert at.session_state[NAVIGATION_KEY]=="Temperature"
+
+
+def test_activation_opens_climate_once_and_preserves_page_and_other_groups():
+    state={NAVIGATION_KEY:"Overview",nav.LAST_PAGE:"Overview",nav.OPEN_GROUPS:("Explore",)}
+    groups=nav.grouped_pages(NAVIGATION_PAGES)
+    nav.request_climate_expansion(state)
+    nav.sync_open_groups(state,"Climate File Source",nav.grouped_pages(("Climate File Source",)))
+    assert state[nav.CLIMATE_EXPAND_PENDING] is True
+    state[nav.OPEN_GROUPS]=("Explore",)
+    nav.sync_open_groups(state,"Overview",groups)
+    assert state[NAVIGATION_KEY]=="Overview"
+    assert state[nav.OPEN_GROUPS]==("Climate","Explore")
+    assert nav.CLIMATE_EXPAND_PENDING not in state
+    first=nav.climate_expander_key(state,"Climate")
+    other=nav.climate_expander_key(state,"Explore")
+    nav.toggle_group(state,"Climate")
+    nav.sync_open_groups(state,"Overview",groups)
+    assert state[nav.OPEN_GROUPS]==("Explore",)
+    assert nav.climate_expander_key(state,"Climate")==first
+    nav.request_climate_expansion(state)
+    nav.sync_open_groups(state,"Overview",groups)
+    assert state[nav.OPEN_GROUPS]==("Climate","Explore")
+    assert nav.climate_expander_key(state,"Climate")!=first
+    assert nav.climate_expander_key(state,"Explore")==other
+
+def test_measured_activation_keeps_admitted_temperature_route():
+    state={NAVIGATION_KEY:"Temperature"}
+    nav.request_climate_expansion(state)
+    nav.sync_open_groups(state,"Temperature",nav.grouped_pages(("Temperature","Data Quality")))
+    assert state[NAVIGATION_KEY]=="Temperature"
+    assert state[nav.OPEN_GROUPS]==("Climate",)
+    assert state[nav.CLIMATE_EXPAND_EPOCH]==1

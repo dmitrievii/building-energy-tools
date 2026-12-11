@@ -591,6 +591,7 @@ def set_active_climate_file(name: str, payload: bytes, source: str) -> None:
     from epw_climate_analyzer.memory_lifecycle import dataset_changed
     dataset_changed(st.session_state)
     queue_navigation(st.session_state, "Overview")
+    _sidebar_layout.request_climate_expansion(st.session_state)
     phase_end(phase,"EPW activation and previous source cleanup")
 
 
@@ -611,6 +612,7 @@ def set_active_canonical_climate(dataset: object) -> None:
     dataset_changed(st.session_state)
     from epw_climate_analyzer.engine_analysis import is_engine_dataset
     queue_navigation(st.session_state, "Overview" if is_engine_dataset(dataset) else "Temperature")
+    _sidebar_layout.request_climate_expansion(st.session_state)
 
 
 def get_active_climate_file() -> ClimateFilePayload | None:
@@ -639,6 +641,7 @@ def clear_active_climate_file() -> None:
     st.session_state.pop("active_canonical_climate", None)
     from epw_climate_analyzer.memory_lifecycle import dataset_changed
     dataset_changed(st.session_state)
+    st.session_state.pop(_sidebar_layout.CLIMATE_EXPAND_PENDING, None)
     queue_navigation_reset(st.session_state)
 
 

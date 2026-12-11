@@ -1,0 +1,52 @@
+name: Climate Analyzer R2.47 Klima activation correction
+on:
+  push:
+    branches: [climate-analyzer-r247-klima]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  focused-regression:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12','3.14']
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -r requirements.txt pytest
+      - run: python -m pytest -q tests/test_r246b_navigation_lifecycle.py tests/test_r219_sidebar_chart_state.py tests/test_public_ux_contract.py
+  native-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: pip install -r requirements.txt
+      - run: npm install --no-save playwright-core@1.55.0
+      - run: |
+          set -euo pipefail
+          PYTHONPATH="$PWD" streamlit run scripts/r247_klima_fixture.py --server.headless=true --server.port=8513 > klima-server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+          node scripts/r247_klima_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: klima-server-log
+          path: tools/climate_analyzer/klima-server.log

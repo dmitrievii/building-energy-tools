@@ -20,6 +20,8 @@ SERVICE_KEY="_r219_service_open"
 PRESSURE_STATE="_r219_pressure_preferences"
 OPEN_GROUPS="_r219_open_navigation_groups"
 LAST_PAGE="_r219_last_navigation_page"
+CLIMATE_EXPAND_PENDING="_r247_climate_expand_pending"
+CLIMATE_EXPAND_EPOCH="_r247_climate_expand_epoch"
 EXPANDABLE=("Climate","Design","Explore")
 
 def grouped_pages(pages):
@@ -331,6 +333,17 @@ def select_page(state,page):
     state[NAVIGATION_KEY]=page
     state[SERVICE_KEY]=False
 
+def request_climate_expansion(state):
+    """One-shot hint for a successfully activated climate source."""
+    state[CLIMATE_EXPAND_PENDING]=True
+
+def climate_expander_key(state,group):
+    # Remount only Climate on activation; a stable key on ordinary reruns
+    # preserves manual collapse, even when the previous hint was open.
+    key="_r246b_client_group_"+group
+    epoch=state.get(CLIMATE_EXPAND_EPOCH,0)
+    return f"{key}_activation_{epoch}" if group=="Climate" and epoch else key
+
 def sync_open_groups(state,active,groups):
     """Own expansion on the server, not in a transient frontend details node.
 
@@ -341,6 +354,9 @@ def sync_open_groups(state,active,groups):
     opened=set(state.get(OPEN_GROUPS,())).intersection(eligible)
     if state.get(LAST_PAGE)!=active:
         opened.update(group for group,members in groups if group in EXPANDABLE and active in members)
+    if "Climate" in eligible and state.pop(CLIMATE_EXPAND_PENDING,False):
+        opened.add("Climate")
+        state[CLIMATE_EXPAND_EPOCH]=int(state.get(CLIMATE_EXPAND_EPOCH,0))+1
     state[OPEN_GROUPS]=tuple(group for group in eligible if group in opened)
     state[LAST_PAGE]=active
 
@@ -488,7 +504,7 @@ def _render_client_navigation(st,area,groups):
             # contract; inner stable key is independent of locale/selection.
             shell=tree.container(key="_r219_group_"+group)
             body=shell.expander(label,expanded=group in state[OPEN_GROUPS],
-                               key="_r246b_client_group_"+group,
+                               key=climate_expander_key(state,group),
                                icon=f":material/{ICONS[group]}:",on_change="ignore")
             for page in members:
                 _client_page_button(st,body,page_label(page,locale),page_button_key(page),
