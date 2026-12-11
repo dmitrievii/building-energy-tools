@@ -66,6 +66,7 @@ def install_ground_depth_contract(legacy: Any) -> None:
         interval_count_metrics: bool = True,
         ground_source_label: str | None = None,
         ground_native_df: pd.DataFrame | None = None,
+        reference=None,
     ) -> None:
         """Preserve the mature page and handle a canonical deep-ground-only set."""
         measured = ground_native_df if ground_native_df is not None else df
@@ -89,6 +90,7 @@ def install_ground_depth_contract(legacy: Any) -> None:
                 df,
                 source_label=ground_source_label or "Measured ground temperature",
                 native_df=ground_native_df,
+                **({"reference": reference} if reference is not None and "Ground temperature" in reference.modes else {}),
             )
             return
 
@@ -97,6 +99,7 @@ def install_ground_depth_contract(legacy: Any) -> None:
             interval_count_metrics=interval_count_metrics,
             ground_source_label=ground_source_label,
             ground_native_df=ground_native_df,
+            **({"reference": reference} if reference is not None else {}),
         )
 
     legacy.render_temperature = render_temperature_all_ground_depths

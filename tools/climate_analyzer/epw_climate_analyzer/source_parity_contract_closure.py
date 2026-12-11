@@ -346,7 +346,9 @@ def _install_shared_ui(proxy: Any, parity: Any) -> None:
         if not has_mean and has_partial:
             st.header("Temperature and extremes"); labels=[l for l in ("Dry-bulb temperature minimum","Dry-bulb temperature maximum","Dew-point temperature") if l in proxy.VARIABLES and _numeric(df,proxy.VARIABLES[l][0])]
             options=(["Temperature variable explorer"] if labels else [])+(["Ground temperature"] if has_ground else []); choice=st.selectbox("Analysis type",options,key="temperature_partial_analysis_type")
-            if choice=="Ground temperature": proxy.render_ground_temperature_page(df,source_label=kwargs.get("ground_source_label") or "Measured",native_df=kwargs.get("ground_native_df"))
+            if choice=="Ground temperature":
+                reference=kwargs.get("reference")
+                proxy.render_ground_temperature_page(df,source_label=kwargs.get("ground_source_label") or "Measured",native_df=kwargs.get("ground_native_df"),**({"reference":reference} if reference is not None and "Ground temperature" in reference.modes else {}))
             else: proxy.render_generic_variable_page(df,labels,labels[0],"Temperature",None,temperature_thresholds=(18.0,26.0))
             return
         real_select, real_slider = st.selectbox, st.slider; state={"analysis":None}

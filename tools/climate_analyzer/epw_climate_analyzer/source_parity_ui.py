@@ -633,8 +633,13 @@ def _render_sky_with_atmosphere(legacy: Any, original: Callable, df: pd.DataFram
             legacy.render_generic_variable_page(df, [selected], selected, "Atmospheric context", None, fixed_variable_label=selected)
 
 
-def _render_ground_with_epw_header(legacy: Any, original: Callable, df: pd.DataFrame, *, source_label: str, native_df: pd.DataFrame | None = None) -> None:
-    original(df, source_label=source_label, native_df=native_df)
+def _render_ground_with_epw_header(legacy: Any, original: Callable, df: pd.DataFrame, *, source_label: str, native_df: pd.DataFrame | None = None, reference=None) -> None:
+    # Preserve the canonical native-reference explorer across the legacy EPW
+    # metadata wrapper. Older callers without a reference retain their path.
+    kwargs = {"source_label": source_label, "native_df": native_df}
+    if reference is not None:
+        kwargs["reference"] = reference
+    original(df, **kwargs)
     active = legacy.get_active_climate_file()
     if active is None:
         return
@@ -1168,7 +1173,7 @@ def install_source_parity_ui(legacy: Any) -> None:
     legacy.render_humidity = lambda df, pressure_pa, **kwargs: _render_humidity_capability(legacy, legacy._source_parity_original_humidity, df, pressure_pa, **kwargs)
     legacy.render_solar = lambda df: _render_solar_capability(legacy, legacy._source_parity_original_solar, legacy._source_parity_original_historical_solar, df)
     legacy.render_sky_daylight = lambda df, latitude=None: _render_sky_with_atmosphere(legacy, legacy._source_parity_original_sky, df, latitude=latitude)
-    legacy.render_ground_temperature_page = lambda df, source_label, native_df=None: _render_ground_with_epw_header(legacy, legacy._source_parity_original_ground, df, source_label=source_label, native_df=native_df)
+    legacy.render_ground_temperature_page = lambda df, source_label, native_df=None, reference=None: _render_ground_with_epw_header(legacy, legacy._source_parity_original_ground, df, source_label=source_label, native_df=native_df, reference=reference)
     legacy.render_canonical_data_quality = lambda dataset, df: _render_quality_decoded(legacy, legacy._source_parity_original_quality, dataset, df)
     legacy.render_geosphere_source = lambda: _render_geosphere_resource_selector(legacy, legacy._source_parity_original_geosphere)
     legacy.render_canonical_climate_analysis = lambda dataset: _render_canonical_analysis(legacy, dataset)

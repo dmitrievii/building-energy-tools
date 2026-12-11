@@ -1,0 +1,53 @@
+name: Climate Analyzer R2.47 ground renderer signature recovery
+on:
+  push:
+    branches: [climate-analyzer-r247-ground-hf]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  focused:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12','3.14']
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -r requirements.txt pytest
+      - run: python -m pytest -q tests/test_r247_ground_reference.py tests/test_canonical_ground_depth_contract_0_7_5.py tests/test_ground_deterministic_r223.py tests/test_source_parity_metadata_quality_0_7_5.py tests/test_r237_reference_admission.py tests/test_i18n_ground_animation.py tests/test_source_parity_closure_0_7_3.py
+  ordinary-epw-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: pip install -r tools/climate_analyzer/requirements.txt
+      - run: npm install --no-save playwright-core@1.55.0
+      - run: |
+          set -euo pipefail
+          test -f research/ige_cmip6/at_graz2021_point_original_output_20261102.epw
+          streamlit run tools/climate_analyzer/app.py --server.headless=true --server.port=8513 > ground-server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8513/_stcore/health
+          node tools/climate_analyzer/scripts/r247_ground_browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r247-ground-browser-log
+          path: |
+            ground-server.log
+            r247-ground-failure.png
