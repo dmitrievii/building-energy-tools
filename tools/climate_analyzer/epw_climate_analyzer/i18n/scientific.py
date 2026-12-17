@@ -4,7 +4,7 @@ No English prose parsing and no scientific calculation changes.
 """
 from .translator import tr
 from .formatting import format_number
-from .explorer import label, calendar_label
+from .explorer import label, calendar_label, ATMOSPHERIC_COLUMNS
 
 TEMPERATURE_COLUMNS = frozenset(("dry_bulb_temperature_c","dry_bulb_temperature_min_c","dry_bulb_temperature_max_c"))
 MOISTURE_TEMPERATURES = frozenset(("dew_point_temperature_c","wet_bulb_temperature_c"))
@@ -17,7 +17,7 @@ def admitted_locale(df, column, route, locale, fig=None):
     from .solar_explorer import SOLAR_COLUMNS
     from .sky import SKY_COLUMNS
     from .precipitation_explorer import PRECIP_COLUMNS
-    if locale == "en" or column not in TEMPERATURE_COLUMNS | MOISTURE_TEMPERATURES | HUMIDITY_COLUMNS | WIND_COLUMNS | SOLAR_COLUMNS | SKY_COLUMNS | PRECIP_COLUMNS:
+    if locale == "en" or column not in TEMPERATURE_COLUMNS | MOISTURE_TEMPERATURES | HUMIDITY_COLUMNS | WIND_COLUMNS | SOLAR_COLUMNS | SKY_COLUMNS | PRECIP_COLUMNS | ATMOSPHERIC_COLUMNS.keys():
         return "en"
     if str(df.attrs.get("canonical_native_resolution","")).lower()=="monthly":
         return locale if route=="Time series / Profile" else "en"
@@ -27,6 +27,8 @@ def admitted_locale(df, column, route, locale, fig=None):
 
 
 def quantity_label(column, locale):
+    if column in ATMOSPHERIC_COLUMNS:
+        return tr(ATMOSPHERIC_COLUMNS[column][2],locale=locale)
     from .precipitation_explorer import COLUMNS as PRECIP_KEYS
     if column in PRECIP_KEYS:return tr(PRECIP_KEYS[column],locale=locale)
     from .solar_explorer import KEYS
