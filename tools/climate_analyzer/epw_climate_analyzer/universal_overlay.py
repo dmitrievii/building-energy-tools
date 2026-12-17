@@ -291,7 +291,7 @@ def build(frame, specs, fields, display, *, viewport=None):
             fig.update_layout(yaxis2={"title":units[1],"overlaying":"y","side":"right","showgrid":False})
     fig.update_layout(meta={"ige_overlay_contract":"R243C-reference-overlay-v1","display":display},
         template="plotly_white",hovermode="closest",
-        legend={"orientation":"h","yanchor":"top","y":-0.15,"xanchor":"left","x":0.0})
+        legend=ts.overlay_legend_layout())
     return fig,tables
 
 def export_table(tables):
@@ -326,7 +326,7 @@ def _build_viewport(specs,fields,display,viewport):
     fig.update_layout(title="Climate time-series overlay",template="plotly_white",hovermode="closest",
         xaxis={"title":"Time","type":"date","range":[viewport.start,end]},
         yaxis={"title":units[0]},margin={"r":70 if len(units)==2 else 30},
-        legend={"orientation":"h","yanchor":"top","y":-0.15,"xanchor":"left","x":0.0},
+        legend=ts.overlay_legend_layout(),
         meta={"ige_overlay_contract":"R243C-reference-overlay-v1","display":display,"r247c_lod":True})
     if len(units)==2:fig.update_layout(yaxis2={"title":units[1],"overlaying":"y","side":"right","showgrid":False})
     return fig
