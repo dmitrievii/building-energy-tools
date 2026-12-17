@@ -3745,5 +3745,16 @@
   "ground.mode.native_explorer": "Анализ измеренных температур грунта",
   "overlay.reference_note": "Исходные ряды сохраняют опубликованные временные метки, единицы и статистики; интерполяция и вывод физических интервалов не выполняются. Общий фильтр данных определяет хронологический диапазон. Физические ряды используют допустимую агрегацию; суммы относятся к выбранным доступным интервалам.",
   "overlay.category_panels": "Категориальные наблюдения требуют отдельных панелей. Выберите многопанельную метеограмму для их отображения.",
-  "overlay.physical_series": "Канонический физический ряд"
+  "overlay.physical_series": "Канонический физический ряд",
+  "source_parity.atmosphere_infrared": "Горизонтальное инфракрасное излучение",
+  "source_parity.atmosphere_extra_horizontal": "Внеатмосферное горизонтальное излучение",
+  "source_parity.atmosphere_extra_direct": "Внеатмосферное прямое нормальное излучение",
+  "source_parity.atmosphere_zenith": "Яркость зенита",
+  "source_parity.atmosphere_visibility": "Видимость",
+  "source_parity.atmosphere_ceiling": "Высота нижней границы облаков",
+  "source_parity.atmosphere_water": "Осаждаемая вода",
+  "source_parity.atmosphere_aerosol": "Оптическая толщина аэрозолей",
+  "source_parity.atmosphere_albedo": "Альбедо",
+  "source_parity.atmosphere_snowfall": "Дни после последнего снегопада",
+  "source_parity.atmosphere_summary": "{quantity}: {count} действительных исходных значений; среднее {mean} {unit}, диапазон {low}–{high} {unit}."
 }
