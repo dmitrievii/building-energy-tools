@@ -2922,7 +2922,8 @@ try{
   assert.ok(sourceText.includes(selected.id+'.epw'),'Comparison EPW filename mismatch: '+sourceText);
   await saveFileEvidence({namespace:'comparison',...selected,locales:['ru','de','es','en'],download:true,status:'PASS'});
   await evidence(p,'comparison-file-download',1280);
-  await sourceButton.click({timeout:30000});
+  await p.locator('.st-key-_r219_nav_Climate_source_button button').filter({visible:true}).click({timeout:30000});
+  await fileIdle(p);
   await checkUnified(p,'en','onebuilding',2761369);
   assert.equal((await fileReceipt(p,'station_climate_choice_file').innerText()).trim(),originalFindFile,'Comparison changed Find climate file selection');
   assert.equal((await p.getByTestId('stAlert').filter({hasText:'Current climate:'}).innerText()).trim(),originalActive,'Comparison replaced the active climate');
