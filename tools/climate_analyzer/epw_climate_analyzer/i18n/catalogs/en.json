@@ -3741,5 +3741,16 @@
   "ground.mode.native_explorer": "Measured ground temperature explorer",
   "overlay.reference_note": "Native series retain published reference labels, units and statistics; no interpolation or physical interval is inferred. The shared Data filter controls the chronological range. Physical series use their admitted aggregation; totals describe selected available intervals.",
   "overlay.category_panels": "Categorical observations require individual meteogram panels. Select Multi-panel meteogram to display these observations.",
-  "overlay.physical_series": "Canonical physical series"
+  "overlay.physical_series": "Canonical physical series",
+  "source_parity.atmosphere_infrared": "Horizontal infrared radiation",
+  "source_parity.atmosphere_extra_horizontal": "Extraterrestrial horizontal radiation",
+  "source_parity.atmosphere_extra_direct": "Extraterrestrial direct normal radiation",
+  "source_parity.atmosphere_zenith": "Zenith luminance",
+  "source_parity.atmosphere_visibility": "Visibility",
+  "source_parity.atmosphere_ceiling": "Ceiling height",
+  "source_parity.atmosphere_water": "Precipitable water",
+  "source_parity.atmosphere_aerosol": "Aerosol optical depth",
+  "source_parity.atmosphere_albedo": "Albedo",
+  "source_parity.atmosphere_snowfall": "Days since last snowfall",
+  "source_parity.atmosphere_summary": "{quantity}: {count} valid source records; mean {mean} {unit}, range {low}–{high} {unit}."
 }
