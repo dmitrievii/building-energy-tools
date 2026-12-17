@@ -126,6 +126,10 @@ def load(st,label,provider,resolution,first,last,selected,flags,fetch,activate):
                 checkpoint("Measured dataset activation",analysis_bytes(len(frame),len(frame.columns)))
                 emit("activate")
                 activate(dataset)
+                from .measured_progress import qualification
+                if qualification():
+                    st.session_state["_r248_activation_receipt"]={"binding":frame.attrs.get("r235_provider_binding",{}),
+                        "source_reference":dataset.provenance.source_reference,"rows":len(frame),"climate_id":dataset.climate_id}
     return dataset
 
 def analysis(dataset,state):

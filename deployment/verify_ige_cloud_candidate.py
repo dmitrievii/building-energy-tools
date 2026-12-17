@@ -47,6 +47,8 @@ CURRENT_COMPATIBILITY_PATHS = frozenset({
 # Map/location/provider changes are presentation or explicit geographic target
 # transfer; distribution uses the previously qualified deterministic reduction.
 CURRENT_REVIEWED_BLOBS = {
+    # Exact fixture-only metadata clarification: reduced pressure is a computed hourly value.
+    "tools/climate_analyzer/tests/test_ige_h1_station_year.py": "bdea7b4feb1081f0c95fcf5ae12abb7e281696b7",
     # R2.35 HF1: exact pre-existing optional-QC policy change. Compared with
     # frozen F1: only frames carrying r235_hf1_quality mask unflagged values
     # under restrictive checked/manual policies. All-observation and historical

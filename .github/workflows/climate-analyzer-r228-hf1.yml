@@ -30,7 +30,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p artifacts/r228-hf1
-          curl --fail --location --retry 3 --max-time 120 'https://climate.onebuilding.org/WMO_Region_5_Southwest_Pacific/SGP_Singapore/SGP_SG_Singapore-Changi.Intl.AP.486980_TMYx.2009-2023.zip' -o /tmp/r228-hf1-singapore.zip
+          curl --fail --location --retry 4 --retry-all-errors --retry-delay 2 --connect-timeout 20 --max-time 180 'https://climate.onebuilding.org/WMO_Region_5_Southwest_Pacific/SGP_Singapore/SGP_SG_Singapore-Changi.Intl.AP.486980_TMYx.2009-2023.zip' -o /tmp/r228-hf1-singapore.zip
           python - <<'PY'
           from zipfile import ZipFile
           from pathlib import Path

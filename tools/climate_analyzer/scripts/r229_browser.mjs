@@ -2755,6 +2755,7 @@ try{
      const beforeMap=await liveMap(p,data=>data.count>100&&data.highlights.length===1);
      const expectedStation=beforeMap.highlights[0];
      const filters=[['_r233_measured_countries','AUT'],['_r233_measured_datasets','GeoSphere Austria']];
+     let filteredCount=beforeMap.count,filteredCaption=beforeFilter;
      for(const [key,value] of filters){
        // A multiselect may have exactly one option, unlike an EPW variant
        // dropdown. Open the actual visible native control before selecting.
@@ -2764,8 +2765,15 @@ try{
        const widget=fileWidget(p,key,'en');
        await wait(p,widget.getByText(value,{exact:true}));
        await widgetContract(p,key,'en','selected');
-       assert.equal(await admission.innerText(),beforeFilter,'Single admitted provider filter changed station count');
-       const selected=await liveMap(p,data=>data.count===beforeMap.count&&data.highlights.length===1);
+       const counts=(await admission.innerText()).match(/([\d,]+) of ([\d,]+)/);
+       assert.ok(counts,'Missing measured catalogue count');
+       const n=Number(counts[1].replaceAll(',','')),total=Number(counts[2].replaceAll(',',''));
+       assert.equal(total,Number(admitted[2].replaceAll(',','')),'Full catalogue changed during filtering');
+       assert.ok(n>0&&n<=filteredCount,'Provider/country filter expanded the admitted set');
+       if(key==='_r233_measured_countries'&&beforeMap.count===total)assert.ok(n<total,'AUT filter did not reduce the global catalogue');
+       if(key==='_r233_measured_datasets')assert.equal(n,filteredCount,'GeoSphere filter changed the Austrian subset');
+       filteredCount=n;filteredCaption=await admission.innerText();
+       const selected=await liveMap(p,data=>data.count===n&&data.highlights.length===1);
        assert.ok(Math.abs(selected.highlights[0].lat-expectedStation.lat)<.0002&&
          Math.abs(selected.highlights[0].lon-expectedStation.lon)<.0002,'Measured filter changed selected station');
        await verifyHighlight(p,'geosphere',expectedStation);
@@ -2781,8 +2789,9 @@ try{
        }
        await verifyHighlight(p,'geosphere',expectedStation);
      }
-     assert.equal(await admission.innerText(),beforeFilter,'Locale change altered admitted station count');
-     console.log('R233A HF1 MEASURED FILTERS',JSON.stringify({filters,stationCount:beforeMap.count,
+     assert.equal(await admission.innerText(),filteredCaption,'Locale change altered admitted station count');
+     await liveMap(p,data=>data.count===filteredCount&&data.highlights.length===1);
+     console.log('R233A HF1 MEASURED FILTERS',JSON.stringify({filters,stationCount:filteredCount,unfilteredStationCount:beforeMap.count,
        selection:{lat:expectedStation.lat,lon:expectedStation.lon},locales:['en','de','en'],status:'PASS'}));
      await evidence(p,'geosphere-map-selection',width);
      // Return to the EPW route before testing automatic locale.
