@@ -6,7 +6,7 @@ from epw_climate_analyzer.i18n import SUPPORTED_LOCALES,tr
 from epw_climate_analyzer.i18n.explorer import ATMOSPHERIC_COLUMNS,explorer_locale
 from epw_climate_analyzer.i18n.scientific import quantity_label,admitted_locale,source_statistics
 from epw_climate_analyzer.p66_catalogue import LABELS
-from epw_climate_analyzer.chart_presentation import ChartPresentationSettings,CANVAS_CUSTOM,apply_chart_presentation
+from epw_climate_analyzer.chart_presentation import ChartPresentationSettings,CANVAS_CUSTOM,apply_chart_presentation,responsive_external_labels
 
 
 class R248LocalizationTests(unittest.TestCase):
@@ -43,6 +43,20 @@ class R248LocalizationTests(unittest.TestCase):
                 self.assertGreater(fig.layout.margin.b,0)
                 self.assertEqual(before,[(tuple(t.x),tuple(t.y),t.name) for t in fig.data])
                 self.assertEqual(fig.layout.title.text,"Zeitreihen und Überlagerung")
+
+    def test_wrapped_publication_restores_source_figure(self):
+        fig=go.Figure([go.Scatter(x=[0,1],y=[1,2],name="Temperatura del suelo a 0,20 m de profundidad")])
+        fig.update_layout(title="Superposición de series cronológicas",xaxis_title="Mes",legend={"orientation":"h","y":-.15})
+        settings=ChartPresentationSettings(font_size=26)
+        apply_chart_presentation(fig,settings)
+        before=fig.to_plotly_json()
+        with responsive_external_labels(fig,settings):
+            self.assertIn("<br>",fig.data[0].name)
+            self.assertEqual(fig.layout.legend.yanchor,"top")
+            self.assertEqual(fig.layout.legend.yref,"container")
+            self.assertGreater(fig.layout.margin.b,0)
+            self.assertEqual(tuple(fig.data[0].y),(1,2))
+        self.assertEqual(fig.to_plotly_json(),before)
 
     def test_internal_legend_is_not_relocated(self):
         fig=go.Figure(go.Scatter(x=[0,1],y=[1,2]))

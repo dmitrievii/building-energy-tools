@@ -356,7 +356,7 @@ def responsive_external_labels(fig, settings):
     originals=[(t,t.name) for t in traces]
     old_title=layout.title.to_plotly_json()
     old_margin=layout.margin.to_plotly_json()
-    old_legend_title=legend.title.to_plotly_json()
+    old_legend=legend.to_plotly_json()
     old_height=layout.height
     title=wrap(layout.title.text,size+3,24)
     names=[wrap(t.name,size,60) for t in traces]
@@ -378,7 +378,15 @@ def responsive_external_labels(fig, settings):
         title_room=title_lines*(size+11)+42 if title_lines else 0
         if settings.is_auto:
             layout.height=max(int(old_height or 450),title_room+legend_room+axis_room+220)
-        layout.margin.b=max(int(layout.margin.b or 0),min(legend_room+axis_room,max(axis_room+40,int(layout.height or 450)-title_room-140)))
+        height=int(layout.height or 450)
+        legend_room=min(legend_room,max(40,height-title_room-axis_room-140))
+        layout.margin.b=max(int(layout.margin.b or 0),legend_room+axis_room)
+        # Plotly 5.24 computes bottom-anchor translation from an incomplete
+        # single-line legend height. A top anchor at our reserved pixel band
+        # is stable for both wrapped and unwrapped rows and all viewport widths.
+        legend.yref="container"
+        legend.yanchor="top"
+        legend.y=min(.95,(legend_room+12)/height)
         if title_lines>1:
             layout.margin.t=max(int(layout.margin.t or 0),title_room)
             layout.title.update(x=.5,xanchor="center",xref="container",
@@ -389,7 +397,7 @@ def responsive_external_labels(fig, settings):
         for t,n in originals:t.name=n
         layout.title=old_title
         layout.margin=old_margin
-        legend.title=old_legend_title
+        setattr(layout,key,old_legend)
         layout.height=old_height
 
 
