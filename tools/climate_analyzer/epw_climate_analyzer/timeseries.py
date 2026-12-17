@@ -584,7 +584,7 @@ def build_overlay_figure(
         hovermode="x unified",
         xaxis={"title": "Time", "type": "date", "range": [pd.Timestamp(start), pd.Timestamp(end)]},
         yaxis={"title": " / ".join(left_units)},
-        legend={"orientation": "h", "yanchor": "bottom", "y": 1.02, "xanchor": "left", "x": 0.0},
+        legend={"orientation": "h", "yanchor": "top", "y": -0.15, "xanchor": "left", "x": 0.0},
         margin={"r": 70 if len(families) == 2 else 30},
     )
     if len(families) == 2:
