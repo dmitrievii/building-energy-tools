@@ -17,6 +17,8 @@ ATMOSPHERIC_QUANTITIES = {
     "Albedo": ("albedo", "-", "albedo"),
     "Days since last snowfall": ("days_since_last_snowfall", "d", "snowfall"),
 }
+GROUND_TEMPERATURE_DEPTHS = {"ground_temperature_0_10m_c": "0.10", "ground_temperature_0_20m_c": "0.20", "ground_temperature_0_50m_c": "0.50"}
+
 ATMOSPHERIC_COLUMNS = {column: (label, unit, "source_parity.atmosphere_" + key)
                        for label, (column, unit, key) in ATMOSPHERIC_QUANTITIES.items()}
 
@@ -154,6 +156,11 @@ def explorer_locale(state):
 
 
 def label(value, locale):
+    if isinstance(value,str):
+        match=re.fullmatch(r"Ground temperature (0\.10|0\.20|0\.50) m( \[°C\])?",value)
+        if match and locale!="en":
+            from .formatting import format_number
+            return tr("quantity.ground_temperature_depth",locale=locale,depth=format_number(float(match.group(1)),locale=locale,decimals=2))+(match.group(2) or "")
     key = LABELS.get(value)
     if key:return tr(key, locale=locale)
     if isinstance(value,str):
