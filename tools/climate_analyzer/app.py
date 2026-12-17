@@ -2700,7 +2700,7 @@ def render_climate_summary_charts(df: pd.DataFrame) -> None:
 
 def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="extended_variable"):
     """Shared P1 explorer controls and physical capability guard."""
-    from epw_climate_analyzer.i18n.explorer import explorer_locale, option_label, mark_explorer
+    from epw_climate_analyzer.i18n.explorer import explorer_locale, option_label, mark_explorer, ATMOSPHERIC_COLUMNS
     from epw_climate_analyzer.p66_catalogue import LABELS
     from epw_climate_analyzer.i18n.scientific import admitted_locale,mark_narrative
     from epw_climate_analyzer.i18n import tr
@@ -2709,6 +2709,8 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
     solar=column in SOLAR_COLUMNS
     from epw_climate_analyzer.i18n.sky import SKY_COLUMNS,msg as sky_msg
     sky=column in SKY_COLUMNS
+    atmospheric=column in ATMOSPHERIC_COLUMNS
+    quantity=ATMOSPHERIC_COLUMNS[column][0] if atmospheric else LABELS.get(column,column)
     from epw_climate_analyzer.i18n.precipitation_explorer import PRECIP_COLUMNS
     rain=column in PRECIP_COLUMNS
     from epw_climate_analyzer.i18n.precipitation import msg as rain_msg
@@ -2728,10 +2730,10 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
         quantiles=st.checkbox(display("Show median and P05–P95"),value=True,key=key_prefix+"_ridge_quantiles")
         wet_only=(st.radio(display("Distribution basis"),["Wet intervals only","All intervals including dry periods"],horizontal=True,key=key_prefix+"_ridge_wet",format_func=display)=="Wet intervals only" if column=="liquid_precipitation_depth_mm" else False)
         try:
-            fig,note=ridgeline_figure(df,column,unit,LABELS.get(column,column.replace("_"," ")),grouping=grouping,bins=bins,quantiles=quantiles,wet_only=wet_only,locale=narrative_locale)
+            fig,note=ridgeline_figure(df,column,unit,quantity if atmospheric else LABELS.get(column,column.replace("_"," ")),grouping=grouping,bins=bins,quantiles=quantiles,wet_only=wet_only,locale=narrative_locale)
         except ValueError as exc:
             st.info(validation_message(exc,locale) if solar or sky or rain else str(exc));return
-        mark_explorer(fig,locale=locale,quantity=LABELS.get(column,column),chart_type=chart_type)
+        mark_explorer(fig,locale=locale,quantity=quantity,chart_type=chart_type)
         mark_narrative(fig,narrative_locale)
         render_plot(fig,note)
         return
@@ -2751,7 +2753,7 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
         subset=df.loc[df.index.month.isin([MONTHS[m] for m in months])]
         note=generic_figure_interpretation(subset,fig,"diurnal",domain="",
             column=column,args=(style,centre.lower(),band),locale=narrative_locale)
-        mark_explorer(fig,locale=locale,quantity=LABELS.get(column,column),chart_type=chart_type)
+        mark_explorer(fig,locale=locale,quantity=quantity,chart_type=chart_type)
         mark_narrative(fig,narrative_locale)
         render_plot(fig,note)
     else:
@@ -2804,7 +2806,7 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
         from epw_climate_analyzer.profile_interpretation import generic_figure_interpretation
         note=generic_figure_interpretation(df,fig,"occurrence",domain="",
             column=column,args=(basis,statistic),locale=narrative_locale)
-        mark_explorer(fig,locale=locale,quantity=LABELS.get(column,column),chart_type=chart_type)
+        mark_explorer(fig,locale=locale,quantity=quantity,chart_type=chart_type)
         mark_narrative(fig,narrative_locale)
         render_plot(fig,note)
 
@@ -2878,7 +2880,7 @@ def render_generic_variable_page(
     sky=title_prefix in ("Sky cover","Illuminance")
     rain=title_prefix in ("Precipitation","Snow cover")
     from epw_climate_analyzer.i18n.precipitation import msg as rain_msg
-    solar_locale=locale if solar or sky or rain else "en"
+    solar_locale=locale if solar or sky or rain or title_prefix=="Atmospheric context" else "en"
     specs=VARIABLES if variable_specs is None else variable_specs
     from epw_climate_analyzer.canonical_explorer_controls import choice,heatmap_options,heatmap_dimensions_for
     categorical=reference_field is not None and reference_field.statistic=="category"
