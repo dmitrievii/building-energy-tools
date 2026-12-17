@@ -3741,5 +3741,16 @@
   "ground.mode.native_explorer": "Explorer für gemessene Bodentemperaturen",
   "overlay.reference_note": "Native Reihen behalten die veröffentlichten Bezugszeitpunkte, Einheiten und Statistiken bei; es werden keine Werte interpoliert oder physikalischen Intervalle abgeleitet. Der gemeinsame Datenfilter bestimmt den chronologischen Zeitraum. Physikalische Reihen verwenden die zugelassene Aggregation; Summen beziehen sich auf die ausgewählten verfügbaren Intervalle.",
   "overlay.category_panels": "Kategoriale Beobachtungen benötigen eigene Meteogramm-Teilgrafiken. Wählen Sie das mehrteilige Meteogramm.",
-  "overlay.physical_series": "Kanonische physikalische Reihe"
+  "overlay.physical_series": "Kanonische physikalische Reihe",
+  "source_parity.atmosphere_infrared": "Horizontale Infrarotstrahlung",
+  "source_parity.atmosphere_extra_horizontal": "Extraterrestrische Horizontalstrahlung",
+  "source_parity.atmosphere_extra_direct": "Extraterrestrische direkte Normalstrahlung",
+  "source_parity.atmosphere_zenith": "Zenitleuchtdichte",
+  "source_parity.atmosphere_visibility": "Sichtweite",
+  "source_parity.atmosphere_ceiling": "Wolkenuntergrenze",
+  "source_parity.atmosphere_water": "Niederschlagbares Wasser",
+  "source_parity.atmosphere_aerosol": "Optische Dicke der Aerosole",
+  "source_parity.atmosphere_albedo": "Albedo",
+  "source_parity.atmosphere_snowfall": "Tage seit dem letzten Schneefall",
+  "source_parity.atmosphere_summary": "{quantity}: {count} gültige Quellwerte; Mittelwert {mean} {unit}, Wertebereich {low}–{high} {unit}."
 }
