@@ -144,7 +144,7 @@ def finding(df,fig,kind,column,locale,*,title="",args=()):
         # Do not impose illuminance thresholds on radiation, visibility or other fields.
         if kind not in ("duration","histogram","box","violin"):
             parts.append(msg("generic_distribution",locale,quantity=q,p05=n(v.quantile(.05),locale),median=n(v.median(),locale),p95=n(v.quantile(.95),locale),unit=unit))
-        parts.append(tr("source_parity.atmosphere_summary",locale=locale,quantity=q,count=hours(len(v),locale),mean=n(v.mean(),locale),low=n(v.min(),locale),high=n(v.max(),locale),unit=unit))
+        parts.append(tr("finding.source.scalar_summary",locale=locale,quantity=q,count=hours(len(v),locale),mean=n(v.mean(),locale),low=n(v.min(),locale),high=n(v.max(),locale),unit=unit))
         return " ".join(parts)
     return " ".join(parts+[context(df,column,locale)])
 
