@@ -2754,7 +2754,9 @@ try{
      const beforeFilter=await admission.innerText();
      const beforeMap=await liveMap(p,data=>data.count>100&&data.highlights.length===1);
      const expectedStation=beforeMap.highlights[0];
-     const filters=[['_r233_measured_countries','AUT'],['_r233_measured_datasets','GeoSphere Austria']];
+     // Choose the provider before the dependent country-filtered widget
+     // becomes a single-choice control without a native combobox.
+     const filters=[['_r233_measured_datasets','GeoSphere Austria'],['_r233_measured_countries','AUT']];
      let filteredCount=beforeMap.count,filteredCaption=beforeFilter;
      for(const [key,value] of filters){
        // A multiselect may have exactly one option, unlike an EPW variant
@@ -2770,8 +2772,8 @@ try{
        const n=Number(counts[1].replaceAll(',','')),total=Number(counts[2].replaceAll(',',''));
        assert.equal(total,Number(admitted[2].replaceAll(',','')),'Full catalogue changed during filtering');
        assert.ok(n>0&&n<=filteredCount,'Provider/country filter expanded the admitted set');
-       if(key==='_r233_measured_countries'&&beforeMap.count===total)assert.ok(n<total,'AUT filter did not reduce the global catalogue');
-       if(key==='_r233_measured_datasets')assert.equal(n,filteredCount,'GeoSphere filter changed the Austrian subset');
+       if(key==='_r233_measured_datasets'&&beforeMap.count===total)assert.ok(n<total,'GeoSphere filter did not reduce the multi-provider catalogue');
+       if(key==='_r233_measured_countries')assert.equal(n,filteredCount,'AUT filter changed the already admitted GeoSphere subset');
        filteredCount=n;filteredCaption=await admission.innerText();
        const selected=await liveMap(p,data=>data.count===n&&data.highlights.length===1);
        assert.ok(Math.abs(selected.highlights[0].lat-expectedStation.lat)<.0002&&

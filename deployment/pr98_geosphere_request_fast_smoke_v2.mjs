@@ -8,6 +8,8 @@ const target=process.env.TARGET_URL||'http://127.0.0.1:8501/';
 const out=process.env.PR98_REQUEST_REPORT||'artifacts/pr98-request-fast/request-report.json';
 const fast=['1','true','yes'].includes(String(process.env.REQUEST_FAST_GATE||'1').toLowerCase());
 const id='105',required=['rf_mittel','p','tl_mittel'];
+const FIXED_START = '2020-01-01';
+const FIXED_END = '2025-12-31';
 const report={schema:'r248-native-geosphere-request',mode:fast?'fast':'load-path',checks:{},success:false};
 let browser,page;
 try{
@@ -36,7 +38,7 @@ try{
  await selection(page,monthly,required);
  report.checks.reselection=true;
  if(fast){assert.equal(await page.locator('.st-key-_r244c_download_receipt').filter({visible:true}).count(),0);report.checks.no_measurement_load=true;}
- else report.checks.monthly_transaction=await activateMonthly(page,monthly,id,required,'2020-01-01','2025-12-31');
+ else report.checks.monthly_transaction=await activateMonthly(page,monthly,id,required,FIXED_START,FIXED_END);
  assert.deepEqual(errors,[]);report.success=true;
 }catch(e){report.error=String(e.stack||e);if(page){report.failure_body=(await page.locator('body').innerText()).slice(0,20000);await fs.mkdir(out.split('/').slice(0,-1).join('/')||'.',{recursive:true});await page.screenshot({path:out.replace(/\.json$/,'')+'-failure.png',fullPage:true}).catch(()=>{});}process.exitCode=1;}
 finally{await fs.mkdir(out.split('/').slice(0,-1).join('/')||'.',{recursive:true});await fs.writeFile(out,JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));if(browser)await browser.close();}

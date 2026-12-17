@@ -128,8 +128,13 @@ def load(st,label,provider,resolution,first,last,selected,flags,fetch,activate):
                 activate(dataset)
                 from .measured_progress import qualification
                 if qualification():
-                    st.session_state["_r248_activation_receipt"]={"binding":frame.attrs.get("r235_provider_binding",{}),
-                        "source_reference":dataset.provenance.source_reference,"rows":len(frame),"climate_id":dataset.climate_id}
+                    # Only a provider-bound dataset can attest request provenance.
+                    # Progress-only fixtures may legitimately have no receipt.
+                    binding=frame.attrs.get("r235_provider_binding")
+                    provenance=getattr(dataset,"provenance",None)
+                    if binding and provenance is not None and getattr(dataset,"climate_id",None):
+                        st.session_state["_r248_activation_receipt"]={"binding":binding,
+                            "source_reference":provenance.source_reference,"rows":len(frame),"climate_id":dataset.climate_id}
     return dataset
 
 def analysis(dataset,state):

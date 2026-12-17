@@ -244,11 +244,17 @@ class R231(unittest.TestCase):
                          'dataRows.length>0', 'candidates.length===1', 'el===old'):
             self.assertIn(required,helper)
         for name in ("pr83_visual_walkthrough_core.mjs","pr83_monthly_selected_load_smoke.mjs",
-                     "pr98_geosphere_request_fast_smoke_v2.mjs","pr98_geosphere_request_fast_smoke.mjs",
+                     "pr98_geosphere_request_fast_smoke.mjs",
                      "pr83_visual_walkthrough.mjs"):
             source=(deployment/name).read_text(encoding="utf-8")
             self.assertIn("waitForMonthlyEditor(",source,msg=name)
             self.assertNotIn("tables.last()",source,msg=name)
+        native=(deployment/"r248_native_geosphere_browser.mjs").read_text(encoding="utf-8")
+        for required in ("_table_receipt", "x.selected.includes(code)", "_row_", "input[type=checkbox]", "x.selected.length===0", "_r235a_request_receipt"):
+            self.assertIn(required,native)
+        current=(deployment/"pr98_geosphere_request_fast_smoke_v2.mjs").read_text(encoding="utf-8")
+        for required in ("await rejectEmpty(page,monthly)", "await clear(page,monthly)", "await selection(page,monthly,required)", "await selection(page,hourly,[])"):
+            self.assertIn(required,current)
         fixture=(deployment/"r231_monthly_editor_browser_test.mjs").read_text(encoding="utf-8")
         self.assertIn("assert.rejects(waitForMonthlyEditor",fixture)
         self.assertIn("old.replaceWith(fresh)",fixture)
@@ -261,12 +267,16 @@ class R231(unittest.TestCase):
                          "Current climate: ", "Data source details", "Climate overview",
                          "Activated provider parameters mismatch", "No actual monthly measurement request"):
             self.assertIn(required,helper)
-        for name in ("pr98_geosphere_request_fast_smoke_v2.mjs","pr83_visual_walkthrough_core.mjs"):
-            source=(deployment/name).read_text(encoding="utf-8")
-            self.assertIn("await submitAndVerifyMonthlyActivation(page,",source)
-        source=(deployment/"pr98_geosphere_request_fast_smoke_v2.mjs").read_text(encoding="utf-8")
-        self.assertIn("toggledFromFreshBaseline:true",source)
-        self.assertNotIn("if (state.load === 'true') return state;",source)
+        source=(deployment/"pr83_visual_walkthrough_core.mjs").read_text(encoding="utf-8")
+        self.assertIn("await submitAndVerifyMonthlyActivation(page,",source)
+        current=(deployment/"pr98_geosphere_request_fast_smoke_v2.mjs").read_text(encoding="utf-8")
+        self.assertIn("await activateMonthly(page,",current)
+        self.assertIn("await clear(page,monthly);await rejectEmpty(page,monthly)",current)
+        native=(deployment/"r248_native_geosphere_browser.mjs").read_text(encoding="utf-8")
+        for required in ("_load button').click()", "x.phase==='success'", "activation.binding.collection",
+                         "activation.binding.fields.map", "verifyMonthlyRequestReferences(activation.source_reference",
+                         "activation.rows>0", "_r248_activation_receipt"):
+            self.assertIn(required,native)
 
     def test_native_monthly_activation_and_fixed_fixture_interval(self):
         deployment=Path(__file__).resolve().parents[3]/"deployment"
@@ -279,8 +289,12 @@ class R231(unittest.TestCase):
         source=(deployment/"pr98_geosphere_request_fast_smoke_v2.mjs").read_text(encoding="utf-8")
         self.assertIn("FIXED_START = '2020-01-01'",source)
         self.assertIn("FIXED_END = '2025-12-31'",source)
-        self.assertIn("startDate:FIXED_START,endDate:FIXED_END",source)
-        self.assertIn("await setDate(page,'From date (UTC)',FIXED_START)",source)
+        self.assertIn("await activateMonthly(page,monthly,id,required,FIXED_START,FIXED_END)",source)
+        native=(deployment/"r248_native_geosphere_browser.mjs").read_text(encoding="utf-8")
+        for required in ("await dateInput(page,prefix,'from',start)", "await dateInput(page,prefix,'through',end)",
+                         "x.from===start&&x.through===end", "activation.binding.request_start_utc",
+                         "activation.binding.request_end_exclusive_utc", "startDate:start,endDate:end"):
+            self.assertIn(required,native)
 
     def test_locale_keys(self):
         for locale in ("en","de","es","ru"):

@@ -2,6 +2,7 @@
 // by the real widgets/provider activation, never written by the test.
 import assert from 'node:assert/strict';
 import {selectUnifiedGeoSphere} from './r231_geosphere_browser.mjs';
+import {verifyMonthlyRequestReferences} from './r231_monthly_transaction_browser.mjs';
 export const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 export async function visibleJson(page,selector,predicate=()=>true,timeout=60000){
  const deadline=Date.now()+timeout;let last=null;
@@ -86,26 +87,43 @@ export async function selection(page,prefix,codes){
  assert.deepEqual(r.flags,[]);
  return r;
 }
+// The canonical request receipt, not the optimistic DOM value, is
+// the authoritative acknowledgement for every native date change.
 export async function dateInput(page,prefix,suffix,iso){
  const host=page.locator('.st-key-'+prefix+'_'+suffix+'__i18n_en, .st-key-'+prefix+'_'+suffix).filter({visible:true});
- const input=host.locator('input').filter({visible:true});
- if(await input.count()===1){
-  const [year,month,day]=iso.split('-');
-  const current=await input.inputValue();
-  const format=current.includes('/')?month+'/'+day+'/'+year:iso;
-  await input.fill(format);await input.press('Enter');
- }else{
-  const parts={year:iso.slice(0,4),month:iso.slice(5,7),day:iso.slice(8,10)};
-  for(const [part,val] of Object.entries(parts)){
-   const segment=host.getByRole('spinbutton',{name:new RegExp(part,'i')});
-   await segment.waitFor({timeout:10000});
-   await segment.click();
-   if(await segment.getAttribute('contenteditable')==='true')await segment.fill(val);
-   else{await segment.press('Control+A');await segment.pressSequentially(val);}
-  }
-  await host.getByRole('spinbutton',{name:/day/i}).press('Tab');
+ const field=suffix==='from'?'from':'through';
+ const selector='.st-key-_r235a_request_receipt';
+ const wanted=x=>x.prefix===prefix&&x[field]===iso;
+ let lastError='';
+ const deadline=Date.now()+90000;
+ const [year,month,day]=iso.split('-');
+ for(const format of [year+'/'+month+'/'+day,iso,month+'/'+day+'/'+year]){
+  if(Date.now()>deadline)break;
+  try{
+   await host.waitFor({state:'visible',timeout:10000});
+   const spins=host.getByRole('spinbutton').filter({visible:true});
+   const input=host.locator('input:not([type=hidden])').filter({visible:true});
+   if(await spins.count()>=3){
+    for(const [part,val] of [['year',year],['month',month],['day',day]]){
+     const segment=host.getByRole('spinbutton',{name:new RegExp(part,'i')}).filter({visible:true});
+     await segment.click({timeout:5000});
+     if(await segment.getAttribute('contenteditable')==='true')await segment.fill(String(Number(val)));
+     else{await segment.press('Control+A');await segment.press('Backspace').catch(()=>{});await page.keyboard.type(String(Number(val)),{delay:50});}
+     await sleep(160);
+    }
+    await page.keyboard.press('Tab');
+   }else{
+    assert.equal(await input.count(),1,'Date input not unique');
+    await input.click({timeout:5000});
+    await input.fill(format,{timeout:5000});
+    // Streamlit's year-first text input commits valid dates on blur.
+    await input.press('Tab');
+    await page.keyboard.press('Escape');
+   }
+   return await visibleJson(page,selector,wanted,12000);
+  }catch(e){lastError=String(e);await page.keyboard.press('Escape').catch(()=>{});}
  }
- await visibleJson(page,'.st-key-_r235a_request_receipt',x=>x.prefix===prefix&&x[suffix==='from'?'from':'through']===iso);
+ throw Error('Date '+field+' did not commit '+iso+' / '+lastError);
 }
 export async function activateMonthly(page,prefix,id,codes,start,end){
  await dateInput(page,prefix,'from',start);
@@ -122,5 +140,6 @@ export async function activateMonthly(page,prefix,id,codes,start,end){
  const expectedEnd=new Date(Date.parse(end+'T00:00:00Z')+86400000).toISOString().slice(0,10);
  assert.equal(activation.binding.request_end_exclusive_utc.slice(0,10),expectedEnd);
  assert.ok(activation.rows>0&&activation.source_reference.includes('klima-v2-1m'));
- return {request,progress,activation};
+ const requests=verifyMonthlyRequestReferences(activation.source_reference.split(/\s+/),{stationId:id,parameters:codes,startDate:start,endDate:end});
+ return {request,progress,activation,requests};
 }
