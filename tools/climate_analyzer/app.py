@@ -2816,7 +2816,7 @@ def render_profile_controls(df,column,unit,title,scope,default="Monthly",*,refer
     from epw_climate_analyzer.i18n.solar_explorer import SOLAR_COLUMNS,ui_text
     locale=explorer_locale(st.session_state)
     from epw_climate_analyzer.i18n.precipitation_explorer import PRECIP_COLUMNS
-    solar_locale=locale if column in SOLAR_COLUMNS | PRECIP_COLUMNS else "en"
+    solar_locale=locale
     def display(value):return option_label(value,locale)
     from epw_climate_analyzer.aggregations import profile_aggregations,profile_representation_options
     from epw_climate_analyzer.charts import time_series_profile_chart
@@ -2880,7 +2880,7 @@ def render_generic_variable_page(
     sky=title_prefix in ("Sky cover","Illuminance")
     rain=title_prefix in ("Precipitation","Snow cover")
     from epw_climate_analyzer.i18n.precipitation import msg as rain_msg
-    solar_locale=locale if solar or sky or rain or title_prefix=="Atmospheric context" else "en"
+    solar_locale=locale
     specs=VARIABLES if variable_specs is None else variable_specs
     from epw_climate_analyzer.canonical_explorer_controls import choice,heatmap_options,heatmap_dimensions_for
     categorical=reference_field is not None and reference_field.statistic=="category"
