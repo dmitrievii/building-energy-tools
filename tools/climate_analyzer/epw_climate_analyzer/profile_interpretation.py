@@ -205,6 +205,9 @@ def generic_figure_interpretation(df,fig,kind,*,domain,column,title="",args=(),
     if route not in GENERIC_KINDS:
         raise ValueError("Unsupported generic variable representation: "+route)
     family=quantity_domain(column,domain)
+    if locale!="en" and str(df.attrs.get("canonical_native_resolution","")).lower()=="monthly" and route not in PROFILE_KINDS:
+        from .i18n.scientific import source_statistics
+        return source_statistics(df,column,locale)
     if locale!="en":
         from .i18n.explorer import ATMOSPHERIC_COLUMNS
         if column in ATMOSPHERIC_COLUMNS:
