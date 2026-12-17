@@ -1,0 +1,64 @@
+name: Climate Analyzer R2.48 multilingual presentation qualification
+on:
+  pull_request:
+    paths:
+      - 'tools/climate_analyzer/**'
+      - '.github/workflows/climate-analyzer-r248-localization.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: r248-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  localization-census:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: tools/climate_analyzer/requirements.txt
+      - run: python -m pip install -r requirements.txt pytest
+      - name: R2.48 full source census
+        run: PYTHONPATH=. python scripts/r248_localization_census.py
+      - name: Four-language provider metadata census
+        if: always()
+        run: PYTHONPATH=. python scripts/r243a_localization_census.py
+      - name: Scientific and localization regressions
+        if: always()
+        run: PYTHONPATH=. python -m pytest tests/test_r248_localization.py tests/test_i18n_scientific.py tests/test_i18n_explorer.py tests/test_i18n_monthly_temperature.py tests/test_chart_presentation_global.py tests/test_i18n_fq14.py tests/test_i18n_fq16.py -q
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r248-localization-census
+          path: |
+            tools/climate_analyzer/artifacts/r248-localization/
+            tools/climate_analyzer/artifacts/r243a-localization/
+  responsive-geometry:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: tools/climate_analyzer/requirements.txt
+      - run: python -m pip install -r requirements.txt
+      - run: npm install --no-save playwright-core@1.55.0
+      - run: PYTHONPATH=. python scripts/r248_browser_geometry.py
+      - run: node scripts/r248_browser_geometry.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r248-responsive-geometry
+          path: |
+            tools/climate_analyzer/artifacts/r248-geometry/*.json
+            tools/climate_analyzer/artifacts/r248-geometry/*.png
