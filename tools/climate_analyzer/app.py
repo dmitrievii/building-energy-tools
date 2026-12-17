@@ -3105,7 +3105,7 @@ def render_generic_variable_page(
         return
     from epw_climate_analyzer.profile_interpretation import generic_figure_interpretation,quantity_domain
     family=quantity_domain(column,title_prefix)
-    if family.startswith(("Temperature","Humidity","Wind","Solar","Sky","Illuminance","Precipitation","Snow")):
+    if family.startswith(("Temperature","Humidity","Wind","Solar","Sky","Illuminance","Precipitation","Snow","Atmospheric")):
         args=()
         if chart_type=="Heat map":
             args=(heatmap_period.lower(),compare_across,statistic)
