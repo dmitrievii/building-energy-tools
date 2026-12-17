@@ -142,6 +142,7 @@ async function selectAnalysis(page, name) {
   const frame = await appFrame(page, 'Analysis type', 30000);
   const control = await combo(frame, 'Analysis type', 30000);
   await control.click({ timeout: 10000 });
+  if(!await visibleOption(page,frame,text=>text===name))await control.press('ArrowDown');
   const started = performance.now();
   while (performance.now() - started < 15000) {
     const option = await visibleOption(page, frame, (text) => text === name);
@@ -191,27 +192,33 @@ try {
   report.checks.required_core_variables_selected=true;
   report.checks.one_click_load_activated_dataset=true;
 
-  await nav(page, 'Summary — Overview', 'Climate overview');
-  await screenshot(page, '03-monthly-overview.png');
+  // Native monthly Overview is a source-record coverage view, not an EPW
+  // typical-year climate overview. Check the real qualified presentation.
+  const overview=await nav(page,'Summary — Overview','Requested observation coverage');
+  await overview.getByRole('heading',{name:'Available reference periods',exact:true}).waitFor({state:'visible',timeout:30000});
+  await overview.getByRole('button',{name:'Download native CSV',exact:true}).waitFor({state:'visible',timeout:30000});
+  report.checks.native_monthly_coverage=true;
+  await screenshot(page,'03-monthly-overview.png');
 
-  await nav(page, 'Climate — Temperature', 'Temperature and extremes');
-  let text = await bodyText(await appFrame(page, 'Temperature and extremes', 30000));
-  report.checks.temperature_threshold_sliders_hidden = !text.includes('Heating threshold [°C]') && !text.includes('Cooling threshold [°C]');
-  report.checks.dew_point_in_temperature = text.includes('Dew-point temperature');
-  await screenshot(page, '04-monthly-temperature.png');
+  const temp=await nav(page,'Climate — Temperature','Temperature and extremes');
+  let text=await bodyText(temp);
+  report.checks.temperature_threshold_sliders_hidden=!text.includes('Heating threshold [°C]')&&!text.includes('Cooling threshold [°C]');
+  const temperature=temp.locator('.st-key-_r235b_science_receipt').filter({visible:true});
+  await temperature.getByText(/tl_mittel\s*\|\s*dry_bulb_temperature_c.*monthly/).waitFor({state:'visible',timeout:60000});
+  report.checks.temperature_native_field=(await temperature.innerText()).trim();
+  await screenshot(page,'04-monthly-temperature.png');
 
-  if (text.includes('Ground temperature')) {
-    await selectAnalysis(page, 'Ground temperature');
-    await appFrame(page, 'Ground temperature', 30000);
-    await screenshot(page, '05-monthly-ground-temperature.png');
-  }
-
-  await nav(page, 'Climate — Moisture & psychrometrics', 'Humidity and psychrometrics');
-  text = await bodyText(await appFrame(page, 'Humidity and psychrometrics', 30000));
-  report.checks.station_pressure_in_humidity = text.includes('Station pressure');
-  await selectAnalysis(page, 'Psychrometric chart');
-  await appFrame(page, 'Psychrometric axes', 30000);
-  await screenshot(page, '06-monthly-psychrometric.png');
+  await nav(page,'Climate — Moisture & psychrometrics','Humidity and psychrometrics');
+  // Monthly source states may support a measured-pressure mean-state
+  // relationship, never an hourly psychrometric cloud reconstructed from means.
+  await selectAnalysis(page,'Psychrometric scatter relationships');
+  const psychTitle='Derived psychrometric mean-state (measured pressure only)';
+  await page.waitForFunction(title=>Array.from(document.querySelectorAll('.js-plotly-plot')).some(node=>{
+    if(node.layout?.title?.text!==title)return false;
+    return Array.from(node.data||[]).some(t=>Array.from(t.x||[]).some((x,i)=>x!=null&&t.y?.[i]!=null&&Number.isFinite(Number(x))&&Number.isFinite(Number(t.y[i]))));
+  }),psychTitle,{timeout:60000});
+  report.checks.measured_pressure_mean_state=true;
+  await screenshot(page,'06-monthly-psychrometric.png');
 
   await nav(page, 'Explore — Time series & overlay', 'Time series');
   await screenshot(page, '07-monthly-overlay.png');
