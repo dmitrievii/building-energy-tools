@@ -2834,16 +2834,34 @@ try{
      // Explicitly verify the actual provider download and activated provenance.
      await fileIdle(p);
      await p.locator('.st-key-onebuilding_download_epw button').click({timeout:90000});
-     const source=p.locator('.st-key-_r219_nav_Climate_source_button button');
-     await wait(p,source);await source.click();
+     // Activation owns the initial Overview navigation. Do not send a source
+     // navigation event while that transaction is still publishing its state.
+     const overview=p.locator('.st-key-_r219_nav_Overview_button button').filter({visible:true});
+     await wait(p,overview);
+     await p.waitForFunction(()=>document.querySelector('.st-key-_r219_nav_Overview_button button')?.getAttribute('data-testid')==='stBaseButton-primary',{},{timeout:180000});
+     await fileIdle(p);
+     const source=p.locator('.st-key-_r219_nav_Climate_source_button button').filter({visible:true});
+     await wait(p,source);await source.click();await fileIdle(p);
+     const expected=cats.en['source.current'].replace('{name}',selected.id+'.epw');
+     const active=p.getByText(expected,{exact:true}).filter({visible:true});
+     await wait(p,active);
      const details=p.getByText(cats.en['source.details'],{exact:true}).filter({visible:true});
-     await wait(p,details);await details.click();
      const provenance=p.getByText('station_id='+selected.id,{exact:false}).filter({visible:true}).first();
+     if(!await provenance.isVisible()){await wait(p,details);await details.click();}
      await provenance.waitFor({timeout:120000});
-     const sourceText=await provenance.innerText();
-     assert.ok(sourceText.includes('requested='+selected.url),'Activated requested URL mismatch: '+sourceText);
-     assert.ok(sourceText.includes('retrieved=https://climate.onebuilding.org/'),'Missing actual provider URL: '+sourceText);
-     await p.getByText(cats.en['source.current'].replace('{name}',selected.id+'.epw'),{exact:true}).filter({visible:true}).first().waitFor({timeout:120000});
+     const sourceText=(await provenance.innerText()).trim();
+     const fields=Object.fromEntries(sourceText.split(' | ').slice(1).map(s=>{
+       const i=s.indexOf('=');assert.ok(i>0,'Malformed source provenance: '+s);
+       return [s.slice(0,i),s.slice(i+1)];
+     }));
+     assert.equal((await active.innerText()).trim(),expected);
+     assert.equal(fields.station_id,selected.id);
+     assert.equal(fields.requested,selected.url,'Activated requested URL mismatch');
+     const retrieved=new URL(fields.retrieved);
+     assert.equal(retrieved.protocol,'https:');
+     assert.equal(retrieved.hostname,'climate.onebuilding.org');
+     assert.equal(decodeURIComponent(retrieved.pathname.split('/').at(-1)),selected.id+'.zip');
+     assert.equal(fields.archive,selected.id+'.zip');
      await saveFileEvidence({namespace:'onebuilding',...selected,locales:['ru','de','es','en'],download:true,status:'PASS'});
      await evidence(p,'onebuilding-file-download',width);
    }

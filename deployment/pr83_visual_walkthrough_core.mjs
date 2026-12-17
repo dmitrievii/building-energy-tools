@@ -208,17 +208,38 @@ try {
   report.checks.temperature_native_field=(await temperature.innerText()).trim();
   await screenshot(page,'04-monthly-temperature.png');
 
-  await nav(page,'Climate — Moisture & psychrometrics','Humidity and psychrometrics');
-  // Monthly source states may support a measured-pressure mean-state
-  // relationship, never an hourly psychrometric cloud reconstructed from means.
-  await selectAnalysis(page,'Psychrometric scatter relationships');
-  const psychTitle='Derived psychrometric mean-state (measured pressure only)';
-  await page.waitForFunction(title=>Array.from(document.querySelectorAll('.js-plotly-plot')).some(node=>{
-    if(node.layout?.title?.text!==title)return false;
-    return Array.from(node.data||[]).some(t=>Array.from(t.x||[]).some((x,i)=>x!=null&&t.y?.[i]!=null&&Number.isFinite(Number(x))&&Number.isFinite(Number(t.y[i]))));
-  }),psychTitle,{timeout:60000});
-  report.checks.measured_pressure_mean_state=true;
-  await screenshot(page,'06-monthly-psychrometric.png');
+  const humidity=await nav(page,'Climate — Moisture & psychrometrics','Humidity and psychrometrics');
+  // The canonical scientific contract requires coincident proven hourly
+  // windows for psychrometric mean-state calculations. Monthly statistics
+  // must remain native and must not admit that hourly-only mode.
+  const analysis=await combo(humidity,'Analysis type',30000);
+  if(!await analysis.isDisabled()||!(await rendered(analysis)).includes('Humidity variable explorer')){
+    throw new Error('Monthly humidity analysis did not enforce the sole admitted native mode');
+  }
+  const receipt=humidity.locator('.st-key-_r235b_science_receipt').filter({visible:true});
+  await receipt.waitFor({state:'visible',timeout:60000});
+  const variable=await combo(humidity,'Variable',30000);
+  const fields=[
+    {code:'rf_mittel',quantity:'relative_humidity_pct',label:/Relative humidity/i},
+    {code:'p',quantity:'atmospheric_station_pressure_pa',label:/Station (air )?pressure/i},
+  ];
+  for(const field of fields){
+    const pattern=new RegExp('^'+field.code+'\\s*\\|\\s*'+field.quantity+'\\s*\\|.*monthly');
+    if(!pattern.test((await receipt.innerText()).trim())){
+      await variable.click({timeout:10000});
+      if(!await visibleOption(page,humidity,t=>field.label.test(t)))await variable.press('ArrowDown');
+      const deadline=Date.now()+15000;let option=null;
+      while(Date.now()<deadline&&!option){option=await visibleOption(page,humidity,t=>field.label.test(t));if(!option)await sleep(200);}
+      if(!option)throw new Error('Missing native monthly quantity '+field.code);
+      await option.click({timeout:10000});
+    }
+    await receipt.getByText(pattern).waitFor({state:'visible',timeout:60000});
+    await page.waitForFunction(()=>Array.from(document.querySelectorAll('.js-plotly-plot')).some(node=>
+      Array.from(node.data||[]).some(t=>Array.from(t.y||[]).some(y=>y!=null&&Number.isFinite(Number(y))))),{},{timeout:60000});
+    report.checks['native_'+field.code]=(await receipt.innerText()).trim();
+    await screenshot(page,'06-monthly-'+field.code+'.png');
+  }
+  report.checks.hourly_psychrometric_mode_excluded=true;
 
   await nav(page, 'Explore — Time series & overlay', 'Time series');
   await screenshot(page, '07-monthly-overlay.png');
