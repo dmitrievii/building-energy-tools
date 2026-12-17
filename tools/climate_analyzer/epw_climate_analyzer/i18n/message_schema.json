@@ -20649,5 +20649,44 @@
       "high": "text"
     },
     "status": "draft_review"
+  },
+  "quantity.ground_temperature_depth": {
+    "kind": "text",
+    "fields": {
+      "depth": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.source.scalar_summary": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "count": "text",
+      "mean": "text",
+      "unit": "text",
+      "low": "text",
+      "high": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.source.monthly_scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.source.empty": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.source.monthly_direction": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "count": "text"
+    },
+    "status": "draft_review"
   }
 }
