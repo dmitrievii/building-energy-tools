@@ -20587,5 +20587,67 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "source_parity.atmosphere_infrared": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.atmosphere_extra_horizontal": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.atmosphere_extra_direct": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.atmosphere_zenith": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.atmosphere_visibility": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.atmosphere_ceiling": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.atmosphere_water": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.atmosphere_aerosol": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.atmosphere_albedo": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.atmosphere_snowfall": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.atmosphere_summary": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "count": "text",
+      "mean": "text",
+      "unit": "text",
+      "low": "text",
+      "high": "text"
+    },
+    "status": "draft_review"
   }
 }
