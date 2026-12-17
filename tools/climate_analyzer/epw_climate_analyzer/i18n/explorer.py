@@ -69,6 +69,8 @@ LABELS = {
     "Physical hours": "explorer.physical_hours",
     "Probability [%]": "explorer.probability",
     "Histogram bins": "explorer.bins",
+    "Minimum dry-bulb temperature": "explorer.ground_min",
+    "Maximum dry-bulb temperature": "explorer.ground_max",
     "Dry-bulb temperature minimum": "explorer.ground_min",
     "Dry-bulb temperature maximum": "explorer.ground_max",
     "Dry-bulb temperature": "quantity.dry_bulb",
@@ -146,9 +148,9 @@ CAPTURE_LOCALE = "ige_i18n_capture_locale"
 
 
 def explorer_locale(state):
-    # Admit only the explicitly implemented quantity families. Browser and
-    # scientific qualification remain independent gates for baseline closure.
-    return get_locale(state) if state.get("climate_analyzer_navigation") in ("Temperature","Humidity and Psychrometrics","Wind","Wind and Ventilation","Solar and Radiation","Sky and Daylight","Precipitation and Snow") else "en"
+    # The session language is the sole authority for the shared controls.
+    # Scientific representation admission remains independent.
+    return get_locale(state)
 
 
 def label(value, locale):
