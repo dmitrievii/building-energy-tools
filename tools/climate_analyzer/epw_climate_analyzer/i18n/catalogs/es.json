@@ -3752,5 +3752,10 @@
   "source_parity.atmosphere_aerosol": "Espesor óptico de aerosoles",
   "source_parity.atmosphere_albedo": "Albedo",
   "source_parity.atmosphere_snowfall": "Días desde la última nevada",
-  "source_parity.atmosphere_summary": "{quantity}: {count} registros válidos de origen; media {mean} {unit}, intervalo {low}–{high} {unit}."
+  "source_parity.atmosphere_summary": "{quantity}: {count} registros válidos de origen; media {mean} {unit}, intervalo {low}–{high} {unit}.",
+  "quantity.ground_temperature_depth": "Temperatura del suelo a {depth} m de profundidad",
+  "finding.source.scalar_summary": "{quantity}: {count} registros válidos de origen; media aritmética {mean} {unit}, intervalo {low}–{high} {unit}.",
+  "finding.source.monthly_scope": "Las estadísticas se refieren a los valores mensuales disponibles, no a observaciones horarias reconstruidas.",
+  "finding.source.empty": "No hay valores de origen válidos para {quantity}.",
+  "finding.source.monthly_direction": "{quantity}: {count} registros mensuales de dirección válidos. Los ángulos indican la procedencia meteorológica; no se infieren medias aritméticas ni duraciones horarias."
 }
