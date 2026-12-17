@@ -131,14 +131,16 @@ class ReferencePolicy:
     def record_label(self,locale):
         return TEXT.get(locale,TEXT["en"])[0]
     def interpretation(self,values,locale):
+        from .i18n.formatting import format_number
         t=TEXT.get(locale,TEXT["en"])
+        def n(value, decimals=2):return format_number(value,locale=locale,decimals=decimals,grouping=True)
         if self.source_statistic=="category":
-            return f"{t[3]}: {int(values.notna().sum()):,}. {t[1]}"
+            return f"{t[3]}: {n(int(values.notna().sum()),0)}. {t[1]}"
         v=pd.to_numeric(values,errors="coerce").dropna()
         v=v[np.isfinite(v)]
-        result=f"{t[3]}: {len(v):,}. {t[1]}"
+        result=f"{t[3]}: {n(len(v),0)}. {t[1]}"
         if len(v) and not self.circular and self.source_statistic!="category":
-            result+=f" {t[4]}: {v.min():.2f} {self.unit}; {t[5]}: {v.max():.2f} {self.unit}; {t[6]}: {v.mean():.2f} {self.unit}."
+            result+=f" {t[4]}: {n(float(v.min()))} {self.unit}; {t[5]}: {n(float(v.max()))} {self.unit}; {t[6]}: {n(float(v.mean()))} {self.unit}."
         return result
 
 def canonical_heatmap_layout(native_matrix):
