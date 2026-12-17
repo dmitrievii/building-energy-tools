@@ -218,27 +218,60 @@ try {
   }
   const receipt=humidity.locator('.st-key-_r235b_science_receipt').filter({visible:true});
   await receipt.waitFor({state:'visible',timeout:60000});
-  const variable=await combo(humidity,'Variable',30000);
+  // Bind to the actual canonical field widget, not a generic first combobox.
+  const fieldWidget=humidity.locator('[class*="st-key-r237_field_Humidity"][class*="__i18n_en"]').filter({visible:true});
+  await fieldWidget.waitFor({state:'visible',timeout:30000});
   const fields=[
-    {code:'rf_mittel',quantity:'relative_humidity_pct',label:/Relative humidity/i},
-    {code:'p',quantity:'atmospheric_station_pressure_pa',label:/Station (air )?pressure/i},
+    {code:'rf_mittel',quantity:'relative_humidity_pct',label:'Relative humidity',chartLabel:'Relative humidity',min:0,max:100},
+    {code:'p',quantity:'atmospheric_station_pressure_pa',label:'Station air pressure',chartLabel:'Station pressure',min:30000,max:120000},
   ];
-  for(const field of fields){
-    const pattern=new RegExp('^'+field.code+'\\s*\\|\\s*'+field.quantity+'\\s*\\|.*monthly');
-    if(!pattern.test((await receipt.innerText()).trim())){
-      await variable.click({timeout:10000});
-      if(!await visibleOption(page,humidity,t=>field.label.test(t)))await variable.press('ArrowDown');
-      const deadline=Date.now()+15000;let option=null;
-      while(Date.now()<deadline&&!option){option=await visibleOption(page,humidity,t=>field.label.test(t));if(!option)await sleep(200);}
-      if(!option)throw new Error('Missing native monthly quantity '+field.code);
+  // Qualify forward and reverse transitions so a stale RH chart cannot
+  // accidentally satisfy a pressure selection (or vice versa).
+  for(const field of [...fields,fields[0]]){
+    const pattern=new RegExp('^'+field.code+'\\s*\\|\\s*'+field.quantity+'\\s*\\|[^|]*\\|\\s*monthly\\s*\\|\\s*series$');
+    const selected=()=>fieldWidget.evaluate((el,label)=>{
+      const controls=[...el.querySelectorAll('button[aria-haspopup="listbox"],[role="combobox"],[data-baseweb="select"]')];
+      return controls.some(c=>c.getAttribute('aria-expanded')!=='true'&&
+        (String(c.value??'').trim()===label||c.textContent.trim()===label||
+         [...c.querySelectorAll('*')].some(n=>n.childElementCount===0&&n.textContent.trim()===label)));
+    },field.label).catch(()=>false);
+    if(!pattern.test((await receipt.innerText()).trim())||!await selected()){
+      const option=page.getByRole('option',{name:field.label,exact:true}).filter({visible:true});
+      const control=fieldWidget.getByRole('combobox').filter({visible:true});
+      const button=fieldWidget.locator('button[aria-haspopup="listbox"]').filter({visible:true});
+      for(const open of [
+        async()=>{if(await button.count()===1&&await button.getAttribute('aria-expanded')!=='true')await button.click({timeout:4000});},
+        async()=>{await control.focus();await control.press('ArrowDown');},
+        async()=>{await control.click({timeout:4000});}
+      ]){
+        if(await option.count()===1)break;
+        try{await open();await option.waitFor({state:'visible',timeout:3000});}catch(e){if(!/Timeout|detached/i.test(String(e)))throw e;}
+      }
+      if(await option.count()!==1)throw Error('Missing unique native monthly option '+field.code+'; available='+JSON.stringify(await page.getByRole('option').allTextContents()));
       await option.click({timeout:10000});
     }
-    await receipt.getByText(pattern).waitFor({state:'visible',timeout:60000});
-    await page.waitForFunction(()=>Array.from(document.querySelectorAll('.js-plotly-plot')).some(node=>
-      Array.from(node.data||[]).some(t=>Array.from(t.y||[]).some(y=>y!=null&&Number.isFinite(Number(y))))),{},{timeout:60000});
-    report.checks['native_'+field.code]=(await receipt.innerText()).trim();
+    const proof=await page.waitForFunction(({code,quantity,label,chartLabel,min,max})=>{
+      const visible=e=>e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
+      const receipts=[...document.querySelectorAll('.st-key-_r235b_science_receipt')].filter(visible);
+      if(receipts.length!==1)return false;
+      const parts=receipts[0].innerText.trim().split('|').map(v=>v.trim());
+      if(parts[0]!==code||parts[1]!==quantity||parts[3]!=='monthly'||parts[4]!=='series')return false;
+      const graphs=[...document.querySelectorAll('[data-testid="stPlotlyChart"] .js-plotly-plot')].filter(g=>visible(g)&&g._fullLayout&&g.data?.length);
+      if(graphs.length!==1)return false;
+      const g=graphs[0],title=String(g._fullLayout.title?.text||'');
+      if(!title.startsWith('Humidity: '+chartLabel+' · Native · '))return false;
+      const values=g.data.flatMap(t=>Array.from(t.y||[])).filter(y=>y!=null&&Number.isFinite(Number(y))).map(Number);
+      if(!values.length||values.some(y=>y<min||y>max))return false;
+      if([...document.querySelectorAll('[data-testid="stStatusWidget"]')].some(visible))return false;
+      return {receipt:receipts[0].innerText.trim(),title,count:values.length,min:Math.min(...values),max:Math.max(...values)};
+    },field,{timeout:60000});
+    const result=await proof.jsonValue();await proof.dispose();
+    if(!await selected())throw Error('Field receipt and chart disagree with native control: '+field.code);
+    report.checks['native_'+field.code]=result.receipt;
+    report.checks['chart_'+field.code]=result;
     await screenshot(page,'06-monthly-'+field.code+'.png');
   }
+  report.checks.monthly_reverse_selection=true;
   report.checks.hourly_psychrometric_mode_excluded=true;
 
   await nav(page, 'Explore — Time series & overlay', 'Time series');
@@ -253,7 +286,12 @@ try {
   report.success = true;
 } catch (error) {
   report.error = String(error?.stack || error);
-  if (page) await screenshot(page, '99-failure.png').catch(() => {});
+  if (page) {
+    report.failure_state={body:(await page.locator('body').innerText().catch(()=>'' )).slice(0,20000),
+      options:await page.getByRole('option').allTextContents().catch(()=>[]),
+      receipts:await page.locator('.st-key-_r235b_science_receipt').allInnerTexts().catch(()=>[])};
+    await screenshot(page, '99-failure.png').catch(() => {});
+  }
   process.exitCode = 1;
 } finally {
   await fs.writeFile(path.join(OUT_DIR, 'visual-walkthrough-core.json'), JSON.stringify(report, null, 2));

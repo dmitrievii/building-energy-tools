@@ -92,3 +92,23 @@ export async function clickGroupedNavigation(frame,oldLabel) {
   }
   throw new Error('Navigation selection did not commit: '+oldLabel);
 }
+
+/** EPW activation is a server-owned transition to Overview. Wait for the
+ * committed navigation and an idle application before issuing another event.
+ * The caller supplies its existing quiet guard, which also rejects exceptions.
+ */
+export async function waitForEpwOverview(page,idle){
+  const overview=page.locator('.st-key-_r219_nav_Overview_button button').filter({visible:true});
+  await overview.waitFor({state:'visible',timeout:180000});
+  await page.waitForFunction(()=>[...document.querySelectorAll('.st-key-_r219_nav_Overview_button button')]
+    .filter(e=>e.getClientRects().length&&e.getAttribute('data-testid')==='stBaseButton-primary').length===1,
+    {},{timeout:180000});
+  await idle(page);
+  if(await overview.getAttribute('data-testid')!=='stBaseButton-primary')
+    throw Error('EPW activation did not retain Overview navigation');
+}
+export async function returnToSourceAfterEpw(page,idle){
+  await waitForEpwOverview(page,idle);
+  await clickGroupedNavigation(page.mainFrame(),'Start — Climate source');
+  await idle(page);
+}

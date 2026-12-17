@@ -1,3 +1,4 @@
+import { waitForEpwOverview,returnToSourceAfterEpw } from '../../../deployment/r219_navigation.mjs';
 import { selectNativeMultiselect,removeNativeMultiselect,closeNativePopup } from '../../../deployment/r248_native_controls.mjs';
 // R2.29: real app direct station rows, canonical selection, language persistence.
 // Reuse the established R2.24 full app navigation and geographic picker.
@@ -2139,7 +2140,7 @@ async function qualifyComparisonAdmission(p){
  const uploader=p.getByTestId('stMainBlockContainer').getByTestId('stFileUploader');
  await wait(p,uploader);
  await uploader.locator('input[type=file]').setInputFiles('../../research/ige_cmip6/at_graz2021_point_original_output_20261102.epw');
- await p.locator('.st-key-_r223_analyze_epw button').click({timeout:90000});await fileIdle(p);
+ await p.locator('.st-key-_r223_analyze_epw button').click({timeout:90000});await waitForEpwOverview(p,fileIdle);
 }
 async function comparisonMeasuredBrowser(){
  const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900},acceptDownloads:true});
@@ -2372,11 +2373,8 @@ async function epwReleaseBrowser(){
    }
    assert.equal(outcome.status,'success','EPW acquisition failed: '+JSON.stringify(outcome));
    assert.equal(outcome.station,selected.id);
-   await wait(p,overview);
-   await fileIdle(p);
-   await wait(p,source);
+   await returnToSourceAfterEpw(p,fileIdle);
    await checkpoint('active-navigation-committed');
-   await source.click();await fileIdle(p);
    const expected=cats.en['source.current'].replace('{name}',selected.id+'.epw');
    const active=p.getByText(expected,{exact:true}).filter({visible:true});
    await wait(p,active);
@@ -2836,12 +2834,7 @@ try{
      await p.locator('.st-key-onebuilding_download_epw button').click({timeout:90000});
      // Activation owns the initial Overview navigation. Do not send a source
      // navigation event while that transaction is still publishing its state.
-     const overview=p.locator('.st-key-_r219_nav_Overview_button button').filter({visible:true});
-     await wait(p,overview);
-     await p.waitForFunction(()=>document.querySelector('.st-key-_r219_nav_Overview_button button')?.getAttribute('data-testid')==='stBaseButton-primary',{},{timeout:180000});
-     await fileIdle(p);
-     const source=p.locator('.st-key-_r219_nav_Climate_source_button button').filter({visible:true});
-     await wait(p,source);await source.click();await fileIdle(p);
+     await returnToSourceAfterEpw(p,fileIdle);
      const expected=cats.en['source.current'].replace('{name}',selected.id+'.epw');
      const active=p.getByText(expected,{exact:true}).filter({visible:true});
      await wait(p,active);
@@ -2886,9 +2879,10 @@ try{
   await wait(p,uploader);
   await uploader.locator('input[type=file]').setInputFiles('../../research/ige_cmip6/at_graz2021_point_original_output_20261102.epw');
   await p.locator('.st-key-_r223_analyze_epw button').click({timeout:90000});
-  const sourceButton=p.locator('.st-key-_r219_nav_Climate_source_button button');
-  await wait(p,sourceButton);await sourceButton.click();
-  await mode(p,'find','en');
+  await returnToSourceAfterEpw(p,fileIdle);
+  const uploadedName='at_graz2021_point_original_output_20261102.epw';
+  await wait(p,p.getByText(cats.en['source.current'].replace('{name}',uploadedName),{exact:true}).filter({visible:true}));
+  await mode(p,'find','en');await fileIdle(p);
   await choose(p,'onebuilding','en','Wien',2761369);
   await checkUnified(p,'en','onebuilding',2761369);
   const originalFindFile=(await fileReceipt(p,'station_climate_choice_file').innerText()).trim();
