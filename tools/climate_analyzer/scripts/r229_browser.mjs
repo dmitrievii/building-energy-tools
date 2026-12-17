@@ -851,8 +851,10 @@ async function qualifyOptionalQC(p,key,l,value){
 }
 async function chooseMeasuredFilter(p,key,l,value){
  if(key==='_r233_measured_countries'||key==='_r233_measured_datasets'){
+   await fileIdle(p);
    const result=await selectNativeMultiselect(p,key,l,value);
    await fileIdle(p);
+   await closeNativePopup(p);
    await widgetContract(p,key,l,'measured-committed-popup-closed');
    return result;
  }
@@ -2761,8 +2763,8 @@ try{
      const beforeFilter=await admission.innerText();
      const beforeMap=await liveMap(p,data=>data.count>100&&data.highlights.length===1);
      const expectedStation=beforeMap.highlights[0];
-     // Choose the provider before the dependent country-filtered widget
-     // becomes a single-choice control without a native combobox.
+     // Exercise both the unrestricted provider list and the country-dependent
+     // singleton after an explicit reset. Popup closure is independent of order.
      const filters=[['_r233_measured_datasets','GeoSphere Austria'],['_r233_measured_countries','AUT']];
      let filteredCount=beforeMap.count,filteredCaption=beforeFilter;
      for(const [key,value] of filters){
@@ -2793,6 +2795,7 @@ try{
      await liveMap(p,data=>data.count===filteredCount&&data.highlights.length===1);
      const singleton=await chooseMeasuredFilter(p,'_r233_measured_datasets','en','GeoSphere Austria');
      assert.ok(singleton.available?.includes('GeoSphere Austria'),'Single provider option not exercised');
+     assert.ok(singleton.available.filter(value=>value.trim()!=='Select all').length===1,'Country-dependent provider list is not a singleton');
      assert.equal(await admission.innerText(),filteredCaption);
      await verifyHighlight(p,'geosphere',expectedStation);
      // The canonical filters must survive localized widget recreation.

@@ -14,3 +14,11 @@ The new source inventory is deliberately not a completeness percentage. Review e
 ## Outstanding qualification
 
 The previously opened PR had failing GeoSphere request/selection, browser selector and research-candidate source-fingerprint gates. These are not waived by localization improvements. Exact current-tree CI, browser geometry, report and export parity, and disposition of remaining static candidates are mandatory before release. Do not mark the exhaustive linguistic or visual audit complete from static census alone.
+
+## HF3: current measured-browser contract
+
+The HF2 monthly source, reset and real download transaction passed. The two remaining workflows failed due to a retired dataset selector in the interannual test and the React Aria multiselect popup surviving its selection and aria-hiding the dependent country control.
+
+The shared native request operator now covers current local monthly, hourly and ten-minute GeoSphere requests, with exact station, selection, committed dates, activation, real provider URL provenance and interval closure. The shared multiselect operator proves popup closure before the dependent control, committed tags, and explicit removal. R2.29 exercises the unrestricted provider catalogue and the Austrian singleton including locale persistence and map identity; a synthetic session test separately covers multiple Swiss networks and country round trips. Former duplicate entrypoints delegate to the current smoke scripts. The public precipitation smoke retains its real native widget and CSV verification because production does not expose qualification-only receipts. Legacy Glide editor/transaction unit fixtures remain historical evidence, not the normal browser acquisition path.
+
+No numerical operator, production admission condition or memory guard is relaxed. Final status requires exact-head executable CI and browser evidence; passing HF2 results do not qualify HF3.

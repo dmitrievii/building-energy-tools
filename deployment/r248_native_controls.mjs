@@ -9,7 +9,16 @@ export async function closeNativePopup(scope){
  const deadline=Date.now()+15000;
  while(Date.now()<deadline){
   if(await lists.count()===0)return;
-  await keyboard(scope).press('Escape');
+  const combo=scope.locator('[role="combobox"][aria-expanded="true"]').filter({visible:true});
+  if(await combo.count()===1)await combo.press('Escape',{timeout:1500}).catch(()=>{});
+  if(await lists.count())await keyboard(scope).press('Escape');
+  await sleep(150);
+  // A Streamlit rerun may have detached the focused input. Close the
+  // actual owning toggle if Escape was delivered to the old generation.
+  if(await lists.count()){
+   const owner=scope.locator('button[aria-haspopup="listbox"][aria-expanded="true"]').filter({visible:true});
+   if(await owner.count()===1)await owner.click({timeout:1500}).catch(()=>{});
+  }
   await sleep(200);
  }
  throw Error('Native listbox remained open after Escape');

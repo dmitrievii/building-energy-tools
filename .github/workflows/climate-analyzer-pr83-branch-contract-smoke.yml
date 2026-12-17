@@ -40,6 +40,7 @@ on:
       - 'deployment/pr98_geosphere_request_fast_smoke.mjs'
       - 'deployment/pr98_geosphere_request_fast_smoke_v2.mjs'
       - 'deployment/r248_native_geosphere_browser.mjs'
+      - 'deployment/r248_native_controls.mjs'
       - 'deployment/pr83_source_ui_live_smoke_v18.mjs'
       - 'deployment/pr83_precip_snow_live_smoke.mjs'
       - 'deployment/pr83_visual_walkthrough.mjs'
@@ -133,6 +134,10 @@ jobs:
 
       - name: Install browser smoke dependency
         run: npm install --no-save playwright-core@1.55.0
+
+      - name: Validate migrated native browser scripts
+        run: |
+          for script in deployment/r248_native_controls.mjs deployment/r248_native_geosphere_browser.mjs deployment/interannual_overlay_browser_smoke.mjs deployment/pr83_visual_walkthrough.mjs deployment/pr83_visual_walkthrough_core.mjs deployment/pr83_monthly_selected_load_smoke.mjs deployment/pr83_precip_snow_live_smoke.mjs deployment/pr98_geosphere_request_fast_smoke_v2.mjs; do node --check "$script"; done
 
       - name: Exercise monthly/hourly source UI against PR branch
         run: node deployment/pr83_source_ui_live_smoke_v18.mjs

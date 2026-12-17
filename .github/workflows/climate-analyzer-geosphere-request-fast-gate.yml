@@ -22,6 +22,7 @@ on:
       - 'deployment/pr98_geosphere_request_fast_smoke.mjs'
       - 'deployment/pr98_geosphere_request_fast_smoke_v2.mjs'
       - 'deployment/r248_native_geosphere_browser.mjs'
+      - 'deployment/r248_native_controls.mjs'
       - '.github/workflows/climate-analyzer-geosphere-request-fast-gate.yml'
   workflow_dispatch:
 

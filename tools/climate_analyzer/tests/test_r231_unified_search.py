@@ -232,8 +232,15 @@ class R231(unittest.TestCase):
             self.assertNotIn("'GeoSphere dataset'",source,msg=name)
         native=(deployment/"r248_native_geosphere_browser.mjs").read_text(encoding="utf-8")
         self.assertIn("await selectUnifiedGeoSphere(",native)
-        for name in ("pr98_geosphere_request_fast_smoke.mjs","geosphere_precip_snow_live_smoke.mjs"):
-            self.assertIn("await selectUnifiedGeoSphere(",(deployment/name).read_text(encoding="utf-8"))
+        aliases={"pr98_geosphere_request_fast_smoke.mjs":"pr98_geosphere_request_fast_smoke_v2.mjs",
+                 "geosphere_precip_snow_live_smoke.mjs":"pr83_precip_snow_live_smoke.mjs"}
+        for name,target in aliases.items():
+            source=(deployment/name).read_text(encoding="utf-8")
+            self.assertIn(target,source)
+            self.assertNotIn("'GeoSphere dataset'",source)
+        precip=(deployment/"pr83_precip_snow_live_smoke.mjs").read_text(encoding="utf-8")
+        self.assertIn("await openRequest(",precip)
+        self.assertIn("await activateRequest(",precip)
 
     def test_keyboard_render_keeps_equivalent_result_nodes(self):
         html=(Path(__file__).resolve().parents[1]/"epw_climate_analyzer"/"geographic_component"/"index.html").read_text(encoding="utf-8")
@@ -254,7 +261,7 @@ class R231(unittest.TestCase):
             self.assertIn("await openRequest(",source,msg=name)
             self.assertIn("await selection(",source,msg=name)
             self.assertNotIn("tables.last()",source,msg=name)
-        self.assertIn("waitForMonthlyEditor(",(deployment/"pr98_geosphere_request_fast_smoke.mjs").read_text(encoding="utf-8"))
+        self.assertIn("pr98_geosphere_request_fast_smoke_v2.mjs",(deployment/"pr98_geosphere_request_fast_smoke.mjs").read_text(encoding="utf-8"))
         native=(deployment/"r248_native_geosphere_browser.mjs").read_text(encoding="utf-8")
         for required in ("_table_receipt", "x.selected.includes(code)", "_row_", "input[type=checkbox]", "x.selected.length===0", "_r235a_request_receipt"):
             self.assertIn(required,native)
@@ -301,6 +308,15 @@ class R231(unittest.TestCase):
                          "x.from===start&&x.through===end", "activation.binding.request_start_utc",
                          "activation.binding.request_end_exclusive_utc", "startDate:start,endDate:end"):
             self.assertIn(required,native)
+
+    def test_native_filter_popup_transaction_is_shared(self):
+        deployment=Path(__file__).resolve().parents[3]/"deployment"
+        native=(deployment/"r248_native_controls.mjs").read_text(encoding="utf-8")
+        for required in ("closeNativePopup(scope)", "aria-expanded", "press('Escape'", "option.click(", "selected().waitFor", "removeNativeMultiselect"):
+            self.assertIn(required,native)
+        browser=(Path(__file__).resolve().parents[1]/"scripts/r229_browser.mjs").read_text(encoding="utf-8")
+        for required in ("await selectNativeMultiselect(p,key,l,value)", "await closeNativePopup(p)", "await removeNativeMultiselect", "singleton.available"):
+            self.assertIn(required,browser)
 
     def test_locale_keys(self):
         for locale in ("en","de","es","ru"):
