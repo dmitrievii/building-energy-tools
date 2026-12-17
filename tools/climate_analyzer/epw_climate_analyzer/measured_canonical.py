@@ -133,7 +133,7 @@ class ReferencePolicy:
     def interpretation(self,values,locale):
         from .i18n.formatting import format_number
         t=TEXT.get(locale,TEXT["en"])
-        def n(value, decimals=2):return format_number(value,locale=locale,decimals=decimals,grouping=True)
+        def n(value, decimals=2):return format_number(value,locale=locale,decimals=decimals,grouping=decimals==0 or locale!="en")
         if self.source_statistic=="category":
             return f"{t[3]}: {n(int(values.notna().sum()),0)}. {t[1]}"
         v=pd.to_numeric(values,errors="coerce").dropna()

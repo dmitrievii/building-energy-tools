@@ -379,7 +379,9 @@ def extensive_total_panel(df,render,*,columns):
         if column in ("liquid_precipitation_depth_mm","precipitation_duration_min"):return rain_label(value,locale)
         if value in ("Period totals","Cumulative annual profile"):return solar_label(value,locale)
         return option_label(value,locale)
-    if not options:st.info(sky_msg("empty",locale) if sunshine else solar_msg("unavailable",locale) if solar else rain_msg("empty",locale) if rain else "No valid observations for the selected accumulation.");return
+    if not options:
+        from .i18n.solar_explorer import ui_text
+        st.info(ui_text("no_quantities",locale,"No valid observations for the selected accumulation."));return
     label=next(iter(options)) if len(options)==1 else st.selectbox(shown("Quantity"),list(options),key="extensive_total_quantity",format_func=shown)
     representation=st.radio(shown("Representation"),["Period totals","Cumulative annual profile"],horizontal=True,key="r221_extensive_representation",format_func=shown)
     try:
@@ -389,7 +391,9 @@ def extensive_total_panel(df,render,*,columns):
         else:
             period=st.selectbox(shown("Aggregation"),list(PERIODS),key="extensive_total_period",format_func=shown)
             render(*extensive_total_figure(df,options[label],period,locale=locale))
-    except ValueError as exc:st.info(error(exc,locale) if solar else sky_msg("empty",locale) if sunshine and locale!="en" else rain_msg("empty",locale) if rain and locale!="en" else str(exc))
+    except ValueError as exc:
+        from .i18n.solar_explorer import ui_text
+        st.info(error(exc,locale) if solar else sky_msg("empty",locale) if sunshine and locale!="en" else rain_msg("empty",locale) if rain and locale!="en" else ui_text("unavailable",locale,str(exc)))
 
 
 def reference_eligibility_panel(df,render,*,reference_df=None,names=("nv","night","shade")):

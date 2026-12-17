@@ -2,7 +2,7 @@
 import unittest
 import pandas as pd
 import plotly.graph_objects as go
-from epw_climate_analyzer.profile_interpretation import profile_interpretation
+from epw_climate_analyzer.profile_interpretation import profile_interpretation,generic_figure_interpretation
 from epw_climate_analyzer.i18n.scientific import admitted_locale,TEMPERATURE_COLUMNS,MOISTURE_TEMPERATURES
 
 class MonthlyTemperatureTests(unittest.TestCase):
@@ -14,7 +14,10 @@ class MonthlyTemperatureTests(unittest.TestCase):
             en=profile_interpretation(df,fig,"profile",domain="Temperature",column=column)
             for locale in ("de","es","ru"):
                 self.assertEqual(admitted_locale(df,column,"Time series / Profile",locale),locale)
-                self.assertEqual(admitted_locale(df,column,"Heat map",locale),"en")
+                self.assertEqual(admitted_locale(df,column,"Heat map",locale),locale)
+                monthly=generic_figure_interpretation(df,fig,"Heat map",domain="Temperature",column=column,locale=locale)
+                self.assertIn("-1,7",monthly)
+                self.assertIn("22,3",monthly)
                 text=profile_interpretation(df,fig,"profile",domain="Temperature",column=column,locale=locale)
                 self.assertIn("-1,7",text)
                 self.assertIn("22,3",text)
