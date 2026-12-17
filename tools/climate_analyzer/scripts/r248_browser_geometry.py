@@ -8,7 +8,7 @@ from epw_climate_analyzer.i18n.public_surface import overlay_display
 from epw_climate_analyzer.i18n.explorer import apply_explorer_display
 from epw_climate_analyzer.timeseries import OverlaySeries,build_overlay_figure
 from epw_climate_analyzer.temporal_filtering import INTERANNUAL_OVERLAY,CHRONOLOGICAL,with_time_basis
-from epw_climate_analyzer.chart_presentation import ChartPresentationSettings,apply_chart_presentation,_space_external_legends
+from epw_climate_analyzer.chart_presentation import ChartPresentationSettings,apply_chart_presentation,_space_external_legends,responsive_external_labels
 
 def main():
     out=Path("artifacts/r248-geometry")
@@ -33,7 +33,9 @@ def main():
                 _space_external_legends(fig,settings,font)
                 assert before==[(list(t.x),list(t.y)) for t in fig.data]
                 name=f"{basis}-{loc}-{font}.html"
-                fig.write_html(out/name,include_plotlyjs="directory",config={"responsive":True},default_width="100%")
+                with responsive_external_labels(fig,settings):
+                    fig.write_html(out/name,include_plotlyjs="directory",config={"responsive":True},default_width="100%")
+                assert before==[(list(t.x),list(t.y)) for t in fig.data]
                 cases.append({"file":name,"basis":basis,"locale":loc,"font":font})
     (out/"cases.json").write_text(json.dumps(cases,indent=2))
 

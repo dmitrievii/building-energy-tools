@@ -25,11 +25,13 @@ try {
    const g=row.geometry;
    if(!g.title||!g.legend||g.titleLegendOverlap>1||g.axisLegendOverlap>1)throw Error('Missing or overlapping title/legend/axis geometry');
    if(g.legend.left<g.chart.left-2||g.legend.right>g.chart.right+2||g.legend.bottom>g.chart.bottom+2)throw Error('Legend clipped outside chart');
+   if(g.title.left<g.chart.left-2||g.title.right>g.chart.right+2||g.title.top<g.chart.top-2)throw Error('Title clipped outside chart');
    row.status='PASS';
   }catch(e){row.error=String(e);await p.screenshot({path:path.join(out,'failure-'+c.file.replace('.html','')+'-'+width+'.png')}).catch(()=>{});}
   finally{rows.push(row);await p.close();}
  }
 }finally{
+ console.log(JSON.stringify({cases:rows.length,pass:rows.filter(r=>r.status==='PASS').length,failures:rows.filter(r=>r.status!=='PASS')},null,2));
  await fs.writeFile(path.join(out,'geometry.json'),JSON.stringify({cases:rows.length,pass:rows.filter(r=>r.status==='PASS').length,rows},null,2));
  await browser.close();
 }

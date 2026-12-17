@@ -16,6 +16,8 @@ from .i18n.widgets import localized_selectbox, localized_scalar
 
 from dataclasses import dataclass, replace
 import math
+from contextlib import contextmanager
+import textwrap
 from typing import Any, Mapping, MutableMapping
 
 
@@ -315,6 +317,80 @@ def _space_bottom_legends(fig: Any, settings: ChartPresentationSettings, size: i
     legend.yref = "container"
     legend.y = 0.01
     legend.yanchor = "bottom"
+
+
+@contextmanager
+def responsive_external_labels(fig, settings):
+    """Publication-only wrapping for the single external horizontal legend.
+
+    Auto canvas uses a conservative narrow viewport estimate; explicit
+    canvases use their actual width. Preserve complete names, font sizes,
+    data, hover payloads, and the original figure for report/export capture.
+    Plotly's native scrolling remains available for exceptionally dense
+    legends; never grow the canvas in proportion to an unbounded trace count.
+    """
+    layout=fig.layout
+    props=getattr(layout,"_props",{}) or {}
+    legends=[(k,getattr(layout,k)) for k in props if str(k).startswith("legend")
+             and getattr(getattr(layout,k),"orientation",None)=="h"]
+    if layout.showlegend is False or len(legends)!=1 or "xaxis" not in props:
+        yield fig
+        return
+    key,legend=legends[0]
+    if legend.yref!="container" or legend.y is None or legend.y>.1:
+        yield fig
+        return
+    dims=settings.display_dimensions()
+    width=int(dims[0] if dims else layout.width or 320)
+    size=max(8,min(26,int(settings.font_size)))
+    def wrap(value,font,padding):
+        # Existing rich text is owned by its builder/user, not reinterpreted.
+        if not value or "<" in value or ">" in value:return value
+        limit=max(8,int((width-padding)/(font*.80)))
+        if len(value)<=limit:return value
+        return "<br>".join(textwrap.wrap(value,width=limit,break_long_words=True,
+                          break_on_hyphens=False,replace_whitespace=False))
+    traces=[t for t in fig.data if getattr(t,"showlegend",None) is not False
+            and getattr(t,"visible",None) is not False
+            and (getattr(t,"legend",None) or "legend")==key]
+    originals=[(t,t.name) for t in traces]
+    old_title=layout.title.to_plotly_json()
+    old_margin=layout.margin.to_plotly_json()
+    old_legend_title=legend.title.to_plotly_json()
+    old_height=layout.height
+    title=wrap(layout.title.text,size+3,24)
+    names=[wrap(t.name,size,60) for t in traces]
+    legend_title=wrap(legend.title.text,size,60)
+    if title==layout.title.text and legend_title==legend.title.text and all(n==t.name for t,n in zip(traces,names)):
+        yield fig
+        return
+    try:
+        for t,n in zip(traces,names):t.name=n
+        legend.title.text=legend_title
+        layout.title.text=title
+        lines=lambda value: str(value or "").count("<br>")+1
+        title_lines=lines(title) if title else 0
+        # Reserve complete wrapped rows for ordinary legends; use Plotly's
+        # scrolling rather than an arbitrarily enormous canvas for dense ones.
+        label_lines=sum(lines(n) for n in names)+(lines(legend_title) if legend_title else 0)
+        legend_room=min(label_lines*(size+10)+25, max(320,int(old_height or 450)*2))
+        axis_room=3*size+42
+        title_room=title_lines*(size+11)+42 if title_lines else 0
+        if settings.is_auto:
+            layout.height=max(int(old_height or 450),title_room+legend_room+axis_room+220)
+        layout.margin.b=max(int(layout.margin.b or 0),min(legend_room+axis_room,max(axis_room+40,int(layout.height or 450)-title_room-140)))
+        if title_lines>1:
+            layout.margin.t=max(int(layout.margin.t or 0),title_room)
+            layout.title.update(x=.5,xanchor="center",xref="container",
+                y=max(.05,1-(title_lines*(size+11)+26)/int(layout.height or 450)),
+                yanchor="top",yref="container",automargin=True)
+        yield fig
+    finally:
+        for t,n in originals:t.name=n
+        layout.title=old_title
+        layout.margin=old_margin
+        legend.title=old_legend_title
+        layout.height=old_height
 
 
 def _apply_background(layout: Any, color: str, traces=()) -> None:
@@ -786,7 +862,7 @@ def install_global_chart_presentation(st: Any | None = None) -> None:
             st.caption({"de":"Keine zulässigen Konturen im gewählten Zeitraum; exakte Tageskacheln werden angezeigt.",
                         "es":"Sin contornos admisibles en este periodo; se muestran las celdas diarias exactas.",
                         "ru":"В выбранном периоде построение изолиний недоступно; показаны точные дневные ячейки."}.get(get_locale(st.session_state),"No eligible contours in the selected window; exact daily tiles are displayed."))
-        with compact_transport(displayed) as transport, publication(displayed):
+        with responsive_external_labels(displayed,settings), compact_transport(displayed) as transport, publication(displayed):
             record_presentation(displayed,transport,local,source=fig if viewport is not None else None)
             result=original(displayed, *args, **kwargs)
         record("streamlit_enqueue",enqueue_started)
