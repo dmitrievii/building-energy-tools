@@ -491,6 +491,7 @@ try {
   const options = await analysisOptions(page, expectedOptions); report.checks.analysis_options = options;
   const missing = expectedOptions.filter((value) => !options.includes(value)); if (missing.length) throw new Error(`Missing precipitation/snow analysis option(s): ${missing.join(', ')}`);
   assert.ok(!options.includes('Liquid precipitation explorer'),'Retired duplicate mode admitted');
+  if (!fixture.hourly_snow_available) assert.ok(!options.includes('Snow depth explorer'),'Hourly snow explorer admitted without strict-complete hourly snow');
   const scenarios=[
     ['Annual precipitation indices','Wet day ≥ 1 mm/day',/^Annual precipitation \[mm\]$/,'annual_precipitation_indices'],
     ['Measured precipitation duration','valid source-duration records',/^Measured precipitation duration.*total$/i,'measured_precipitation_duration'],
