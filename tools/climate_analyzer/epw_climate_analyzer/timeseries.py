@@ -51,6 +51,11 @@ RESOLUTIONS: tuple[ResolutionSpec, ...] = (
 RESOLUTION_BY_LABEL = {item.label: item for item in RESOLUTIONS}
 
 
+def overlay_legend_layout():
+    """Keep the title above the plot and admit the legend to shared bottom reflow."""
+    return {"orientation": "h", "yanchor": "top", "y": -0.15, "xanchor": "left", "x": 0.0}
+
+
 @dataclass(frozen=True)
 class OverlaySeries:
     label: str
@@ -584,7 +589,7 @@ def build_overlay_figure(
         hovermode="x unified",
         xaxis={"title": "Time", "type": "date", "range": [pd.Timestamp(start), pd.Timestamp(end)]},
         yaxis={"title": " / ".join(left_units)},
-        legend={"orientation": "h", "yanchor": "top", "y": -0.15, "xanchor": "left", "x": 0.0},
+        legend=overlay_legend_layout(),
         margin={"r": 70 if len(families) == 2 else 30},
     )
     if len(families) == 2:
