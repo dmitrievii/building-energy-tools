@@ -10,7 +10,7 @@ from __future__ import annotations
 from .i18n.provider import provider_text
 from .i18n import get_locale, tr
 from .i18n.formatting import format_number
-from .i18n.explorer import option_label
+from .i18n.explorer import option_label, ATMOSPHERIC_QUANTITIES
 from .i18n.extended_surface import message as extended_message, shown as extended_label, table_display as extended_table, overview_statistic_display
 from .i18n.widgets import localized_selectbox,localized_multiselect,localized_radio
 from .i18n.journey import message as journey_message,shown as journey_label,historical_summary
@@ -614,18 +614,7 @@ def _render_solar_capability(legacy: Any, original_full: Callable, original_hori
 
 def _render_sky_with_atmosphere(legacy: Any, original: Callable, df: pd.DataFrame, *, latitude: float | None = None) -> None:
     original(df, latitude=latitude)
-    extras = [
-        "Horizontal infrared radiation",
-        "Extraterrestrial horizontal radiation",
-        "Extraterrestrial direct normal radiation",
-        "Zenith luminance",
-        "Visibility",
-        "Ceiling height",
-        "Precipitable water",
-        "Aerosol optical depth",
-        "Albedo",
-        "Days since last snowfall",
-    ]
+    extras = ATMOSPHERIC_QUANTITIES
     available = [label for label in extras if label in legacy.VARIABLES and _numeric(df, legacy.VARIABLES[label][0])]
     if available:
         with st.expander(tr("source_parity.atmosphere_context",locale=get_locale(st.session_state)), expanded=False):
@@ -1139,18 +1128,8 @@ def install_source_parity_ui(legacy: Any) -> None:
     legacy._SOURCE_PARITY_UI_INSTALLED = True
 
     # Extend the shared variable vocabulary rather than create EPW-only pages.
-    legacy.VARIABLES.update({
-        "Extraterrestrial horizontal radiation": ("extraterrestrial_horizontal_radiation_wh_m2", "Wh/m²"),
-        "Extraterrestrial direct normal radiation": ("extraterrestrial_direct_normal_radiation_wh_m2", "Wh/m²"),
-        "Horizontal infrared radiation": ("horizontal_infrared_radiation_intensity_wh_m2", "Wh/m²"),
-        "Zenith luminance": ("zenith_luminance_cd_m2", "cd/m²"),
-        "Visibility": ("visibility_km", "km"),
-        "Ceiling height": ("ceiling_height_m", "m"),
-        "Precipitable water": ("precipitable_water_mm", "mm"),
-        "Aerosol optical depth": ("aerosol_optical_depth_thousandths", "0.001"),
-        "Albedo": ("albedo", "-"),
-        "Days since last snowfall": ("days_since_last_snowfall", "d"),
-    })
+    legacy.VARIABLES.update({label: (column, unit)
+                             for label, (column, unit, _) in ATMOSPHERIC_QUANTITIES.items()})
 
     original_load_epw = legacy.load_epw_from_bytes
     def load_epw_extended(*args: Any, **kwargs: Any):
