@@ -11,6 +11,21 @@ from uuid import uuid4
 
 
 import streamlit as st
+
+
+def _safe_session_message(key, english):
+    """Use the session language even on recovery paths, without weakening guards.
+
+    If the localization module itself is stale or unavailable, the original
+    recovery instruction must remain usable and the caller must still stop.
+    """
+    try:
+        from epw_climate_analyzer.i18n import get_locale,tr
+        return tr(key,locale=get_locale(st.session_state))
+    except Exception:
+        return english
+
+
 from epw_climate_analyzer.measured_release_profile import configure as _configure_measured_release
 try:
     _configure_measured_release(default=__name__=="__main__")
@@ -25,7 +40,7 @@ except ValueError as _release_error:
 # instead, without mutating shared runtime or initializing scientific stacks.
 from epw_climate_analyzer.runtime_identity import RUNTIME_BUILD_ID, runtime_build_id
 if RUNTIME_BUILD_ID != runtime_build_id():
-    st.error("A new Climate Analyzer release is on disk, but this server is still running the previous build. Open Manage app → Reboot app once to activate the new release.")
+    st.error(_safe_session_message("diagnostics.release_reboot","A new Climate Analyzer release is on disk, but this server is still running the previous build. Open Manage app → Reboot app once to activate the new release."))
     st.stop()
 
 # Independent safety check for a stale palette module when runtime_identity
@@ -38,7 +53,7 @@ if (getattr(_startup_chart_theme,"_RUNTIME_SOURCE_SHA256",None)
         or not all(hasattr(_startup_chart_theme,name) for name in (
             "metric_color","semantic_color_from_text","PASSIVE_STRATEGY_COLORS","climate_color_map",
         ))):
-    st.error("The server retains an older Climate Analyzer colour module. Open Manage app → Reboot app once to load the current release.")
+    st.error(_safe_session_message("diagnostics.palette_reboot","The server retains an older Climate Analyzer colour module. Open Manage app → Reboot app once to load the current release."))
     st.stop()
 
 from epw_climate_analyzer import byte_cache as _runtime_cache
@@ -53,13 +68,13 @@ if any(getattr(module,attribute,None)!="MEM-PERF-R6" for module,attribute in (
     (_runtime_memory,"RUNTIME_MEMORY_SCHEMA"),
     (_runtime_startup,"RUNTIME_STARTUP_SCHEMA"),
 )):
-    st.error("Runtime ownership upgrade (MEM-PERF R6): reboot the app once via Manage app to start a consistent process. Refreshing the browser does not restart the server.")
+    st.error(_safe_session_message("diagnostics.ownership_r6","Runtime ownership upgrade (MEM-PERF R6): reboot the app once via Manage app to start a consistent process. Refreshing the browser does not restart the server."))
     st.stop()
 if (getattr(_runtime_memory,"RUNTIME_INVENTORY_SCHEMA",None)!="MEM-PERF-R13-HF2" or
     getattr(_runtime_cache,"RUNTIME_OWNERSHIP_SCHEMA",None)!="MEM-PERF-R12" or
     getattr(_runtime_startup,"RUNTIME_OPTIONAL_SCHEMA",None)!="MEM-PERF-R9" or
     getattr(_runtime_startup,"RUNTIME_DIAGNOSTICS_SCHEMA",None)!="MEM-PERF-R10"):
-    st.error("MEM-PERF R12: reboot the app once via Manage app to activate session ownership.")
+    st.error(_safe_session_message("diagnostics.ownership_r12","MEM-PERF R12: reboot the app once via Manage app to activate session ownership."))
     st.stop()
 from epw_climate_analyzer.byte_cache import bounded_cache,MIB
 
@@ -84,7 +99,7 @@ if _loaded_parity is not None and (
     getattr(_loaded_parity,"RUNTIME_PARITY_SCHEMA",None)!="MEM-PERF-R6" or
     getattr(_loaded_parity,"RUNTIME_INVALIDATION_SCHEMA",None)!="MEM-PERF-R8"):
 
-    st.error("Runtime ownership upgrade (MEM-PERF R8): reboot the app once via Manage app.")
+    st.error(_safe_session_message("diagnostics.ownership_r8","Runtime ownership upgrade (MEM-PERF R8): reboot the app once via Manage app."))
     st.stop()
 
 from epw_climate_analyzer.ui_contract import (
@@ -6884,7 +6899,7 @@ def render_generated_climate_analysis(dataset) -> None:
         return
     product = st.session_state.get(PRODUCT_KEY)
     if not isinstance(product, EngineProduct) or product.dataset is not dataset:
-        st.error("The selected year has no matching complete output package. Return to the climate source.")
+        st.error(_safe_session_message("source.generated_missing","The selected year has no matching complete output package. Return to the climate source."))
         return
     _ensure_analysis_dependencies(include_solar=page in ("Overview", "Solar and Radiation", "Shading analysis", "Outdoor Thermal Comfort", "Report"), include_comparison=False)
     try:
@@ -6897,7 +6912,7 @@ def render_generated_climate_analysis(dataset) -> None:
         full=attach_adaptive(full)
     data = full if page == "Data Quality" else sidebar_filters(full)
     if data.empty and page!="Report":
-        st.warning("The current filters remove all data.")
+        st.warning(_safe_session_message("historical.empty_filter","The current filters remove all data."))
         return
     climate_area=globals().get("_r219_climate_area",st.sidebar)
     climate_area.write(dataset.display_name)
@@ -6905,8 +6920,8 @@ def render_generated_climate_analysis(dataset) -> None:
     if page=="Data Quality":st.caption(f"Hourly records: {len(data):,}")
     with st.expander("Sources, definitions and qualification", expanded=False):
         _scope(st, product)
-        st.caption("Hourly states are sampled at interval end; irradiation and precipitation cover the preceding interval. Unavailable fields remain missing.")
-    st.caption("Research climate · independent local accuracy and production readiness are not qualified.")
+        st.caption(_safe_session_message("source.generated_scope","Hourly states are sampled at interval end; irradiation and precipitation cover the preceding interval. Unavailable fields remain missing."))
+    st.caption(_safe_session_message("source.generated_research","Research climate · independent local accuracy and production readiness are not qualified."))
     active_pressure = float(full["atmospheric_station_pressure_pa"].median())
     from epw_climate_analyzer.p6_report import set_context
     set_context(st.session_state,page=page,source=dataset.display_name,location=f"{dataset.location.city}, {dataset.location.country}",df=data,extra={"source type":"Generated research climate"},site=dataset.location,source_id=dataset.climate_id)
@@ -6946,7 +6961,7 @@ def render_generated_climate_analysis(dataset) -> None:
     elif page == "HVAC and Passive Design":
         render_hvac_passive(data)
     else:
-        st.header("Data quality and source metadata")
+        st.header(_safe_session_message("historical.quality","Data quality and source metadata"))
         st.dataframe({"Axis": list(product.report["quality"]), "Status": list(product.report["quality"].values())},
                      hide_index=True, width="stretch")
         with st.expander("Source definitions, geometry and calculation report", expanded=True):
@@ -7001,7 +7016,7 @@ def main() -> None:
         # deliberately excludes import paths, configuration and secrets.
         import logging
         logging.getLogger(__name__).error("Core startup failed: %s",failed)
-        st.error("The server could not initialize required calculation libraries. Please contact the application maintainer; technical details are recorded in the server log.")
+        st.error(_safe_session_message("diagnostics.library_init","The server could not initialize required calculation libraries. Please contact the application maintainer; technical details are recorded in the server log."))
         st.stop()
     # Deferred proactive warmup is a diagnostic state, not a user-facing
     # failure. Actual failed initialization above still stops the application;
@@ -7017,7 +7032,7 @@ def main() -> None:
     from epw_climate_analyzer.startup_runtime import current_runtime_guard
     presentation_runtime=current_runtime_guard().ensure_current_legend_runtime()
     if getattr(presentation_runtime,"RUNTIME_PRESENTATION_SCHEMA",None)!="MEM-PERF-R11-TURNTABLE":
-        st.error("Reboot the app once via Manage app to activate the updated 3D chart presentation.")
+        st.error(_safe_session_message("diagnostics.chart3d_reboot","Reboot the app once via Manage app to activate the updated 3D chart presentation."))
         st.stop()
     if (getattr(report_runtime,"RUNTIME_REPORT_SCHEMA",None)!="MEM-PERF-R7" or
         getattr(reaper_runtime,"RUNTIME_RECOVERY_SCHEMA",None)!="MEM-PERF-R13-HF2" or
@@ -7336,7 +7351,7 @@ def _execute_page():
     except AdmissionError as exc:
         st.warning(str(exc))
         # Recovery must remain reachable even if admission stopped navigation.
-        if st.button("Return to climate source",key="_r244a_return_source"):
+        if st.button(_safe_session_message("diagnostics.return_source","Return to climate source"),key="_r244a_return_source"):
             queue_navigation(st.session_state,"Climate File Source");st.rerun()
     finally:
         st.session_state.pop("_active_filtered_export_df",None)

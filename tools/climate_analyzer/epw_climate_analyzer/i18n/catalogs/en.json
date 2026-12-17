@@ -3757,5 +3757,16 @@
   "finding.source.scalar_summary": "{quantity}: {count} valid source records; arithmetic mean {mean} {unit}, range {low}–{high} {unit}.",
   "finding.source.monthly_scope": "Statistics refer to available published monthly values, not reconstructed hourly observations.",
   "finding.source.empty": "No valid source values are available for {quantity}.",
-  "finding.source.monthly_direction": "{quantity}: {count} valid monthly direction records. Angles are meteorological FROM bearings; no arithmetic mean or hourly duration is inferred."
+  "finding.source.monthly_direction": "{quantity}: {count} valid monthly direction records. Angles are meteorological FROM bearings; no arithmetic mean or hourly duration is inferred.",
+  "diagnostics.release_reboot": "A new Climate Analyzer release is on disk, but this server is still running the previous build. Open Manage app → Reboot app once to activate the new release.",
+  "diagnostics.palette_reboot": "The server retains an older Climate Analyzer colour module. Open Manage app → Reboot app once to load the current release.",
+  "diagnostics.ownership_r6": "Runtime ownership upgrade (MEM-PERF R6): reboot the app once via Manage app to start a consistent process. Refreshing the browser does not restart the server.",
+  "diagnostics.ownership_r12": "MEM-PERF R12: reboot the app once via Manage app to activate session ownership.",
+  "diagnostics.ownership_r8": "Runtime ownership upgrade (MEM-PERF R8): reboot the app once via Manage app.",
+  "diagnostics.library_init": "The server could not initialize required calculation libraries. Please contact the application maintainer; technical details are recorded in the server log.",
+  "diagnostics.chart3d_reboot": "Reboot the app once via Manage app to activate the updated 3D chart presentation.",
+  "diagnostics.return_source": "Return to climate source",
+  "source.generated_missing": "The selected year has no matching complete output package. Return to the climate source.",
+  "source.generated_scope": "Hourly states are sampled at interval end; irradiation and precipitation cover the preceding interval. Unavailable fields remain missing.",
+  "source.generated_research": "Research climate · independent local accuracy and production readiness are not qualified."
 }

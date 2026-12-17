@@ -3757,5 +3757,16 @@
   "finding.source.scalar_summary": "{quantity}: {count} registros válidos de origen; media aritmética {mean} {unit}, intervalo {low}–{high} {unit}.",
   "finding.source.monthly_scope": "Las estadísticas se refieren a los valores mensuales disponibles, no a observaciones horarias reconstruidas.",
   "finding.source.empty": "No hay valores de origen válidos para {quantity}.",
-  "finding.source.monthly_direction": "{quantity}: {count} registros mensuales de dirección válidos. Los ángulos indican la procedencia meteorológica; no se infieren medias aritméticas ni duraciones horarias."
+  "finding.source.monthly_direction": "{quantity}: {count} registros mensuales de dirección válidos. Los ángulos indican la procedencia meteorológica; no se infieren medias aritméticas ni duraciones horarias.",
+  "diagnostics.release_reboot": "Hay una nueva versión de Climate Analyzer, pero el servidor sigue ejecutando la anterior. Abra Manage app → Reboot app para activar la nueva versión.",
+  "diagnostics.palette_reboot": "El servidor conserva un módulo de colores anterior. Abra Manage app → Reboot app para cargar la versión actual.",
+  "diagnostics.ownership_r6": "Actualización de la gestión de ejecución (MEM-PERF R6): reinicie la aplicación desde Manage app para iniciar un proceso coherente. Recargar el navegador no reinicia el servidor.",
+  "diagnostics.ownership_r12": "MEM-PERF R12: reinicie la aplicación desde Manage app para activar la gestión de sesiones.",
+  "diagnostics.ownership_r8": "Actualización de la gestión de ejecución (MEM-PERF R8): reinicie la aplicación desde Manage app.",
+  "diagnostics.library_init": "El servidor no pudo inicializar las bibliotecas de cálculo necesarias. Contacte con el responsable de la aplicación; los detalles técnicos están en el registro del servidor.",
+  "diagnostics.chart3d_reboot": "Reinicie la aplicación desde Manage app para activar la presentación 3D actualizada.",
+  "diagnostics.return_source": "Volver a la fuente climática",
+  "source.generated_missing": "No hay un paquete completo de resultados para el año seleccionado. Vuelva a la fuente climática.",
+  "source.generated_scope": "Las variables de estado horarias corresponden al final del intervalo; la irradiación y la precipitación al intervalo anterior. Las variables no disponibles permanecen ausentes.",
+  "source.generated_research": "Clima de investigación · La precisión local y la preparación para producción no se han calificado de forma independiente."
 }

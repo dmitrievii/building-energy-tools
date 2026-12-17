@@ -3757,5 +3757,16 @@
   "finding.source.scalar_summary": "{quantity}: {count} gültige Quellwerte; arithmetischer Mittelwert {mean} {unit}, Wertebereich {low}–{high} {unit}.",
   "finding.source.monthly_scope": "Die Statistik bezieht sich auf verfügbare Monatswerte, nicht auf rekonstruierte Stundenwerte.",
   "finding.source.empty": "Für {quantity} liegen keine gültigen Quellwerte vor.",
-  "finding.source.monthly_direction": "{quantity}: {count} gültige monatliche Richtungswerte. Die Winkel bezeichnen meteorologische Herkunftsrichtungen; es werden weder ein arithmetischer Mittelwert noch Stundendauern abgeleitet."
+  "finding.source.monthly_direction": "{quantity}: {count} gültige monatliche Richtungswerte. Die Winkel bezeichnen meteorologische Herkunftsrichtungen; es werden weder ein arithmetischer Mittelwert noch Stundendauern abgeleitet.",
+  "diagnostics.release_reboot": "Eine neue Version des Climate Analyzers liegt vor, der Server verwendet jedoch noch die vorherige Version. Öffnen Sie Manage app → Reboot app, um die neue Version zu aktivieren.",
+  "diagnostics.palette_reboot": "Der Server verwendet noch ein älteres Farbmodul des Climate Analyzers. Öffnen Sie Manage app → Reboot app, um die aktuelle Version zu laden.",
+  "diagnostics.ownership_r6": "Aktualisierung der Laufzeitverwaltung (MEM-PERF R6): Starten Sie die App über Manage app neu, damit ein konsistenter Prozess geladen wird. Ein Neuladen des Browsers startet den Server nicht neu.",
+  "diagnostics.ownership_r12": "MEM-PERF R12: Starten Sie die App über Manage app neu, um die Sitzungsverwaltung zu aktivieren.",
+  "diagnostics.ownership_r8": "Aktualisierung der Laufzeitverwaltung (MEM-PERF R8): Starten Sie die App über Manage app neu.",
+  "diagnostics.library_init": "Der Server konnte die erforderlichen Berechnungsbibliotheken nicht initialisieren. Wenden Sie sich an die Anwendungsbetreuung; technische Details stehen im Serverprotokoll.",
+  "diagnostics.chart3d_reboot": "Starten Sie die App über Manage app neu, um die aktualisierte 3D-Diagrammdarstellung zu aktivieren.",
+  "diagnostics.return_source": "Zurück zur Klimaquelle",
+  "source.generated_missing": "Für das ausgewählte Jahr liegt kein vollständiges passendes Ergebnispaket vor. Kehren Sie zur Klimaquelle zurück.",
+  "source.generated_scope": "Stündliche Zustandsgrößen beziehen sich auf das Intervallende; Bestrahlung und Niederschlag auf das vorangehende Intervall. Nicht verfügbare Größen bleiben fehlend.",
+  "source.generated_research": "Forschungsklima · Lokale Genauigkeit und Produktionsreife sind noch nicht unabhängig qualifiziert."
 }

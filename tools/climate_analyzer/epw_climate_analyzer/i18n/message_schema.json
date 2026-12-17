@@ -20688,5 +20688,60 @@
       "count": "text"
     },
     "status": "draft_review"
+  },
+  "diagnostics.release_reboot": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "diagnostics.palette_reboot": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "diagnostics.ownership_r6": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "diagnostics.ownership_r12": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "diagnostics.ownership_r8": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "diagnostics.library_init": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "diagnostics.chart3d_reboot": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "diagnostics.return_source": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source.generated_missing": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source.generated_scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source.generated_research": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }
