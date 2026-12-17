@@ -1,3 +1,4 @@
+import { selectNativeMultiselect,removeNativeMultiselect,closeNativePopup } from '../../../deployment/r248_native_controls.mjs';
 // R2.29: real app direct station rows, canonical selection, language persistence.
 // Reuse the established R2.24 full app navigation and geographic picker.
 // Real app smoke test: native R2.25 language bridge and R2.24 geographic picker.
@@ -849,6 +850,12 @@ async function qualifyOptionalQC(p,key,l,value){
  assert.deepEqual((await measuredVariableReceipt(p,key)).flags,[]);
 }
 async function chooseMeasuredFilter(p,key,l,value){
+ if(key==='_r233_measured_countries'||key==='_r233_measured_datasets'){
+   const result=await selectNativeMultiselect(p,key,l,value);
+   await fileIdle(p);
+   await widgetContract(p,key,l,'measured-committed-popup-closed');
+   return result;
+ }
  if(key.endsWith('_variables')){
    // Route by the real visible table, not by whether a diagnostic receipt
    // happened to be enabled or mounted before the next browser operation.
@@ -2761,8 +2768,8 @@ try{
      for(const [key,value] of filters){
        // A multiselect may have exactly one option, unlike an EPW variant
        // dropdown. Open the actual visible native control before selecting.
-       await openFileOptions(p,key,'en',{minimum:1,expected:value});
-       await p.getByRole('option',{name:value,exact:true}).filter({visible:true}).click({timeout:30000});
+       await chooseMeasuredFilter(p,key,'en',value);
+       await closeNativePopup(p);
        await fileIdle(p);
        const widget=fileWidget(p,key,'en');
        await wait(p,widget.getByText(value,{exact:true}));
@@ -2780,6 +2787,14 @@ try{
          Math.abs(selected.highlights[0].lon-expectedStation.lon)<.0002,'Measured filter changed selected station');
        await verifyHighlight(p,'geosphere',expectedStation);
      }
+     // Exercise the country-constrained one-option provider widget as well.
+     await removeNativeMultiselect(p,'_r233_measured_datasets','en','GeoSphere Austria');
+     await fileIdle(p);
+     await liveMap(p,data=>data.count===filteredCount&&data.highlights.length===1);
+     const singleton=await chooseMeasuredFilter(p,'_r233_measured_datasets','en','GeoSphere Austria');
+     assert.ok(singleton.available?.includes('GeoSphere Austria'),'Single provider option not exercised');
+     assert.equal(await admission.innerText(),filteredCaption);
+     await verifyHighlight(p,'geosphere',expectedStation);
      // The canonical filters must survive localized widget recreation.
      for(const language of ['de','en']){
        await setLocale(p,language);

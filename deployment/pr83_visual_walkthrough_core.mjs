@@ -1,6 +1,4 @@
-import { submitAndVerifyMonthlyActivation } from './r231_monthly_transaction_browser.mjs';
-import { waitForMonthlyEditor } from './r231_monthly_editor_browser.mjs';
-import { selectUnifiedGeoSphere } from './r231_geosphere_browser.mjs';
+import { openRequest,selection,selectCode,activateMonthly } from './r248_native_geosphere_browser.mjs';
 import { clickGroupedNavigation } from './r219_navigation.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -130,142 +128,6 @@ async function selectVisibleOption(page, frame, controlLabel, predicate, timeout
   throw new Error(`Could not select ${controlLabel}; last options: ${last.join(' | ')}`);
 }
 
-async function chooseSource(page) {
-  const started = performance.now();
-  while (performance.now() - started < 60000) {
-    const frame = await appFrame(page, 'Climate Analyzer', 10000);
-    for (const candidate of [
-      frame.getByRole('radio', { name: /^(Measured Climate|GeoSphere Austria)$/ }).last(),
-      frame.getByText(/^(Measured Climate|GeoSphere Austria)$/).last(),
-      frame.locator('label').filter({ hasText: /^(Measured Climate|GeoSphere Austria)$/ }).last(),
-    ]) {
-      if (!(await candidate.count().catch(() => 0))) continue;
-      try {
-        await candidate.click({ force: true, timeout: 5000 });
-        return await appFrame(page, 'Find measured climate data', 15000);
-      } catch {}
-    }
-    await sleep(300);
-  }
-  throw new Error('Could not select GeoSphere Austria.');
-}
-
-async function selectDataset(page) {
-  const started = performance.now();
-  while (performance.now() - started < 60000) {
-    const frame = await appFrame(page, 'Climate Analyzer', 5000);
-    const control = await combo(frame, 'GeoSphere dataset', 5000);
-    const text = await bodyText(frame);
-    if ((await rendered(control)).includes('1 month') && text.includes('Selected resource: klima-v2-1m')) return frame;
-    await control.click({ timeout: 5000 }).catch(() => {});
-    const option = await visibleOption(page, frame, (value) => value.includes('1 month'));
-    if (option) await option.click({ timeout: 8000 }).catch(() => {});
-    await sleep(500);
-  }
-  throw new Error('Could not commit klima-v2-1m.');
-}
-
-async function selectStation(page) {
-  const frame=await appFrame(page,'Selected station',60000);
-  await selectUnifiedGeoSphere(frame,fixture.station_id,fixture.station_name);
-  return appFrame(page,'Measured variables to load',60000);
-}
-async function variableEditor(page) {
-  return waitForMonthlyEditor(page);
-}
-async function resetEditor(page) {
-  let current = await variableEditor(page);
-  await current.editor.locator('.dvn-scroller').first().evaluate((node) => {
-    node.scrollLeft = 0;
-    node.scrollTop = 0;
-    node.dispatchEvent(new Event('scroll', { bubbles: true }));
-  }).catch(() => {});
-  await sleep(500);
-  return variableEditor(page);
-}
-
-async function providerState(page, provider) {
-  const label = PROVIDER_LABELS[provider];
-  if (!label) throw new Error(`No monthly label mapping for provider ${provider}.`);
-
-  let current = await resetEditor(page);
-  let lastScrollTop = -1;
-  for (let scan = 0; scan < 40; scan += 1) {
-    const rows = current.editor.locator('[role="grid"] tr[role="row"]');
-    const count = await rows.count().catch(() => 0);
-    for (let i = 0; i < count; i += 1) {
-      const row = rows.nth(i);
-      const texts = (await row.locator('[role="gridcell"]').allTextContents().catch(() => []))
-        .map((value) => value.replace(/\s+/g, ' ').trim());
-      if (!texts.includes(label)) continue;
-
-      const ariaRowIndex = Number(await row.getAttribute('aria-rowindex'));
-      if (!Number.isFinite(ariaRowIndex) || ariaRowIndex < 2) {
-        throw new Error(`Invalid row index for provider ${provider}: ${ariaRowIndex}`);
-      }
-      const load = String(
-        await row.locator('[role="gridcell"][aria-colindex="1"]').first().textContent().catch(() => ''),
-      ).trim().toLowerCase();
-      return { ...current, load, dataIndex: ariaRowIndex - 2 };
-    }
-
-    const scroll = await current.editor.locator('.dvn-scroller').first().evaluate((node) => {
-      const before = node.scrollTop;
-      const max = Math.max(0, node.scrollHeight - node.clientHeight);
-      const step = Math.max(80, Math.floor(node.clientHeight * 0.75));
-      node.scrollTop = Math.min(max, before + step);
-      node.dispatchEvent(new Event('scroll', { bubbles: true }));
-      return { before, after: node.scrollTop };
-    }).catch(() => null);
-    if (!scroll || scroll.after <= scroll.before || scroll.after === lastScrollTop) break;
-    lastScrollTop = scroll.after;
-    await sleep(350);
-    current = await variableEditor(page);
-  }
-  throw new Error(`Provider ${provider} (${label}) not visible while scanning the monthly variable editor.`);
-}
-
-async function navigateLoadCell(page, state, provider) {
-  const expected = `glide-cell-0-${state.dataIndex}`;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    const current = await resetEditor(page);
-    const box = await current.canvas.boundingBox().catch(() => null);
-    if (!box) continue;
-    await current.canvas.click({
-      position: { x: Math.min(box.width - 10, box.width * 0.55), y: Math.min(box.height - 10, 52) },
-      force: true,
-      timeout: 5000,
-    }).catch(() => {});
-    await current.canvas.focus();
-    await page.keyboard.press('Control+Home');
-    await sleep(200);
-
-    const selected = current.editor.locator('[role="gridcell"][aria-selected="true"]').first();
-    if (await selected.getAttribute('data-testid').catch(() => null) !== 'glide-cell-0-0') continue;
-    for (let row = 0; row < state.dataIndex; row += 1) await page.keyboard.press('ArrowDown');
-    await sleep(200);
-    if (await selected.getAttribute('data-testid').catch(() => null) === expected) return;
-  }
-  throw new Error(`Could not address Load cell for ${provider}.`);
-}
-
-async function selectProvider(page, provider) {
-  // This walkthrough starts from the product contract's fresh empty-selection
-  // state. Glide's accessibility text for a boolean cell can lag the canvas and
-  // report "true" even while the visible checkbox is empty. Do not use that
-  // shadow text as permission to skip the real user interaction: address the
-  // Load cell and toggle it exactly once from the known-fresh baseline.
-  const state = await providerState(page, provider);
-  await navigateLoadCell(page, state, provider);
-  await page.keyboard.press('Space');
-  await sleep(500);
-  return {
-    ...state,
-    accessibilityStateBeforeToggle: state.load,
-    toggledFromFreshBaseline: true,
-  };
-}
-
 async function screenshot(page, name) {
   await page.screenshot({ path: path.join(OUT_DIR, name), fullPage: true });
 }
@@ -316,50 +178,18 @@ try {
   page.on('console', (message) => { if (message.type() === 'error') report.console_errors.push(message.text()); });
 
   await page.goto(TARGET_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  await chooseSource(page);
-  await selectDataset(page);
-  await selectStation(page);
-
-  // A Streamlit fragment emits deltas incrementally. Seeing the Parameter-set
-  // radio is not proof that the request form and DataEditor have completed their
-  // render. Wait for the form heading that is emitted after both dates before
-  // taking the visual/DOM contract snapshot.
-  const {frame:sourceFrame}=await waitForMonthlyEditor(page);
-  const sourceText = await bodyText(sourceFrame);
-  report.checks.parameter_set_core = sourceText.includes('Core variables');
-  report.checks.monthly_context_once = (sourceText.match(/About this GeoSphere monthly dataset/g) || []).length === 1;
-  report.checks.core_editor_visible = sourceText.includes('Measured variables to load');
-  await screenshot(page, '01-monthly-core-source.png');
-
-  // GeoSphere selection is intentionally opt-in. Exercise the same three Core
-  // variables used by the selected-load browser smoke. The boolean accessibility
-  // shadow is diagnostic only; each visible Load cell is physically toggled once
-  // from the fresh empty-selection baseline.
-  const toggleEvidence = {};
-  for (const provider of REQUIRED) {
-    const state = await selectProvider(page, provider);
-    toggleEvidence[provider] = {
-      label: PROVIDER_LABELS[provider],
-      accessibility_before_toggle: state.accessibilityStateBeforeToggle,
-      data_index: state.dataIndex,
-      toggled_from_fresh_baseline: state.toggledFromFreshBaseline,
-    };
-  }
-  report.checks.required_core_variable_toggles = toggleEvidence;
-
-  const loadFrame = await appFrame(page, 'Measured variables to load', 30000);
-  const load = loadFrame.getByRole('button', { name: 'Load measured GeoSphere interval', exact: true }).first();
-  if (!(await load.count().catch(() => 0))) throw new Error('Load button missing after explicit Core selection.');
-  await load.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
-  await sleep(700);
-  await screenshot(page, '02-monthly-core-selected.png');
-  report.checks.monthly_transaction=await submitAndVerifyMonthlyActivation(page,{
-    stationId:fixture.station_id,stationName:fixture.station_name,parameters:REQUIRED
-  });
-  // Only the successful provider-load transition proves that the three staged
-  // checkbox edits reached Python. Do not mark selection success before this.
-  report.checks.required_core_variables_selected = true;
-  report.checks.one_click_load_activated_dataset = true;
+  const id=String(fixture.station_id);
+  const prefix=await openRequest(page,id,'klima-v2-1m','Monthly');
+  const initial=await selection(page,prefix,[]);
+  report.checks.required_variables_available=REQUIRED.every(code=>initial.rows.some(row=>row.code===code));
+  report.checks.native_editor_visible=await page.locator('.st-key-'+prefix+'_variables__i18n_en').isVisible();
+  await screenshot(page,'01-monthly-core-source.png');
+  for(const code of REQUIRED)await selectCode(page,prefix,code);
+  report.checks.required_core_variable_toggles=await selection(page,prefix,REQUIRED);
+  await screenshot(page,'02-monthly-core-selected.png');
+  report.checks.monthly_transaction=await activateMonthly(page,prefix,id,REQUIRED,'2020-01-01','2025-12-31');
+  report.checks.required_core_variables_selected=true;
+  report.checks.one_click_load_activated_dataset=true;
 
   await nav(page, 'Summary — Overview', 'Climate overview');
   await screenshot(page, '03-monthly-overview.png');
@@ -386,9 +216,8 @@ try {
   await nav(page, 'Explore — Time series & overlay', 'Time series');
   await screenshot(page, '07-monthly-overlay.png');
 
-  if (!report.checks.parameter_set_core) throw new Error('Core variables parameter set is not visible.');
-  if (!report.checks.monthly_context_once) throw new Error('Monthly context is duplicated or missing.');
-  if (!report.checks.core_editor_visible) throw new Error('Monthly variable editor is not visible.');
+  if (!report.checks.required_variables_available) throw new Error('Required monthly fields missing.');
+  if (!report.checks.native_editor_visible) throw new Error('Native monthly variable table missing.');
   if (!report.checks.required_core_variables_selected) throw new Error('Required Core variables were not committed through the provider load.');
   if (!report.checks.one_click_load_activated_dataset) throw new Error('One-click monthly Load did not activate the dataset.');
   if (!report.checks.temperature_threshold_sliders_hidden) throw new Error('Threshold-only temperature sliders leaked into the default Temperature view.');

@@ -38,6 +38,26 @@ def test_country_dataset_filter_restore_and_stale_search_refusal():
     session.restore_station(state,cats[cats.country.eq("AUT")],at,SELECT)
     assert state[SELECT]=="geosphere:106"
 
+def test_dependent_country_dataset_options_and_roundtrip():
+    cats=catalog()
+    state={}
+    assert len(session.dataset_choices(state,cats,[],"dataset"))==4
+    state["dataset"]=["GeoSphere Austria"]
+    assert session.dataset_choices(state,cats,["AUT"],"dataset")==["GeoSphere Austria"]
+    assert state["dataset"]==["GeoSphere Austria"]
+    assert session.dataset_choices(state,cats,["CHE"],"dataset")==["MeteoSwiss — Swiss NBCN","MeteoSwiss — SwissMetNet"]
+    assert state["dataset"]==[]
+    state["dataset"]=["MeteoSwiss — SwissMetNet"]
+    assert session.dataset_choices(state,cats,["DEU"],"dataset")==["DWD"]
+    assert state["dataset"]==[]
+    assert session.dataset_choices(state,cats,["AUT"],"dataset")==["GeoSphere Austria"]
+    assert state["dataset"]==["GeoSphere Austria"]
+    assert len(session.dataset_choices(state,cats,[],"dataset"))==4
+    assert state["dataset"]==["GeoSphere Austria"]
+    assert session.dataset_choices(state,cats,["CHE"],"dataset")==["MeteoSwiss — Swiss NBCN","MeteoSwiss — SwissMetNet"]
+    assert state["dataset"]==["MeteoSwiss — SwissMetNet"]
+
+
 def test_same_native_id_independent_network_scope_and_bounded_drafts():
     state={}
     cats=catalog()

@@ -125,7 +125,7 @@ export async function dateInput(page,prefix,suffix,iso){
  }
  throw Error('Date '+field+' did not commit '+iso+' / '+lastError);
 }
-export async function activateMonthly(page,prefix,id,codes,start,end){
+export async function activateRequest(page,prefix,id,codes,start,end,collection,nativeResolution){
  await dateInput(page,prefix,'from',start);
  await dateInput(page,prefix,'through',end);
  const request=await visibleJson(page,'.st-key-_r235a_request_receipt',x=>x.prefix===prefix&&x.from===start&&x.through===end&&JSON.stringify([...x.variables].sort())===JSON.stringify([...codes].sort()));
@@ -134,12 +134,27 @@ export async function activateMonthly(page,prefix,id,codes,start,end){
  const progress=await visibleJson(page,'.st-key-_r244c_download_receipt',x=>x.phase==='success',180000);
  assert.equal(progress.provider,'geosphere');assert.ok(progress.total>0);assert.equal(progress.completed,progress.total);
  const activation=await visibleJson(page,'.st-key-_r248_activation_receipt',x=>x.binding?.station_id===String(id),180000);
- assert.equal(activation.binding.collection,'klima-v2-1m');assert.equal(activation.binding.resolution,'monthly');
+ assert.equal(activation.binding.collection,collection);assert.equal(activation.binding.resolution,nativeResolution);
  assert.deepEqual(activation.binding.fields.map(f=>f.native_id).sort(),[...codes].sort());
  assert.equal(activation.binding.request_start_utc.slice(0,10),start);
  const expectedEnd=new Date(Date.parse(end+'T00:00:00Z')+86400000).toISOString().slice(0,10);
  assert.equal(activation.binding.request_end_exclusive_utc.slice(0,10),expectedEnd);
- assert.ok(activation.rows>0&&activation.source_reference.includes('klima-v2-1m'));
- const requests=verifyMonthlyRequestReferences(activation.source_reference.split(/\s+/),{stationId:id,parameters:codes,startDate:start,endDate:end});
+ assert.ok(activation.rows>0&&activation.source_reference.includes(collection));
+ const requests=verifyMonthlyRequestReferences(activation.source_reference.split(/\s+/),{stationId:id,parameters:codes,startDate:start,endDate:end,resource:collection});
  return {request,progress,activation,requests};
+}
+
+// All local browser qualification scenarios use the same provider transaction.
+export async function activateMonthly(page,prefix,id,codes,start,end){
+ return activateRequest(page,prefix,id,codes,start,end,'klima-v2-1m','monthly');
+}
+export async function openRequest(page,id,collection,label){
+ await openMeasured(page);
+ await station(page,String(id));
+ return resolution(page,String(id),collection,label);
+}
+export async function prepareSelection(page,prefix,codes){
+ await clear(page,prefix);
+ for(const code of codes)await selectCode(page,prefix,code);
+ return selection(page,prefix,codes);
 }
