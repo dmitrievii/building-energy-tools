@@ -3752,5 +3752,10 @@
   "source_parity.atmosphere_aerosol": "Aerosol optical depth",
   "source_parity.atmosphere_albedo": "Albedo",
   "source_parity.atmosphere_snowfall": "Days since last snowfall",
-  "source_parity.atmosphere_summary": "{quantity}: {count} valid source records; mean {mean} {unit}, range {low}–{high} {unit}."
+  "source_parity.atmosphere_summary": "{quantity}: {count} valid source records; mean {mean} {unit}, range {low}–{high} {unit}.",
+  "quantity.ground_temperature_depth": "Ground temperature at {depth} m",
+  "finding.source.scalar_summary": "{quantity}: {count} valid source records; arithmetic mean {mean} {unit}, range {low}–{high} {unit}.",
+  "finding.source.monthly_scope": "Statistics refer to available published monthly values, not reconstructed hourly observations.",
+  "finding.source.empty": "No valid source values are available for {quantity}.",
+  "finding.source.monthly_direction": "{quantity}: {count} valid monthly direction records. Angles are meteorological FROM bearings; no arithmetic mean or hourly duration is inferred."
 }
