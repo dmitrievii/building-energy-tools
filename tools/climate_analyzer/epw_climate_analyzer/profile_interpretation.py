@@ -49,6 +49,11 @@ def profile_interpretation(
     canonical=canonical_profile_kind(kind,actual_title,args)
     name=quantity_domain(column,domain).lower()
     if locale!="en":
+        from .i18n.explorer import ATMOSPHERIC_COLUMNS
+        if column in ATMOSPHERIC_COLUMNS:
+            from .i18n.sky import finding
+            return finding(df,fig,canonical,column,locale,title=actual_title,args=args)
+    if locale!="en":
         from .i18n.precipitation_explorer import PRECIP_COLUMNS,finding
         if column in PRECIP_COLUMNS:return finding(df,fig,canonical,column,locale,title=actual_title,args=args)
     if locale!="en" and name.startswith("solar"):
@@ -200,6 +205,11 @@ def generic_figure_interpretation(df,fig,kind,*,domain,column,title="",args=(),
     if route not in GENERIC_KINDS:
         raise ValueError("Unsupported generic variable representation: "+route)
     family=quantity_domain(column,domain)
+    if locale!="en":
+        from .i18n.explorer import ATMOSPHERIC_COLUMNS
+        if column in ATMOSPHERIC_COLUMNS:
+            from .i18n.sky import finding
+            return finding(df,fig,route,column,locale,title=title or str(fig.layout.title.text or ""),args=args)
     if locale!="en":
         from .i18n.precipitation_explorer import PRECIP_COLUMNS,finding
         if column in PRECIP_COLUMNS:return finding(df,fig,route,column,locale,title=title,args=args)
