@@ -3741,5 +3741,16 @@
   "ground.mode.native_explorer": "Explorador de temperaturas medidas del suelo",
   "overlay.reference_note": "Las series nativas conservan las etiquetas temporales, unidades y estadísticas publicadas; no se interpolan datos ni se infieren intervalos físicos. El filtro de datos común define el intervalo cronológico. Las series físicas utilizan la agregación admitida; los totales corresponden a los intervalos disponibles seleccionados.",
   "overlay.category_panels": "Las observaciones categóricas requieren paneles independientes. Seleccione el meteograma de varios paneles para mostrarlas.",
-  "overlay.physical_series": "Serie física canónica"
+  "overlay.physical_series": "Serie física canónica",
+  "source_parity.atmosphere_infrared": "Radiación infrarroja horizontal",
+  "source_parity.atmosphere_extra_horizontal": "Radiación extraterrestre horizontal",
+  "source_parity.atmosphere_extra_direct": "Radiación extraterrestre directa normal",
+  "source_parity.atmosphere_zenith": "Luminancia cenital",
+  "source_parity.atmosphere_visibility": "Visibilidad",
+  "source_parity.atmosphere_ceiling": "Altura de la base de las nubes",
+  "source_parity.atmosphere_water": "Agua precipitable",
+  "source_parity.atmosphere_aerosol": "Espesor óptico de aerosoles",
+  "source_parity.atmosphere_albedo": "Albedo",
+  "source_parity.atmosphere_snowfall": "Días desde la última nevada",
+  "source_parity.atmosphere_summary": "{quantity}: {count} registros válidos de origen; media {mean} {unit}, intervalo {low}–{high} {unit}."
 }
