@@ -85,5 +85,67 @@ class ScientificLocaleTests(unittest.TestCase):
                     self.assertNotEqual(text,en)
                     self.assertTrue(text)
 
+class AtmosphericAndGermanPresentationTests(unittest.TestCase):
+    def test_atmospheric_registry_narration_and_chart_identity(self):
+        from epw_climate_analyzer.i18n.explorer import ATMOSPHERIC_QUANTITIES, option_label
+        from epw_climate_analyzer.i18n.scientific import quantity_label
+        from epw_climate_analyzer.i18n import tr
+        from epw_climate_analyzer.i18n.locale import SUPPORTED_LOCALES
+        self.assertEqual(len(ATMOSPHERIC_QUANTITIES),10)
+        index=pd.date_range("2024-01-01",periods=48,freq="h")
+        for label,(column,unit,key) in ATMOSPHERIC_QUANTITIES.items():
+            df=pd.DataFrame({column:[10.,20.,30.]*16},index=index)
+            fig=go.Figure(go.Scatter(x=["Jan","Feb"],y=[10.,20.],name="Mean"))
+            fig.update_layout(title=label+" · Monthly · Mean")
+            for locale in SUPPORTED_LOCALES:
+                translated=tr("source_parity.atmosphere_"+key,locale=locale)
+                self.assertEqual(option_label(label,locale),translated)
+                self.assertEqual(quantity_label(column,locale),translated)
+                self.assertEqual(admitted_locale(df,column,"Time series / Profile",locale),locale)
+                if locale=="en":
+                    continue
+                note=profile_interpretation(df,fig,"profile",domain="Atmospheric context",column=column,locale=locale)
+                histogram=generic_figure_interpretation(df,fig,"Histogram",domain="Atmospheric context",column=column,locale=locale)
+                self.assertIn(translated,note)
+                self.assertIn(translated,histogram)
+                self.assertIn("20,0",note)
+                self.assertNotIn("lux",note)
+                self.assertNotIn("Mean ",histogram)
+                localized=go.Figure(fig)
+                mark_explorer(localized,locale=locale,quantity=label,chart_type="Time series / Profile",period="Monthly",representation="Mean")
+                mark_narrative(localized,locale)
+                apply_explorer_display(localized)
+                self.assertIn(translated,localized.layout.title.text)
+                self.assertEqual(list(localized.data[0].y),[10.,20.])
+                self.assertEqual(list(localized.data[0].x),["Jan","Feb"])
+
+    def test_german_catalogue_wording(self):
+        from epw_climate_analyzer.i18n import tr
+        self.assertEqual(tr("overview.label_188",locale="de"),"heizdominiert")
+        self.assertIn("offenen Marker",tr("ground.note_profiles",locale="de"))
+        self.assertIn("erhöhten Wasserdampfgehalt",tr("finding.humidity.w",locale="de",hours="48"))
+        self.assertIn("Oberflächenkondensation",tr("finding.humidity.cond",locale="de",surface="12",hours="48"))
+        self.assertIn("grobe Orientierung",tr("psych.report.summary",locale="de",zone="A",hours="20",share="10",tagged="30",total="40"))
+        solar=tr("solar.screen_note",locale="de",hours="419",temperature="24",irradiance="300",records="419")
+        self.assertIn("419 Stunden",solar)
+        self.assertIn("über 24 °C",solar)
+        self.assertIn("über 300 W/m²",solar)
+
+    def test_shared_overlay_legend_below_plot(self):
+        from epw_climate_analyzer.timeseries import OverlaySeries, build_overlay_figure, overlay_legend_layout
+        from epw_climate_analyzer.chart_presentation import ChartPresentationSettings, _space_bottom_legends
+        index=pd.date_range("2024-01-01",periods=48,freq="h")
+        df=pd.DataFrame({"dry_bulb_temperature_c":[10.,20.,30.]*16},index=index)
+        fig,_=build_overlay_figure(df,[OverlaySeries("Außenlufttemperatur","dry_bulb_temperature_c","°C","Native")],index[0],index[-1]+pd.Timedelta(hours=1))
+        self.assertEqual(fig.layout.legend.y,overlay_legend_layout()["y"])
+        self.assertLess(fig.layout.legend.y,0)
+        values=list(fig.data[0].y)
+        _space_bottom_legends(fig,ChartPresentationSettings(),12)
+        self.assertEqual(fig.layout.legend.yref,"container")
+        self.assertEqual(fig.layout.legend.yanchor,"bottom")
+        self.assertGreater(fig.layout.margin.b,0)
+        self.assertEqual(list(fig.data[0].y),values)
+
+
 if __name__=="__main__":
     unittest.main()
