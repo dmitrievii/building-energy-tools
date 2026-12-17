@@ -508,10 +508,7 @@ def _build_interannual_overlay_figure(
         hovermode="closest",
         xaxis=xaxis,
         yaxis={"title": " / ".join(left_units)},
-        legend={
-            "orientation": "h", "yanchor": "bottom", "y": 1.02, "xanchor": "left", "x": 0.0,
-            "groupclick": "togglegroup",
-        },
+        legend={**overlay_legend_layout(), "groupclick": "togglegroup"},
         margin={"r": 70 if len(families) == 2 else 30},
     )
     if len(families) == 2:
