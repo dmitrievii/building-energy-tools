@@ -219,6 +219,26 @@ def _set_colorbar_font(colorbar: Any, size: int) -> None:
     _set_font_size(getattr(title, "font", None), size)
 
 
+def _space_external_legends(fig: Any, settings: ChartPresentationSettings, size: int) -> None:
+    """One external horizontal legend must not compete with a Cartesian title.
+
+    Preserve intentional internal/side legends and multiple independently
+    positioned legends. Reuse the below-plot spacing contract for the ordinary
+    title/above-plot-legend collision.
+    """
+    layout=fig.layout
+    props=getattr(layout,"_props",{}) or {}
+    legends=[getattr(layout,k) for k in props if str(k).startswith("legend")
+             and getattr(getattr(layout,k),"orientation",None)=="h"]
+    if layout.showlegend is not False and layout.title.text and "xaxis" in props and len(legends)==1:
+        legend=legends[0]
+        if legend.yref!="container" and legend.y is not None and legend.y>=1:
+            legend.y=-.15
+            legend.yanchor="top"
+            layout.title.automargin=True
+    _space_bottom_legends(fig,settings,size)
+
+
 def _space_bottom_legends(fig: Any, settings: ChartPresentationSettings, size: int) -> None:
     """Separate below-plot horizontal legends from scientific axis labels.
 
@@ -271,7 +291,7 @@ def _space_bottom_legends(fig: Any, settings: ChartPresentationSettings, size: i
         if axis.ticktext is not None:
             tick_lines = max(tick_lines, max((str(t).count("<br>") + 1 for t in axis.ticktext), default=1))
     dimensions = settings.display_dimensions()
-    width = dimensions[0] if dimensions else int(layout.width or 850)
+    width = dimensions[0] if dimensions else int(layout.width or 420)
     height = dimensions[1] if dimensions else int(layout.height or 450)
     margin = layout.margin
     usable_width = max(160, width - int(margin.l or 65) - int(margin.r or 35))
@@ -522,7 +542,7 @@ def apply_chart_presentation(fig: Any, settings: ChartPresentationSettings) -> A
         labels=settings.contour_labels,width=settings.contour_width,contrast=settings.contour_contrast,
         geometry=settings.heatmap_geometry,arrangement=settings.heatmap_arrangement,
         boundary_guides=settings.boundary_guides,dynamic_legend=True)
-    _space_bottom_legends(fig, settings, size)
+    _space_external_legends(fig, settings, size)
 
     def reflow_if_diurnal():
         meta=fig.layout.meta
@@ -741,6 +761,8 @@ def install_global_chart_presentation(st: Any | None = None) -> None:
                 st.warning(setting_message(st.session_state,"reference_error",error=exc))
         from .i18n.explorer import apply_explorer_display
         apply_explorer_display(fig)
+        # The localized names can be longer than the canonical English ones.
+        _space_external_legends(fig,settings,max(8,min(26,int(settings.font_size))))
         # Last rendering boundary: recover a missing legend for canonical
         # continuous explorer charts without changing any source trace.
         from .dynamic_heatmap_legend import ensure_temporal_legend
