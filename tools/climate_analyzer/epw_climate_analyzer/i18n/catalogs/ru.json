@@ -3756,5 +3756,10 @@
   "source_parity.atmosphere_aerosol": "Оптическая толщина аэрозолей",
   "source_parity.atmosphere_albedo": "Альбедо",
   "source_parity.atmosphere_snowfall": "Дни после последнего снегопада",
-  "source_parity.atmosphere_summary": "{quantity}: {count} действительных исходных значений; среднее {mean} {unit}, диапазон {low}–{high} {unit}."
+  "source_parity.atmosphere_summary": "{quantity}: {count} действительных исходных значений; среднее {mean} {unit}, диапазон {low}–{high} {unit}.",
+  "quantity.ground_temperature_depth": "Температура грунта на глубине {depth} м",
+  "finding.source.scalar_summary": "{quantity}: {count} действительных исходных значений; среднее арифметическое {mean} {unit}, диапазон {low}–{high} {unit}.",
+  "finding.source.monthly_scope": "Статистика относится к доступным месячным значениям, а не к восстановленным часовым наблюдениям.",
+  "finding.source.empty": "Для величины «{quantity}» нет действительных исходных значений.",
+  "finding.source.monthly_direction": "{quantity}: {count} действительных месячных значений направления. Углы указывают метеорологическое направление, откуда дует ветер; арифметическое среднее и часовые длительности не вычисляются."
 }
