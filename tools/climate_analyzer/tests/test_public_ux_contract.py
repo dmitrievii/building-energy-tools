@@ -119,7 +119,7 @@ class PublicUxContractTests(unittest.TestCase):
         self.assertIn('st.caption(ui_text(st.session_state,"fq14.source_file",name=epw.name))', source)
         from localized_legacy_contract import assert_catalog_label
         assert_catalog_label(self, source, "fq14.source_file", "Source file: {name}")
-        self.assertIn("source=epw.name", source)
+        self.assertIn("source=source_name or epw.name", source)
 
 
     def test_overview_uses_global_filter_without_secondary_scope(self) -> None:
@@ -128,7 +128,7 @@ class PublicUxContractTests(unittest.TestCase):
         self.assertNotIn("Statistics scope", overview)
         self.assertNotIn("Current sidebar filter", overview)
         self.assertIn("metric_cards(df)", overview)
-        self.assertIn("render_calculated_epw_statistics(df)", overview)
+        self.assertIn("render_calculated_epw_statistics(df,source_name=source_name or epw.name)", overview)
         self.assertIn("reference_df=full_df", overview)
 
 
