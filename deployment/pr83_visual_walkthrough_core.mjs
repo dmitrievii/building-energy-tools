@@ -224,7 +224,7 @@ try {
   await fieldWidget.waitFor({state:'visible',timeout:30000});
   const fields=[
     {code:'rf_mittel',quantity:'relative_humidity_pct',label:'Relative humidity',chartLabel:'Relative humidity',min:0,max:100},
-    {code:'p',quantity:'atmospheric_station_pressure_pa',label:'Station air pressure — mean',chartLabel:'Station pressure',min:30000,max:120000},
+    {code:'p',quantity:'geosphere_native_monthly_p',label:'Station air pressure — mean',chartLabel:'Station air pressure — mean',unit:'hPa',min:300,max:1200},
   ];
   // Qualify forward and reverse transitions so a stale RH chart cannot
   // accidentally satisfy a pressure selection (or vice versa).
@@ -234,7 +234,7 @@ try {
     if(!pattern.test((await receipt.innerText()).trim())||!await selected()){
       await selectNativeSingle(page,fieldWidget,field.label);
     }
-    const proof=await page.waitForFunction(({code,quantity,label,chartLabel,min,max,expectedCount})=>{
+    const proof=await page.waitForFunction(({code,quantity,label,chartLabel,unit,min,max,expectedCount})=>{
       const visible=e=>e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
       const receipts=[...document.querySelectorAll('.st-key-_r235b_science_receipt')].filter(visible);
       if(receipts.length!==1)return false;
@@ -244,6 +244,8 @@ try {
       if(graphs.length!==1)return false;
       const g=graphs[0],title=String(g._fullLayout.title?.text||'').replace(/<\/?b>/gi,'').trim();
       if(!title.startsWith('Humidity: '+chartLabel+' · Native · '))return false;
+       if(unit&&String(g._fullLayout.yaxis?.title?.text||'').trim()!==unit)return false;
+       if(code==='p'&&parts[2]!=='provider_reference_value')return false;
       // Plotly 6 can publish typed arrays instead of plain JS arrays.
       const unpack=y=>{
         if(Array.isArray(y)||ArrayBuffer.isView(y))return Array.from(y);
