@@ -519,7 +519,7 @@
   "humidity.load.kgh": "kg water/h",
   "finding.humidity.load": "For an outdoor volume flow of {flow} m³/h and target {target} g/kg dry air, the water-mass differences are {removal} kg removal and {addition} kg addition over the selected intervals. These masses bring the specified outdoor airflow to the selected humidity ratio.",
   "humidity.relation.scatter": "Scatter",
-  "humidity.relation.density": "Joint probability density",
+  "humidity.relation.density": "Joint probability distribution",
   "humidity.relation.x": "X variable",
   "humidity.relation.y": "Y variable",
   "humidity.relation.title": "{x} vs {y}",
