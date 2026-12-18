@@ -3779,5 +3779,18 @@
   "ground.reference_year": "Annual ground-temperature calculation using the selected EPW reference calendar ({year}); this calendar alone does not establish the observation period.",
   "overview.season_grouping": "Months represented in each season: {groups}.",
   "temperature.threshold.title_criterion": "Temperature threshold hours · {criterion} ({aggregation})",
-  "temperature.degree.month_end": "Aggregation: month-end totals (fixed for cumulative annual profiles)."
+  "temperature.degree.month_end": "Aggregation: month-end totals (fixed for cumulative annual profiles).",
+  "temperature.event.column_start": "Start date",
+  "temperature.event.column_end": "End date",
+  "temperature.event.column_duration": "Duration [days]",
+  "temperature.event.column_samples": "Daily samples",
+  "temperature.event.column_minimum": "Minimum [°C]",
+  "temperature.event.column_maximum": "Maximum [°C]",
+  "temperature.event.column_mean": "Mean [°C]",
+  "temperature.event.column_peak": "Event peak [°C]",
+  "temperature.event.column_excess": "Cumulative threshold excess [K·d]",
+  "explorer.calculated_values": "Calculated values",
+  "finding.moisture.native_calculated": "{quantity}: {hours} h of valid calculated values; mean {mean} {unit}. Range {low}–{high} {unit}; P05 {p05}, median {median}, P95 {p95} {unit}.",
+  "temperature.event.peak_heat": "Heat-event peak: maximum of the selected daily statistic.",
+  "temperature.event.peak_cold": "Cold-event peak: minimum of the selected daily statistic."
 }

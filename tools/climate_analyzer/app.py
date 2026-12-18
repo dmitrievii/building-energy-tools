@@ -2854,7 +2854,13 @@ def render_profile_controls(df,column,unit,title,scope,default="Monthly",*,refer
         if not representations:representations=("Observed values",)
     key=scope+"_profile_representation"
     if st.session_state.get(key) not in representations:st.session_state[key]=representations[0]
-    representation=st.selectbox(display("Representation"),representations,format_func=display,key=key,
+    calculated=column=="wet_bulb_temperature_c" and df.attrs.get("calculated_wet_bulb",False)
+    def representation_display(value):
+        if calculated and value=="Observed values":
+            from epw_climate_analyzer.i18n import tr
+            return tr("explorer.calculated_values",locale=locale)
+        return display(value)
+    representation=st.selectbox(display("Representation"),representations,format_func=representation_display,key=key,
         disabled=len(representations)==1)
     if reference_policy:
         pass  # The canonical interpretation carries the scientific limitation.
@@ -2865,8 +2871,12 @@ def render_profile_controls(df,column,unit,title,scope,default="Monthly",*,refer
         st.caption(ui_text("total_scope",solar_locale,"Sum of valid source interval quantities; calendar profiles average equivalent per-year totals. No missing values are synthesized."))
 
     fig=time_series_profile_chart(df,column,aggregation,f"{title} · {aggregation} · {representation}",unit,representation)
+    shown_representation="Calculated values" if calculated and representation=="Observed values" else representation
+    if shown_representation!=representation:
+        fig.update_layout(title=f"{title} · {aggregation} · {shown_representation}")
+        fig.update_traces(name=shown_representation)
     if locale!="en":
-        mark_explorer(fig,locale=locale,quantity=title.split(": ",1)[-1],chart_type="Time series / Profile",period=aggregation,representation=representation)
+        mark_explorer(fig,locale=locale,quantity=title.split(": ",1)[-1],chart_type="Time series / Profile",period=aggregation,representation=shown_representation)
     return fig
 
 
@@ -7208,6 +7218,12 @@ def main() -> None:
         include_solar=include_solar,
     )
 
+    # EPW has no native wet-bulb field. Only its derived psychrometric route
+    # supplies the calculated value; native measured sources retain their provenance.
+    if include_psychrometrics and "wet_bulb_temperature_c" in full_df.columns:
+        full_df.attrs["calculated_wet_bulb"]=True
+    if "tmy" in active_file.name.lower():
+        full_df.attrs["canonical_calendar_mode"]="typical_year"
     phase_end(epw_phase,"EPW parse and derivation")
     track("EPW parsed object",epw)
     track("EPW analysis frame",full_df)

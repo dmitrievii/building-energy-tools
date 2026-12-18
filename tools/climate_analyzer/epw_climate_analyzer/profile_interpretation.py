@@ -13,7 +13,7 @@ def canonical_profile_kind(kind, title="", args=()):
         return route
     if route=="native":return "native"
     description=(str(title or "")+" "+" ".join(map(str,args or ()))).lower()
-    if "observed values" in description or "native observations" in description:
+    if "observed values" in description or "calculated values" in description or "native observations" in description:
         return "time_series"
     if "p05" in description and "p95" in description:
         return "percentile"

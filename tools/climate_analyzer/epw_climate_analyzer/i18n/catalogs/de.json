@@ -3779,5 +3779,18 @@
   "ground.reference_year": "Jährliche Bodentemperaturberechnung mit dem gewählten EPW-Referenzkalender ({year}); daraus allein folgt kein Beobachtungszeitraum.",
   "overview.season_grouping": "Vertretene Monate je Jahreszeit: {groups}.",
   "temperature.threshold.title_criterion": "Temperatur-Schwellenstunden · {criterion} ({aggregation})",
-  "temperature.degree.month_end": "Aggregation: Monatsendwerte (fest für kumulative Jahresprofile)."
+  "temperature.degree.month_end": "Aggregation: Monatsendwerte (fest für kumulative Jahresprofile).",
+  "temperature.event.column_start": "Startdatum",
+  "temperature.event.column_end": "Enddatum",
+  "temperature.event.column_duration": "Dauer [Tage]",
+  "temperature.event.column_samples": "Tageswerte",
+  "temperature.event.column_minimum": "Minimum [°C]",
+  "temperature.event.column_maximum": "Maximum [°C]",
+  "temperature.event.column_mean": "Mittelwert [°C]",
+  "temperature.event.column_peak": "Ereignisextrem [°C]",
+  "temperature.event.column_excess": "Kumulative Schwellenüberschreitung [K·d]",
+  "explorer.calculated_values": "Berechnete Werte",
+  "finding.moisture.native_calculated": "{quantity}: {hours} h gültige berechnete Werte; Mittelwert {mean} {unit}. Bereich {low}–{high} {unit}; P05 {p05}, Median {median}, P95 {p95} {unit}.",
+  "temperature.event.peak_heat": "Hitzeereignis: Maximum der gewählten Tagesstatistik.",
+  "temperature.event.peak_cold": "Kälteereignis: Minimum der gewählten Tagesstatistik."
 }

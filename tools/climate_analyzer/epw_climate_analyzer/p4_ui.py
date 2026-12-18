@@ -13,9 +13,9 @@ from .chart_theme import metric_color, metric_colorscale, series_color, event_co
 def _available(df):
     return {k:v for k,v in VARS.items() if numeric(df,v).notna().any()}
 
-def _show_table(table,key,*,locale="en",column_config=None):
+def _show_table(table,key,*,locale="en",column_config=None,display=None):
     from .i18n import tr
-    st.dataframe(table,use_container_width=True,column_config=column_config)
+    st.dataframe(table if display is None else display,use_container_width=True,column_config=column_config,hide_index=display is not None)
     st.download_button(tr("temperature.event.csv",locale=locale),table.to_csv(index=True).encode("utf-8"),key+".csv","text/csv",key="p4_csv_"+key)
 
 def _bars(table,title,unit,render,note):
@@ -64,7 +64,7 @@ def event_interpretation(table,*,unit,extra_note=""):
     return (summary+method+" "+extra_note).strip()
 
 
-def _events(table,render,*,key,unit,threshold,series=None,above=True,quantity="Temperature [°C]",step=None,extra_note="",locale="en",minimum=1):
+def _events(table,render,*,key,unit,threshold,series=None,above=True,quantity="Temperature [°C]",step=None,extra_note="",locale="en",minimum=1,typical_year=False):
     from .i18n import tr
     from .i18n.temperature_specific import EVENT_STYLES,option,event_summary,event_display
     if table.empty:
@@ -106,7 +106,16 @@ def _events(table,render,*,key,unit,threshold,series=None,above=True,quantity="T
     elif locale!="en":render(*event_display(fig,table,style,quantity,threshold,above,locale))
     else:render(fig,event_interpretation(table,unit=unit,extra_note=extra_note))
     from .i18n.precipitation_final import event_columns
-    _show_table(table,key,locale=locale,column_config=event_columns(locale) if key=="rain" and locale!="en" else None)
+    display=None
+    if key=="temperature":
+        from .i18n.formatting import format_date
+        display=table.copy()
+        for col in ("start","end"):
+            display[col]=display[col].map(lambda v:format_date(pd.Timestamp(v),locale=locale,include_year=not typical_year))
+        display=display.round(2)
+        display=display.rename(columns={c:tr("temperature.event.column_"+c,locale=locale) for c in display.columns})
+        st.caption(tr("temperature.event.peak_heat" if above else "temperature.event.peak_cold",locale=locale))
+    _show_table(table,key,locale=locale,column_config=event_columns(locale) if key=="rain" and locale!="en" else None,display=display)
 
 def temperature_panel(df,render):
     from .i18n import get_locale,tr
@@ -131,7 +140,7 @@ def temperature_panel(df,render):
         minimum=st.number_input(msg("temperature.event.minimum"),min_value=1,max_value=60,value=3,step=1,key="p4_temp_days")
         d,a=p.temperature_events(df,threshold=threshold,above=above,minimum=minimum,stat={"Maximum":"max","Mean":"mean","Minimum":"min"}[method])
         st.caption(msg("temperature.event.complete",valid=str(d["mean"].notna().sum()),total=str(len(d))))
-        _events(a,render,key="temperature",unit="days",threshold=threshold,series=d[{"Maximum":"max","Mean":"mean","Minimum":"min"}[method]],above=above,quantity=f"Daily {method.lower()} temperature [°C]",locale=locale)
+        _events(a,render,key="temperature",unit="days",threshold=threshold,series=d[{"Maximum":"max","Mean":"mean","Minimum":"min"}[method]],above=above,quantity=f"Daily {method.lower()} temperature [°C]",locale=locale,typical_year=df.attrs.get("canonical_calendar_mode")=="typical_year")
     except ValueError as exc:st.warning(str(exc))
 
 def persistence_panel(df,render,*,wind=False):

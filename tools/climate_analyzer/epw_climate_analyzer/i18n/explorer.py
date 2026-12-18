@@ -46,6 +46,7 @@ LABELS = {
     "Amplitude": "explorer.amplitude",
     "Native": "explorer.native",
     "Observed values": "explorer.observed",
+    "Calculated values": "explorer.calculated_values",
     "Observed value": "explorer.observed_value",
     "Yearly values": "explorer.yearly",
     "Min–mean–max": "explorer.min_mean_max",

@@ -294,8 +294,9 @@ def humidity_figure_interpretation(
         # Interpret their extrema in time rather than reusing a timeless
         # distribution description (also used in HTML/PDF via this function).
         low,high=v.idxmin(),v.idxmax()
+        calculated=column==WB and df.attrs.get("calculated_wet_bulb",False)
         if localized:
-            text=msg("native",quantity=quantity,hours=local_hours(hours,locale),mean=n(v.mean()),low=n(v.min()),high=n(v.max()),unit=unit,**quantiles())
+            text=msg("native_calculated" if calculated else "native",quantity=quantity,hours=local_hours(hours,locale),mean=n(v.mean()),low=n(v.min()),high=n(v.max()),unit=unit,**quantiles())
             if isinstance(v.index,pd.DatetimeIndex):
                 from .period_display import format_timestamp,source_year
                 text+=" "+msg("timing",low=n(v.min()),high=n(v.max()),unit=unit,low_at=when(format_timestamp(low,multiple_years=source_year(df) is None,with_time=True),locale),high_at=when(format_timestamp(high,multiple_years=source_year(df) is None,with_time=True),locale))
@@ -303,7 +304,7 @@ def humidity_figure_interpretation(
         coverage=(
             f"{len(v):,} valid source values representing {_fmt_hours(hours)} h"
             if not np.isclose(native_interval_hours(df),1.) else
-            f"{_fmt_hours(hours)} valid hourly values"
+            f"{_fmt_hours(hours)} valid calculated hourly values" if calculated else f"{_fmt_hours(hours)} valid hourly values"
         )
         if isinstance(v.index,pd.DatetimeIndex):
             from .period_display import format_timestamp, source_year

@@ -3779,5 +3779,18 @@
   "ground.reference_year": "Cálculo anual de temperatura del suelo con el calendario de referencia EPW seleccionado ({year}); este calendario por sí solo no establece el periodo de observación.",
   "overview.season_grouping": "Meses representados en cada estación: {groups}.",
   "temperature.threshold.title_criterion": "Horas según umbrales de temperatura · {criterion} ({aggregation})",
-  "temperature.degree.month_end": "Agregación: totales al final de mes (fija para perfiles anuales acumulados)."
+  "temperature.degree.month_end": "Agregación: totales al final de mes (fija para perfiles anuales acumulados).",
+  "temperature.event.column_start": "Fecha de inicio",
+  "temperature.event.column_end": "Fecha de fin",
+  "temperature.event.column_duration": "Duración [días]",
+  "temperature.event.column_samples": "Valores diarios",
+  "temperature.event.column_minimum": "Mínimo [°C]",
+  "temperature.event.column_maximum": "Máximo [°C]",
+  "temperature.event.column_mean": "Media [°C]",
+  "temperature.event.column_peak": "Extremo del evento [°C]",
+  "temperature.event.column_excess": "Exceso acumulado respecto al umbral [K·d]",
+  "explorer.calculated_values": "Valores calculados",
+  "finding.moisture.native_calculated": "{quantity}: {hours} h de valores calculados válidos; media {mean} {unit}. Rango {low}–{high} {unit}; P05 {p05}, mediana {median}, P95 {p95} {unit}.",
+  "temperature.event.peak_heat": "Extremo de calor: máximo de la estadística diaria seleccionada.",
+  "temperature.event.peak_cold": "Extremo de frío: mínimo de la estadística diaria seleccionada."
 }
