@@ -60,8 +60,8 @@ def events(values,*,threshold,above=True,minimum=1,step=None,daily=False,inclusi
     s=pd.to_numeric(values,errors="coerce").replace([np.inf,-np.inf],np.nan)
     if not isinstance(s.index,pd.DatetimeIndex) or s.index.has_duplicates or not s.index.is_monotonic_increasing:
         raise ValueError("Events require sorted unique timestamps.")
-    if minimum<=0 or not np.isfinite(threshold):raise ValueError("Invalid event parameters.")
-    if not daily and (step is None or step<=pd.Timedelta(0)):raise ValueError("A declared step is required.")
+    if not np.isfinite(minimum) or minimum<=0 or not np.isfinite(threshold):raise ValueError("Invalid event parameters.")
+    if not daily and (step is None or pd.isna(step) or step<=pd.Timedelta(0)):raise ValueError("A declared step is required.")
     duration=1. if daily else step.total_seconds()/3600
     rows=[];run=[];prev=None
     def finish():
@@ -93,14 +93,14 @@ def day_indicators(df):
                         "Tropical nights (daily Tmin ≥ 20 °C)":d["min"].ge(20).astype(float).where(d["min"].notna())},index=d.index)
 
 def wet_dry_events(df,threshold=1.,minimum=1):
-    if threshold<=0:raise ValueError("Wet-day threshold must be positive.")
+    if not np.isfinite(threshold) or threshold<=0:raise ValueError("Wet-day threshold must be finite and positive.")
     d=daily_stats(df,P,nonnegative=True)
     return d,events(d["sum"],threshold=threshold,above=True,minimum=minimum,daily=True),events(d["sum"],threshold=threshold,above=False,minimum=minimum,daily=True,inclusive=False)
 
 def rolling_windows(df,column,hours,*,total=False,nonnegative=False):
     """Trailing complete sample windows, never bridge excluded or missing records."""
     dt=cadence(df);n=hours*3600/dt.total_seconds()
-    if n<1 or not np.isclose(n,round(n)):raise ValueError("Window must be an integer multiple of source cadence.")
+    if not np.isfinite(n) or n<1 or not np.isclose(n,round(n)):raise ValueError("Window must be an integer multiple of source cadence.")
     n=int(round(n));s=valid_values(df,column,nonnegative)
     groups=(s.index.to_series().diff().ne(dt)).cumsum()
     rolling=s.groupby(groups,group_keys=False).transform(lambda x:x.rolling(n,min_periods=n).sum() if total else x.rolling(n,min_periods=n).mean())
