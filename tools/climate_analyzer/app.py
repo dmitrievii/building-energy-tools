@@ -2691,7 +2691,7 @@ def metric_cards(df: pd.DataFrame) -> None:
         (df['dry_bulb_temperature_c'].mean(),df['global_horizontal_radiation_wh_m2'].sum()/1000,
          df['humidity_ratio_g_kg'].mean(),df['wind_speed_m_s'].mean()),
         ("°C","kWh/m²","g/kg","m/s"),(1,0,1,1)):
-        col.metric(label(name,locale),f"{number(value,locale,digits,grouping=False)} {unit}")
+        col.metric(label(name,locale),f"{number(value,locale,digits,grouping=True)} {unit}")
 
 
 def render_climate_summary_charts(df: pd.DataFrame) -> None:
