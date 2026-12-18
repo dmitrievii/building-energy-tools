@@ -128,7 +128,7 @@ def _dominant_direction_sector(df: pd.DataFrame, sector_width_deg: int = 30) -> 
         return "n/a"
     sectors = (np.floor(((data["wind_direction_deg"] % 360) + sector_width_deg / 2) / sector_width_deg) * sector_width_deg) % 360
     dominant = int(sectors.value_counts().idxmax())
-    return f"{dominant:03d}° ± {sector_width_deg // 2}°"
+    return f"{dominant:03d} ± {sector_width_deg // 2}"
 
 
 def _daily_temperature_amplitude(df: pd.DataFrame) -> pd.Series:
@@ -204,7 +204,7 @@ def calculated_statistics_tables(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
             MetricDefinition("Wind", "Maximum wind speed", _fmt_number(_safe_max(df, "wind_speed_m_s")), "m/s", f"Timestamp: {_timestamp_at_extreme(df, 'wind_speed_m_s', 'max')}."),
             MetricDefinition("Wind", "Calm hours below 1 m/s", f"{_count(df, df['wind_speed_m_s'] < 1.0):,}" if "wind_speed_m_s" in df else "n/a", "h", "Low wind-speed hours; relevant for natural ventilation and outdoor comfort."),
             MetricDefinition("Wind", "Strong-wind hours above 8 m/s", f"{_count(df, df['wind_speed_m_s'] > 8.0):,}" if "wind_speed_m_s" in df else "n/a", "h", "Potential wind discomfort or façade-exposure periods."),
-            MetricDefinition("Wind", "Dominant wind-direction sector", _dominant_direction_sector(df), "deg", "Most frequent direction sector for hours with wind speed at least 0.5 m/s."),
+            MetricDefinition("Wind", "Dominant wind-direction sector", _dominant_direction_sector(df), "°", "Most frequent direction sector for hours with wind speed at least 0.5 m/s."),
         ],
         "Sky, precipitation and snow": [
             MetricDefinition("Sky, precipitation and snow", "Mean total sky cover", _fmt_number(_safe_mean(df, "total_sky_cover_tenths")), "tenths", "Average EPW total sky-cover value."),
