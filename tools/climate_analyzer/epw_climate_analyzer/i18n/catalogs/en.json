@@ -3267,7 +3267,7 @@
   "public.degree_help": "Complete daily means; HGT/KGT reference and selection temperatures above.",
   "public.candidate_help": "{valid} valid candidate hours; screening, not realized building performance.",
   "public.degree_title": "Heating and cooling degree days",
-  "public.degree_note": "HGT {hi}/{hl}; KGT {ci}/{cl}. Complete days only. The indicators are climatic temperature differences, not building energy demand.",
+  "public.degree_note": "HGT {hi}/{hl}; KGT {ci}/{cl}. Complete days only: the daily mean outdoor temperature must be below the heating limit or above the cooling limit, respectively; the difference is measured from the indoor reference. Unlike the climate summary HDD18/CDD26, which sum hourly positive temperature differences and divide by 24, these indicators use daily means and separate indoor and limit temperatures. Neither method calculates building energy demand.",
   "public.natural_ventilation": "Natural ventilation",
   "public.night_flushing": "Night flushing",
   "public.solar_screening": "Solar protection screening",
