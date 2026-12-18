@@ -26,18 +26,32 @@ def needs_unicode(items, title):
     return False
 
 
-def _font_paths():
+class FontResourceError(RuntimeError):
+    """Required Unicode export font is unavailable."""
+
+
+def _font_paths(*, require_bold=True):
     override = os.environ.get("IGE_REPORT_FONT_DIR")
     roots = ([Path(override)] if override else [
         Path("/usr/share/fonts/truetype/dejavu"),
+        Path("/usr/share/fonts/truetype/dejavu-core"),
+        Path("/usr/share/fonts/dejavu"),
+        Path("/usr/share/fonts/TTF"),
         Path("/usr/share/fonts/dejavu-sans-fonts"),
         Path("/usr/local/share/fonts"),
     ])
     for root in roots:
         pair = root / "DejaVuSans.ttf", root / "DejaVuSans-Bold.ttf"
-        if all(path.is_file() for path in pair):
+        if pair[0].is_file() and (not require_bold or pair[1].is_file()):
             return pair
-    raise RuntimeError("Multilingual PDF requires DejaVu Sans regular and bold. "
+    if not override:
+        # Some distributions install fonts in nested directories.
+        for root in (Path("/usr/share/fonts"), Path("/usr/local/share/fonts")):
+            for regular in sorted(root.rglob("DejaVuSans.ttf")):
+                bold = regular.with_name("DejaVuSans-Bold.ttf")
+                if not require_bold or bold.is_file():
+                    return regular, bold
+    raise FontResourceError("Unicode export requires DejaVu Sans font resources. "
                        "Install fonts-dejavu-core or set IGE_REPORT_FONT_DIR; printable HTML remains available.")
 
 
