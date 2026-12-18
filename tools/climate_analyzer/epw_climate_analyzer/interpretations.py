@@ -19,7 +19,8 @@ def _fmt(value: float, digits: int = 1) -> str:
     """Format a numeric value for compact chart interpretation."""
     if pd.isna(value):
         return "n/a"
-    return f"{float(value):.{digits}f}"
+    from .i18n.formatting import format_number
+    return format_number(float(value),locale="en",decimals=digits)
 
 
 def _duration_hours_from_count(df: pd.DataFrame, count: float | int) -> float:
