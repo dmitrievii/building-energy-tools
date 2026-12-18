@@ -264,7 +264,7 @@ def profile_line_chart(df,column,aggregation,title,unit,representation="Observed
     fig=go.Figure(go.Scatter(x=x,y=values,mode="lines" if len(values)>48 else "lines+markers",
               name=representation,line=dict(color=color,width=1.8),connectgaps=False,
               hovertemplate="%{x}<br>%{y:.3g} "+unit+"<extra></extra>"))
-    fig=apply_common_layout(fig,title,"Time" if aggregation in ("Hourly","Native") else "Period",unit)
+    fig=apply_common_layout(fig,title,"Time" if aggregation in ("Hourly","Native") else "Month" if aggregation=="Monthly" else "Period",unit)
     if aggregation=="Monthly" and (time_basis(df)==CALENDAR_PROFILE or not is_multiyear(df)):
         fig.update_xaxes(categoryorder="array",categoryarray=MONTH_LABELS)
     _format_profile_period(fig,df,aggregation)
@@ -358,7 +358,7 @@ def profile_ribbon_chart(
             hovertemplate=("Mean: %{y:.2f} " + unit + "<extra></extra>") if central == "mean" else ("Sum: %{y:.2f} " + unit + "<extra></extra>"),
         )
     )
-    fig = apply_common_layout(fig, title, "Period", unit)
+    fig = apply_common_layout(fig, title, "Month" if aggregation=="Monthly" else "Period", unit)
     if _year_neutral_monthly(summary, aggregation):
         fig.update_xaxes(categoryorder="array", categoryarray=MONTH_LABELS)
     _format_profile_period(fig,df,aggregation)
@@ -388,7 +388,7 @@ def percentile_band_chart(df: pd.DataFrame, column: str, aggregation: str, title
         )
     )
     fig.add_trace(go.Scatter(x=x, y=summary["median"], mode="lines+markers", name="Median", line=dict(color=central_color, width=2.2), hovertemplate="Median: %{y:.2f} " + unit + "<extra></extra>"))
-    fig = apply_common_layout(fig, title, "Period", unit)
+    fig = apply_common_layout(fig, title, "Month" if aggregation=="Monthly" else "Period", unit)
     if _year_neutral_monthly(summary, aggregation):
         fig.update_xaxes(categoryorder="array", categoryarray=MONTH_LABELS)
     _format_profile_period(fig,df,aggregation)
