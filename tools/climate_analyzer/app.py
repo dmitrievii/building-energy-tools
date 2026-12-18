@@ -4352,7 +4352,7 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
             report_df = report_df[pd.DatetimeIndex(report_df.index).year.isin(selected_years)].copy()
             report_df.attrs.update(df.attrs)
         from epw_climate_analyzer.humidity_findings import humidity_figure_interpretation
-        note=humidity_figure_interpretation(report_df,fig,"psychrometric",title=f"Psychrometric · {chart_type} · {representation}",locale=locale)
+        note=humidity_figure_interpretation(report_df,fig,"psychrometric",title=f"Psychrometric · {chart_type} · {representation}",locale=locale,show_overlay=show_givoni)
         render_plot(psych_display(fig,locale,chart_type,representation),note)
         if show_givoni:
             render_bioclimatic_report(report_df, pressure_pa=pressure_pa)
