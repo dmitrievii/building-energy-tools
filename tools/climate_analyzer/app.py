@@ -3901,8 +3901,8 @@ def render_calculated_epw_statistics(df: pd.DataFrame) -> None:
         extremes=extreme_day_summary(df)
         overview_probe.record("Overview extreme days",started,category="science")
         mode=localized_selectbox(st,st.session_state,show("Extreme-day ranking"),list(extremes),key="r227_extreme_mode",format_func=show)
-        table=extremes[mode].reset_index().rename(columns={"index":"Date"})
-        display(table,mode,f"epw_{mode.lower().replace('-','_').replace(' ','_')}.csv","summary")
+        table=extremes[mode].rename_axis("Date").reset_index()
+        display(table,mode,f"epw_{mode.lower().replace('-','_').replace(' ','_')}.csv","extremes")
     render_interpretation(interpretation(df,locale))
 
 
