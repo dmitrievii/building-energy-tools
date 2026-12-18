@@ -109,12 +109,22 @@ async function setLocale(p,code,expected=code){
  assert.ok(activated,'Native language control did not commit: '+code+' '+lastError+' '+JSON.stringify(await sidebarState(p)));
  await p.waitForFunction(c=>localStorage.getItem('ige.climate-analyzer.language.v1')===c,code,{timeout:90000});
  await locale(p,expected);
+ await fileIdle(p);
  if(await b.isVisible())await p.keyboard.press('Escape');
  if(p.viewportSize().width<600)await ensureSidebarClosed(p);
 }
 async function mode(p,key,loc){
- const l=p.getByText(cats[loc]['source.mode.'+key],{exact:true}).filter({visible:true});
- await wait(p,l);await l.click();
+ // Locale and source mode are server-owned. A header can be visible
+ // before the corresponding widget tree is committed after a rerun.
+ await fileIdle(p);
+ await locale(p,loc);
+ const label=cats[loc]['source.mode.'+key];
+ const l=p.getByText(label,{exact:true}).filter({visible:true});
+ const radio=p.getByRole('radio',{name:label,exact:true});
+ await wait(p,l);
+ if(await radio.count()!==1||!await radio.isChecked())await l.click({timeout:30000});
+ await fileIdle(p);
+ if(await radio.count()===1)assert.ok(await radio.isChecked(),'Source mode did not commit: '+key+' / '+loc);
 }
 async function picker(p,namespace,loc){
  // Streamlit can retain an outgoing component while mounting the new route.
@@ -133,7 +143,11 @@ async function picker(p,namespace,loc){
    if(await p.getByTestId('stException').filter({visible:true}).count())throw Error('Application exception during picker '+namespace);
    await p.waitForTimeout(150);
  }
- throw Error('No unique ready geographic iframe: '+namespace+' / '+loc);
+ const states=[];
+ for(const f of p.frames().filter(f=>f.url().includes('geographic_autocomplete'))){
+  try{states.push(await f.locator('main').evaluate(el=>({lang:el.ownerDocument.documentElement.lang,...el.dataset})));}catch{}
+ }
+ throw Error('No unique ready geographic iframe: '+namespace+' / '+loc+' '+JSON.stringify(states));
 }
 async function choose(p,ns,l,q,id){
  const deadline=Date.now()+120000;
@@ -2821,11 +2835,14 @@ try{
    await evidence(p,'restore-auto',width);
    // Reload must preserve automatic mode. A manually selected locale is
    // checked on the actual application by the independent R2.25 suite.
-   await p.reload();await locale(p,'de');
+   await p.reload();await locale(p,'de');await picker(p,'onebuilding','de');await fileIdle(p);
    await evidence(p,'reload-auto',width);
    if(width===1280){
      await setLocale(p,'en');
+     // Confirm localized source route after the automatic-language reload;
+     // don't dispatch a redundant radio event into the changing component.
      await mode(p,'find','en');
+     await picker(p,'onebuilding','en');
      await choose(p,'onebuilding','en','Wien',2761369);
      const selected=await chooseFileVariant(p,'onebuilding','station_climate_choice_file','en');
      await rememberFile(p,'onebuilding','station_climate_choice_file',selected);

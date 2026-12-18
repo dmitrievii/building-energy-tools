@@ -1,6 +1,7 @@
 // Current production station-first controls. Canonical receipts are generated
 // by the real widgets/provider activation, never written by the test.
 import assert from 'node:assert/strict';
+import {selectNativeSingle} from './r248_native_controls.mjs';
 import {selectUnifiedGeoSphere} from './r231_geosphere_browser.mjs';
 import {verifyMonthlyRequestReferences} from './r231_monthly_transaction_browser.mjs';
 export const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -35,16 +36,7 @@ export async function resolution(page,id,collection,label){
  const table=page.locator('.st-key-'+prefix+'_variables__i18n_en').filter({visible:true});
  await widget.waitFor({timeout:90000});
  if(!await table.isVisible()){
-  const opt=page.getByRole('option',{name:label,exact:true}).filter({visible:true});
-  const combo=widget.getByRole('combobox').filter({visible:true});
-  for(const action of [
-   async()=>{const btn=widget.locator('button[aria-haspopup="listbox"]').filter({visible:true});if(await btn.count()===1&&await btn.getAttribute('aria-expanded')!=='true')await btn.click({timeout:5000});},
-   async()=>{await combo.focus();await combo.press('ArrowDown');},
-   async()=>{await combo.click({timeout:5000});},
-   async()=>{await widget.locator('[data-baseweb="select"]').click({timeout:5000});}
-  ]){if(await opt.count()===1)break;try{await action();await opt.waitFor({timeout:3500});}catch{}}
-  assert.equal(await opt.count(),1,'Native resolution not uniquely available: '+label);
-  await opt.click();
+  await selectNativeSingle(page,widget,label);
  }
  await table.waitFor({timeout:90000});
  await page.locator('.st-key-_r235_at_resource').getByText(collection,{exact:true}).waitFor({timeout:90000});

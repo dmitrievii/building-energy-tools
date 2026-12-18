@@ -1,4 +1,5 @@
 import { openRequest,selection,selectCode,activateMonthly } from './r248_native_geosphere_browser.mjs';
+import { nativeSelected,selectNativeSingle } from './r248_native_controls.mjs';
 import { clickGroupedNavigation } from './r219_navigation.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -229,28 +230,11 @@ try {
   // accidentally satisfy a pressure selection (or vice versa).
   for(const field of [...fields,fields[0]]){
     const pattern=new RegExp('^'+field.code+'\\s*\\|\\s*'+field.quantity+'\\s*\\|[^|]*\\|\\s*monthly\\s*\\|\\s*series$');
-    const selected=()=>fieldWidget.evaluate((el,label)=>{
-      const controls=[...el.querySelectorAll('button[aria-haspopup="listbox"],[role="combobox"],[data-baseweb="select"]')];
-      return controls.some(c=>c.getAttribute('aria-expanded')!=='true'&&
-        (String(c.value??'').trim()===label||c.textContent.trim()===label||
-         [...c.querySelectorAll('*')].some(n=>n.childElementCount===0&&n.textContent.trim()===label)));
-    },field.label).catch(()=>false);
+    const selected=()=>nativeSelected(fieldWidget,field.label);
     if(!pattern.test((await receipt.innerText()).trim())||!await selected()){
-      const option=page.getByRole('option',{name:field.label,exact:true}).filter({visible:true});
-      const control=fieldWidget.getByRole('combobox').filter({visible:true});
-      const button=fieldWidget.locator('button[aria-haspopup="listbox"]').filter({visible:true});
-      for(const open of [
-        async()=>{if(await button.count()===1&&await button.getAttribute('aria-expanded')!=='true')await button.click({timeout:4000});},
-        async()=>{await control.focus();await control.press('ArrowDown');},
-        async()=>{await control.click({timeout:4000});}
-      ]){
-        if(await option.count()===1)break;
-        try{await open();await option.waitFor({state:'visible',timeout:3000});}catch(e){if(!/Timeout|detached/i.test(String(e)))throw e;}
-      }
-      if(await option.count()!==1)throw Error('Missing unique native monthly option '+field.code+'; available='+JSON.stringify(await page.getByRole('option').allTextContents()));
-      await option.click({timeout:10000});
+      await selectNativeSingle(page,fieldWidget,field.label);
     }
-    const proof=await page.waitForFunction(({code,quantity,label,chartLabel,min,max})=>{
+    const proof=await page.waitForFunction(({code,quantity,label,chartLabel,min,max,expectedCount})=>{
       const visible=e=>e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
       const receipts=[...document.querySelectorAll('.st-key-_r235b_science_receipt')].filter(visible);
       if(receipts.length!==1)return false;
@@ -258,14 +242,29 @@ try {
       if(parts[0]!==code||parts[1]!==quantity||parts[3]!=='monthly'||parts[4]!=='series')return false;
       const graphs=[...document.querySelectorAll('[data-testid="stPlotlyChart"] .js-plotly-plot')].filter(g=>visible(g)&&g._fullLayout&&g.data?.length);
       if(graphs.length!==1)return false;
-      const g=graphs[0],title=String(g._fullLayout.title?.text||'');
+      const g=graphs[0],title=String(g._fullLayout.title?.text||'').replace(/<\/?b>/gi,'').trim();
       if(!title.startsWith('Humidity: '+chartLabel+' · Native · '))return false;
-      const values=g.data.flatMap(t=>Array.from(t.y||[])).filter(y=>y!=null&&Number.isFinite(Number(y))).map(Number);
-      if(!values.length||values.some(y=>y<min||y>max))return false;
-      if([...document.querySelectorAll('[data-testid="stStatusWidget"]')].some(visible))return false;
+      // Plotly 6 can publish typed arrays instead of plain JS arrays.
+      const unpack=y=>{
+        if(Array.isArray(y)||ArrayBuffer.isView(y))return Array.from(y);
+        if(y?.bdata&&y?.dtype){
+          const types={f8:Float64Array,f4:Float32Array,i1:Int8Array,u1:Uint8Array,i2:Int16Array,u2:Uint16Array,i4:Int32Array,u4:Uint32Array};
+          const T=types[y.dtype];if(!T)return [];
+          const bytes=Uint8Array.from(atob(y.bdata),c=>c.charCodeAt(0));
+          return Array.from(new T(bytes.buffer));
+        }
+        return [];
+      };
+      const traces=g._fullData?.length?g._fullData:g.data;
+      if(!traces.some(t=>(t.type||'scatter')==='scatter'||t.type==='scattergl'))return false;
+      const values=traces.flatMap((t,i)=>{const a=unpack(t.y);return a.length?a:unpack(g.data[i]?.y);})
+        .filter(y=>y!=null&&Number.isFinite(Number(y))).map(Number);
+      if(values.length!==expectedCount||values.some(y=>y<min||y>max))return false;
       return {receipt:receipts[0].innerText.trim(),title,count:values.length,min:Math.min(...values),max:Math.max(...values)};
-    },field,{timeout:60000});
+    },{...field,expectedCount:field.code==='p'?fixture.measured_station_pressure_months:fixture.valid_relative_humidity_months},{timeout:60000});
     const result=await proof.jsonValue();await proof.dispose();
+    const deadline=Date.now()+15000;
+    while(!await selected()&&Date.now()<deadline)await sleep(200);
     if(!await selected())throw Error('Field receipt and chart disagree with native control: '+field.code);
     report.checks['native_'+field.code]=result.receipt;
     report.checks['chart_'+field.code]=result;
@@ -289,7 +288,11 @@ try {
   if (page) {
     report.failure_state={body:(await page.locator('body').innerText().catch(()=>'' )).slice(0,20000),
       options:await page.getByRole('option').allTextContents().catch(()=>[]),
-      receipts:await page.locator('.st-key-_r235b_science_receipt').allInnerTexts().catch(()=>[])};
+      receipts:await page.locator('.st-key-_r235b_science_receipt').allInnerTexts().catch(()=>[]),
+      fieldControls:await page.locator('[class*="st-key-r237_field_Humidity"]').evaluateAll(els=>els.map(e=>e.outerHTML.slice(0,12000))).catch(()=>[]),
+      plots:await page.locator('[data-testid="stPlotlyChart"] .js-plotly-plot').evaluateAll(gs=>gs.map(g=>({
+        title:g._fullLayout?.title?.text,axes:[g._fullLayout?.xaxis?.title?.text,g._fullLayout?.yaxis?.title?.text],
+        traces:(g._fullData||g.data||[]).map(t=>({type:t.type,yLength:t.y?.length,yDtype:t.y?.dtype}))}))).catch(()=>[])};
     await screenshot(page, '99-failure.png').catch(() => {});
   }
   process.exitCode = 1;
