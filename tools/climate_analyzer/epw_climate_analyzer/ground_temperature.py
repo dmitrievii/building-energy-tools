@@ -393,11 +393,14 @@ def animated_profile_gif_bytes(
     plot_top, plot_bottom = top, int(height) - bottom
     font = ImageFont.load_default()
     if locale!="en":
-        from .i18n.report_fonts import _font_paths
+        from .i18n.report_fonts import _font_paths, FontResourceError
         from .i18n import tr
         from .i18n.explorer import calendar_label
         from .i18n.formatting import format_number
-        font=ImageFont.truetype(str(_font_paths()[0]),size=12)
+        try:
+            font=ImageFont.truetype(str(_font_paths(require_bold=False)[0]),size=12)
+        except OSError as exc:
+            raise FontResourceError("Cannot load Unicode GIF font") from exc
         def msg(key,**values):return tr(key,locale=locale,**values)
         def number(value):return format_number(float(value),locale=locale,decimals=1)
     else:
