@@ -82,3 +82,37 @@ def test_joint_probability_mass_reference():
     assert hours.tolist() == [[1., .5], [0., .5]]
     assert mass.sum() == pytest.approx(100.)
     assert hours.sum() == pytest.approx(2.)
+
+
+@pytest.mark.parametrize("minimum", [float("nan"), float("inf"), 0., -1.])
+def test_r249c_invalid_event_duration(minimum):
+    from epw_climate_analyzer.p4_extremes import events
+    s = pd.Series([21.], index=pd.date_range("2020-01-01", periods=1, freq="h"))
+    with pytest.raises(ValueError):
+        events(s, threshold=20., minimum=minimum, daily=True)
+
+
+def test_r249c_event_gaps_and_integrated_excess():
+    from epw_climate_analyzer.p4_extremes import events
+    s = pd.Series([20., 22., 24., 23., float("nan"), 25.],
+                  index=pd.to_datetime(["2020-01-01 00:00", "2020-01-01 00:30",
+                                        "2020-01-01 01:00", "2020-01-01 02:00",
+                                        "2020-01-01 02:30", "2020-01-01 03:00"]))
+    result = events(s, threshold=20., step=pd.Timedelta(minutes=30), inclusive=False)
+    assert result["samples"].tolist() == [2]
+    assert result["duration"].tolist() == pytest.approx([1.])
+    assert result["excess"].tolist() == pytest.approx([3.])
+    with pytest.raises(ValueError):
+        events(s, threshold=20., step=pd.NaT)
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), 0., -1.])
+def test_r249c_invalid_precipitation_threshold_and_window(value):
+    from epw_climate_analyzer.p4_extremes import wet_dry_events, rolling_windows
+    df = pd.DataFrame({"liquid_precipitation_depth_mm": [1., 2.]},
+                      index=pd.date_range("2020-01-01", periods=2, freq="h"))
+    df.attrs["canonical_native_interval_minutes"] = 60.
+    with pytest.raises(ValueError):
+        wet_dry_events(df, threshold=value)
+    with pytest.raises(ValueError):
+        rolling_windows(df, "liquid_precipitation_depth_mm", value)
