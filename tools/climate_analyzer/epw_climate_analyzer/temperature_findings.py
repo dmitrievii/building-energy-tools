@@ -5,6 +5,8 @@ night-ventilation performance from outdoor temperature alone.
 """
 from __future__ import annotations
 
+import calendar
+from .i18n import tr as translate
 import numpy as np
 import pandas as pd
 from .interpretations import _fmt, _fmt_hours, _duration_hours_from_count
@@ -75,12 +77,14 @@ def temperature_figure_interpretation(df, fig, kind, *, column="dry_bulb_tempera
             series, x = _temperature_plot_series(fig)
         if series.empty:
             return (msg("profile_empty")+" " if locale!="en" else "Selected temperature profile reflects only valid observations. ") + climate
+        if series.count()==1 and locale=="en":
+            return f"The {metric.lower()} temperature for the selected period is {_fmt(series.dropna().iloc[0])} °C. "+climate
         lo, hi = int(series.idxmin()), int(series.idxmax())
         at = lambda idx: format_plotted_time(x[idx], df, title=name) if idx < len(x) else f"point {idx+1}"
         band_type = profile_band(fig,kind,name)
         envelope = ("The P05–P95 band shows the central 90% of observed temperatures for each plotted period. "
                     if band_type=="percentile" else
-                    "The min–max band describes observed extremes within each plotted period. "
+                    "The minimum and maximum show the extremes within each plotted period. "
                     if band_type=="minmax" else "")
         if locale!="en":
             band=msg("band_percentile") if band_type=="percentile" else msg("band_minmax") if band_type=="minmax" else ""
@@ -111,7 +115,7 @@ def temperature_figure_interpretation(df, fig, kind, *, column="dry_bulb_tempera
 
     if kind in ("duration", "duration curve"):
         if locale!="en":return msg("duration",hours=local_hours(hours,locale),p05=n(data.quantile(.05)),median=n(data.median()),p95=n(data.quantile(.95)))+" "+climate
-        return (f"The temperature duration curve ranks {total} by frequency, revealing the number of hours at each outdoor temperature. "
+        return (f"The temperature duration curve sorts valid temperatures representing {_fmt_hours(hours)} h and shows their distribution. "
                 f"P05 = {_fmt(data.quantile(.05))} °C, median = {_fmt(data.median())} °C, "
                 f"P95 = {_fmt(data.quantile(.95))} °C. " + climate)
 
@@ -120,7 +124,7 @@ def temperature_figure_interpretation(df, fig, kind, *, column="dry_bulb_tempera
             parts=[msg("distribution",p05=n(data.quantile(.05)),p95=n(data.quantile(.95)),median=n(data.median()))]
             if kind in ("box","violin","monthly boxplot","monthly violin plot") and isinstance(data.index,pd.DatetimeIndex):
                 monthly=data.groupby(data.index.month).median()
-                if not monthly.empty:parts.append(msg("monthly_medians",high_month=str(int(monthly.idxmax())),low_month=str(int(monthly.idxmin())),high=n(monthly.max()),low=n(monthly.min())))
+                if not monthly.empty:parts.append(msg("monthly_medians",high_month=translate(f"calendar.month_{int(monthly.idxmax())}_long",locale=locale),low_month=translate(f"calendar.month_{int(monthly.idxmin())}_long",locale=locale),high=n(monthly.max()),low=n(monthly.min())))
             parts.append(msg("distribution_context"))
             return " ".join(parts)
         base = (f"The observed distribution spans {_fmt(data.quantile(.05))}–"
@@ -128,8 +132,8 @@ def temperature_figure_interpretation(df, fig, kind, *, column="dry_bulb_tempera
         if kind in ("box", "violin", "monthly boxplot", "monthly violin plot") and isinstance(data.index, pd.DatetimeIndex):
             monthly = data.groupby(data.index.month).median()
             if not monthly.empty:
-                base += (f"Highest monthly median: month {int(monthly.idxmax())} "
-                         f"({_fmt(monthly.max())} °C); lowest: month {int(monthly.idxmin())} "
+                base += (f"Highest monthly median: {calendar.month_name[int(monthly.idxmax())]} "
+                         f"({_fmt(monthly.max())} °C); lowest: {calendar.month_name[int(monthly.idxmin())]} "
                          f"({_fmt(monthly.min())} °C). ")
         return base + "The spread and monthly medians reveal how often envelope heating and summer overheating conditions occur."
 

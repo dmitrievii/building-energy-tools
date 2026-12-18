@@ -278,8 +278,8 @@ def generic_figure_interpretation(df,fig,kind,*,domain,column,title="",args=(),
             return (f"The plotted month–hour {centre} of {label.lower()} is lowest in "
                     f"{low[1]} at {int(low[2]):02d}:00 ({low[0]:,.1f} {unit}) and highest in "
                     f"{high[1]} at {int(high[2]):02d}:00 ({high[0]:,.1f} {unit}). "
-                    "Equivalent calendar-month clock hours pool complete source hours; "
-                    "the daily contrast identifies the timing and magnitude of recurring conditions."
+                    "Each monthly profile groups valid records by hour of day. "
+                    + (f"The shaded band shows {args[2]} for each month and hour." if len(args)>2 and args[2]!="None" else "No variability band is displayed.")
                     +(" "+_quantity_physics(df,column) if family.startswith("Humidity") else ""))
         if localized:
             from .i18n import tr
@@ -363,7 +363,7 @@ def generic_figure_interpretation(df,fig,kind,*,domain,column,title="",args=(),
                                  daily_stat=args[1] if len(args)>1 else "Mean",
                                  interval_hours=native_interval_hours(df))
         if reference:note+=" "+reference
-        note+=" Classes are disjoint; "+("percentages use valid observations per period." if args[0]=="Percentage" else
+        if not family.startswith(("Temperature","Humidity")):note+=" Classes are disjoint; "+("percentages use valid observations per period." if args[0]=="Percentage" else
             f"complete days use the {str(args[1]).lower()} statistic." if args[0]=="Days" and len(args)>1 else "class hours retain physical observation duration.")
     if route=="occurrence" and column=="diffuse_radiation_fraction_pct" and args and args[0]=="Days":
         note+=" Complete days with positive GHI and complete coincident daylight DHI define the daily fraction statistic."

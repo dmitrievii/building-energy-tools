@@ -31,7 +31,7 @@
   "temperature.analysis.variable": "Анализ температурных показателей",
   "temperature.analysis.ground": "Температура грунта",
   "temperature.analysis.threshold": "Анализ пороговых значений",
-  "temperature.analysis.degree_days": "Градусо-сутки",
+  "temperature.analysis.degree_days": "Градусо-часы и градусо-сутки",
   "temperature.analysis.extreme": "Дни с экстремальными температурами",
   "period.hourly": "Почасовой",
   "period.daily": "Суточный",
@@ -312,7 +312,7 @@
   "temperature.threshold.trace_below": "Ниже {value} °C",
   "temperature.threshold.trace_above": "Выше {value} °C",
   "temperature.threshold.trace_night": "Выше 20 °C · 20:00–06:59",
-  "finding.temperature.threshold_summary": "Выбранные пороги наружной температуры определяют {parts} за {hours} ч достоверных наблюдений. Столбцы показывают распределение по времени ({aggregation}) и помогают оценить сезонные условия отопления, охлаждения и воздействия на ограждающие конструкции.",
+  "finding.temperature.threshold_summary": "Выбранные пороги наружной температуры определяют {parts} за {hours} ч достоверных данных в выбранном временном интервале. Столбцы показывают распределение по времени ({aggregation}) и помогают оценить сезонные условия отопления, охлаждения и воздействия на ограждающие конструкции.",
   "temperature.no_observations": "Для текущего фильтра данных нет наблюдений температуры воздуха или грунта.",
   "ground.mode.profiles": "Месячные профили по глубине",
   "ground.mode.animated": "Анимированный месячный профиль",
@@ -3781,5 +3781,7 @@
   "ground.month_number": "Номер месяца",
   "ground.typical_source": "Расчёт температуры грунта по выбранному типичному метеорологическому году: {source}.",
   "ground.reference_year": "Годовой расчёт температуры грунта по опорному календарю EPW ({year}); сам календарь не определяет период наблюдений.",
-  "overview.season_grouping": "Месяцы, представленные в каждом сезоне: {groups}."
+  "overview.season_grouping": "Месяцы, представленные в каждом сезоне: {groups}.",
+  "temperature.threshold.title_criterion": "Часы по температурным порогам · {criterion} ({aggregation})",
+  "temperature.degree.month_end": "Агрегация: итог на конец месяца (фиксирована для накопительного годового профиля)."
 }

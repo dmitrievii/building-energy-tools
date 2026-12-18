@@ -112,5 +112,28 @@ class R248HF9Tests(unittest.TestCase):
             self.assertEqual(shown.iloc[0,1],2160)
             self.assertTrue(season_grouping_text(frame,locale))
 
+class R248HF10Tests(unittest.TestCase):
+    def test_single_year_seasonal_amplitude_combines_winter(self):
+        from epw_climate_analyzer.extended_visualization import amplitude_figure
+        dates=pd.to_datetime(["2026-01-01","2026-02-01","2026-03-01","2026-04-01","2026-06-01","2026-07-01","2026-09-01","2026-10-01","2026-12-01"])
+        frame=pd.DataFrame({"dry_bulb_temperature_c":[-5,0,1,2,3,5,6,9,8]},index=dates)
+        fig=amplitude_figure(frame,"dry_bulb_temperature_c","Seasonal","Temperature")
+        self.assertEqual(list(fig.data[0].x),["Winter","Spring","Summer","Autumn"])
+        self.assertEqual(list(fig.data[0].y),[13,1,2,3])
+
+    def test_night_threshold_eligible_hours(self):
+        from epw_climate_analyzer.residual_findings import temperature_threshold_figure
+        frame=pd.DataFrame({"dry_bulb_temperature_c":[21.]*24},index=pd.date_range("2026-01-01",periods=24,freq="h"))
+        fig,note=temperature_threshold_figure(frame,"Daily",mode="Nighttime hours > 20 °C (20:00–06:59)")
+        self.assertEqual(sum(fig.data[0].y),11)
+        self.assertIn("11.0 valid eligible hours",note)
+        self.assertNotIn("24.0 valid eligible hours",note)
+
+    def test_day_ticks_keep_endpoint_without_collision(self):
+        from epw_climate_analyzer.calendar_heatmap_axes import _day_positions
+        ticks=_day_positions(list(range(1,366)))
+        self.assertEqual((ticks[0],ticks[-1]),(1,365))
+        self.assertNotIn(350,ticks)
+
 if __name__=="__main__":
     unittest.main()

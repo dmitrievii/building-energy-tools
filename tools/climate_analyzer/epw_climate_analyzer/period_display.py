@@ -105,12 +105,13 @@ def format_heatmap_cell(fig, trace, position, df=None):
     period, comparison = axis_title("x"), axis_title("y")
     is_hour = comparison in ("hour", "hour of day", "clock hour", "analysis clock hour")
     is_year = comparison == "year"
-    year = int(y) if is_year else source_year(df)
+    typical = getattr(df,"attrs",{}).get("canonical_calendar_mode") == "typical_year"
+    year = None if typical else int(y) if is_year else source_year(df)
     label = str(x)
     try:
         if period in ("day", "daily", "day of year", "date", "calendar day") or period.startswith(("calendar day ·","day of year ·")):
             if re.fullmatch(r"\d{4}-\d{2}-\d{2}", label) or isinstance(x, (date, datetime, np.datetime64)):
-                label = pd.Timestamp(x).strftime("%d.%m.%Y")
+                label = pd.Timestamp(x).strftime("%d.%m" if typical else "%d.%m.%Y")
             elif re.fullmatch(r"\d{1,3}", label) and 1 <= int(label) <= 366:
                 stamp = pd.Timestamp(2000, 1, 1) + pd.Timedelta(days=int(label)-1)
                 label = stamp.strftime("%d.%m")

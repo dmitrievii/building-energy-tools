@@ -2761,7 +2761,7 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
             return
         style=st.selectbox(display("Profile display"),["Overlay","Small multiples"],format_func=display,key=key_prefix+"_display")
         centre=st.selectbox(display("Centre statistic"),["Mean","Median"],format_func=display,key=key_prefix+"_centre")
-        band=st.selectbox(display("Variability band"),["P05–P95","Min–max","None"],format_func=display,key=key_prefix+"_band")
+        band=st.selectbox(display("Variability band"),["P05–P95","Min–max","None"],index=2,format_func=display,key=key_prefix+"_band")
         table=diurnal_statistics(df,column,[MONTHS[m] for m in months])
         fig=diurnal_figure(table,column,unit,representation=style,centre=centre.lower(),band=band)
         from epw_climate_analyzer.profile_interpretation import generic_figure_interpretation
@@ -3077,6 +3077,7 @@ def render_generic_variable_page(
                                              disabled=len(axes)==1)
             fig = (probability_figure(chart_df,column,unit,ascending,**({"record_counts":True} if reference_policy else {})) if axis_representation=="Probability [%]"
                    else duration_chart(chart_df, column, f"{title_prefix}: {variable_label} {direction} duration curve", unit, ascending=ascending))
+            if len(fig.data):fig.data[0].name=variable_label
             from epw_climate_analyzer.p4_design_charts import add_design_quantiles,supports_design_quantiles,duration_quantile_controls,DESIGN_NOTE
             if reference_policy is None and supports_design_quantiles(chart_df,column):
                 percentages=duration_quantile_controls(st,locale=solar_locale)
@@ -4038,8 +4039,16 @@ def render_temperature(
         hottest = daily.sort_values("max", ascending=False).head(10)
         coldest = daily.sort_values("min", ascending=True).head(10)
         col1, col2 = st.columns(2)
-        col1.dataframe(hottest, use_container_width=True)
-        col2.dataframe(coldest, use_container_width=True)
+        from epw_climate_analyzer.i18n.formatting import format_date
+        typical = df.attrs.get("canonical_calendar_mode")=="typical_year" or "tmy" in str(getattr(st.session_state.get("active_climate_file"),"name","")).lower()
+        def daily_display(table):
+            result=table.copy().dropna(how="all")
+            result.insert(0,tr("overview.label_046",locale=locale),[format_date(t,locale=locale,include_year=not typical) for t in result.index])
+            return result.rename(columns={c:tr(f"overview.label_{k}",locale=locale) for c,k in (("mean",127),("min",128),("max",129))}).round(1)
+        col1.markdown("**"+tr("overview.label_121",locale=locale)+"**")
+        col2.markdown("**"+tr("overview.label_120",locale=locale)+"**")
+        col1.dataframe(daily_display(hottest), use_container_width=True,hide_index=True)
+        col2.dataframe(daily_display(coldest), use_container_width=True,hide_index=True)
         fig = profile_ribbon_chart(df, "dry_bulb_temperature_c", "Daily", "Daily temperature extremes", "°C")
         from epw_climate_analyzer.temperature_findings import temperature_figure_interpretation
         note=temperature_figure_interpretation(df,fig,"profile",thresholds=(heat_threshold,cool_threshold),locale=locale)
@@ -4084,7 +4093,7 @@ def _render_temperature_degree_days(df):
         msg("temperature.degree.cooling_indoor"),
         10.0,
         30.0,
-        20.0,
+        26.0,
         0.5,
         key="degree_cooling_indoor_c",
         help=msg("temperature.degree.cooling_indoor_help"),
@@ -4093,7 +4102,7 @@ def _render_temperature_degree_days(df):
         msg("temperature.degree.cooling_limit"),
         10.0,
         35.0,
-        20.0,
+        26.0,
         0.1,
         key="degree_cooling_limit_c",
         help=msg("temperature.degree.cooling_limit_help"),
@@ -4109,6 +4118,15 @@ def _render_temperature_degree_days(df):
         format_func=lambda value:metric_label(value,locale),
         help=msg("temperature.degree.method_help"),
     )
+    representation="Period totals"
+    if metric=="Degree-hours":
+        representation=st.radio(msg("common.representation"),["Period totals","Cumulative annual profile"],horizontal=True,key="r221_degree_representation",format_func=lambda value:representation_label(value,locale))
+    if representation=="Cumulative annual profile":
+        aggregation_col.caption(msg("temperature.degree.month_end"))
+        from epw_climate_analyzer.cumulative_resources import degree_profile
+        try:render_plot(*degree_profile(df,heating_indoor_c=heating_indoor,heating_limit_c=heating_limit,cooling_indoor_c=cooling_indoor,cooling_limit_c=cooling_limit,locale=locale))
+        except ValueError as exc:st.info(str(exc))
+        return
     aggregation = aggregation_col.selectbox(
         msg("common.aggregation"),
         ["Daily", "Weekly", "Monthly", "Seasonal", "Annual"],
@@ -4116,13 +4134,6 @@ def _render_temperature_degree_days(df):
         index=2,
         key="degree_metric_aggregation",
     )
-    if metric=="Degree-hours":
-        representation=st.radio(msg("common.representation"),["Period totals","Cumulative annual profile"],horizontal=True,key="r221_degree_representation",format_func=lambda value:representation_label(value,locale))
-        if representation=="Cumulative annual profile":
-            from epw_climate_analyzer.cumulative_resources import degree_profile
-            try:render_plot(*degree_profile(df,heating_indoor_c=heating_indoor,heating_limit_c=heating_limit,cooling_indoor_c=cooling_indoor,cooling_limit_c=cooling_limit,locale=locale))
-            except ValueError as exc:st.info(str(exc))
-            return
     table = degree_metric_table(
         df,
         heating_indoor_c=heating_indoor,

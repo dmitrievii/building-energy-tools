@@ -270,7 +270,14 @@ def profile_line_chart(df,column,aggregation,title,unit,representation="Observed
     _format_profile_period(fig,df,aggregation)
     # Totals can exceed per-record physical bounds; never clip their domain.
     if representation=="Total":return fig
-    return _apply_axis_constraints(fig,column=column,y_values=values)
+    fig=_apply_axis_constraints(fig,column=column,y_values=values)
+    finite=values.dropna()
+    if len(finite)==1:
+        point=float(finite.iloc[0])
+        pad=max(abs(point)*.05,.5)
+        fig.update_traces(marker=dict(size=10))
+        fig.update_yaxes(range=[point-pad,point+pad])
+    return fig
 
 
 def time_series_profile_chart(df,column,aggregation,title,unit,representation):

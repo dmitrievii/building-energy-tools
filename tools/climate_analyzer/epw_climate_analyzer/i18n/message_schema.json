@@ -20794,5 +20794,18 @@
       "groups": "text"
     },
     "status": "draft_review"
+  },
+  "temperature.threshold.title_criterion": {
+    "kind": "text",
+    "fields": {
+      "criterion": "text",
+      "aggregation": "text"
+    },
+    "status": "draft_review"
+  },
+  "temperature.degree.month_end": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }
