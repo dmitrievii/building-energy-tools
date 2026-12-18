@@ -89,11 +89,21 @@ async function snapshot(p,stage,cycle){
  // Capture through the qualification-only control on the current analysis page.
  const panel=p.locator('.st-key-_ige_r14_qualification_snapshot');
  const inspect=panel.locator('.st-key-_ige_r14_snapshot_inspect button');
+ // Join the preceding navigation rerun before capturing its callback boundary.
+ await settle(p);
  const inspectTarget=await uniqueVisible(p,inspect,'snapshot inspect',60000,true);
  const ts=panel.getByText(/^Snapshot captured:/).filter({visible:true});
  const previous=await ts.count()?await (await uniqueVisible(p,ts,'snapshot timestamp')).innerText():'';
+ console.log('Qualification snapshot START',cycle,stage);
  await inspectTarget.click();
- await p.waitForFunction(old=>Array.from(document.querySelectorAll('[data-testid="stCaptionContainer"]')).some(e=>e.innerText.startsWith('Snapshot captured:')&&e.innerText!==old),previous,{timeout:60000});
+ const deadline=performance.now()+60000;
+ let fresh=false;
+ while(performance.now()<deadline){
+   await assertNoError(p);
+   if(await ts.count()===1 && (await ts.innerText())!==previous){fresh=true;break;}
+   await pause(125);
+ }
+ if(!fresh)throw Error('Fresh qualification snapshot missing: cycle='+cycle+' stage='+stage+' previous='+previous);
  await settle(p);
  const downloadTarget=await uniqueVisible(p,panel.locator('.st-key-_ige_r14_snapshot_download button'),'snapshot download',60000,true);
  const download=await Promise.all([p.waitForEvent('download'),downloadTarget.click()]);
