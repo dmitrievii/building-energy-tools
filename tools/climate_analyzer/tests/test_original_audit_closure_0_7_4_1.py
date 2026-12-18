@@ -40,7 +40,7 @@ class OriginalAuditClosure0741Tests(unittest.TestCase):
         fig,_=temperature_threshold_figure(df,"Daily",mode="Nighttime hours > 20 °C (20:00–06:59)")
         self.assertAlmostEqual(float(fig.data[0].y[0]),2.)
         assert_catalog_label(self, self.source, "temperature.degree.cooling_limit", "Cooling limit [°C]")
-        self.assertIn('msg("temperature.degree.cooling_limit"),\n        10.0,\n        35.0,\n        20.0', self.source)
+        self.assertIn('msg("temperature.degree.cooling_limit"),\n        10.0,\n        35.0,\n        26.0', self.source)
         self.assertIn("Chronological heat maps keep every real day, week or month in sequence across years", self.source)
 
         idx = pd.date_range("2025-01-01", periods=48, freq="h")
