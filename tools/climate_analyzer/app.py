@@ -3859,10 +3859,10 @@ def render_r223_epw_comparison(active_file: ClimateFilePayload | None, pressure_
 render_compare_climates=render_r223_epw_comparison
 
 
-def render_calculated_epw_statistics(df: pd.DataFrame) -> None:
+def render_calculated_epw_statistics(df: pd.DataFrame, *, source_name=None) -> None:
     """Render the canonical EPW statistics through the Overview locale adapter."""
     from epw_climate_analyzer.i18n import get_locale
-    from epw_climate_analyzer.i18n.overview import label,msg,table_display,csv_bytes,chart_display,interpretation,summary_metric_selector
+    from epw_climate_analyzer.i18n.overview import label,msg,table_display,csv_bytes,chart_display,interpretation,summary_metric_selector,season_grouping_text,formatted_summary_display,extreme_date_display
     from epw_climate_analyzer.i18n.widgets import localized_selectbox
     locale=get_locale(st.session_state)
     def show(value):return label(value,locale)
@@ -3876,7 +3876,8 @@ def render_calculated_epw_statistics(df: pd.DataFrame) -> None:
     tabs=st.tabs([show(n) for n in tab_names])
     def display(table,name,filename,kind):
         presented=table_display(table,locale,kind=kind)
-        st.dataframe(presented,hide_index=True,use_container_width=True)
+        visible=formatted_summary_display(presented,table,locale) if kind=="summary" else extreme_date_display(presented,locale,source_name) if kind=="extremes" else presented
+        st.dataframe(visible,hide_index=True,use_container_width=True)
         st.download_button(msg("download",locale,section=show(name)),data=csv_bytes(presented,locale),
                            file_name=filename,mime="text/csv",key="r227_download_"+filename,on_click="ignore")
     for tab,name in zip(tabs[:7],tab_names[:7]):
@@ -3889,6 +3890,7 @@ def render_calculated_epw_statistics(df: pd.DataFrame) -> None:
             started=overview_probe.clock()
             table=summary(df)
             overview_probe.record("Overview "+axis+" summary",started,category="science")
+            if axis=="Season":st.caption(season_grouping_text(df,locale))
             display(table,tab_names[idx],filename,"summary")
             metric=summary_metric_selector(st,st.session_state,table,axis,locale)
             if metric is not None:
@@ -3926,7 +3928,7 @@ def render_overview(epw, df: pd.DataFrame, full_df: pd.DataFrame, issues: list[o
     with col2:
         st.subheader(show("Supported chart families"))
         st.markdown("\n".join("- "+show(v) for v in CHART_FAMILIES))
-    render_calculated_epw_statistics(df)
+    render_calculated_epw_statistics(df,source_name=source_name or epw.name)
     issue_count=len(issues)
     error_count=sum(1 for issue in issues if getattr(issue,"severity","")=="error")
     st.info(quality(issue_count,error_count,locale))
@@ -6431,7 +6433,10 @@ def render_ground_temperature_page(df: pd.DataFrame, *, source_label: str, nativ
     calculation_df = df
     calculation_measured_source = measured_source
     represented_years = available_years(df) if can_calculate else []
-    if can_calculate and len(represented_years) > 1 and time_basis(df) == CHRONOLOGICAL:
+    active_file = get_active_climate_file() if source_label == "EPW calculated" else None
+    if can_calculate and active_file is not None and "tmy" in active_file.name.lower():
+        st.caption(msg("ground.typical_source",source=active_file.name))
+    elif can_calculate and len(represented_years) > 1 and time_basis(df) == CHRONOLOGICAL:
         selected_year = st.selectbox(
             msg("ground.year"),
             represented_years,
@@ -6447,7 +6452,7 @@ def render_ground_temperature_page(df: pd.DataFrame, *, source_label: str, nativ
     elif can_calculate and len(represented_years) > 1 and time_basis(df) == CALENDAR_PROFILE:
         st.caption(msg("ground.calendar_profile"))
     elif can_calculate and represented_years:
-        st.caption(msg("ground.single_year",year=str(int(represented_years[0]))))
+        st.caption(msg("ground.reference_year" if active_file is not None else "ground.single_year",year=str(int(represented_years[0]))))
 
     measured = measured_monthly_ground(calculation_measured_source) if can_calculate else measured_all
 

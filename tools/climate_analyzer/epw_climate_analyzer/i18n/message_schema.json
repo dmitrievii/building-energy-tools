@@ -20743,5 +20743,56 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "ground.header_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "ground.header_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "ground.header_source": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "ground.header_comparison": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "ground.header_temperature": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "ground.month_number": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "ground.typical_source": {
+    "kind": "text",
+    "fields": {
+      "source": "text"
+    },
+    "status": "draft_review"
+  },
+  "ground.reference_year": {
+    "kind": "text",
+    "fields": {
+      "year": "text"
+    },
+    "status": "draft_review"
+  },
+  "overview.season_grouping": {
+    "kind": "text",
+    "fields": {
+      "groups": "text"
+    },
+    "status": "draft_review"
   }
 }

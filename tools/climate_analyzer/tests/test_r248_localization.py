@@ -65,5 +65,52 @@ class R248LocalizationTests(unittest.TestCase):
         self.assertEqual(fig.layout.legend.y,.8)
 
 
+
+
+class R248HF9Tests(unittest.TestCase):
+    def test_epw_header_month_alignment_and_exact_off_grid_depth(self):
+        import numpy as np
+        from epw_climate_analyzer.epw_header import EpwGroundTemperatureProfile
+        from epw_climate_analyzer.ground_temperature import (
+            AnnualHarmonic, MONTH_LABELS, monthly_ground_profile, epw_header_model_comparison,
+        )
+        harmonic = AnnualHarmonic(10., 4., 7., 8.062257748)
+        for depth in (0., .37, .5, 2., 4.123):
+            header = EpwGroundTemperatureProfile(depth, 2., 2000., 1000., (None,) + (8.,)*11)
+            table = epw_header_model_comparison(harmonic, [header])
+            expected = monthly_ground_profile(harmonic, np.array([depth]))
+            self.assertEqual(list(table.month), list(range(1,13)))
+            self.assertEqual(list(table.depth_m), [depth]*12)
+            np.testing.assert_array_equal(table.periodic_model_c, expected.loc[depth, MONTH_LABELS])
+            self.assertTrue(pd.isna(table.difference_k.iloc[0]))
+            np.testing.assert_array_equal(table.difference_k.iloc[1:], table.periodic_model_c.iloc[1:]-8.)
+        self.assertTrue(epw_header_model_comparison(harmonic, []).empty)
+
+    def test_all_ranking_labels_and_chronology_are_localized(self):
+        from epw_climate_analyzer.i18n.overview import label, table_display, extreme_date_display
+        table=pd.DataFrame({"timestamp":["2026-07-28"],"max_humidity_ratio_g_kg":[17.77]})
+        for locale in SUPPORTED_LOCALES:
+            for index in range(120,127):
+                text=tr(f"overview.label_{index}",locale=locale)
+                self.assertTrue(text)
+            self.assertEqual(label("Most humid days",locale),tr("overview.label_123",locale=locale))
+            shown=table_display(table,locale,kind="extremes")
+            date=label("Date",locale)
+            self.assertIn(date,shown)
+            self.assertNotIn("2026",extreme_date_display(shown,locale,"Graz TMYx 2007-2021.epw")[date].iloc[0])
+            self.assertIn("2026",extreme_date_display(shown,locale,"Measured 2026")[date].iloc[0])
+            self.assertEqual(table.iloc[0,0],"2026-07-28")
+
+    def test_summary_display_does_not_change_csv_data(self):
+        from epw_climate_analyzer.i18n.overview import table_display,formatted_summary_display,label,season_grouping_text
+        summary=pd.DataFrame({"Season":["Winter"],"Hours":[2160],"Mean wind speed [m/s]":[2.]})
+        frame=pd.DataFrame({"season":["Winter","Winter"],"month_index":[1,12]})
+        for locale in SUPPORTED_LOCALES:
+            shown=table_display(summary,locale,kind="summary")
+            visible=formatted_summary_display(shown,summary,locale)
+            self.assertEqual(visible.iloc[0,1], {"en":"2,160","de":"2.160","es":"2.160","ru":"2\u202f160"}[locale])
+            self.assertEqual(shown.iloc[0,1],2160)
+            self.assertTrue(season_grouping_text(frame,locale))
+
 if __name__=="__main__":
     unittest.main()

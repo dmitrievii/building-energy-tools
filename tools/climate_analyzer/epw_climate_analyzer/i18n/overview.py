@@ -4,7 +4,7 @@ import re
 import math
 import pandas as pd
 from .translator import tr
-from .formatting import format_number,format_datetime
+from .formatting import format_number,format_datetime,format_date
 from .explorer import calendar_label
 from .temperature_specific import mark_specific
 
@@ -55,6 +55,7 @@ LABELS = {
     "Season": "overview.label_044",
     "Hours": "overview.label_045",
     "Date": "overview.label_046",
+    "timestamp": "overview.label_046",
     "n/a": "overview.label_047",
     "cells": "overview.label_048",
     "tenths": "overview.label_049",
@@ -210,7 +211,7 @@ def msg(key,locale,**fields):
 def label(value,locale):
     if not isinstance(value,str):return value
     key=LABELS.get(value)
-    if locale=="en" and key not in {f"overview.label_{i}" for i in range(120,136)} | {"overview.label_089"}:return value
+    if locale=="en" and key not in {f"overview.label_{i}" for i in range(120,136)} | {"overview.label_089","overview.label_046"}:return value
     if key:return tr(key,locale=locale)
     if value in INVARIANT:return value
     return calendar_label(value,locale)
@@ -261,6 +262,38 @@ def table_display(table,locale,*,kind):
             if col in result:result[col]=result[col].map(lambda v:calendar_label(v,locale))
         # ISO date coordinates remain machine-readable in the CSV.
     return result.rename(columns=lambda c:label(c,locale))
+
+def season_grouping_text(df,locale):
+    """Describe the actual represented month memberships, not assumed latitude."""
+    groups=[]
+    for season in ("Winter","Spring","Summer","Autumn"):
+        months=sorted(set(df.loc[df["season"]==season,"month_index"].dropna().astype(int)))
+        if months:
+            groups.append(calendar_label(season,locale)+": "+", ".join(
+                calendar_label(pd.Timestamp(2001,month,1).strftime("%b"),locale) for month in months))
+    return tr("overview.season_grouping",locale=locale,groups="; ".join(groups))
+
+
+def formatted_summary_display(presented,canonical,locale):
+    """Format visible numeric values only; CSV remains numeric and unchanged."""
+    result=presented.copy()
+    for col in canonical.columns:
+        if pd.api.types.is_numeric_dtype(canonical[col]):
+            decimals=0 if col=="Hours" or col.endswith("hours") or col.startswith(("HDD18","CDD26")) else 1
+            result[label(col,locale)]=canonical[col].map(lambda v:number(v,locale,decimals) if pd.notna(v) else label("n/a",locale))
+    return result
+
+
+def extreme_date_display(table,locale,source_name):
+    result=table.copy()
+    date_col=label("Date",locale)
+    if date_col in result:
+        def fmt(value):
+            if pd.isna(value):return value
+            return format_date(pd.Timestamp(value),locale=locale,include_year="tmy" not in str(source_name or "").lower())
+        result[date_col]=result[date_col].map(fmt)
+    return result
+
 
 def csv_bytes(table,locale):
     # Numeric columns remain machine-readable; UTF-8 BOM aids spreadsheet import.

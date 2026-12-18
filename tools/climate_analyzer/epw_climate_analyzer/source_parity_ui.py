@@ -72,7 +72,7 @@ from .geosphere import (
     station_parameter_capability_index,
     supported_parameter_mapping,
 )
-from .ground_temperature import fit_annual_harmonic, monthly_ground_profile
+from .ground_temperature import fit_annual_harmonic, epw_header_model_comparison
 from .historical import (
     prepare_historical_analysis_frame,
     prepare_historical_native_analysis_frame,
@@ -641,39 +641,42 @@ def _render_ground_with_epw_header(legacy: Any, original: Callable, df: pd.DataF
         return
     if header_ground.empty:
         return
-    st.markdown("#### EPW header ground temperatures")
-    st.caption(
-        "These values come from the EPW GROUND TEMPERATURES header. They are source metadata and may themselves be calculated by the weather-file producer; they are not labelled as measured observations."
-    )
-    plot = header_ground.copy()
+    locale = get_locale(st.session_state)
+    from .i18n.explorer import calendar_label
+    def msg(key):
+        return tr("ground." + key, locale=locale)
+    st.markdown("#### " + msg("header_title"))
+    st.caption(msg("header_help"))
+    plot = header_ground.copy().sort_values(["depth_m", "month_index"])
     plot["depth"] = plot["depth_m"].map(lambda value: f"{float(value):g} m")
-    fig = px.line(plot, x="month", y="temperature_c", color="depth", markers=True, title="EPW header ground temperatures")
-    fig.update_layout(template="plotly_white", xaxis_title="Month", yaxis_title="Ground temperature [°C]", legend_title="Depth")
-    legacy.render_plot(fig, "EPW header ground-temperature profiles at the depths supplied by the weather-file producer.")
-    st.dataframe(header_ground, hide_index=True, use_container_width=True)
+    plot["month"] = plot["month"].map(lambda value: calendar_label(value, locale))
+    fig = px.line(plot, x="month", y="temperature_c", color="depth", markers=True, title=msg("header_title"))
+    fig.update_layout(template="plotly_white", xaxis_title=tr("overview.label_043", locale=locale),
+                      yaxis_title=msg("axis_temperature"), legend_title=msg("depth"))
+    legacy.render_plot(fig, msg("header_help"))
+    display = plot[["month_index", "month", "depth_m", "temperature_c", "source"]].copy()
+    display["source"] = msg("header_source")
+    if hasattr(st, "column_config"):
+        st.dataframe(display, hide_index=True, use_container_width=True, column_config={
+            "month_index": msg("month_number"), "month": tr("overview.label_043", locale=locale),
+            "depth_m": msg("depth"), "temperature_c": msg("axis_temperature"),
+            "source": tr("overview.label_038", locale=locale)})
+    else:
+        st.dataframe(display, hide_index=True, use_container_width=True)
 
     if _numeric(df, "dry_bulb_temperature_c"):
-        harmonic = fit_annual_harmonic(pd.to_numeric(df["dry_bulb_temperature_c"], errors="coerce"))
-        comparison_rows: list[dict[str, object]] = []
-        for profile in metadata.ground_temperatures:
-            conductivity = float(profile.conductivity_w_mk or 2.0)
-            density = float(profile.density_kg_m3 or 2000.0)
-            heat_capacity = float(profile.specific_heat_j_kgk or 1000.0)
-            calculated = monthly_ground_profile(harmonic, np.array([profile.depth_m]), conductivity, density, heat_capacity)
-            for month in range(1, 13):
-                observed = profile.monthly_temperature_c[month - 1]
-                value = float(calculated.loc[profile.depth_m, month])
-                comparison_rows.append({
-                    "month": month,
-                    "depth_m": profile.depth_m,
-                    "epw_header_c": observed,
-                    "periodic_model_c": value,
-                    "difference_k": (value - float(observed)) if observed is not None else np.nan,
-                })
-        if comparison_rows:
-            with st.expander("EPW header vs periodic model", expanded=False):
-                comparison = pd.DataFrame(comparison_rows)
-                st.dataframe(comparison, hide_index=True, use_container_width=True)
+        try:
+            harmonic = fit_annual_harmonic(pd.to_numeric(df["dry_bulb_temperature_c"], errors="coerce"))
+            comparison = epw_header_model_comparison(harmonic, metadata.ground_temperatures)
+        except ValueError as exc:
+            st.warning(tr("ground.unavailable", locale=locale, reason=str(exc)))
+            return
+        if not comparison.empty:
+            with st.expander(msg("header_comparison"), expanded=False):
+                st.dataframe(comparison.rename(columns={
+                    "month": msg("month_number"), "depth_m": msg("depth"),
+                    "epw_header_c": msg("header_temperature"), "periodic_model_c": msg("axis_calculated"),
+                    "difference_k": msg("error")}), hide_index=True, use_container_width=True)
 
 
 def _render_historical_overview_enhanced(legacy: Any, original: Callable, dataset: CanonicalClimateDataset, df: pd.DataFrame, coverage_df: pd.DataFrame | None = None) -> None:
