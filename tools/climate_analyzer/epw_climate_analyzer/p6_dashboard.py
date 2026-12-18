@@ -104,7 +104,7 @@ def climate_dashboard(df,render,*,monthly=False):
         fig.update_layout(template="plotly_white",title="Monthly temperature profile",yaxis_title="Temperature [°C]",xaxis_title="Month")
         valid=agg["mean"].dropna()
         locale=get_locale(st.session_state)
-        note=m("temp_profile_note",warm=calendar_label(valid.idxmax().strftime("%B"),locale),high=f"{valid.max():.1f}",cold=calendar_label(valid.idxmin().strftime("%B"),locale),low=f"{valid.min():.1f}")
+        note=m("temp_profile_note",warm=calendar_label(valid.idxmax().strftime("%B"),locale),high=format_number(float(valid.max()),locale=locale,decimals=1),cold=calendar_label(valid.idxmin().strftime("%B"),locale),low=format_number(float(valid.min()),locale=locale,decimals=1))
         _dashboard_render(render,fig,note)
     rain=_valid(df,P)
     if rain.notna().any():
