@@ -232,6 +232,8 @@ def local_value(value,locale):
     return value
 
 def note(value,locale):
+    if value in ("Start of the active EPW time axis.", "End of the active EPW time axis."):
+        return tr(LABELS[value],locale=locale)
     if locale=="en":return value
     if value.startswith("Timestamp: ") and value.endswith("."):
         return msg("timestamp",locale,time=local_value(value[11:-1],locale))
@@ -240,7 +242,10 @@ def note(value,locale):
 def table_display(table,locale,*,kind):
     """Copy and translate display labels; retain numeric columns for CSV."""
     result=table.copy(deep=True)
-    if locale=="en":return result
+    if locale=="en":
+        if kind=="metrics":
+            result["Interpretation"]=result["Interpretation"].map(lambda v:note(v,locale))
+        return result
     if kind=="metrics":
         for col in ("Metric","Unit"):
             result[col]=result[col].map(lambda v:label(v,locale))
