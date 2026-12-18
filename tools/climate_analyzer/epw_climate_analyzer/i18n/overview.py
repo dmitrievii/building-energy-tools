@@ -208,8 +208,9 @@ def msg(key,locale,**fields):
     return tr("overview."+key,locale=locale,**fields)
 
 def label(value,locale):
-    if locale=="en" or not isinstance(value,str):return value
+    if not isinstance(value,str):return value
     key=LABELS.get(value)
+    if locale=="en" and key not in {f"overview.label_{i}" for i in range(120,136)}:return value
     if key:return tr(key,locale=locale)
     if value in INVARIANT:return value
     return calendar_label(value,locale)
@@ -242,6 +243,8 @@ def note(value,locale):
 def table_display(table,locale,*,kind):
     """Copy and translate display labels; retain numeric columns for CSV."""
     result=table.copy(deep=True)
+    if kind=="extremes":
+        return result.rename(columns=lambda c:label(c,locale))
     if locale=="en":
         if kind=="metrics":
             result["Interpretation"]=result["Interpretation"].map(lambda v:note(v,locale))
