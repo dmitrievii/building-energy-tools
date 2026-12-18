@@ -224,7 +224,7 @@ try {
   await fieldWidget.waitFor({state:'visible',timeout:30000});
   const fields=[
     {code:'rf_mittel',quantity:'relative_humidity_pct',label:'Relative humidity',chartLabel:'Relative humidity',min:0,max:100},
-    {code:'p',quantity:'atmospheric_station_pressure_pa',label:'Station air pressure',chartLabel:'Station pressure',min:30000,max:120000},
+    {code:'p',quantity:'atmospheric_station_pressure_pa',label:'Station air pressure — mean',chartLabel:'Station pressure',min:30000,max:120000},
   ];
   // Qualify forward and reverse transitions so a stale RH chart cannot
   // accidentally satisfy a pressure selection (or vice versa).
