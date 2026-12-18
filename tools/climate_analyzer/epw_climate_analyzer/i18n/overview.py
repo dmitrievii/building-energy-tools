@@ -210,7 +210,7 @@ def msg(key,locale,**fields):
 def label(value,locale):
     if not isinstance(value,str):return value
     key=LABELS.get(value)
-    if locale=="en" and key not in {f"overview.label_{i}" for i in range(120,136)}:return value
+    if locale=="en" and key not in {f"overview.label_{i}" for i in range(120,136)} | {"overview.label_089"}:return value
     if key:return tr(key,locale=locale)
     if value in INVARIANT:return value
     return calendar_label(value,locale)
