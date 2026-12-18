@@ -1320,15 +1320,18 @@ def givoni_milne_zone_table(df: pd.DataFrame, pressure_pa: float = DEFAULT_PRESS
     pressure_pa = float(pressure_pa)
     if not np.isfinite(pressure_pa) or not 30000.0 <= pressure_pa <= 120000.0:
         raise ValueError("Givoni reference pressure must be within 30000...120000 Pa.")
-    data = df[["dry_bulb_temperature_c", "humidity_ratio_g_kg"]].dropna()
+    data = df[["dry_bulb_temperature_c", "humidity_ratio_g_kg"]].replace([np.inf, -np.inf], np.nan).dropna()
+    data = data.loc[data["humidity_ratio_g_kg"].ge(0)]
     if data.empty:
         return pd.DataFrame(columns=["zone", "hours", "share_pct", "design_response"])
     hours_per_record = native_interval_hours(df)
     x = data["dry_bulb_temperature_c"].to_numpy(dtype=float)
     y = data["humidity_ratio_g_kg"].to_numpy(dtype=float)
     rows = []
+    membership_count = np.zeros(len(data), dtype=np.int16)
     for zone_id in GIVONI_DRAW_ORDER:
         mask = _givoni_zone_membership(zone_id, x, y, pressure_pa)
+        membership_count += mask.astype(np.int16)
         matching_records = int(mask.sum())
         hours = float(matching_records) * hours_per_record
         rows.append(
@@ -1339,7 +1342,12 @@ def givoni_milne_zone_table(df: pd.DataFrame, pressure_pa: float = DEFAULT_PRESS
                 "design_response": GIVONI_ZONE_STRATEGIES[zone_id],
             }
         )
-    return pd.DataFrame(rows).sort_values("hours", ascending=False)
+    table = pd.DataFrame(rows).sort_values("hours", ascending=False)
+    table.attrs.update(valid_hours=len(data)*hours_per_record,
+                       unique_zone_hours=float((membership_count > 0).sum())*hours_per_record,
+                       overlapping_hours=float((membership_count > 1).sum())*hours_per_record,
+                       unclassified_hours=float((membership_count == 0).sum())*hours_per_record)
+    return table
 
 
 def _add_line(fig: go.Figure, xs: list[float], ys: list[float], name: str, dash: str = "dot", width: float = 0.55) -> None:
