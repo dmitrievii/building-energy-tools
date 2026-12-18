@@ -2835,7 +2835,7 @@ try{
    await evidence(p,'restore-auto',width);
    // Reload must preserve automatic mode. A manually selected locale is
    // checked on the actual application by the independent R2.25 suite.
-   await p.reload();await locale(p,'de');await picker(p,'onebuilding','de');await fileIdle(p);
+   await p.reload();await locale(p,'de');await fileIdle(p);
    await evidence(p,'reload-auto',width);
    if(width===1280){
      await setLocale(p,'en');
