@@ -3215,7 +3215,7 @@
   "public.dashboard_year": "Dashboard year",
   "public.no_dashboard": "No data for dashboard.",
   "public.selected_records": "{count} selected records",
-  "public.dashboard_scope": "Active Data filter retained; dashboard plots use real chronological months. Totals are selected-period totals, not annualized. Missing values are excluded, not zero-filled.",
+  "public.dashboard_scope": "Active data filters are applied; totals are for the selected period and are not annualized. Missing values are excluded, not zero-filled.",
   "public.unavailable": "Unavailable",
   "public.monthly_temperature_mean": "Mean of monthly temperature values",
   "public.mean_air_temp": "Mean air temperature",
