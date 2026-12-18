@@ -3238,7 +3238,7 @@
   "public.temp_profile": "Monthly temperature profile",
   "public.sample_min": "Sample minimum",
   "public.sample_max": "Sample maximum",
-  "public.temp_profile_note": "Warmest represented month: {warm} ({high} °C); coolest: {cold} ({low} °C). Seasonal temperature contrast informs heating, summer protection and ventilation design. The range is sampled, not a normative design extreme.",
+  "public.temp_profile_note": "The highest monthly mean temperature occurs in {warm} ({high} °C), and the lowest in {cold} ({low} °C). Seasonal temperature contrast informs heating, summer protection and ventilation design. The range is sampled, not a normative design extreme.",
   "public.monthly_rain": "Monthly precipitation",
   "public.depth_axis": "Depth [mm]",
   "public.rain_note": "Highest observed monthly total: {month} ({value} mm). Selected valid depths only; incomplete months may underestimate rainfall.",
