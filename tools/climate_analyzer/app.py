@@ -6493,10 +6493,20 @@ def render_ground_temperature_page(df: pd.DataFrame, *, source_label: str, nativ
     elif mode == "Looping GIF":
         gif_speed = st.slider(msg("ground.frame_duration"), 300, 1500, 700, 100, key="ground_gif_duration")
         from epw_climate_analyzer.chart_presentation import settings_from_state
-        gif_bytes = animated_profile_gif_bytes(
-            profile, measured if not measured.empty else None, duration_ms=int(gif_speed),
-            transparent=settings_from_state(st.session_state).transparent,locale=locale,
-        )
+        try:
+            gif_bytes = animated_profile_gif_bytes(
+                profile, measured if not measured.empty else None, duration_ms=int(gif_speed),
+                transparent=settings_from_state(st.session_state).transparent,locale=locale,
+            )
+        except (RuntimeError, OSError):
+            import logging
+            logging.getLogger(__name__).exception("Ground-temperature GIF export unavailable")
+            st.warning({
+                "de": "GIF-Export nicht verfügbar. Das interaktive Diagramm bleibt verfügbar.",
+                "ru": "Экспорт GIF недоступен. Интерактивный график остаётся доступным.",
+            }.get(locale, "GIF export unavailable. The interactive chart remains available."))
+            render_plot(animated_ground_display(animated_profile_figure(profile, measured if not measured.empty else None),locale),msg("ground.animation_note"))
+            return
         st.image(gif_bytes, caption=msg("ground.gif_caption"))
         st.download_button(
             msg("ground.gif_download"),
