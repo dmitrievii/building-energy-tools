@@ -3906,12 +3906,12 @@ def render_calculated_epw_statistics(df: pd.DataFrame) -> None:
     render_interpretation(interpretation(df,locale))
 
 
-def render_overview(epw, df: pd.DataFrame, full_df: pd.DataFrame, issues: list[object]) -> None:
+def render_overview(epw, df: pd.DataFrame, full_df: pd.DataFrame, issues: list[object], *, source_name=None) -> None:
     """Render the localized climate-summary landing dashboard."""
     from epw_climate_analyzer.p6_dashboard import select_overview
     from epw_climate_analyzer.i18n import get_locale
     from epw_climate_analyzer.i18n.overview import label,table_display,CHART_FAMILIES,quality
-    if select_overview(df,render_plot,location=f"{epw.location.city}, {epw.location.country}",source=epw.name,reference_df=full_df):
+    if select_overview(df,render_plot,location=f"{epw.location.city}, {epw.location.country}",source=source_name or epw.name,reference_df=full_df):
         return
     locale=get_locale(st.session_state)
     def show(value):return label(value,locale)
@@ -7248,7 +7248,7 @@ def main() -> None:
 
     from epw_climate_analyzer.p6_report import set_context
     import hashlib
-    set_context(st.session_state,page=page,source=epw.name,location=f"{epw.location.city}, {epw.location.country}",
+    set_context(st.session_state,page=page,source=active_file.name,location=f"{epw.location.city}, {epw.location.country}",
                 df=filtered_df,extra={"pressure mode":pressure_mode,"custom pressure":custom_pressure,"guide pressure Pa":active_pressure},site=epw.location,
                 source_id=hashlib.sha256(payload).hexdigest())
     if page == "Report":
@@ -7256,7 +7256,7 @@ def main() -> None:
         render_report(filtered_df,full_df)
         return
     if page == "Overview":
-        render_overview(epw, filtered_df, full_df, issues)
+        render_overview(epw, filtered_df, full_df, issues, source_name=active_file.name)
     elif page == "Temperature":
         render_temperature(filtered_df, ground_source_label="EPW calculated")
     elif page == "Humidity and Psychrometrics":
