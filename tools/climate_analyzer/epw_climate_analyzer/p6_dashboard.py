@@ -68,7 +68,10 @@ def select_overview(df,render,*,location,source,monthly=False,reference_df=None)
     set_context(st.session_state,page="Overview",source=source,location=location,df=df,extra={**extra,"dashboard":choice})
     st.header(label(choice))
     st.markdown("**"+str(location)+"**")
-    st.caption(str(source)+" · "+_period(df)+" · "+m("selected_records",count=format_number(len(df),locale=get_locale(st.session_state),decimals=0,grouping=True)))
+    period=_period(df)
+    if "tmy" in str(source).lower():
+        period={"en":"Reference calendar: ","de":"Referenzkalender: ","es":"Calendario de referencia: ","ru":"Опорный календарь: "}[get_locale(st.session_state)]+period
+    st.caption(str(source)+" · "+period+" · "+m("selected_records",count=format_number(len(df),locale=get_locale(st.session_state),decimals=0,grouping=True)))
     st.caption(m("dashboard_scope"))
     if choice=="Annual climate dashboard":climate_dashboard(df,render,monthly=monthly)
     else:design_dashboard(df,render,reference_df=reference_df)
