@@ -17,6 +17,8 @@ def format_number(value, *, locale: str, decimals: int = 1, grouping: bool = Fal
     if type(decimals) is not int or not 0 <= decimals <= 12:
         raise ValueError("decimals must be an integer from 0 to 12")
     rendered = format(value, f"{',' if grouping else ''}.{decimals}f")
+    if rendered.startswith("-") and not any(ch in "123456789" for ch in rendered):
+        rendered = rendered[1:]
     if locale == "en":
         return rendered
     decimal_sep, group_sep = _SEPARATORS[locale]
