@@ -523,7 +523,7 @@
   "humidity.load.kgh": "кг воды/ч",
   "finding.humidity.load": "При расходе наружного воздуха {flow} м³/ч и целевом влагосодержании {target} г/кг сухого воздуха за выбранные интервалы требуется удалить {removal} кг и добавить {addition} кг воды. Эти массы обеспечивают достижение выбранного влагосодержания наружного воздуха.",
   "humidity.relation.scatter": "Диаграмма рассеяния",
-  "humidity.relation.density": "Совместная плотность вероятности",
+  "humidity.relation.density": "Совместное распределение вероятностей",
   "humidity.relation.x": "Переменная X",
   "humidity.relation.y": "Переменная Y",
   "humidity.relation.title": "{x} и {y}",
