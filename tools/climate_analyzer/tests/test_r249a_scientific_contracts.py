@@ -32,3 +32,39 @@ def test_night_threshold_eligible_population():
     fig, note = temperature_threshold_figure(df, "Daily", mode="Tropical nights")
     assert sum(fig.data[0].y) == pytest.approx(9.)
     assert "10.0 valid eligible hours" in note
+
+
+def test_wind_class_partition():
+    from epw_climate_analyzer.extended_visualization import occurrence_table
+    df = pd.DataFrame({"wind_speed_m_s": [0., 1., 2., 3., -1., float("nan")]},
+                      index=pd.date_range("2020-01-01", periods=6, freq="h"))
+    table = occurrence_table(df, "wind_speed_m_s", [1., 2.], basis="Hours")
+    assert table.sum(axis=0).tolist() == pytest.approx([1., 1., 1., 1.])
+    shares = occurrence_table(df, "wind_speed_m_s", [1., 2.], basis="Percentage")
+    assert shares.sum(axis=0).tolist() == pytest.approx([25.] * 4)
+
+
+def test_saturation_margin():
+    df = pd.DataFrame({"dew_point_temperature_c": [9., 10., 11., float("nan")]})
+    result = condensation_margin(df, 10.)
+    assert result.iloc[:3].tolist() == pytest.approx([1., 0., -1.])
+    assert pd.isna(result.iloc[3])
+
+
+def test_moisture_mass_reference():
+    from epw_climate_analyzer.p3_comfort import moisture_loads
+    df = pd.DataFrame({"humidity_ratio_g_kg": [5., 10., 15.],
+                       "specific_volume_m3_kg": [0.8] * 3},
+                      index=pd.date_range("2020-01-01", periods=3, freq="h"))
+    df.attrs["canonical_native_interval_minutes"] = 60.
+    result = moisture_loads(df, airflow=80., target=10.)
+    assert result["Humidification"].tolist() == pytest.approx([0.5, 0., 0.])
+    assert result["Dehumidification"].tolist() == pytest.approx([0., 0., 0.5])
+
+
+def test_utci_reference_and_domain():
+    from epw_climate_analyzer.p3_comfort import utci_values
+    result = utci_values([25., 25., 25.], [25., 25., 25.],
+                         [1., 0.1, 18.], [50., 50., 50.])
+    assert result[0] == pytest.approx(24.6, abs=0.15)
+    assert pd.isna(result[1]) and pd.isna(result[2])
