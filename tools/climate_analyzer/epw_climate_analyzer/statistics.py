@@ -175,7 +175,7 @@ def calculated_statistics_tables(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
             MetricDefinition("Temperature", "Maximum daily temperature amplitude", _fmt_number(float(daily_amp.max()) if not daily_amp.empty else float('nan')), "K", "Largest daily outdoor temperature swing."),
             MetricDefinition("Temperature", "Frost hours", f"{_count(df, df['dry_bulb_temperature_c'] < 0.0):,}" if "dry_bulb_temperature_c" in df else "n/a", "h", "Hours with outdoor temperature below 0 °C."),
             MetricDefinition("Temperature", "Very hot hours above 30 °C", f"{_count(df, df['dry_bulb_temperature_c'] > 30.0):,}" if "dry_bulb_temperature_c" in df else "n/a", "h", "Outdoor overheating severity indicator."),
-            MetricDefinition("Temperature", "Tropical nights", f"{tropical_nights:,}", "d", "Days where the night-time minimum remains above 20 °C."),
+            MetricDefinition("Temperature", "Tropical nights", f"{tropical_nights:,}", "d", "Nights with a minimum temperature above 20 °C."),
         ],
         "Humidity and psychrometrics": [
             MetricDefinition("Humidity and psychrometrics", "Mean relative humidity", _fmt_number(_safe_mean(df, "relative_humidity_pct")), "%", "Average outdoor relative humidity."),
@@ -232,11 +232,11 @@ def calculated_statistics_tables(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
         decision_rows.append(_hour_metric("Cooling-indicated hours above 26 °C", _count(df, df["dry_bulb_temperature_c"] > 26.0), total_hours, "Simple outdoor-air threshold."))
 
     strategy_conditions: dict[str, tuple[Callable[[pd.DataFrame], pd.Series], str]] = {
-        "Comfort-zone outdoor-air hours": (comfort_condition, "T between 20...26 °C and humidity ratio not above 12 g/kg."),
-        "Natural-ventilation default hours": (natural_ventilation_condition, "Default limits: 16...26 °C and humidity ratio ≤ 9 g/kg."),
+        "Comfort-zone outdoor-air hours": (comfort_condition, "Temperature between 20 and 26 °C (inclusive) and humidity ratio ≤ 12 g/kg."),
+        "Natural-ventilation default hours": (natural_ventilation_condition, "Default limits: 16–26 °C (inclusive) and humidity ratio 0–9 g/kg (inclusive)."),
         "Night-flushing default hours": (night_flushing_condition, "Default indicator: hot day followed by cool night hours."),
         "Solar-shading indicator hours": (shading_condition, "Default indicator: outdoor temperature ≥ 24 °C and GHI ≥ 250 Wh/m²."),
-        "Air-side economizer default hours": (economizer_condition, "Default indicator: outdoor enthalpy below 50 kJ/kg and dry-bulb within 5...24 °C."),
+        "Air-side economizer default hours": (economizer_condition, "Default indicator: outdoor enthalpy < 50 kJ/kg and dry-bulb temperature 5–24 °C (inclusive)."),
         "Dehumidification indicator hours": (dehumidification_condition, "Default indicator: humidity ratio above 10 g/kg."),
         "Humidification indicator hours": (humidification_condition, "Default indicator: humidity ratio below 3 g/kg."),
     }
