@@ -30,6 +30,9 @@ def _font_paths():
     override = os.environ.get("IGE_REPORT_FONT_DIR")
     roots = ([Path(override)] if override else [
         Path("/usr/share/fonts/truetype/dejavu"),
+        Path("/usr/share/fonts/truetype/dejavu-core"),
+        Path("/usr/share/fonts/dejavu"),
+        Path("/usr/share/fonts/TTF"),
         Path("/usr/share/fonts/dejavu-sans-fonts"),
         Path("/usr/local/share/fonts"),
     ])
@@ -37,6 +40,13 @@ def _font_paths():
         pair = root / "DejaVuSans.ttf", root / "DejaVuSans-Bold.ttf"
         if all(path.is_file() for path in pair):
             return pair
+    if not override:
+        # Some distributions install fonts in nested directories.
+        for root in (Path("/usr/share/fonts"), Path("/usr/local/share/fonts")):
+            for regular in sorted(root.rglob("DejaVuSans.ttf")):
+                bold = regular.with_name("DejaVuSans-Bold.ttf")
+                if bold.is_file():
+                    return regular, bold
     raise RuntimeError("Multilingual PDF requires DejaVu Sans regular and bold. "
                        "Install fonts-dejavu-core or set IGE_REPORT_FONT_DIR; printable HTML remains available.")
 
