@@ -68,3 +68,17 @@ def test_utci_reference_and_domain():
                          [1., 0.1, 18.], [50., 50., 50.])
     assert result[0] == pytest.approx(24.6, abs=0.15)
     assert pd.isna(result[1]) and pd.isna(result[2])
+
+
+def test_joint_probability_mass_reference():
+    from epw_climate_analyzer.p4_extremes import joint_density
+    df = pd.DataFrame({"dry_bulb_temperature_c": [0., 0., 10., 10., 10.],
+                       "relative_humidity_pct": [20., 20., 80., 20., float("nan")]},
+                      index=pd.date_range("2020-01-01", periods=5, freq="30min"))
+    df.attrs["canonical_native_interval_minutes"] = 30.
+    _, _, mass, hours = joint_density(df, "dry_bulb_temperature_c",
+                                      "relative_humidity_pct", bins=2)
+    assert mass.tolist() == [[50., 25.], [0., 25.]]
+    assert hours.tolist() == [[1., .5], [0., .5]]
+    assert mass.sum() == pytest.approx(100.)
+    assert hours.sum() == pytest.approx(2.)
