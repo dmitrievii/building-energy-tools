@@ -200,7 +200,7 @@ class Contracts:
                 "page_label":("map_locale","PAGE_MESSAGES"),"source_label":("map_locale","SOURCE_MESSAGES")}),
             "filters":("8628642af0caa196594397412b45d6880bfe2bcf",{
                 "filter_option":("map","_OPTIONS")}),
-            "explorer":("1ca5705fc1662970c65e5286d5b7c342b2f21063",{
+            "explorer":("2d97e74481bc612c2454d391042aa326939551cb",{
                 "label":("map_locale","LABELS"),"option_label":("map_locale","LABELS")}),
             "settings":("436e454b22a663a37a86690603dd9cc9d7ca0fa5",{
                 "setting_message":("prefix_state","settings.")}),
