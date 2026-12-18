@@ -18,9 +18,9 @@ export async function visibleJson(page,selector,predicate=()=>true,timeout=60000
  throw Error('Missing canonical receipt '+selector+' / '+JSON.stringify(last));
 }
 export async function openMeasured(page){
- const target=page.getByText('Measured Climate',{exact:true}).filter({visible:true});
+ const target=page.getByText('Measured climate',{exact:true}).filter({visible:true});
  await target.first().waitFor({state:'visible',timeout:90000});
- const radio=page.getByRole('radio',{name:'Measured Climate',exact:true}).filter({visible:true});
+ const radio=page.getByRole('radio',{name:'Measured climate',exact:true}).filter({visible:true});
  if(await radio.count()===1)await radio.click({force:true});
  else {assert.equal(await target.count(),1);await target.click();}
  await page.getByText('Find measured climate data',{exact:true}).filter({visible:true}).waitFor({timeout:90000});
