@@ -66,15 +66,15 @@ def install_epw_download_surface(app: Any) -> None:
     if bool(getattr(original, "_epw_download_surface_installed", False)):
         return
 
-    def render_calculated_epw_statistics(df: Any) -> Any:
+    def render_calculated_epw_statistics(df: Any, *args: Any, **kwargs: Any) -> Any:
         active_file = app.get_active_climate_file()
         if active_file is None:
-            return original(df)
+            return original(df, *args, **kwargs)
 
         real_st = app.st
         app.st = _StreamlitDownloadFacade(real_st, active_file)
         try:
-            return original(df)
+            return original(df, *args, **kwargs)
         finally:
             app.st = real_st
 
