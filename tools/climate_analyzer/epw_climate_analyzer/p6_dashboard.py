@@ -218,6 +218,7 @@ def design_dashboard(df,render,*,reference_df=None):
         valid=ledger[c].notna().sum()*native_interval_hours(df)
         items.append((c,_fmt(eligible,"h",0),m("candidate_help",valid=f"{valid:g}")))
     if items:_cards(items)
+    st.caption(m("degree_note",hi=f"{hi:g}",hl=f"{hl:g}",ci=f"{ci:g}",cl=f"{cl:g}"))
     if not degree.empty:
         fig=go.Figure()
         for c in degree:fig.add_bar(x=degree.index,y=degree[c],name=c,marker_color=semantic_color_from_text(c))
