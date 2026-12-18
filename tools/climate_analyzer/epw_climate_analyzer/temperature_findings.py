@@ -85,9 +85,14 @@ def temperature_figure_interpretation(df, fig, kind, *, column="dry_bulb_tempera
         if locale!="en":
             band=msg("band_percentile") if band_type=="percentile" else msg("band_minmax") if band_type=="minmax" else ""
             return " ".join(x for x in (msg("profile",metric=local_label(metric,locale),low_at=when(at(lo),locale),high_at=when(at(hi),locale),low=n(series.iloc[lo]),high=n(series.iloc[hi])),band,climate) if x)
-        return (f"In this selected profile, the plotted {metric.lower()} is lowest at "
-                f"{at(lo)} ({_fmt(series.iloc[lo])} °C) and highest at "
-                f"{at(hi)} ({_fmt(series.iloc[hi])} °C). {envelope}" + climate)
+        import calendar
+        months = {abbr: full for abbr, full in zip(calendar.month_abbr, calendar.month_name) if abbr}
+        def position(idx):
+            value = at(idx)
+            return "in " + months.get(value, value) if value in months or value in months.values() else "at " + value
+        return (f"In this selected profile, the plotted {metric.lower()} is lowest "
+                f"{position(lo)} ({_fmt(series.iloc[lo])} °C) and highest "
+                f"{position(hi)} ({_fmt(series.iloc[hi])} °C). {envelope}" + climate)
 
     if kind in ("heatmap", "heat map"):
         traces = [t for t in getattr(fig, "data", ()) if getattr(t, "type", "") == "heatmap"]
