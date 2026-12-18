@@ -3627,7 +3627,7 @@
   "overview.label_086": "Mean wind speed",
   "overview.label_087": "Wind speed P05 / P95",
   "overview.label_088": "Maximum wind speed",
-  "overview.label_089": "Calm hours below 1 m/s",
+  "overview.label_089": "Low-wind hours below 1 m/s",
   "overview.label_090": "Strong-wind hours above 8 m/s",
   "overview.label_091": "Dominant wind-direction sector",
   "overview.label_092": "Mean total sky cover",
