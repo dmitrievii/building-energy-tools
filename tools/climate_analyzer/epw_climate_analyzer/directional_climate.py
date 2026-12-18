@@ -290,9 +290,14 @@ def class_interpretation(table):
     nv=""
     if table.attrs["quantity"]=="Natural ventilation suitability":
         nv=f" Suitable conditions account for {class_totals['Suitable']/class_totals.sum()*100:.1f}% of the classified hours."
+    from .i18n.formatting import format_number
+    duration = format_number(total, locale="en", decimals=0 if total.is_integer() else 2, grouping=True)
+    boundary_note = " Zero-speed calm and invalid directions are excluded."
+    if table.attrs["quantity"] == "Wind speed" and list(table.columns) == list(WIND_SPEED_LABELS):
+        boundary_note += " Default speed classes include their upper boundary (the first class is 0 < speed ≤ 1 m/s)."
     return (f"Wind from {COMPASS[int(round(sector/22.5))%16]} accounts for {dominant_share:.1f}% of classified observation hours. "
             f"The most frequent {table.attrs['quantity'].lower()} class is {cls} {unit} ({share:.1f}%).{nv} "
-            f"All classes partition {total:.1f} valid non-calm hours. "
+            f"All classes partition {duration} valid non-calm hours.{boundary_note} "
             "Percentages use all classified non-calm wind hours as their denominator, showing each sector's contribution to the selected conditions. "
             "Colours identify mutually exclusive wind and climatic-condition categories.")
 
