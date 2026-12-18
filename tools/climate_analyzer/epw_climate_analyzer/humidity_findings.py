@@ -363,12 +363,12 @@ def humidity_figure_interpretation(
             return msg("heatmap_empty") if localized else "No finite heatmap cells are displayed."
         lo = np.unravel_index(np.nanargmin(z), z.shape)
         hi = np.unravel_index(np.nanargmax(z), z.shape)
-        from .period_display import format_heatmap_cell
+        from .period_display import format_heatmap_cell,english_calendar_date
         location = lambda p: format_heatmap_cell(fig, tr, p, df)
         if localized:return msg("heatmap",quantity=quantity,low=n(z[lo]),high=n(z[hi]),unit=unit,low_at=when(location(lo),locale),high_at=when(location(hi),locale))+" "+context
         return (
             f"Selected {name} cell statistic ranges from {_fmt(z[lo])} {unit} "
-            f"({location(lo)}) to {_fmt(z[hi])} {unit} ({location(hi)}). "
+            f"({english_calendar_date(location(lo))}) to {_fmt(z[hi])} {unit} ({english_calendar_date(location(hi))}). "
             "The minimum and maximum identify the periods with the lowest and highest cell values. " + context
         )
 

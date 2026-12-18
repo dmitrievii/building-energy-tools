@@ -286,7 +286,7 @@ def generic_figure_interpretation(df,fig,kind,*,domain,column,title="",args=(),
             return tr("finding.extended.no_points",locale=locale)
     if route=="amplitude":
         import numpy as np
-        from .period_display import format_plotted_time
+        from .period_display import format_plotted_time,english_calendar_date
         values=[]
         for trace in fig.data:
             if getattr(trace,"y",None) is None:continue
@@ -305,7 +305,7 @@ def generic_figure_interpretation(df,fig,kind,*,domain,column,title="",args=(),
                 text=tr("finding.extended.amplitude",locale=locale,quantity=quantity_label(column,locale),period=local_label(period.capitalize(),locale),mean=number(mean,locale),high=number(high[0],locale),at=local_when(when,locale))
                 return (text+" "+moisture_context(df,column,locale)).strip()
             return (f"The mean plotted {period} {label.lower()} amplitude is {mean:,.1f} K; "
-                    f"maximum {high[0]:,.1f} K at {when}. "
+                    f"maximum {high[0]:,.1f} K at {english_calendar_date(when)}. "
                     "Amplitude equals the observed within-period maximum minus minimum. "
                     "At least two valid observations define a period range."
                     +(" "+_quantity_physics(df,column) if family.startswith("Humidity") else ""))

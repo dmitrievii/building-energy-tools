@@ -272,11 +272,11 @@ def profile_line_chart(df,column,aggregation,title,unit,representation="Observed
     if representation=="Total":return fig
     fig=_apply_axis_constraints(fig,column=column,y_values=values)
     finite=values.dropna()
-    if len(finite)==1:
+    if len(finite)==1 and "temperature" in column:
         point=float(finite.iloc[0])
         pad=max(abs(point)*.05,.5)
         fig.update_traces(marker=dict(size=10))
-        fig.update_yaxes(range=[point-pad,point+pad])
+        fig.update_yaxes(range=[point-pad,point+pad],autorangeoptions=dict(minallowed=point-pad,maxallowed=point+pad))
     return fig
 
 

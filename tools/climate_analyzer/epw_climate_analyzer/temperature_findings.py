@@ -89,7 +89,6 @@ def temperature_figure_interpretation(df, fig, kind, *, column="dry_bulb_tempera
         if locale!="en":
             band=msg("band_percentile") if band_type=="percentile" else msg("band_minmax") if band_type=="minmax" else ""
             return " ".join(x for x in (msg("profile",metric=local_label(metric,locale),low_at=when(at(lo),locale),high_at=when(at(hi),locale),low=n(series.iloc[lo]),high=n(series.iloc[hi])),band,climate) if x)
-        import calendar
         months = {abbr: full for abbr, full in zip(calendar.month_abbr, calendar.month_name) if abbr}
         def position(idx):
             value = at(idx)

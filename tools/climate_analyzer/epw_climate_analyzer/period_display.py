@@ -174,3 +174,13 @@ def canonical_profile_kind(kind, title="", args=()):
     if route in ("time_series","time series / profile"):
         return "profile"
     return route
+
+
+def english_calendar_date(value):
+    """Expand an already-resolved day.month string in English prose only."""
+    import calendar
+    match=re.fullmatch(r"(\d{1,2})\.(\d{1,2})(?:\.(\d{4}))?(.*)",str(value))
+    if not match:return str(value)
+    day,month,year,tail=match.groups()
+    if not 1<=int(month)<=12 or not 1<=int(day)<=31:return str(value)
+    return f"{int(day)} {calendar.month_name[int(month)]}"+(f" {year}" if year else "")+tail
