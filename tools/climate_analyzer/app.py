@@ -11,6 +11,21 @@ from uuid import uuid4
 
 
 import streamlit as st
+
+
+def _safe_session_message(key, english):
+    """Use the session language even on recovery paths, without weakening guards.
+
+    If the localization module itself is stale or unavailable, the original
+    recovery instruction must remain usable and the caller must still stop.
+    """
+    try:
+        from epw_climate_analyzer.i18n import get_locale,tr
+        return tr(key,locale=get_locale(st.session_state))
+    except Exception:
+        return english
+
+
 from epw_climate_analyzer.measured_release_profile import configure as _configure_measured_release
 try:
     _configure_measured_release(default=__name__=="__main__")
@@ -25,7 +40,7 @@ except ValueError as _release_error:
 # instead, without mutating shared runtime or initializing scientific stacks.
 from epw_climate_analyzer.runtime_identity import RUNTIME_BUILD_ID, runtime_build_id
 if RUNTIME_BUILD_ID != runtime_build_id():
-    st.error("A new Climate Analyzer release is on disk, but this server is still running the previous build. Open Manage app → Reboot app once to activate the new release.")
+    st.error(_safe_session_message("diagnostics.release_reboot","A new Climate Analyzer release is on disk, but this server is still running the previous build. Open Manage app → Reboot app once to activate the new release."))
     st.stop()
 
 # Independent safety check for a stale palette module when runtime_identity
@@ -38,7 +53,7 @@ if (getattr(_startup_chart_theme,"_RUNTIME_SOURCE_SHA256",None)
         or not all(hasattr(_startup_chart_theme,name) for name in (
             "metric_color","semantic_color_from_text","PASSIVE_STRATEGY_COLORS","climate_color_map",
         ))):
-    st.error("The server retains an older Climate Analyzer colour module. Open Manage app → Reboot app once to load the current release.")
+    st.error(_safe_session_message("diagnostics.palette_reboot","The server retains an older Climate Analyzer colour module. Open Manage app → Reboot app once to load the current release."))
     st.stop()
 
 from epw_climate_analyzer import byte_cache as _runtime_cache
@@ -53,13 +68,13 @@ if any(getattr(module,attribute,None)!="MEM-PERF-R6" for module,attribute in (
     (_runtime_memory,"RUNTIME_MEMORY_SCHEMA"),
     (_runtime_startup,"RUNTIME_STARTUP_SCHEMA"),
 )):
-    st.error("Runtime ownership upgrade (MEM-PERF R6): reboot the app once via Manage app to start a consistent process. Refreshing the browser does not restart the server.")
+    st.error(_safe_session_message("diagnostics.ownership_r6","Runtime ownership upgrade (MEM-PERF R6): reboot the app once via Manage app to start a consistent process. Refreshing the browser does not restart the server."))
     st.stop()
 if (getattr(_runtime_memory,"RUNTIME_INVENTORY_SCHEMA",None)!="MEM-PERF-R13-HF2" or
     getattr(_runtime_cache,"RUNTIME_OWNERSHIP_SCHEMA",None)!="MEM-PERF-R12" or
     getattr(_runtime_startup,"RUNTIME_OPTIONAL_SCHEMA",None)!="MEM-PERF-R9" or
     getattr(_runtime_startup,"RUNTIME_DIAGNOSTICS_SCHEMA",None)!="MEM-PERF-R10"):
-    st.error("MEM-PERF R12: reboot the app once via Manage app to activate session ownership.")
+    st.error(_safe_session_message("diagnostics.ownership_r12","MEM-PERF R12: reboot the app once via Manage app to activate session ownership."))
     st.stop()
 from epw_climate_analyzer.byte_cache import bounded_cache,MIB
 
@@ -84,7 +99,7 @@ if _loaded_parity is not None and (
     getattr(_loaded_parity,"RUNTIME_PARITY_SCHEMA",None)!="MEM-PERF-R6" or
     getattr(_loaded_parity,"RUNTIME_INVALIDATION_SCHEMA",None)!="MEM-PERF-R8"):
 
-    st.error("Runtime ownership upgrade (MEM-PERF R8): reboot the app once via Manage app.")
+    st.error(_safe_session_message("diagnostics.ownership_r8","Runtime ownership upgrade (MEM-PERF R8): reboot the app once via Manage app."))
     st.stop()
 
 from epw_climate_analyzer.ui_contract import (
@@ -2676,7 +2691,7 @@ def metric_cards(df: pd.DataFrame) -> None:
         (df['dry_bulb_temperature_c'].mean(),df['global_horizontal_radiation_wh_m2'].sum()/1000,
          df['humidity_ratio_g_kg'].mean(),df['wind_speed_m_s'].mean()),
         ("°C","kWh/m²","g/kg","m/s"),(1,0,1,1)):
-        col.metric(label(name,locale),f"{number(value,locale,digits,grouping=False)} {unit}")
+        col.metric(label(name,locale),f"{number(value,locale,digits,grouping=True)} {unit}")
 
 
 def render_climate_summary_charts(df: pd.DataFrame) -> None:
@@ -2700,7 +2715,7 @@ def render_climate_summary_charts(df: pd.DataFrame) -> None:
 
 def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="extended_variable"):
     """Shared P1 explorer controls and physical capability guard."""
-    from epw_climate_analyzer.i18n.explorer import explorer_locale, option_label, mark_explorer
+    from epw_climate_analyzer.i18n.explorer import explorer_locale, option_label, mark_explorer, ATMOSPHERIC_COLUMNS
     from epw_climate_analyzer.p66_catalogue import LABELS
     from epw_climate_analyzer.i18n.scientific import admitted_locale,mark_narrative
     from epw_climate_analyzer.i18n import tr
@@ -2709,6 +2724,8 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
     solar=column in SOLAR_COLUMNS
     from epw_climate_analyzer.i18n.sky import SKY_COLUMNS,msg as sky_msg
     sky=column in SKY_COLUMNS
+    atmospheric=column in ATMOSPHERIC_COLUMNS
+    quantity=ATMOSPHERIC_COLUMNS[column][0] if atmospheric else LABELS.get(column,column)
     from epw_climate_analyzer.i18n.precipitation_explorer import PRECIP_COLUMNS
     rain=column in PRECIP_COLUMNS
     from epw_climate_analyzer.i18n.precipitation import msg as rain_msg
@@ -2728,10 +2745,10 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
         quantiles=st.checkbox(display("Show median and P05–P95"),value=True,key=key_prefix+"_ridge_quantiles")
         wet_only=(st.radio(display("Distribution basis"),["Wet intervals only","All intervals including dry periods"],horizontal=True,key=key_prefix+"_ridge_wet",format_func=display)=="Wet intervals only" if column=="liquid_precipitation_depth_mm" else False)
         try:
-            fig,note=ridgeline_figure(df,column,unit,LABELS.get(column,column.replace("_"," ")),grouping=grouping,bins=bins,quantiles=quantiles,wet_only=wet_only,locale=narrative_locale)
+            fig,note=ridgeline_figure(df,column,unit,quantity if atmospheric else LABELS.get(column,column.replace("_"," ")),grouping=grouping,bins=bins,quantiles=quantiles,wet_only=wet_only,locale=narrative_locale)
         except ValueError as exc:
             st.info(validation_message(exc,locale) if solar or sky or rain else str(exc));return
-        mark_explorer(fig,locale=locale,quantity=LABELS.get(column,column),chart_type=chart_type)
+        mark_explorer(fig,locale=locale,quantity=quantity,chart_type=chart_type)
         mark_narrative(fig,narrative_locale)
         render_plot(fig,note)
         return
@@ -2744,14 +2761,14 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
             return
         style=st.selectbox(display("Profile display"),["Overlay","Small multiples"],format_func=display,key=key_prefix+"_display")
         centre=st.selectbox(display("Centre statistic"),["Mean","Median"],format_func=display,key=key_prefix+"_centre")
-        band=st.selectbox(display("Variability band"),["P05–P95","Min–max","None"],format_func=display,key=key_prefix+"_band")
+        band=st.selectbox(display("Variability band"),["P05–P95","Min–max","None"],index=2,format_func=display,key=key_prefix+"_band")
         table=diurnal_statistics(df,column,[MONTHS[m] for m in months])
         fig=diurnal_figure(table,column,unit,representation=style,centre=centre.lower(),band=band)
         from epw_climate_analyzer.profile_interpretation import generic_figure_interpretation
         subset=df.loc[df.index.month.isin([MONTHS[m] for m in months])]
         note=generic_figure_interpretation(subset,fig,"diurnal",domain="",
             column=column,args=(style,centre.lower(),band),locale=narrative_locale)
-        mark_explorer(fig,locale=locale,quantity=LABELS.get(column,column),chart_type=chart_type)
+        mark_explorer(fig,locale=locale,quantity=quantity,chart_type=chart_type)
         mark_narrative(fig,narrative_locale)
         render_plot(fig,note)
     else:
@@ -2804,7 +2821,7 @@ def render_extended_variable_chart(df, column, unit, chart_type, *, key_prefix="
         from epw_climate_analyzer.profile_interpretation import generic_figure_interpretation
         note=generic_figure_interpretation(df,fig,"occurrence",domain="",
             column=column,args=(basis,statistic),locale=narrative_locale)
-        mark_explorer(fig,locale=locale,quantity=LABELS.get(column,column),chart_type=chart_type)
+        mark_explorer(fig,locale=locale,quantity=quantity,chart_type=chart_type)
         mark_narrative(fig,narrative_locale)
         render_plot(fig,note)
 
@@ -2814,7 +2831,7 @@ def render_profile_controls(df,column,unit,title,scope,default="Monthly",*,refer
     from epw_climate_analyzer.i18n.solar_explorer import SOLAR_COLUMNS,ui_text
     locale=explorer_locale(st.session_state)
     from epw_climate_analyzer.i18n.precipitation_explorer import PRECIP_COLUMNS
-    solar_locale=locale if column in SOLAR_COLUMNS | PRECIP_COLUMNS else "en"
+    solar_locale=locale
     def display(value):return option_label(value,locale)
     from epw_climate_analyzer.aggregations import profile_aggregations,profile_representation_options
     from epw_climate_analyzer.charts import time_series_profile_chart
@@ -2837,7 +2854,13 @@ def render_profile_controls(df,column,unit,title,scope,default="Monthly",*,refer
         if not representations:representations=("Observed values",)
     key=scope+"_profile_representation"
     if st.session_state.get(key) not in representations:st.session_state[key]=representations[0]
-    representation=st.selectbox(display("Representation"),representations,format_func=display,key=key,
+    calculated=column=="wet_bulb_temperature_c" and df.attrs.get("calculated_wet_bulb",False)
+    def representation_display(value):
+        if calculated and value=="Observed values":
+            from epw_climate_analyzer.i18n import tr
+            return tr("explorer.calculated_values",locale=locale)
+        return display(value)
+    representation=st.selectbox(display("Representation"),representations,format_func=representation_display,key=key,
         disabled=len(representations)==1)
     if reference_policy:
         pass  # The canonical interpretation carries the scientific limitation.
@@ -2848,8 +2871,12 @@ def render_profile_controls(df,column,unit,title,scope,default="Monthly",*,refer
         st.caption(ui_text("total_scope",solar_locale,"Sum of valid source interval quantities; calendar profiles average equivalent per-year totals. No missing values are synthesized."))
 
     fig=time_series_profile_chart(df,column,aggregation,f"{title} · {aggregation} · {representation}",unit,representation)
+    shown_representation="Calculated values" if calculated and representation=="Observed values" else representation
+    if shown_representation!=representation:
+        fig.update_layout(title=f"{title} · {aggregation} · {shown_representation}")
+        fig.update_traces(name=shown_representation)
     if locale!="en":
-        mark_explorer(fig,locale=locale,quantity=title.split(": ",1)[-1],chart_type="Time series / Profile",period=aggregation,representation=representation)
+        mark_explorer(fig,locale=locale,quantity=title.split(": ",1)[-1],chart_type="Time series / Profile",period=aggregation,representation=shown_representation)
     return fig
 
 
@@ -2878,7 +2905,7 @@ def render_generic_variable_page(
     sky=title_prefix in ("Sky cover","Illuminance")
     rain=title_prefix in ("Precipitation","Snow cover")
     from epw_climate_analyzer.i18n.precipitation import msg as rain_msg
-    solar_locale=locale if solar or sky or rain else "en"
+    solar_locale=locale
     specs=VARIABLES if variable_specs is None else variable_specs
     from epw_climate_analyzer.canonical_explorer_controls import choice,heatmap_options,heatmap_dimensions_for
     categorical=reference_field is not None and reference_field.statistic=="category"
@@ -3060,6 +3087,7 @@ def render_generic_variable_page(
                                              disabled=len(axes)==1)
             fig = (probability_figure(chart_df,column,unit,ascending,**({"record_counts":True} if reference_policy else {})) if axis_representation=="Probability [%]"
                    else duration_chart(chart_df, column, f"{title_prefix}: {variable_label} {direction} duration curve", unit, ascending=ascending))
+            if len(fig.data):fig.data[0].name=variable_label
             from epw_climate_analyzer.p4_design_charts import add_design_quantiles,supports_design_quantiles,duration_quantile_controls,DESIGN_NOTE
             if reference_policy is None and supports_design_quantiles(chart_df,column):
                 percentages=duration_quantile_controls(st,locale=solar_locale)
@@ -3105,7 +3133,7 @@ def render_generic_variable_page(
         return
     from epw_climate_analyzer.profile_interpretation import generic_figure_interpretation,quantity_domain
     family=quantity_domain(column,title_prefix)
-    if family.startswith(("Temperature","Humidity","Wind","Solar","Sky","Illuminance","Precipitation","Snow")):
+    if family.startswith(("Temperature","Humidity","Wind","Solar","Sky","Illuminance","Precipitation","Snow","Atmospheric")):
         args=()
         if chart_type=="Heat map":
             args=(heatmap_period.lower(),compare_across,statistic)
@@ -3842,10 +3870,10 @@ def render_r223_epw_comparison(active_file: ClimateFilePayload | None, pressure_
 render_compare_climates=render_r223_epw_comparison
 
 
-def render_calculated_epw_statistics(df: pd.DataFrame) -> None:
+def render_calculated_epw_statistics(df: pd.DataFrame, *, source_name=None) -> None:
     """Render the canonical EPW statistics through the Overview locale adapter."""
     from epw_climate_analyzer.i18n import get_locale
-    from epw_climate_analyzer.i18n.overview import label,msg,table_display,csv_bytes,chart_display,interpretation,summary_metric_selector
+    from epw_climate_analyzer.i18n.overview import label,msg,table_display,csv_bytes,chart_display,interpretation,summary_metric_selector,season_grouping_text,formatted_summary_display,extreme_date_display
     from epw_climate_analyzer.i18n.widgets import localized_selectbox
     locale=get_locale(st.session_state)
     def show(value):return label(value,locale)
@@ -3859,7 +3887,8 @@ def render_calculated_epw_statistics(df: pd.DataFrame) -> None:
     tabs=st.tabs([show(n) for n in tab_names])
     def display(table,name,filename,kind):
         presented=table_display(table,locale,kind=kind)
-        st.dataframe(presented,hide_index=True,use_container_width=True)
+        visible=formatted_summary_display(presented,table,locale) if kind=="summary" else extreme_date_display(presented,locale,source_name) if kind=="extremes" else presented
+        st.dataframe(visible,hide_index=True,use_container_width=True)
         st.download_button(msg("download",locale,section=show(name)),data=csv_bytes(presented,locale),
                            file_name=filename,mime="text/csv",key="r227_download_"+filename,on_click="ignore")
     for tab,name in zip(tabs[:7],tab_names[:7]):
@@ -3872,6 +3901,7 @@ def render_calculated_epw_statistics(df: pd.DataFrame) -> None:
             started=overview_probe.clock()
             table=summary(df)
             overview_probe.record("Overview "+axis+" summary",started,category="science")
+            if axis=="Season":st.caption(season_grouping_text(df,locale))
             display(table,tab_names[idx],filename,"summary")
             metric=summary_metric_selector(st,st.session_state,table,axis,locale)
             if metric is not None:
@@ -3884,17 +3914,17 @@ def render_calculated_epw_statistics(df: pd.DataFrame) -> None:
         extremes=extreme_day_summary(df)
         overview_probe.record("Overview extreme days",started,category="science")
         mode=localized_selectbox(st,st.session_state,show("Extreme-day ranking"),list(extremes),key="r227_extreme_mode",format_func=show)
-        table=extremes[mode].reset_index().rename(columns={"index":"Date"})
-        display(table,mode,f"epw_{mode.lower().replace('-','_').replace(' ','_')}.csv","summary")
+        table=extremes[mode].rename_axis("Date").reset_index()
+        display(table,mode,f"epw_{mode.lower().replace('-','_').replace(' ','_')}.csv","extremes")
     render_interpretation(interpretation(df,locale))
 
 
-def render_overview(epw, df: pd.DataFrame, full_df: pd.DataFrame, issues: list[object]) -> None:
+def render_overview(epw, df: pd.DataFrame, full_df: pd.DataFrame, issues: list[object], *, source_name=None) -> None:
     """Render the localized climate-summary landing dashboard."""
     from epw_climate_analyzer.p6_dashboard import select_overview
     from epw_climate_analyzer.i18n import get_locale
     from epw_climate_analyzer.i18n.overview import label,table_display,CHART_FAMILIES,quality
-    if select_overview(df,render_plot,location=f"{epw.location.city}, {epw.location.country}",source=epw.name,reference_df=full_df):
+    if select_overview(df,render_plot,location=f"{epw.location.city}, {epw.location.country}",source=source_name or epw.name,reference_df=full_df):
         return
     locale=get_locale(st.session_state)
     def show(value):return label(value,locale)
@@ -3909,7 +3939,7 @@ def render_overview(epw, df: pd.DataFrame, full_df: pd.DataFrame, issues: list[o
     with col2:
         st.subheader(show("Supported chart families"))
         st.markdown("\n".join("- "+show(v) for v in CHART_FAMILIES))
-    render_calculated_epw_statistics(df)
+    render_calculated_epw_statistics(df,source_name=source_name or epw.name)
     issue_count=len(issues)
     error_count=sum(1 for issue in issues if getattr(issue,"severity","")=="error")
     st.info(quality(issue_count,error_count,locale))
@@ -4019,8 +4049,16 @@ def render_temperature(
         hottest = daily.sort_values("max", ascending=False).head(10)
         coldest = daily.sort_values("min", ascending=True).head(10)
         col1, col2 = st.columns(2)
-        col1.dataframe(hottest, use_container_width=True)
-        col2.dataframe(coldest, use_container_width=True)
+        from epw_climate_analyzer.i18n.formatting import format_date
+        typical = df.attrs.get("canonical_calendar_mode")=="typical_year" or "tmy" in str(getattr(st.session_state.get("active_climate_file"),"name","")).lower()
+        def daily_display(table):
+            result=table.copy().dropna(how="all")
+            result.insert(0,tr("overview.label_046",locale=locale),[format_date(t,locale=locale,include_year=not typical) for t in result.index])
+            return result.rename(columns={c:tr(f"overview.label_{k}",locale=locale) for c,k in (("mean",127),("min",128),("max",129))}).round(1)
+        col1.markdown("**"+tr("overview.label_121",locale=locale)+"**")
+        col2.markdown("**"+tr("overview.label_120",locale=locale)+"**")
+        col1.dataframe(daily_display(hottest), use_container_width=True,hide_index=True)
+        col2.dataframe(daily_display(coldest), use_container_width=True,hide_index=True)
         fig = profile_ribbon_chart(df, "dry_bulb_temperature_c", "Daily", "Daily temperature extremes", "°C")
         from epw_climate_analyzer.temperature_findings import temperature_figure_interpretation
         note=temperature_figure_interpretation(df,fig,"profile",thresholds=(heat_threshold,cool_threshold),locale=locale)
@@ -4065,7 +4103,7 @@ def _render_temperature_degree_days(df):
         msg("temperature.degree.cooling_indoor"),
         10.0,
         30.0,
-        20.0,
+        26.0,
         0.5,
         key="degree_cooling_indoor_c",
         help=msg("temperature.degree.cooling_indoor_help"),
@@ -4074,7 +4112,7 @@ def _render_temperature_degree_days(df):
         msg("temperature.degree.cooling_limit"),
         10.0,
         35.0,
-        20.0,
+        26.0,
         0.1,
         key="degree_cooling_limit_c",
         help=msg("temperature.degree.cooling_limit_help"),
@@ -4090,6 +4128,15 @@ def _render_temperature_degree_days(df):
         format_func=lambda value:metric_label(value,locale),
         help=msg("temperature.degree.method_help"),
     )
+    representation="Period totals"
+    if metric=="Degree-hours":
+        representation=st.radio(msg("common.representation"),["Period totals","Cumulative annual profile"],horizontal=True,key="r221_degree_representation",format_func=lambda value:representation_label(value,locale))
+    if representation=="Cumulative annual profile":
+        aggregation_col.caption(msg("temperature.degree.month_end"))
+        from epw_climate_analyzer.cumulative_resources import degree_profile
+        try:render_plot(*degree_profile(df,heating_indoor_c=heating_indoor,heating_limit_c=heating_limit,cooling_indoor_c=cooling_indoor,cooling_limit_c=cooling_limit,locale=locale))
+        except ValueError as exc:st.info(str(exc))
+        return
     aggregation = aggregation_col.selectbox(
         msg("common.aggregation"),
         ["Daily", "Weekly", "Monthly", "Seasonal", "Annual"],
@@ -4097,13 +4144,6 @@ def _render_temperature_degree_days(df):
         index=2,
         key="degree_metric_aggregation",
     )
-    if metric=="Degree-hours":
-        representation=st.radio(msg("common.representation"),["Period totals","Cumulative annual profile"],horizontal=True,key="r221_degree_representation",format_func=lambda value:representation_label(value,locale))
-        if representation=="Cumulative annual profile":
-            from epw_climate_analyzer.cumulative_resources import degree_profile
-            try:render_plot(*degree_profile(df,heating_indoor_c=heating_indoor,heating_limit_c=heating_limit,cooling_indoor_c=cooling_indoor,cooling_limit_c=cooling_limit,locale=locale))
-            except ValueError as exc:st.info(str(exc))
-            return
     table = degree_metric_table(
         df,
         heating_indoor_c=heating_indoor,
@@ -6414,7 +6454,10 @@ def render_ground_temperature_page(df: pd.DataFrame, *, source_label: str, nativ
     calculation_df = df
     calculation_measured_source = measured_source
     represented_years = available_years(df) if can_calculate else []
-    if can_calculate and len(represented_years) > 1 and time_basis(df) == CHRONOLOGICAL:
+    active_file = get_active_climate_file() if source_label == "EPW calculated" else None
+    if can_calculate and active_file is not None and "tmy" in active_file.name.lower():
+        st.caption(msg("ground.typical_source",source=active_file.name))
+    elif can_calculate and len(represented_years) > 1 and time_basis(df) == CHRONOLOGICAL:
         selected_year = st.selectbox(
             msg("ground.year"),
             represented_years,
@@ -6430,7 +6473,7 @@ def render_ground_temperature_page(df: pd.DataFrame, *, source_label: str, nativ
     elif can_calculate and len(represented_years) > 1 and time_basis(df) == CALENDAR_PROFILE:
         st.caption(msg("ground.calendar_profile"))
     elif can_calculate and represented_years:
-        st.caption(msg("ground.single_year",year=str(int(represented_years[0]))))
+        st.caption(msg("ground.reference_year" if active_file is not None else "ground.single_year",year=str(int(represented_years[0]))))
 
     measured = measured_monthly_ground(calculation_measured_source) if can_calculate else measured_all
 
@@ -6493,10 +6536,21 @@ def render_ground_temperature_page(df: pd.DataFrame, *, source_label: str, nativ
     elif mode == "Looping GIF":
         gif_speed = st.slider(msg("ground.frame_duration"), 300, 1500, 700, 100, key="ground_gif_duration")
         from epw_climate_analyzer.chart_presentation import settings_from_state
-        gif_bytes = animated_profile_gif_bytes(
-            profile, measured if not measured.empty else None, duration_ms=int(gif_speed),
-            transparent=settings_from_state(st.session_state).transparent,locale=locale,
-        )
+        from epw_climate_analyzer.i18n.report_fonts import FontResourceError
+        try:
+            gif_bytes = animated_profile_gif_bytes(
+                profile, measured if not measured.empty else None, duration_ms=int(gif_speed),
+                transparent=settings_from_state(st.session_state).transparent,locale=locale,
+            )
+        except FontResourceError:
+            import logging
+            logging.getLogger(__name__).exception("Ground-temperature GIF font unavailable")
+            st.warning({
+                "de": "GIF-Export nicht verfügbar. Das interaktive Diagramm bleibt verfügbar.",
+                "ru": "Экспорт GIF недоступен. Интерактивный график остаётся доступным.",
+            }.get(locale, "GIF export unavailable. The interactive chart remains available."))
+            render_plot(animated_ground_display(animated_profile_figure(profile, measured if not measured.empty else None),locale),msg("ground.animation_note"))
+            return
         st.image(gif_bytes, caption=msg("ground.gif_caption"))
         st.download_button(
             msg("ground.gif_download"),
@@ -6882,7 +6936,7 @@ def render_generated_climate_analysis(dataset) -> None:
         return
     product = st.session_state.get(PRODUCT_KEY)
     if not isinstance(product, EngineProduct) or product.dataset is not dataset:
-        st.error("The selected year has no matching complete output package. Return to the climate source.")
+        st.error(_safe_session_message("source.generated_missing","The selected year has no matching complete output package. Return to the climate source."))
         return
     _ensure_analysis_dependencies(include_solar=page in ("Overview", "Solar and Radiation", "Shading analysis", "Outdoor Thermal Comfort", "Report"), include_comparison=False)
     try:
@@ -6895,7 +6949,7 @@ def render_generated_climate_analysis(dataset) -> None:
         full=attach_adaptive(full)
     data = full if page == "Data Quality" else sidebar_filters(full)
     if data.empty and page!="Report":
-        st.warning("The current filters remove all data.")
+        st.warning(_safe_session_message("historical.empty_filter","The current filters remove all data."))
         return
     climate_area=globals().get("_r219_climate_area",st.sidebar)
     climate_area.write(dataset.display_name)
@@ -6903,8 +6957,8 @@ def render_generated_climate_analysis(dataset) -> None:
     if page=="Data Quality":st.caption(f"Hourly records: {len(data):,}")
     with st.expander("Sources, definitions and qualification", expanded=False):
         _scope(st, product)
-        st.caption("Hourly states are sampled at interval end; irradiation and precipitation cover the preceding interval. Unavailable fields remain missing.")
-    st.caption("Research climate · independent local accuracy and production readiness are not qualified.")
+        st.caption(_safe_session_message("source.generated_scope","Hourly states are sampled at interval end; irradiation and precipitation cover the preceding interval. Unavailable fields remain missing."))
+    st.caption(_safe_session_message("source.generated_research","Research climate · independent local accuracy and production readiness are not qualified."))
     active_pressure = float(full["atmospheric_station_pressure_pa"].median())
     from epw_climate_analyzer.p6_report import set_context
     set_context(st.session_state,page=page,source=dataset.display_name,location=f"{dataset.location.city}, {dataset.location.country}",df=data,extra={"source type":"Generated research climate"},site=dataset.location,source_id=dataset.climate_id)
@@ -6944,7 +6998,7 @@ def render_generated_climate_analysis(dataset) -> None:
     elif page == "HVAC and Passive Design":
         render_hvac_passive(data)
     else:
-        st.header("Data quality and source metadata")
+        st.header(_safe_session_message("historical.quality","Data quality and source metadata"))
         st.dataframe({"Axis": list(product.report["quality"]), "Status": list(product.report["quality"].values())},
                      hide_index=True, width="stretch")
         with st.expander("Source definitions, geometry and calculation report", expanded=True):
@@ -6999,7 +7053,7 @@ def main() -> None:
         # deliberately excludes import paths, configuration and secrets.
         import logging
         logging.getLogger(__name__).error("Core startup failed: %s",failed)
-        st.error("The server could not initialize required calculation libraries. Please contact the application maintainer; technical details are recorded in the server log.")
+        st.error(_safe_session_message("diagnostics.library_init","The server could not initialize required calculation libraries. Please contact the application maintainer; technical details are recorded in the server log."))
         st.stop()
     # Deferred proactive warmup is a diagnostic state, not a user-facing
     # failure. Actual failed initialization above still stops the application;
@@ -7015,7 +7069,7 @@ def main() -> None:
     from epw_climate_analyzer.startup_runtime import current_runtime_guard
     presentation_runtime=current_runtime_guard().ensure_current_legend_runtime()
     if getattr(presentation_runtime,"RUNTIME_PRESENTATION_SCHEMA",None)!="MEM-PERF-R11-TURNTABLE":
-        st.error("Reboot the app once via Manage app to activate the updated 3D chart presentation.")
+        st.error(_safe_session_message("diagnostics.chart3d_reboot","Reboot the app once via Manage app to activate the updated 3D chart presentation."))
         st.stop()
     if (getattr(report_runtime,"RUNTIME_REPORT_SCHEMA",None)!="MEM-PERF-R7" or
         getattr(reaper_runtime,"RUNTIME_RECOVERY_SCHEMA",None)!="MEM-PERF-R13-HF2" or
@@ -7175,6 +7229,12 @@ def main() -> None:
         include_solar=include_solar,
     )
 
+    # EPW has no native wet-bulb field. Only its derived psychrometric route
+    # supplies the calculated value; native measured sources retain their provenance.
+    if include_psychrometrics and "wet_bulb_temperature_c" in full_df.columns:
+        full_df.attrs["calculated_wet_bulb"]=True
+    if "tmy" in active_file.name.lower():
+        full_df.attrs["canonical_calendar_mode"]="typical_year"
     phase_end(epw_phase,"EPW parse and derivation")
     track("EPW parsed object",epw)
     track("EPW analysis frame",full_df)
@@ -7231,7 +7291,7 @@ def main() -> None:
 
     from epw_climate_analyzer.p6_report import set_context
     import hashlib
-    set_context(st.session_state,page=page,source=epw.name,location=f"{epw.location.city}, {epw.location.country}",
+    set_context(st.session_state,page=page,source=active_file.name,location=f"{epw.location.city}, {epw.location.country}",
                 df=filtered_df,extra={"pressure mode":pressure_mode,"custom pressure":custom_pressure,"guide pressure Pa":active_pressure},site=epw.location,
                 source_id=hashlib.sha256(payload).hexdigest())
     if page == "Report":
@@ -7239,7 +7299,7 @@ def main() -> None:
         render_report(filtered_df,full_df)
         return
     if page == "Overview":
-        render_overview(epw, filtered_df, full_df, issues)
+        render_overview(epw, filtered_df, full_df, issues, source_name=active_file.name)
     elif page == "Temperature":
         render_temperature(filtered_df, ground_source_label="EPW calculated")
     elif page == "Humidity and Psychrometrics":
@@ -7334,7 +7394,7 @@ def _execute_page():
     except AdmissionError as exc:
         st.warning(str(exc))
         # Recovery must remain reachable even if admission stopped navigation.
-        if st.button("Return to climate source",key="_r244a_return_source"):
+        if st.button(_safe_session_message("diagnostics.return_source","Return to climate source"),key="_r244a_return_source"):
             queue_navigation(st.session_state,"Climate File Source");st.rerun()
     finally:
         st.session_state.pop("_active_filtered_export_df",None)

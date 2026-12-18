@@ -2,6 +2,8 @@ import {chromium} from 'playwright-core';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {performance} from 'node:perf_hooks';
+import {selectNativeSingle} from '../../../deployment/r248_native_controls.mjs';
+const englishCatalog=JSON.parse(await fs.readFile(new URL('../epw_climate_analyzer/i18n/catalogs/en.json',import.meta.url),'utf8'));
 const rootDir='artifacts/mem-perf-r12-hf1';
 let dir=rootDir;
 const preflightOnly=process.env.HF1_PREFLIGHT_ONLY==='1';
@@ -87,11 +89,21 @@ async function snapshot(p,stage,cycle){
  // Capture through the qualification-only control on the current analysis page.
  const panel=p.locator('.st-key-_ige_r14_qualification_snapshot');
  const inspect=panel.locator('.st-key-_ige_r14_snapshot_inspect button');
+ // Join the preceding navigation rerun before capturing its callback boundary.
+ await settle(p);
  const inspectTarget=await uniqueVisible(p,inspect,'snapshot inspect',60000,true);
  const ts=panel.getByText(/^Snapshot captured:/).filter({visible:true});
  const previous=await ts.count()?await (await uniqueVisible(p,ts,'snapshot timestamp')).innerText():'';
+ console.log('Qualification snapshot START',cycle,stage);
  await inspectTarget.click();
- await p.waitForFunction(old=>Array.from(document.querySelectorAll('[data-testid="stCaptionContainer"]')).some(e=>e.innerText.startsWith('Snapshot captured:')&&e.innerText!==old),previous,{timeout:60000});
+ const deadline=performance.now()+60000;
+ let fresh=false;
+ while(performance.now()<deadline){
+   await assertNoError(p);
+   if(await ts.count()===1 && (await ts.innerText())!==previous){fresh=true;break;}
+   await pause(125);
+ }
+ if(!fresh)throw Error('Fresh qualification snapshot missing: cycle='+cycle+' stage='+stage+' previous='+previous);
  await settle(p);
  const downloadTarget=await uniqueVisible(p,panel.locator('.st-key-_ige_r14_snapshot_download button'),'snapshot download',60000,true);
  const download=await Promise.all([p.waitForEvent('download'),downloadTarget.click()]);
@@ -241,36 +253,13 @@ async function reset(p){
  await settle(p);
 }
 async function selectDegreeDays(p){
- const group=p.getByTestId('stMain').locator('.st-key-temperature_analysis_type').getByTestId('stSelectbox');
- const combo=await uniqueVisible(p,group.getByRole('combobox'),'temperature analysis selector',60000,true);
- const option=p.getByRole('option',{name:'Degree days',exact:true}).filter({visible:true});
- const menuEntry=p.locator('[role="listbox"],[role="menu"],[data-baseweb="menu"],[data-testid="stSelectboxVirtualDropdown"]').getByText('Degree days',{exact:true}).filter({visible:true});
- const hasPopup=async()=>await option.count()>0||await menuEntry.count()>0||await combo.getAttribute('aria-expanded')==='true';
+ const widget=p.getByTestId('stMain').locator('.st-key-temperature_analysis_type').filter({visible:true});
+ const label=englishCatalog['temperature.analysis.degree_days'];
+ if(typeof label!=='string'||!label)throw Error('Missing canonical degree analysis translation');
  try{
-   // Use the exposed accessible combobox rather than the implementation
-   // of a particular Streamlit frontend component library.
-   await combo.click();
-   for(let i=0;i<8&&!(await hasPopup());i++)await pause(125);
-   if(!(await hasPopup())){
-     await combo.press('ArrowDown');
-     for(let i=0;i<8&&!(await hasPopup());i++)await pause(125);
-   }
-   const deadline=performance.now()+30000;
-   while(performance.now()<deadline){
-     await assertNoError(p);
-     if(await option.count()===1){
-       await (await uniqueVisible(p,option,'Degree days option',5000,true)).click();
-       await settle(p);
-       return;
-     }
-     if(await option.count()===0&&await menuEntry.count()===1){
-       await (await uniqueVisible(p,menuEntry,'Degree days popup entry',5000,true)).click();
-       await settle(p);
-       return;
-     }
-     await pause(125);
-   }
-   throw Error('Degree days option not uniquely available in open select popup');
+   await uniqueVisible(p,widget,'temperature analysis selector');
+   await selectNativeSingle(p,widget,label);
+   await settle(p);
  }catch(e){
    // Capture the actual widget contract instead of guessing selectors in
    // subsequent hotfixes. Bounded synthetic-fixture DOM only; no storage.

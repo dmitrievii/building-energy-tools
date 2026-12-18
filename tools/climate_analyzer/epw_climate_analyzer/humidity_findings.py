@@ -7,6 +7,8 @@ or building energy demand without a building/plant model.
 """
 from __future__ import annotations
 
+import calendar
+from .i18n import tr as translate
 import numpy as np
 import pandas as pd
 from .aggregations import native_interval_hours
@@ -99,7 +101,7 @@ def _physical_context(df, column):
         paired = _coincident(df, T, WB)
         if not paired.empty:
             depression = paired[T] - paired[WB]
-            return (f"Median outdoor dry-bulb minus wet-bulb depression is "
+            return (f"Median wet-bulb depression (dry-bulb minus wet-bulb temperature): "
                     f"{_fmt(depression.median())} K. The depression quantifies the outdoor-air potential for evaporative cooling, strongest when the wet-bulb temperature is well below dry-bulb temperature.")
         return "Wet-bulb depression is informative for evaporative cooling potential."
     if column == H:
@@ -292,16 +294,17 @@ def humidity_figure_interpretation(
         # Interpret their extrema in time rather than reusing a timeless
         # distribution description (also used in HTML/PDF via this function).
         low,high=v.idxmin(),v.idxmax()
+        calculated=column==WB and df.attrs.get("calculated_wet_bulb",False)
         if localized:
-            text=msg("native",quantity=quantity,hours=local_hours(hours,locale),mean=n(v.mean()),low=n(v.min()),high=n(v.max()),unit=unit,**quantiles())
+            text=msg("native_calculated" if calculated else "native",quantity=quantity,hours=local_hours(hours,locale),mean=n(v.mean()),low=n(v.min()),high=n(v.max()),unit=unit,**quantiles())
             if isinstance(v.index,pd.DatetimeIndex):
                 from .period_display import format_timestamp,source_year
                 text+=" "+msg("timing",low=n(v.min()),high=n(v.max()),unit=unit,low_at=when(format_timestamp(low,multiple_years=source_year(df) is None,with_time=True),locale),high_at=when(format_timestamp(high,multiple_years=source_year(df) is None,with_time=True),locale))
             return text+" "+context
         coverage=(
-            f"{len(v):,} valid source observations representing {_fmt_hours(hours)} h"
+            f"{len(v):,} valid source values representing {_fmt_hours(hours)} h"
             if not np.isclose(native_interval_hours(df),1.) else
-            f"{_fmt_hours(hours)} valid hourly observations"
+            f"{_fmt_hours(hours)} valid calculated hourly values" if calculated else f"{_fmt_hours(hours)} valid hourly values"
         )
         if isinstance(v.index,pd.DatetimeIndex):
             from .period_display import format_timestamp, source_year
@@ -330,6 +333,8 @@ def humidity_figure_interpretation(
             if plotted.empty:return tr("finding.moisture.profile_empty",locale=locale,quantity=quantity)+" "+context
         if plotted.empty:
             return f"Selected {name} profile contains no numeric plotted ordinates. " + context
+        if plotted.count()==1 and locale=="en":
+            return f"The {centre} {name} for the selected period is {_fmt(plotted.dropna().iloc[0])} {unit}. "+context
         smallest, largest = int(plotted.idxmin()), int(plotted.idxmax())
         at = lambda idx: format_plotted_time(x[idx], df, title=label) if idx < len(x) else f"plotted point {idx+1}"
         band_type = profile_band(fig,kind,label)
@@ -358,20 +363,19 @@ def humidity_figure_interpretation(
             return msg("heatmap_empty") if localized else "No finite heatmap cells are displayed."
         lo = np.unravel_index(np.nanargmin(z), z.shape)
         hi = np.unravel_index(np.nanargmax(z), z.shape)
-        from .period_display import format_heatmap_cell
+        from .period_display import format_heatmap_cell,english_calendar_date
         location = lambda p: format_heatmap_cell(fig, tr, p, df)
         if localized:return msg("heatmap",quantity=quantity,low=n(z[lo]),high=n(z[hi]),unit=unit,low_at=when(location(lo),locale),high_at=when(location(hi),locale))+" "+context
         return (
             f"Selected {name} cell statistic ranges from {_fmt(z[lo])} {unit} "
-            f"({location(lo)}) to {_fmt(z[hi])} {unit} ({location(hi)}). "
-            "The cell extrema identify the strongest and weakest periods in the selected aggregation. " + context
+            f"({english_calendar_date(location(lo))}) to {_fmt(z[hi])} {unit} ({english_calendar_date(location(hi))}). "
+            "The minimum and maximum identify the periods with the lowest and highest cell values. " + context
         )
 
     if kind in ("duration", "duration curve"):
         if localized:return msg("duration",quantity=quantity,hours=local_hours(hours,locale),unit=unit,**quantiles())+" "+context
         return (
-            f"The {name} duration curve ranks {_fmt_hours(hours)} observed hours "
-            "in ranked order, revealing the duration associated with different humidity levels. "
+            f"The {name} duration curve sorts valid values representing {_fmt_hours(hours)} h and shows their distribution. "
             f"P05 {_fmt(v.quantile(.05))}, median {_fmt(v.median())}, "
             f"P95 {_fmt(v.quantile(.95))} {unit}. " + context
         )
@@ -381,7 +385,7 @@ def humidity_figure_interpretation(
             text=msg("distribution",quantity=quantity,unit=unit,**quantiles())
             if kind in ("box","violin","monthly boxplot","monthly violin plot") and isinstance(v.index,pd.DatetimeIndex):
                 monthly=v.groupby(v.index.month).median()
-                if not monthly.empty:text+=" "+msg("monthly_medians",high_month=str(int(monthly.idxmax())),low_month=str(int(monthly.idxmin())))
+                if not monthly.empty:text+=" "+msg("monthly_medians",high_month=translate(f"calendar.month_{int(monthly.idxmax())}_long",locale=locale),low_month=translate(f"calendar.month_{int(monthly.idxmin())}_long",locale=locale))
             return text+" "+context
         sentence = (
             f"{name.capitalize()} P05–P95 interval is "
@@ -392,8 +396,8 @@ def humidity_figure_interpretation(
             monthly = v.groupby(v.index.month).median()
             if not monthly.empty:
                 sentence += (
-                    f"Highest monthly median occurs in month {int(monthly.idxmax())}; "
-                    f"lowest in month {int(monthly.idxmin())}. "
+                    f"Highest monthly median occurs in {calendar.month_name[int(monthly.idxmax())]}; "
+                    f"lowest in {calendar.month_name[int(monthly.idxmin())]}. "
                 )
         return sentence + context
 

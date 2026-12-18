@@ -112,7 +112,7 @@ def _dual_calendar_ticks(axis,values,fig,semantic,*,width_px=None,heatmap=True):
         step=next((n for n in (1,2,5,10,15,20,25,30,50,60,90,120,180,365,730,1460,3650) if days/n<=primary_limit),max(1,math.ceil(days/primary_limit)))
         chosen=[lo,*list(pd.date_range(lo,hi,freq=f"{step}D"))[1:]]
         if chosen[-1]!=hi:
-            if len(chosen)>1 and (hi-chosen[-1]).days<step*.35:chosen.pop()
+            if len(chosen)>1 and (hi-chosen[-1]).days<step*.5:chosen.pop()
             chosen.append(hi)
         # Use date coordinates, including absent days, so temporal gaps remain
         # genuine gaps. Ordinal labels restart on each civil January 1.
@@ -295,7 +295,7 @@ def _day_positions(numbers):
         if ticks and ticks[0]-lo<step*.35:ticks=ticks[1:]
         ticks.insert(0,lo)
     if ticks[-1]!=hi:
-        if len(ticks)>1 and hi-ticks[-1]<step*.30:ticks.pop()
+        if len(ticks)>1 and hi-ticks[-1]<step*.5:ticks.pop()
         ticks.append(hi)
     return ticks
 

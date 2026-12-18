@@ -20587,5 +20587,300 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "source_parity.atmosphere_infrared": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.atmosphere_extra_horizontal": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.atmosphere_extra_direct": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.atmosphere_zenith": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.atmosphere_visibility": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.atmosphere_ceiling": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.atmosphere_water": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.atmosphere_aerosol": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.atmosphere_albedo": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.atmosphere_snowfall": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source_parity.atmosphere_summary": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "count": "text",
+      "mean": "text",
+      "unit": "text",
+      "low": "text",
+      "high": "text"
+    },
+    "status": "draft_review"
+  },
+  "quantity.ground_temperature_depth": {
+    "kind": "text",
+    "fields": {
+      "depth": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.source.scalar_summary": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "count": "text",
+      "mean": "text",
+      "unit": "text",
+      "low": "text",
+      "high": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.source.monthly_scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.source.empty": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text"
+    },
+    "status": "draft_review"
+  },
+  "finding.source.monthly_direction": {
+    "kind": "text",
+    "fields": {
+      "quantity": "text",
+      "count": "text"
+    },
+    "status": "draft_review"
+  },
+  "diagnostics.release_reboot": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "diagnostics.palette_reboot": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "diagnostics.ownership_r6": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "diagnostics.ownership_r12": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "diagnostics.ownership_r8": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "diagnostics.library_init": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "diagnostics.chart3d_reboot": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "diagnostics.return_source": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source.generated_missing": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source.generated_scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "source.generated_research": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "ground.header_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "ground.header_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "ground.header_source": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "ground.header_comparison": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "ground.header_temperature": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "ground.month_number": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "ground.typical_source": {
+    "kind": "text",
+    "fields": {
+      "source": "text"
+    },
+    "status": "draft_review"
+  },
+  "ground.reference_year": {
+    "kind": "text",
+    "fields": {
+      "year": "text"
+    },
+    "status": "draft_review"
+  },
+  "overview.season_grouping": {
+    "kind": "text",
+    "fields": {
+      "groups": "text"
+    },
+    "status": "draft_review"
+  },
+  "temperature.threshold.title_criterion": {
+    "kind": "text",
+    "fields": {
+      "criterion": "text",
+      "aggregation": "text"
+    },
+    "status": "draft_review"
+  },
+  "temperature.degree.month_end": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.event.column_start": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.event.column_end": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.event.column_duration": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.event.column_samples": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.event.column_minimum": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.event.column_maximum": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.event.column_mean": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.event.column_peak": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.event.column_excess": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "explorer.calculated_values": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.moisture.native_calculated": {
+    "kind": "text",
+    "fields": {
+      "high": "text",
+      "hours": "text",
+      "low": "text",
+      "mean": "text",
+      "median": "text",
+      "p05": "text",
+      "p95": "text",
+      "quantity": "text",
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "temperature.event.peak_heat": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.event.peak_cold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

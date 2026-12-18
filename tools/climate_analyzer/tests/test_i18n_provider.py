@@ -9,7 +9,7 @@ class ProviderLocale(unittest.TestCase):
             set_locale(a,loc);set_locale(b,"en")
             for canonical,key in _MESSAGES.items():
                 self.assertEqual(provider_text(a,canonical),get_translator(loc).catalog[key])
-                self.assertEqual(provider_text(b,canonical),canonical)
+                self.assertEqual(provider_text(b,canonical),get_translator("en").catalog[key])
             for identity in ("klima-v2-1h","SSP245","CanESM5 / r1i1p1f1","ACTIVE_EPW","UPLOAD_EPW","Graz"):
                 self.assertEqual(provider_text(a,identity),identity)
     def test_options_are_display_only(self):

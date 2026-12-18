@@ -369,9 +369,19 @@ def extensive_total_panel(df,render,*,columns):
     sunshine=set(columns)=={"sunshine_duration_s"}
     from .i18n.precipitation import label as rain_label,msg as rain_msg
     rain=bool(columns) and set(columns)<={"liquid_precipitation_depth_mm","precipitation_duration_min"}
-    locale=get_locale(st.session_state) if solar or sunshine or rain else "en"
-    def shown(value):return sky_label(value,locale) if sunshine else solar_label(value,locale) if solar else rain_label(value,locale) if rain else value
-    if not options:st.info(sky_msg("empty",locale) if sunshine else solar_msg("unavailable",locale) if solar else rain_msg("empty",locale) if rain else "No valid observations for the selected accumulation.");return
+    locale=get_locale(st.session_state)
+    def shown(value):
+        # Shared controls use one locale; mixed quantity choices dispatch by field.
+        from .i18n.explorer import option_label
+        column=options.get(value)
+        if column in ("global_horizontal_radiation_wh_m2","diffuse_horizontal_radiation_wh_m2","direct_normal_radiation_wh_m2"):return solar_label(value,locale)
+        if column=="sunshine_duration_s":return sky_label(value,locale)
+        if column in ("liquid_precipitation_depth_mm","precipitation_duration_min"):return rain_label(value,locale)
+        if value in ("Period totals","Cumulative annual profile"):return solar_label(value,locale)
+        return option_label(value,locale)
+    if not options:
+        from .i18n.solar_explorer import ui_text
+        st.info(ui_text("no_quantities",locale,"No valid observations for the selected accumulation."));return
     label=next(iter(options)) if len(options)==1 else st.selectbox(shown("Quantity"),list(options),key="extensive_total_quantity",format_func=shown)
     representation=st.radio(shown("Representation"),["Period totals","Cumulative annual profile"],horizontal=True,key="r221_extensive_representation",format_func=shown)
     try:
@@ -381,7 +391,9 @@ def extensive_total_panel(df,render,*,columns):
         else:
             period=st.selectbox(shown("Aggregation"),list(PERIODS),key="extensive_total_period",format_func=shown)
             render(*extensive_total_figure(df,options[label],period,locale=locale))
-    except ValueError as exc:st.info(error(exc,locale) if solar else sky_msg("empty",locale) if sunshine and locale!="en" else rain_msg("empty",locale) if rain and locale!="en" else str(exc))
+    except ValueError as exc:
+        from .i18n.solar_explorer import ui_text
+        st.info(error(exc,locale) if solar else sky_msg("empty",locale) if sunshine and locale!="en" else rain_msg("empty",locale) if rain and locale!="en" else ui_text("unavailable",locale,str(exc)))
 
 
 def reference_eligibility_panel(df,render,*,reference_df=None,names=("nv","night","shade")):
@@ -390,7 +402,7 @@ def reference_eligibility_panel(df,render,*,reference_df=None,names=("nv","night
     from .i18n import get_locale
     from .i18n.nv import ext,extended_label
     from .i18n.solar_final import msg as solar_msg
-    locale=get_locale(st.session_state) if set(names)<= {"nv","night"} or set(names)=={"shade"} else "en"
+    locale=get_locale(st.session_state)
     def display(value):return solar_msg("protection",locale) if value=="Solar protection screening" else extended_label(value,locale)
     ledger,_=design_ledgers(df,reference_df=reference_df)
     labels={"nv":"Natural ventilation","night":"Night flushing","shade":"Solar protection screening"}

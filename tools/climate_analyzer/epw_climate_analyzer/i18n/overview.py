@@ -4,7 +4,7 @@ import re
 import math
 import pandas as pd
 from .translator import tr
-from .formatting import format_number,format_datetime
+from .formatting import format_number,format_datetime,format_date
 from .explorer import calendar_label
 from .temperature_specific import mark_specific
 
@@ -55,6 +55,7 @@ LABELS = {
     "Season": "overview.label_044",
     "Hours": "overview.label_045",
     "Date": "overview.label_046",
+    "timestamp": "overview.label_046",
     "n/a": "overview.label_047",
     "cells": "overview.label_048",
     "tenths": "overview.label_049",
@@ -158,7 +159,7 @@ LABELS = {
     "Largest daily outdoor temperature swing.": "overview.label_147",
     "Hours with outdoor temperature below 0 °C.": "overview.label_148",
     "Outdoor overheating severity indicator.": "overview.label_149",
-    "Days where the night-time minimum remains above 20 °C.": "overview.label_150",
+    "Nights with a minimum temperature above 20 °C.": "overview.label_150",
     "Average outdoor relative humidity.": "overview.label_151",
     "Humidity range excluding the most extreme 10% of hours.": "overview.label_152",
     "Psychrometric moisture content calculated from EPW temperature, RH and pressure.": "overview.label_153",
@@ -189,11 +190,11 @@ LABELS = {
     "Outdoor-air severity proxy; not a building load.": "overview.label_178",
     "Outdoor-air cooling severity proxy; not a building load.": "overview.label_179",
     "Simple outdoor-air threshold.": "overview.label_180",
-    "T between 20...26 °C and humidity ratio not above 12 g/kg.": "overview.label_181",
-    "Default limits: 16...26 °C and humidity ratio ≤ 9 g/kg.": "overview.label_182",
+    "Temperature between 20 and 26 °C (inclusive) and humidity ratio ≤ 12 g/kg.": "overview.label_181",
+    "Default limits: 16–26 °C (inclusive) and humidity ratio 0–9 g/kg (inclusive).": "overview.label_182",
     "Default indicator: hot day followed by cool night hours.": "overview.label_183",
     "Default indicator: outdoor temperature ≥ 24 °C and GHI ≥ 250 Wh/m².": "overview.label_184",
-    "Default indicator: outdoor enthalpy below 50 kJ/kg and dry-bulb within 5...24 °C.": "overview.label_185",
+    "Default indicator: outdoor enthalpy < 50 kJ/kg and dry-bulb temperature 5–24 °C (inclusive).": "overview.label_185",
     "Default indicator: humidity ratio above 10 g/kg.": "overview.label_186",
     "Default indicator: humidity ratio below 3 g/kg.": "overview.label_187",
     "heating-dominated": "overview.label_188",
@@ -208,8 +209,9 @@ def msg(key,locale,**fields):
     return tr("overview."+key,locale=locale,**fields)
 
 def label(value,locale):
-    if locale=="en" or not isinstance(value,str):return value
+    if not isinstance(value,str):return value
     key=LABELS.get(value)
+    if locale=="en" and key not in {f"overview.label_{i}" for i in range(120,136)} | {"overview.label_089","overview.label_046"}:return value
     if key:return tr(key,locale=locale)
     if value in INVARIANT:return value
     return calendar_label(value,locale)
@@ -232,6 +234,8 @@ def local_value(value,locale):
     return value
 
 def note(value,locale):
+    if value in ("Start of the active EPW time axis.", "End of the active EPW time axis."):
+        return tr(LABELS[value],locale=locale)
     if locale=="en":return value
     if value.startswith("Timestamp: ") and value.endswith("."):
         return msg("timestamp",locale,time=local_value(value[11:-1],locale))
@@ -240,7 +244,12 @@ def note(value,locale):
 def table_display(table,locale,*,kind):
     """Copy and translate display labels; retain numeric columns for CSV."""
     result=table.copy(deep=True)
-    if locale=="en":return result
+    if kind=="extremes":
+        return result.rename(columns=lambda c:label(c,locale))
+    if locale=="en":
+        if kind=="metrics":
+            result["Interpretation"]=result["Interpretation"].map(lambda v:note(v,locale))
+        return result
     if kind=="metrics":
         for col in ("Metric","Unit"):
             result[col]=result[col].map(lambda v:label(v,locale))
@@ -253,6 +262,38 @@ def table_display(table,locale,*,kind):
             if col in result:result[col]=result[col].map(lambda v:calendar_label(v,locale))
         # ISO date coordinates remain machine-readable in the CSV.
     return result.rename(columns=lambda c:label(c,locale))
+
+def season_grouping_text(df,locale):
+    """Describe the actual represented month memberships, not assumed latitude."""
+    groups=[]
+    for season in ("Winter","Spring","Summer","Autumn"):
+        months=sorted(set(df.loc[df["season"]==season,"month_index"].dropna().astype(int)))
+        if months:
+            groups.append(calendar_label(season,locale)+": "+", ".join(
+                calendar_label(pd.Timestamp(2001,month,1).strftime("%b"),locale) for month in months))
+    return tr("overview.season_grouping",locale=locale,groups="; ".join(groups))
+
+
+def formatted_summary_display(presented,canonical,locale):
+    """Format visible numeric values only; CSV remains numeric and unchanged."""
+    result=presented.copy()
+    for col in canonical.columns:
+        if pd.api.types.is_numeric_dtype(canonical[col]):
+            decimals=0 if col=="Hours" or col.endswith("hours") or col.startswith(("HDD18","CDD26")) else 1
+            result[label(col,locale)]=canonical[col].map(lambda v:number(v,locale,decimals) if pd.notna(v) else label("n/a",locale))
+    return result
+
+
+def extreme_date_display(table,locale,source_name):
+    result=table.copy()
+    date_col=label("Date",locale)
+    if date_col in result:
+        def fmt(value):
+            if pd.isna(value):return value
+            return format_date(pd.Timestamp(value),locale=locale,include_year="tmy" not in str(source_name or "").lower())
+        result[date_col]=result[date_col].map(fmt)
+    return result
+
 
 def csv_bytes(table,locale):
     # Numeric columns remain machine-readable; UTF-8 BOM aids spreadsheet import.

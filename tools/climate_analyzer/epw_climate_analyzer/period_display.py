@@ -105,12 +105,13 @@ def format_heatmap_cell(fig, trace, position, df=None):
     period, comparison = axis_title("x"), axis_title("y")
     is_hour = comparison in ("hour", "hour of day", "clock hour", "analysis clock hour")
     is_year = comparison == "year"
-    year = int(y) if is_year else source_year(df)
+    typical = getattr(df,"attrs",{}).get("canonical_calendar_mode") == "typical_year"
+    year = None if typical else int(y) if is_year else source_year(df)
     label = str(x)
     try:
         if period in ("day", "daily", "day of year", "date", "calendar day") or period.startswith(("calendar day ·","day of year ·")):
             if re.fullmatch(r"\d{4}-\d{2}-\d{2}", label) or isinstance(x, (date, datetime, np.datetime64)):
-                label = pd.Timestamp(x).strftime("%d.%m.%Y")
+                label = pd.Timestamp(x).strftime("%d.%m" if typical else "%d.%m.%Y")
             elif re.fullmatch(r"\d{1,3}", label) and 1 <= int(label) <= 366:
                 stamp = pd.Timestamp(2000, 1, 1) + pd.Timedelta(days=int(label)-1)
                 label = stamp.strftime("%d.%m")
@@ -173,3 +174,13 @@ def canonical_profile_kind(kind, title="", args=()):
     if route in ("time_series","time series / profile"):
         return "profile"
     return route
+
+
+def english_calendar_date(value):
+    """Expand an already-resolved day.month string in English prose only."""
+    import calendar
+    match=re.fullmatch(r"(\d{1,2})\.(\d{1,2})(?:\.(\d{4}))?(.*)",str(value))
+    if not match:return str(value)
+    day,month,year,tail=match.groups()
+    if not 1<=int(month)<=12 or not 1<=int(day)<=31:return str(value)
+    return f"{int(day)} {calendar.month_name[int(month)]}"+(f" {year}" if year else "")+tail

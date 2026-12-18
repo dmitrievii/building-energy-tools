@@ -180,6 +180,32 @@ def monthly_ground_profile(
     return frame
 
 
+def epw_header_model_comparison(harmonic, profiles):
+    """Compare header monthly values with the model at each exact source depth.
+
+    The canonical model uses MONTH_LABELS, not integer month columns. Missing
+    source values stay missing; no nearest-depth substitution is permitted.
+    """
+    rows = []
+    for source in profiles:
+        depth = float(source.depth_m)
+        if not math.isfinite(depth) or depth < 0:
+            continue
+        model = monthly_ground_profile(
+            harmonic, np.array([depth]),
+            float(source.conductivity_w_mk or 2.0),
+            float(source.density_kg_m3 or 2000.0),
+            float(source.specific_heat_j_kgk or 1000.0),
+        )
+        for month, label in enumerate(MONTH_LABELS, 1):
+            supplied = source.monthly_temperature_c[month - 1]
+            calculated = float(model.at[depth, label])
+            rows.append(dict(month=month, depth_m=depth, epw_header_c=supplied,
+                             periodic_model_c=calculated,
+                             difference_k=calculated - float(supplied) if supplied is not None else np.nan))
+    return pd.DataFrame(rows, columns=["month", "depth_m", "epw_header_c", "periodic_model_c", "difference_k"])
+
+
 def measured_ground_depths(columns):
     """Discover explicit canonical soil depths, not substrings or modeled depths."""
     import re
@@ -367,11 +393,14 @@ def animated_profile_gif_bytes(
     plot_top, plot_bottom = top, int(height) - bottom
     font = ImageFont.load_default()
     if locale!="en":
-        from .i18n.report_fonts import _font_paths
+        from .i18n.report_fonts import _font_paths, FontResourceError
         from .i18n import tr
         from .i18n.explorer import calendar_label
         from .i18n.formatting import format_number
-        font=ImageFont.truetype(str(_font_paths()[0]),size=12)
+        try:
+            font=ImageFont.truetype(str(_font_paths(require_bold=False)[0]),size=12)
+        except OSError as exc:
+            raise FontResourceError("Cannot load Unicode GIF font") from exc
         def msg(key,**values):return tr(key,locale=locale,**values)
         def number(value):return format_number(float(value),locale=locale,decimals=1)
     else:
@@ -412,7 +441,7 @@ def animated_profile_gif_bytes(
         draw.line((plot_left, plot_top, plot_left, plot_bottom), fill=axis, width=2)
         draw.line((plot_left, plot_bottom, plot_right, plot_bottom), fill=axis, width=2)
         if locale=="en":
-            draw.text(((plot_left + plot_right) // 2 - 72, int(height) - 32), "Ground temperature [degC]", fill=axis, font=font)
+            draw.text(((plot_left + plot_right) // 2 - 72, int(height) - 32), "Ground temperature [°C]", fill=axis, font=font)
             draw.text((8, 45), "Depth [m]", fill=axis, font=font)
         else:
             axis_text=msg("ground.axis_temperature")

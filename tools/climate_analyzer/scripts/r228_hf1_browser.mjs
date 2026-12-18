@@ -75,9 +75,14 @@ try{
    await uploader.locator('input[type=file]').setInputFiles(file);
    await p.locator('.st-key-_r223_analyze_epw button').click({timeout:90000});
    const temp=p.locator('.st-key-_r220_page_Temperature button');
-   const group=p.locator('.st-key-_r219_group_Climate button');
-   await group.waitFor({state:'visible',timeout:120000});
-   if(!await temp.isVisible())await group.click();
+   const shell=p.locator('.st-key-_r219_group_Climate');
+   await shell.waitFor({state:'visible',timeout:120000});
+   if(!await temp.isVisible()){
+    const group=shell.locator('summary').filter({visible:true});
+    const legacy=shell.getByRole('button',{name:/^Climate(?:\s|$)/}).filter({visible:true});
+    if(await group.count()===1)await group.click();
+    else{await legacy.waitFor({state:'visible',timeout:30000});await legacy.click();}
+   }
    await temp.click({timeout:90000});
    const chart=p.locator('.st-key-explorer_temperature_chart_type__i18n_en [role="combobox"]');
    await chart.click({timeout:120000});

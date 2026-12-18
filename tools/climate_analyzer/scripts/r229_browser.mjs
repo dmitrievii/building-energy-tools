@@ -1,3 +1,5 @@
+import { waitForEpwOverview,returnToSourceAfterEpw } from '../../../deployment/r219_navigation.mjs';
+import { selectNativeMultiselect,removeNativeMultiselect,closeNativePopup } from '../../../deployment/r248_native_controls.mjs';
 // R2.29: real app direct station rows, canonical selection, language persistence.
 // Reuse the established R2.24 full app navigation and geographic picker.
 // Real app smoke test: native R2.25 language bridge and R2.24 geographic picker.
@@ -107,12 +109,22 @@ async function setLocale(p,code,expected=code){
  assert.ok(activated,'Native language control did not commit: '+code+' '+lastError+' '+JSON.stringify(await sidebarState(p)));
  await p.waitForFunction(c=>localStorage.getItem('ige.climate-analyzer.language.v1')===c,code,{timeout:90000});
  await locale(p,expected);
+ await fileIdle(p);
  if(await b.isVisible())await p.keyboard.press('Escape');
  if(p.viewportSize().width<600)await ensureSidebarClosed(p);
 }
 async function mode(p,key,loc){
- const l=p.getByText(cats[loc]['source.mode.'+key],{exact:true}).filter({visible:true});
- await wait(p,l);await l.click();
+ // Locale and source mode are server-owned. A header can be visible
+ // before the corresponding widget tree is committed after a rerun.
+ await fileIdle(p);
+ await locale(p,loc);
+ const label=cats[loc]['source.mode.'+key];
+ const l=p.getByText(label,{exact:true}).filter({visible:true});
+ const radio=p.getByRole('radio',{name:label,exact:true});
+ await wait(p,l);
+ if(await radio.count()!==1||!await radio.isChecked())await l.click({timeout:30000});
+ await fileIdle(p);
+ if(await radio.count()===1)assert.ok(await radio.isChecked(),'Source mode did not commit: '+key+' / '+loc);
 }
 async function picker(p,namespace,loc){
  // Streamlit can retain an outgoing component while mounting the new route.
@@ -131,7 +143,11 @@ async function picker(p,namespace,loc){
    if(await p.getByTestId('stException').filter({visible:true}).count())throw Error('Application exception during picker '+namespace);
    await p.waitForTimeout(150);
  }
- throw Error('No unique ready geographic iframe: '+namespace+' / '+loc);
+ const states=[];
+ for(const f of p.frames().filter(f=>f.url().includes('geographic_autocomplete'))){
+  try{states.push(await f.locator('main').evaluate(el=>({lang:el.ownerDocument.documentElement.lang,...el.dataset})));}catch{}
+ }
+ throw Error('No unique ready geographic iframe: '+namespace+' / '+loc+' '+JSON.stringify(states));
 }
 async function choose(p,ns,l,q,id){
  const deadline=Date.now()+120000;
@@ -849,6 +865,14 @@ async function qualifyOptionalQC(p,key,l,value){
  assert.deepEqual((await measuredVariableReceipt(p,key)).flags,[]);
 }
 async function chooseMeasuredFilter(p,key,l,value){
+ if(key==='_r233_measured_countries'||key==='_r233_measured_datasets'){
+   await fileIdle(p);
+   const result=await selectNativeMultiselect(p,key,l,value);
+   await fileIdle(p);
+   await closeNativePopup(p);
+   await widgetContract(p,key,l,'measured-committed-popup-closed');
+   return result;
+ }
  if(key.endsWith('_variables')){
    // Route by the real visible table, not by whether a diagnostic receipt
    // happened to be enabled or mounted before the next browser operation.
@@ -2130,7 +2154,7 @@ async function qualifyComparisonAdmission(p){
  const uploader=p.getByTestId('stMainBlockContainer').getByTestId('stFileUploader');
  await wait(p,uploader);
  await uploader.locator('input[type=file]').setInputFiles('../../research/ige_cmip6/at_graz2021_point_original_output_20261102.epw');
- await p.locator('.st-key-_r223_analyze_epw button').click({timeout:90000});await fileIdle(p);
+ await p.locator('.st-key-_r223_analyze_epw button').click({timeout:90000});await waitForEpwOverview(p,fileIdle);
 }
 async function comparisonMeasuredBrowser(){
  const context=await browser.newContext({locale:'en-US',viewport:{width:1280,height:900},acceptDownloads:true});
@@ -2363,11 +2387,8 @@ async function epwReleaseBrowser(){
    }
    assert.equal(outcome.status,'success','EPW acquisition failed: '+JSON.stringify(outcome));
    assert.equal(outcome.station,selected.id);
-   await wait(p,overview);
-   await fileIdle(p);
-   await wait(p,source);
+   await returnToSourceAfterEpw(p,fileIdle);
    await checkpoint('active-navigation-committed');
-   await source.click();await fileIdle(p);
    const expected=cats.en['source.current'].replace('{name}',selected.id+'.epw');
    const active=p.getByText(expected,{exact:true}).filter({visible:true});
    await wait(p,active);
@@ -2754,22 +2775,41 @@ try{
      const beforeFilter=await admission.innerText();
      const beforeMap=await liveMap(p,data=>data.count>100&&data.highlights.length===1);
      const expectedStation=beforeMap.highlights[0];
-     const filters=[['_r233_measured_countries','AUT'],['_r233_measured_datasets','GeoSphere Austria']];
+     // Exercise both the unrestricted provider list and the country-dependent
+     // singleton after an explicit reset. Popup closure is independent of order.
+     const filters=[['_r233_measured_datasets','GeoSphere Austria'],['_r233_measured_countries','AUT']];
+     let filteredCount=beforeMap.count,filteredCaption=beforeFilter;
      for(const [key,value] of filters){
        // A multiselect may have exactly one option, unlike an EPW variant
        // dropdown. Open the actual visible native control before selecting.
-       await openFileOptions(p,key,'en',{minimum:1,expected:value});
-       await p.getByRole('option',{name:value,exact:true}).filter({visible:true}).click({timeout:30000});
+       await chooseMeasuredFilter(p,key,'en',value);
+       await closeNativePopup(p);
        await fileIdle(p);
        const widget=fileWidget(p,key,'en');
        await wait(p,widget.getByText(value,{exact:true}));
        await widgetContract(p,key,'en','selected');
-       assert.equal(await admission.innerText(),beforeFilter,'Single admitted provider filter changed station count');
-       const selected=await liveMap(p,data=>data.count===beforeMap.count&&data.highlights.length===1);
+       const counts=(await admission.innerText()).match(/([\d,]+) of ([\d,]+)/);
+       assert.ok(counts,'Missing measured catalogue count');
+       const n=Number(counts[1].replaceAll(',','')),total=Number(counts[2].replaceAll(',',''));
+       assert.equal(total,Number(admitted[2].replaceAll(',','')),'Full catalogue changed during filtering');
+       assert.ok(n>0&&n<=filteredCount,'Provider/country filter expanded the admitted set');
+       if(key==='_r233_measured_datasets'&&beforeMap.count===total)assert.ok(n<total,'GeoSphere filter did not reduce the multi-provider catalogue');
+       if(key==='_r233_measured_countries')assert.equal(n,filteredCount,'AUT filter changed the already admitted GeoSphere subset');
+       filteredCount=n;filteredCaption=await admission.innerText();
+       const selected=await liveMap(p,data=>data.count===n&&data.highlights.length===1);
        assert.ok(Math.abs(selected.highlights[0].lat-expectedStation.lat)<.0002&&
          Math.abs(selected.highlights[0].lon-expectedStation.lon)<.0002,'Measured filter changed selected station');
        await verifyHighlight(p,'geosphere',expectedStation);
      }
+     // Exercise the country-constrained one-option provider widget as well.
+     await removeNativeMultiselect(p,'_r233_measured_datasets','en','GeoSphere Austria');
+     await fileIdle(p);
+     await liveMap(p,data=>data.count===filteredCount&&data.highlights.length===1);
+     const singleton=await chooseMeasuredFilter(p,'_r233_measured_datasets','en','GeoSphere Austria');
+     assert.ok(singleton.available?.includes('GeoSphere Austria'),'Single provider option not exercised');
+     assert.ok(singleton.available.filter(value=>value.trim()!=='Select all').length===1,'Country-dependent provider list is not a singleton');
+     assert.equal(await admission.innerText(),filteredCaption);
+     await verifyHighlight(p,'geosphere',expectedStation);
      // The canonical filters must survive localized widget recreation.
      for(const language of ['de','en']){
        await setLocale(p,language);
@@ -2781,8 +2821,9 @@ try{
        }
        await verifyHighlight(p,'geosphere',expectedStation);
      }
-     assert.equal(await admission.innerText(),beforeFilter,'Locale change altered admitted station count');
-     console.log('R233A HF1 MEASURED FILTERS',JSON.stringify({filters,stationCount:beforeMap.count,
+     assert.equal(await admission.innerText(),filteredCaption,'Locale change altered admitted station count');
+     await liveMap(p,data=>data.count===filteredCount&&data.highlights.length===1);
+     console.log('R233A HF1 MEASURED FILTERS',JSON.stringify({filters,stationCount:filteredCount,unfilteredStationCount:beforeMap.count,
        selection:{lat:expectedStation.lat,lon:expectedStation.lon},locales:['en','de','en'],status:'PASS'}));
      await evidence(p,'geosphere-map-selection',width);
      // Return to the EPW route before testing automatic locale.
@@ -2794,27 +2835,43 @@ try{
    await evidence(p,'restore-auto',width);
    // Reload must preserve automatic mode. A manually selected locale is
    // checked on the actual application by the independent R2.25 suite.
-   await p.reload();await locale(p,'de');
+   await p.reload();await locale(p,'de');await fileIdle(p);
    await evidence(p,'reload-auto',width);
    if(width===1280){
      await setLocale(p,'en');
+     // Confirm localized source route after the automatic-language reload;
+     // don't dispatch a redundant radio event into the changing component.
      await mode(p,'find','en');
+     await picker(p,'onebuilding','en');
      await choose(p,'onebuilding','en','Wien',2761369);
      const selected=await chooseFileVariant(p,'onebuilding','station_climate_choice_file','en');
      await rememberFile(p,'onebuilding','station_climate_choice_file',selected);
      // Explicitly verify the actual provider download and activated provenance.
      await fileIdle(p);
      await p.locator('.st-key-onebuilding_download_epw button').click({timeout:90000});
-     const source=p.locator('.st-key-_r219_nav_Climate_source_button button');
-     await wait(p,source);await source.click();
+     // Activation owns the initial Overview navigation. Do not send a source
+     // navigation event while that transaction is still publishing its state.
+     await returnToSourceAfterEpw(p,fileIdle);
+     const expected=cats.en['source.current'].replace('{name}',selected.id+'.epw');
+     const active=p.getByText(expected,{exact:true}).filter({visible:true});
+     await wait(p,active);
      const details=p.getByText(cats.en['source.details'],{exact:true}).filter({visible:true});
-     await wait(p,details);await details.click();
      const provenance=p.getByText('station_id='+selected.id,{exact:false}).filter({visible:true}).first();
+     if(!await provenance.isVisible()){await wait(p,details);await details.click();}
      await provenance.waitFor({timeout:120000});
-     const sourceText=await provenance.innerText();
-     assert.ok(sourceText.includes('requested='+selected.url),'Activated requested URL mismatch: '+sourceText);
-     assert.ok(sourceText.includes('retrieved=https://climate.onebuilding.org/'),'Missing actual provider URL: '+sourceText);
-     await p.getByText(cats.en['source.current'].replace('{name}',selected.id+'.epw'),{exact:true}).filter({visible:true}).first().waitFor({timeout:120000});
+     const sourceText=(await provenance.innerText()).trim();
+     const fields=Object.fromEntries(sourceText.split(' | ').slice(1).map(s=>{
+       const i=s.indexOf('=');assert.ok(i>0,'Malformed source provenance: '+s);
+       return [s.slice(0,i),s.slice(i+1)];
+     }));
+     assert.equal((await active.innerText()).trim(),expected);
+     assert.equal(fields.station_id,selected.id);
+     assert.equal(fields.requested,selected.url,'Activated requested URL mismatch');
+     const retrieved=new URL(fields.retrieved);
+     assert.equal(retrieved.protocol,'https:');
+     assert.equal(retrieved.hostname,'climate.onebuilding.org');
+     assert.equal(decodeURIComponent(retrieved.pathname.split('/').at(-1)),selected.id+'.zip');
+     assert.equal(fields.archive,selected.id+'.zip');
      await saveFileEvidence({namespace:'onebuilding',...selected,locales:['ru','de','es','en'],download:true,status:'PASS'});
      await evidence(p,'onebuilding-file-download',width);
    }
@@ -2839,9 +2896,10 @@ try{
   await wait(p,uploader);
   await uploader.locator('input[type=file]').setInputFiles('../../research/ige_cmip6/at_graz2021_point_original_output_20261102.epw');
   await p.locator('.st-key-_r223_analyze_epw button').click({timeout:90000});
-  const sourceButton=p.locator('.st-key-_r219_nav_Climate_source_button button');
-  await wait(p,sourceButton);await sourceButton.click();
-  await mode(p,'find','en');
+  await returnToSourceAfterEpw(p,fileIdle);
+  const uploadedName='at_graz2021_point_original_output_20261102.epw';
+  await wait(p,p.getByText(cats.en['source.current'].replace('{name}',uploadedName),{exact:true}).filter({visible:true}));
+  await mode(p,'find','en');await fileIdle(p);
   await choose(p,'onebuilding','en','Wien',2761369);
   await checkUnified(p,'en','onebuilding',2761369);
   const originalFindFile=(await fileReceipt(p,'station_climate_choice_file').innerText()).trim();
@@ -2881,7 +2939,8 @@ try{
   assert.ok(sourceText.includes(selected.id+'.epw'),'Comparison EPW filename mismatch: '+sourceText);
   await saveFileEvidence({namespace:'comparison',...selected,locales:['ru','de','es','en'],download:true,status:'PASS'});
   await evidence(p,'comparison-file-download',1280);
-  await sourceButton.click({timeout:30000});
+  await p.locator('.st-key-_r219_nav_Climate_source_button button').filter({visible:true}).click({timeout:30000});
+  await fileIdle(p);
   await checkUnified(p,'en','onebuilding',2761369);
   assert.equal((await fileReceipt(p,'station_climate_choice_file').innerText()).trim(),originalFindFile,'Comparison changed Find climate file selection');
   assert.equal((await p.getByTestId('stAlert').filter({hasText:'Current climate:'}).innerText()).trim(),originalActive,'Comparison replaced the active climate');

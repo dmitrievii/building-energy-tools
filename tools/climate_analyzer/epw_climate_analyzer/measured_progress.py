@@ -103,6 +103,7 @@ def display(st,label,provider):
     target=Progress(st,label,provider)
     _LOCAL.target=target
     st.session_state.pop(RECEIPT,None)
+    st.session_state.pop("_r248_activation_receipt",None)
     try:
         yield
     except BaseException:
@@ -120,3 +121,7 @@ def render_receipt(st):
         import json
         with st.container(key="_r244c_download_receipt"):
             st.text(json.dumps(receipt,sort_keys=True))
+        activation=st.session_state.get("_r248_activation_receipt")
+        if receipt.get("phase")=="success" and activation is not None:
+            with st.container(key="_r248_activation_receipt"):
+                st.text(json.dumps(activation,sort_keys=True,default=str))

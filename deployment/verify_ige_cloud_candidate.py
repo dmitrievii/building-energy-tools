@@ -47,6 +47,13 @@ CURRENT_COMPATIBILITY_PATHS = frozenset({
 # Map/location/provider changes are presentation or explicit geographic target
 # transfer; distribution uses the previously qualified deterministic reduction.
 CURRENT_REVIEWED_BLOBS = {
+    # Exact fixture-only metadata clarification: reduced pressure is a computed hourly value.
+    "tools/climate_analyzer/tests/test_ige_h1_station_year.py": "bdea7b4feb1081f0c95fcf5ae12abb7e281696b7",
+    # R2.35 HF1: exact pre-existing optional-QC policy change. Compared with
+    # frozen F1: only frames carrying r235_hf1_quality mask unflagged values
+    # under restrictive checked/manual policies. All-observation and historical
+    # unmarked-frame behavior is unchanged; offline replay remains mandatory.
+    "tools/climate_analyzer/epw_climate_analyzer/quality_policy.py": "6c260cf9b73e5e7f7b56433fe6fbd57777142000",
     # HF5B/C: exact test-only migration to locale-specific widget IDs.
     "tools/climate_analyzer/tests/test_ige_location_workspace.py": "93692063e873ab27c9794de49b5a786dc60ad864",
     "tools/climate_analyzer/tests/test_ige_s1_point_ui.py": "f4a3c7896ebd5697f759a807d93059098dcdbf52",

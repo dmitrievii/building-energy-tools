@@ -111,7 +111,7 @@ class MeasuredCatalogueTests(unittest.TestCase):
     def test_localized_measured_route_and_provenance_name_are_distinct(self):
         from epw_climate_analyzer.i18n.ui import source_label
         from epw_climate_analyzer.i18n import tr
-        expected={"en":"Measured Climate","de":"Gemessenes Klima","es":"Clima medido","ru":"Измеренный климат"}
+        expected={"en":"Measured climate","de":"Gemessenes Klima","es":"Clima medido","ru":"Измеренный климат"}
         for locale,label in expected.items():
             self.assertEqual(source_label("GeoSphere Austria",locale),label)
             self.assertTrue(tr("source.measured_heading",locale=locale))

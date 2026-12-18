@@ -538,9 +538,12 @@ def climate_summary_interpretation(table, style):
 
 def amplitude_figure(df,column,aggregation,label):
     """Observed within-period range; no synthetic intra-interval extrema."""
-    from .temporal_filtering import CALENDAR_PROFILE, INTERANNUAL_OVERLAY, calendar_profile_slot, display_period_labels, chronological_season_start
+    from .temporal_filtering import CALENDAR_PROFILE, INTERANNUAL_OVERLAY, calendar_profile_slot, display_period_labels, chronological_season_start, is_multiyear
     values=_numeric(df,column).sort_index()
-    if aggregation=="Seasonal":
+    single_season = aggregation=="Seasonal" and not is_multiyear(df)
+    if single_season:
+        grouped=values.groupby(calendar_profile_slot(values.index, aggregation), observed=True)
+    elif aggregation=="Seasonal":
         grouped=values.groupby(chronological_season_start(values.index))
     else:
         rule={"Daily":"D","Weekly":"W","Monthly":"ME","Annual":"YE"}[aggregation]
@@ -548,7 +551,9 @@ def amplitude_figure(df,column,aggregation,label):
     ranges=(grouped.max()-grouped.min()).where(grouped.count()>=2)
     fig=go.Figure()
     basis=time_basis(df)
-    if basis==CALENDAR_PROFILE:
+    if single_season:
+        fig.add_scatter(x=list(ranges.index),y=ranges,name=label,mode="lines+markers",line=dict(color=metric_color(column),width=2.5),marker=dict(size=7),connectgaps=False)
+    elif basis==CALENDAR_PROFILE:
         slots=calendar_profile_slot(ranges.index,aggregation)
         ranges=ranges.groupby(slots,observed=True).mean()
         fig.add_scatter(x=display_period_labels(ranges.index,aggregation,basis),y=ranges,name=label,mode="lines+markers",line=dict(color=metric_color(column),width=2.5),marker=dict(size=5),connectgaps=False)

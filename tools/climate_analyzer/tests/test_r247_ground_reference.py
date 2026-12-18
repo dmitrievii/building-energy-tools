@@ -46,7 +46,7 @@ def test_epw_header_wrapper_keeps_metadata_branch(monkeypatch):
     original=Mock()
     legacy=SimpleNamespace(get_active_climate_file=lambda:SimpleNamespace(name="test.epw",payload=b"test"),
         load_epw_from_bytes=lambda *a,**k:(SimpleNamespace(header_lines=header),None,None),render_plot=Mock())
-    fake=SimpleNamespace(markdown=Mock(),caption=Mock(),dataframe=Mock())
+    fake=SimpleNamespace(session_state={},markdown=Mock(),caption=Mock(),dataframe=Mock())
     monkeypatch.setattr(ui,"st",fake)
     df=pd.DataFrame({"ground_temperature_0_50m_c":[7.]})
     ui._render_ground_with_epw_header(legacy,original,df,source_label="EPW calculated",reference=None)

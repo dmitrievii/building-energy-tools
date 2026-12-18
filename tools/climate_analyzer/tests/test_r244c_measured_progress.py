@@ -73,10 +73,38 @@ def test_real_source_counts_and_activation(locale,provider):
     assert all(update["expanded"] is True for update in s.updates[:-1])
     assert s.updates[-1]["label"].endswith(progress.TEXT[locale][6])
     r=st.session_state[progress.RECEIPT]
+    assert "_r248_activation_receipt" not in st.session_state
     assert r["phase"]=="success" and r["completed"]==r["total"]==2
     assert r["unit"]==("batches" if provider=="geosphere" else "archives")
     if provider=="geosphere":
         assert r["retries"]==r["splits"]==1 and len(explicit)==6
+
+def test_activation_receipt_only_after_bound_source_activation():
+    st=St()
+    ds=source()
+    ds.climate_id="fixture-bound"
+    ds.provenance=SimpleNamespace(source_reference="https://example.invalid/fixture")
+    ds.data.attrs["r235_provider_binding"]={"station_id":"105","collection":"klima-v2-1m"}
+    def fetch():
+        geo._emit_progress(None,event="batch_start",completed_batches=0,total_batches=1,batch_number=1,query={})
+        geo._emit_progress(None,event="batch_complete",completed_batches=1,total_batches=1,batch_number=1,query={})
+        return ds
+    def activate(value):
+        assert "_r248_activation_receipt" not in st.session_state
+        st.session_state["active_canonical_climate"]=value
+    memory.load(st,"Load","geosphere","monthly",date(2024,1,1),date(2024,1,31),["t"],[],fetch,activate)
+    receipt=st.session_state["_r248_activation_receipt"]
+    assert receipt["binding"]["station_id"]=="105" and receipt["rows"]==2
+    assert receipt["source_reference"]==ds.provenance.source_reference
+    assert st.session_state["active_canonical_climate"] is ds
+    def fail():
+        raise ValueError("provider failure")
+    with pytest.raises(ValueError,match="provider failure"):
+        memory.load(st,"Load","geosphere","monthly",date(2024,1,1),date(2024,1,31),["t"],[],fail,activate)
+    assert "_r248_activation_receipt" not in st.session_state
+    assert st.session_state["active_canonical_climate"] is ds
+    assert st.session_state[progress.RECEIPT]["phase"]=="error"
+
 
 def test_monthly_callback_and_failure_no_false_success():
     st=St()

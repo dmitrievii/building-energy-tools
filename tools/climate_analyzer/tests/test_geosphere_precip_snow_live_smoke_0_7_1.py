@@ -7,7 +7,9 @@ import unittest
 ROOT = Path(__file__).resolve().parents[3]
 WORKFLOW = ROOT / ".github" / "workflows" / "climate-analyzer-geosphere-precip-snow-live-smoke.yml"
 PROBE = ROOT / "deployment" / "geosphere_precip_snow_provider_probe.py"
-BROWSER = ROOT / "deployment" / "geosphere_precip_snow_live_smoke.mjs"
+BROWSER_ENTRY = ROOT / "deployment" / "geosphere_precip_snow_live_smoke.mjs"
+BROWSER = ROOT / "deployment" / "pr83_precip_snow_live_smoke.mjs"
+NATIVE = ROOT / "deployment" / "r248_native_geosphere_browser.mjs"
 CORE_CI = ROOT / ".github" / "workflows" / "climate-analyzer-ci.yml"
 DOC = ROOT / "tools" / "climate_analyzer" / "CLIMATE_CORE_0_7_1.md"
 
@@ -18,6 +20,8 @@ class GeoSpherePrecipSnowLiveSmoke071ContractTests(unittest.TestCase):
         cls.workflow = WORKFLOW.read_text(encoding="utf-8")
         cls.probe = PROBE.read_text(encoding="utf-8")
         cls.browser = BROWSER.read_text(encoding="utf-8")
+        cls.entry = BROWSER_ENTRY.read_text(encoding="utf-8")
+        cls.native = NATIVE.read_text(encoding="utf-8")
         cls.core_ci = CORE_CI.read_text(encoding="utf-8")
         cls.doc = DOC.read_text(encoding="utf-8")
 
@@ -53,22 +57,28 @@ class GeoSpherePrecipSnowLiveSmoke071ContractTests(unittest.TestCase):
 
     def test_browser_smoke_supports_streamlit_segmented_date_fields(self) -> None:
         self.assertIn("async function dateControl", self.browser)
-        self.assertIn("role === 'group'", self.browser)
+        self.assertIn('[role="group"]', self.browser)
+        self.assertIn("await import('./pr83_precip_snow_live_smoke.mjs')", self.entry)
+        self.assertIn("getByRole('spinbutton'", self.native)
         self.assertIn("[role=\"spinbutton\"]", self.browser)
         self.assertIn("async function setSegmentedDate", self.browser)
         self.assertIn("aria-valuenow", self.browser)
-        self.assertIn("segment.fill(String(expected)", self.browser)
+        self.assertIn("segment.fill(String(desired[part])", self.browser)
         self.assertIn("for (const part of ['year', 'month', 'day'])", self.browser)
 
     def test_browser_smoke_explicitly_selects_filtered_station(self) -> None:
         # R2.31: the explicit selection contract survives the removal of the
         # manual station list. Exercise the shared browser path, not old labels.
         helper = (ROOT / "deployment" / "r231_geosphere_browser.mjs").read_text(encoding="utf-8")
-        self.assertIn("async function selectStationFromList", self.browser)
-        self.assertIn("await selectUnifiedGeoSphere(frame,fixture.station_id,fixture.station_name)", self.browser)
-        self.assertIn("station_selection_option", self.browser)
-        self.assertIn("station_selection_rendered", self.browser)
-        self.assertIn("_r231_geosphere_station_name", self.browser)
+        self.assertIn("await openRequest(page,stationId,'klima-v2-10min','10 min')", self.browser)
+        self.assertIn("await station(page,String(id))", self.native)
+        self.assertIn("await selectUnifiedGeoSphere(page.mainFrame(),id)", self.native)
+        self.assertIn("const expected='geosphere:'+stationId", self.browser)
+        self.assertIn("fixture.station_name", self.browser)
+        self.assertIn("assert.equal(activation.binding.collection,collection)", self.native)
+        self.assertIn("await selectStationByName(page, frame, fixture.station_name, stationId)", self.browser)
+        self.assertIn("await chooseNative(frame,'_r233_measured_countries','AUT')", self.browser)
+        self.assertIn("await chooseNative(frame,'_r233_measured_datasets','GeoSphere Austria')", self.browser)
         self.assertIn("data-namespace=\"geosphere\"", helper)
         self.assertIn("data-kind=\"station\"", helper)
         self.assertIn("data-provider-id=", helper)
@@ -94,6 +104,10 @@ class GeoSpherePrecipSnowLiveSmoke071ContractTests(unittest.TestCase):
         self.assertIn("fixture.ui_end_date", self.browser)
         self.assertIn("rendered_start", self.browser)
         self.assertIn("rendered_end", self.browser)
+        self.assertIn("x.from===start&&x.through===end", self.native)
+        self.assertIn("activation.binding.request_start_utc", self.native)
+        self.assertIn("activation.binding.request_end_exclusive_utc", self.native)
+        self.assertIn("verifyMonthlyRequestReferences(activation.source_reference", self.native)
 
     def test_browser_smoke_uses_current_precipitation_navigation_label(self) -> None:
         self.assertIn("Climate — Precipitation & snow", self.browser)
@@ -107,14 +121,17 @@ class GeoSpherePrecipSnowLiveSmoke071ContractTests(unittest.TestCase):
             "Precipitation-record occurrence",
             "Snow-cover duration",
             "Snow-season indices",
-            "Dual-resolution semantics:",
-            "never inferred from precipitation depth rr",
-            "source-state cadence",
+            "valid source-duration records",
+            "recorded source intervals reach",
+            "Native snow observations use 10-minute intervals",
             "July–June analysis year",
         )
         for text in expected:
             self.assertIn(text, self.browser)
-        self.assertIn("Load measured GeoSphere interval", self.browser)
+        self.assertIn("Load measured climate data", self.browser)
+        self.assertIn("fixture.native_valid_records[column]", self.browser)
+        self.assertIn("await chartProof(page,title)", self.browser)
+        self.assertIn("Source record count differs from independent provider probe", self.browser)
         self.assertIn("provider-fixture.json", self.workflow)
         self.assertIn("retention-days: 14", self.workflow)
 
@@ -122,6 +139,7 @@ class GeoSpherePrecipSnowLiveSmoke071ContractTests(unittest.TestCase):
         self.assertIn("if (fixture.hourly_snow_available) expectedOptions.push('Snow depth explorer')", self.browser)
         self.assertIn("Snow-cover duration", self.browser)
         self.assertIn("Snow-season indices", self.browser)
+        self.assertIn("Hourly snow explorer admitted without strict-complete hourly snow", self.browser)
         self.assertIn("strict-complete hourly `sh`", self.doc)
 
     def test_smoke_does_not_freeze_provider_measurements(self) -> None:

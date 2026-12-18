@@ -200,7 +200,7 @@ class Contracts:
                 "page_label":("map_locale","PAGE_MESSAGES"),"source_label":("map_locale","SOURCE_MESSAGES")}),
             "filters":("8628642af0caa196594397412b45d6880bfe2bcf",{
                 "filter_option":("map","_OPTIONS")}),
-            "explorer":("07af32d7611cd82505b6103d4d769e50222150dd",{
+            "explorer":("2d97e74481bc612c2454d391042aa326939551cb",{
                 "label":("map_locale","LABELS"),"option_label":("map_locale","LABELS")}),
             "settings":("436e454b22a663a37a86690603dd9cc9d7ca0fa5",{
                 "setting_message":("prefix_state","settings.")}),
@@ -217,6 +217,25 @@ class Contracts:
             typ,value=reviewed[1][name]
             if typ in ("map","map_locale"):
                 mapped=mappings(tree,value)
+                if module==PACKAGE+".explorer" and value=="LABELS":
+                    # R2.48: the only nonliteral part of this reviewed map is
+                    # the atmospheric registry. Verify its exact AST and
+                    # reconstruct from the literal source-field tuples.
+                    nodes=[n.value for n in tree.body if isinstance(n,ast.Assign)
+                           and len(n.targets)==1 and isinstance(n.targets[0],ast.Name)
+                           and n.targets[0].id=="LABELS"]
+                    if len(nodes)!=1 or not isinstance(nodes[0],ast.Dict):return None
+                    expected=ast.parse('{label: "source_parity.atmosphere_" + key for label, (_, _, key) in ATMOSPHERIC_QUANTITIES.items()}',mode="eval").body
+                    mapped={}
+                    for key,val in zip(nodes[0].keys,nodes[0].values):
+                        if key is None:
+                            if ast.dump(val)!=ast.dump(expected):return None
+                            registry=mappings(tree,"ATMOSPHERIC_QUANTITIES")
+                            if not registry or not all(isinstance(v,tuple) and len(v)==3 and all(isinstance(s,str) for s in v) for v in registry.values()):return None
+                            mapped.update({k:"source_parity.atmosphere_"+v[2] for k,v in registry.items()})
+                        else:
+                            try:mapped[ast.literal_eval(key)]=ast.literal_eval(val)
+                            except (ValueError,TypeError):return None
                 if not mapped:return None
                 if module==PACKAGE+".filters":mapped={k:"filters."+v for k,v in mapped.items()}
                 prefixes={"precipitation":"precip.","design":"design.","hvac":"hvac.","passive":"passive.","shading_geometry":"shading.geometry.","solar_final":"solar.final."}

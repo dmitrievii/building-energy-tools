@@ -3,7 +3,28 @@ import re
 from .translator import tr
 from .locale import get_locale
 
+# Atmospheric context uses the same canonical field IDs and units as the EPW
+# source registry. Only the presentation labels are translated.
+ATMOSPHERIC_QUANTITIES = {
+    "Horizontal infrared radiation": ("horizontal_infrared_radiation_intensity_wh_m2", "Wh/m²", "infrared"),
+    "Extraterrestrial horizontal radiation": ("extraterrestrial_horizontal_radiation_wh_m2", "Wh/m²", "extra_horizontal"),
+    "Extraterrestrial direct normal radiation": ("extraterrestrial_direct_normal_radiation_wh_m2", "Wh/m²", "extra_direct"),
+    "Zenith luminance": ("zenith_luminance_cd_m2", "cd/m²", "zenith"),
+    "Visibility": ("visibility_km", "km", "visibility"),
+    "Ceiling height": ("ceiling_height_m", "m", "ceiling"),
+    "Precipitable water": ("precipitable_water_mm", "mm", "water"),
+    "Aerosol optical depth": ("aerosol_optical_depth_thousandths", "0.001", "aerosol"),
+    "Albedo": ("albedo", "-", "albedo"),
+    "Days since last snowfall": ("days_since_last_snowfall", "d", "snowfall"),
+}
+GROUND_TEMPERATURE_DEPTHS = {"ground_temperature_0_10m_c": "0.10", "ground_temperature_0_20m_c": "0.20", "ground_temperature_0_50m_c": "0.50"}
+
+ATMOSPHERIC_COLUMNS = {column: (label, unit, "source_parity.atmosphere_" + key)
+                       for label, (column, unit, key) in ATMOSPHERIC_QUANTITIES.items()}
+
 LABELS = {
+    **{label: "source_parity.atmosphere_" + key
+       for label, (_, _, key) in ATMOSPHERIC_QUANTITIES.items()},
     "Liquid precipitation depth": "precip.depth",
     "Precipitation duration": "precip.duration_min",
     "Snow depth": "precip.snow_depth",
@@ -25,6 +46,7 @@ LABELS = {
     "Amplitude": "explorer.amplitude",
     "Native": "explorer.native",
     "Observed values": "explorer.observed",
+    "Calculated values": "explorer.calculated_values",
     "Observed value": "explorer.observed_value",
     "Yearly values": "explorer.yearly",
     "Min–mean–max": "explorer.min_mean_max",
@@ -50,6 +72,8 @@ LABELS = {
     "Physical hours": "explorer.physical_hours",
     "Probability [%]": "explorer.probability",
     "Histogram bins": "explorer.bins",
+    "Minimum dry-bulb temperature": "explorer.ground_min",
+    "Maximum dry-bulb temperature": "explorer.ground_max",
     "Dry-bulb temperature minimum": "explorer.ground_min",
     "Dry-bulb temperature maximum": "explorer.ground_max",
     "Dry-bulb temperature": "quantity.dry_bulb",
@@ -127,17 +151,22 @@ CAPTURE_LOCALE = "ige_i18n_capture_locale"
 
 
 def explorer_locale(state):
-    # Admit only the explicitly implemented quantity families. Browser and
-    # scientific qualification remain independent gates for baseline closure.
-    return get_locale(state) if state.get("climate_analyzer_navigation") in ("Temperature","Humidity and Psychrometrics","Wind","Wind and Ventilation","Solar and Radiation","Sky and Daylight","Precipitation and Snow") else "en"
+    # The session language is the sole authority for the shared controls.
+    # Scientific representation admission remains independent.
+    return get_locale(state)
 
 
 def label(value, locale):
+    if isinstance(value,str):
+        match=re.fullmatch(r"Ground temperature (0\.10|0\.20|0\.50) m( \[°C\])?",value)
+        if match and locale!="en":
+            from .formatting import format_number
+            return tr("quantity.ground_temperature_depth",locale=locale,depth=format_number(float(match.group(1)),locale=locale,decimals=2))+(match.group(2) or "")
     key = LABELS.get(value)
     if key:return tr(key, locale=locale)
     if isinstance(value,str):
         for quantity in LABELS:
-            if not LABELS[quantity].startswith(("solar.explorer.","quantity.global_horizontal_irradiation","quantity.direct_normal_irradiation","quantity.diffuse_horizontal_irradiation","quantity.wind_","wind.gust_","sky.","quantity.illuminance","precip.")):continue
+            if not LABELS[quantity].startswith(("solar.explorer.","quantity.global_horizontal_irradiation","quantity.direct_normal_irradiation","quantity.diffuse_horizontal_irradiation","quantity.wind_","wind.gust_","sky.","quantity.illuminance","precip.","source_parity.atmosphere_")):continue
             if value.startswith(quantity+" ["):
                 suffix=value[len(quantity):]
                 if LABELS[quantity].startswith("sky.") and suffix==" [tenths]":suffix=" ["+tr("sky.tenths",locale=locale)+"]"
@@ -205,7 +234,7 @@ def mark_explorer(fig, *, locale, quantity, chart_type, period=None, representat
                      "canonical_title": str(fig.layout.title.text or ""),
                      "chart_type": chart_type,
                      "solar": LABELS.get(quantity,"").startswith(("solar.explorer.","quantity.global_horizontal_irradiation","quantity.direct_normal_irradiation","quantity.diffuse_horizontal_irradiation")),
-                     "sky": LABELS.get(quantity,"").startswith(("sky.","quantity.illuminance")),
+                     "sky": LABELS.get(quantity,"").startswith(("sky.","quantity.illuminance","source_parity.atmosphere_")),
                      "precip": LABELS.get(quantity,"").startswith("precip.")}
     fig.update_layout(meta=meta)
     return fig

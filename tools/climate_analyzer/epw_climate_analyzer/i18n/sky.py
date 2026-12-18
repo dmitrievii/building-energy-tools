@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 from .translator import tr
-from .explorer import option_label,calendar_label
+from .explorer import option_label,calendar_label,ATMOSPHERIC_COLUMNS
 from .scientific import number,threshold,hours,when
 from .formatting import format_number,format_date
 from .temperature_specific import mark_specific
@@ -91,9 +91,15 @@ def finding(df,fig,kind,column,locale,*,title="",args=()):
     from ..p66_catalogue import UNITS
     v=valid_values(df,column).dropna()
     if v.empty:return msg("empty",locale)
-    q=quantity(column,locale);unit=UNITS[column];unit=label(unit,locale)
+    atmospheric=column in ATMOSPHERIC_COLUMNS
+    if atmospheric:
+        _,unit,key=ATMOSPHERIC_COLUMNS[column]
+        q=tr(key,locale=locale)
+    else:
+        q=quantity(column,locale);unit=UNITS[column]
+    unit=label(unit,locale)
     if str(df.attrs.get("canonical_native_resolution","")).lower()=="monthly":
-        return tr("finding.temperature.monthly_native",locale=locale,quantity=q,count=str(len(v)),low=n(v.min(),locale),high=n(v.max(),locale),unit=unit,low_at=calendar_label(pd.Timestamp(v.idxmin()).strftime("%b %Y"),locale),high_at=calendar_label(pd.Timestamp(v.idxmax()).strftime("%b %Y"),locale))+" "+msg("monthly_context",locale)
+        return tr("finding.temperature.monthly_native",locale=locale,quantity=q,count=str(len(v)),low=n(v.min(),locale),high=n(v.max(),locale),unit=unit,low_at=calendar_label(pd.Timestamp(v.idxmin()).strftime("%b %Y"),locale),high_at=calendar_label(pd.Timestamp(v.idxmax()).strftime("%b %Y"),locale))+("" if atmospheric else " "+msg("monthly_context",locale))
     parts=[]
     if kind in ("profile","percentile","time_series","native"):
         centre=profile_centre(fig,kind,title)
@@ -132,7 +138,14 @@ def finding(df,fig,kind,column,locale,*,title="",args=()):
             if np.isfinite(y).any():rows.append((float(np.nanmean(y) if basis=="Percentage" else np.nansum(y)),str(t.name)))
         if rows:parts.append(tr("finding.extended.occurrence",locale=locale,quantity=q,dominant=class_label(max(rows,key=lambda a:a[0])[1],locale)))
         parts.append(tr("finding.extended.occurrence_days",locale=locale,stat=label(stat,locale)) if basis=="Days" else tr("finding.extended.occurrence_pct" if basis=="Percentage" else "finding.extended.occurrence_hours",locale=locale))
-        parts.append(msg("cover_classes" if column in (TOTAL,OPAQUE) else "sunshine_classes" if column==SUN else "illuminance_classes",locale))
+        if not atmospheric:
+            parts.append(msg("cover_classes" if column in (TOTAL,OPAQUE) else "sunshine_classes" if column==SUN else "illuminance_classes",locale))
+    if atmospheric:
+        # Do not impose illuminance thresholds on radiation, visibility or other fields.
+        if kind not in ("duration","histogram","box","violin"):
+            parts.append(msg("generic_distribution",locale,quantity=q,p05=n(v.quantile(.05),locale),median=n(v.median(),locale),p95=n(v.quantile(.95),locale),unit=unit))
+        parts.append(tr("finding.source.scalar_summary",locale=locale,quantity=q,count=hours(len(v),locale),mean=n(v.mean(),locale),low=n(v.min(),locale),high=n(v.max(),locale),unit=unit))
+        return " ".join(parts)
     return " ".join(parts+[context(df,column,locale)])
 
 def display(fig,locale,key,*,values=None,extra_labels=None,extra_names=None):

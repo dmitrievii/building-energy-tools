@@ -1,3 +1,5 @@
+import {openRequest,prepareSelection,activateRequest} from './r248_native_geosphere_browser.mjs';
+import {selectNativeMultiselect,closeNativePopup} from './r248_native_controls.mjs';
 import assert from 'node:assert/strict';
 import { clickGroupedNavigation } from './r219_navigation.mjs';
 import fs from 'node:fs/promises';
@@ -65,6 +67,10 @@ async function quiet(frame){
   throw Error('Application rerun did not settle');
 }
 async function chooseNative(frame,key,value){
+  if(key==='_r233_measured_countries'||key==='_r233_measured_datasets'){
+    await selectNativeMultiselect(frame,key,'en',value);
+    await quiet(frame);await closeNativePopup(frame);return;
+  }
   const host=frame.locator('.st-key-'+key+'__i18n_en').filter({visible:true});
   await host.waitFor({state:'visible',timeout:60000});
   const option=frame.getByRole('option',{name:value,exact:true}).filter({visible:true});
@@ -400,7 +406,22 @@ try {
   page.on('console', (message) => { if (message.type() === 'error') report.console_errors.push(message.text()); });
   page.on('response', (response) => { if (response.status() >= 400) report.http_errors.push({ status: response.status(), url: response.url() }); });
   await page.goto(TARGET_URL, { waitUntil: 'domcontentloaded', timeout: 60_000 });
-  let frame=await widgetFrame(page,'.st-key-climate_source_mode__i18n_en');
+  let frame;
+  if(TARGET_URL.startsWith('http://127.0.0.1:')||TARGET_URL.startsWith('http://localhost:')){
+    const native=await openRequest(page,stationId,'klima-v2-10min','10 min');
+    assert.equal(native,prefix);
+    await page.getByRole('heading',{name:fixture.station_name,exact:true}).filter({visible:true}).first().waitFor({state:'visible',timeout:60000});
+    report.checks.station={ID:stationId,Station:fixture.station_name,provider:'geosphere',collection:'klima-v2-10min'};
+    report.checks.resource='klima-v2-10min';
+    assert.equal(await page.locator('.st-key-geosphere_resource_id').filter({visible:true}).count(),0,'Retired provider selector is visible');
+    report.checks.selected_provider_parameters=await prepareSelection(page,prefix,fixture.required_provider_parameters);
+    report.checks.native_transaction=await activateRequest(page,prefix,stationId,fixture.required_provider_parameters,fixture.ui_start_date,fixture.ui_end_date,'klima-v2-10min','10min');
+    const request=report.checks.native_transaction.request;
+    report.checks.date_interval={requested_start:fixture.ui_start_date,requested_end:fixture.ui_end_date,rendered_start:request.from,rendered_end:request.through};
+  }else{
+    // Public deployment does not expose qualification-only receipts.
+    // Keep the actual native-control and exact CSV checks on that surface.
+    frame=await widgetFrame(page,'.st-key-climate_source_mode__i18n_en');
   await frame.locator('.st-key-climate_source_mode__i18n_en').getByText('Measured Climate',{exact:true}).click();
   frame=await widgetFrame(page,' .st-key-_r233_measured_countries__i18n_en'.trim());
   const station = await selectStationByName(page, frame, fixture.station_name, stationId); frame = station.frame; report.checks.station = station.metadata;
@@ -434,6 +455,7 @@ try {
   assert.equal((await loadButton.innerText()).trim(),'Load measured climate data');
   await loadButton.click({timeout:15000});
   await quiet(frame);
+  }
   // Prove the provider-backed data were committed, not merely a previous
   // precipitation view. Inspect the ordinary native download on Data Quality.
   await sidebarNavigation(page,'Data — Quality & metadata');
@@ -469,6 +491,7 @@ try {
   const options = await analysisOptions(page, expectedOptions); report.checks.analysis_options = options;
   const missing = expectedOptions.filter((value) => !options.includes(value)); if (missing.length) throw new Error(`Missing precipitation/snow analysis option(s): ${missing.join(', ')}`);
   assert.ok(!options.includes('Liquid precipitation explorer'),'Retired duplicate mode admitted');
+  if (!fixture.hourly_snow_available) assert.ok(!options.includes('Snow depth explorer'),'Hourly snow explorer admitted without strict-complete hourly snow');
   const scenarios=[
     ['Annual precipitation indices','Wet day ≥ 1 mm/day',/^Annual precipitation \[mm\]$/,'annual_precipitation_indices'],
     ['Measured precipitation duration','valid source-duration records',/^Measured precipitation duration.*total$/i,'measured_precipitation_duration'],
@@ -498,5 +521,5 @@ try {
   }
   process.exitCode=1;
 } finally {
-  report.completed_at_utc = new Date().toISOString(); await fs.writeFile(path.join(OUT_DIR, 'pr83-precip-snow-live-smoke.json'), JSON.stringify(report, null, 2)); console.log(JSON.stringify(report, null, 2)); if (browser) await browser.close().catch(() => {});
+  report.completed_at_utc = new Date().toISOString(); await fs.writeFile(path.join(OUT_DIR, process.env.GEOSPHERE_SMOKE_REPORT||'pr83-precip-snow-live-smoke.json'), JSON.stringify(report, null, 2)); console.log(JSON.stringify(report, null, 2)); if (browser) await browser.close().catch(() => {});
 }

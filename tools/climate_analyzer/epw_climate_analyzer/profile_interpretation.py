@@ -13,7 +13,7 @@ def canonical_profile_kind(kind, title="", args=()):
         return route
     if route=="native":return "native"
     description=(str(title or "")+" "+" ".join(map(str,args or ()))).lower()
-    if "observed values" in description or "native observations" in description:
+    if "observed values" in description or "calculated values" in description or "native observations" in description:
         return "time_series"
     if "p05" in description and "p95" in description:
         return "percentile"
@@ -48,6 +48,11 @@ def profile_interpretation(
     actual_title=str(title or getattr(getattr(getattr(fig,"layout",None),"title",None),"text","") or "")
     canonical=canonical_profile_kind(kind,actual_title,args)
     name=quantity_domain(column,domain).lower()
+    if locale!="en":
+        from .i18n.explorer import ATMOSPHERIC_COLUMNS
+        if column in ATMOSPHERIC_COLUMNS:
+            from .i18n.sky import finding
+            return finding(df,fig,canonical,column,locale,title=actual_title,args=args)
     if locale!="en":
         from .i18n.precipitation_explorer import PRECIP_COLUMNS,finding
         if column in PRECIP_COLUMNS:return finding(df,fig,canonical,column,locale,title=actual_title,args=args)
@@ -200,6 +205,14 @@ def generic_figure_interpretation(df,fig,kind,*,domain,column,title="",args=(),
     if route not in GENERIC_KINDS:
         raise ValueError("Unsupported generic variable representation: "+route)
     family=quantity_domain(column,domain)
+    if locale!="en" and str(df.attrs.get("canonical_native_resolution","")).lower()=="monthly" and route not in PROFILE_KINDS:
+        from .i18n.scientific import source_statistics
+        return source_statistics(df,column,locale)
+    if locale!="en":
+        from .i18n.explorer import ATMOSPHERIC_COLUMNS
+        if column in ATMOSPHERIC_COLUMNS:
+            from .i18n.sky import finding
+            return finding(df,fig,route,column,locale,title=title or str(fig.layout.title.text or ""),args=args)
     if locale!="en":
         from .i18n.precipitation_explorer import PRECIP_COLUMNS,finding
         if column in PRECIP_COLUMNS:return finding(df,fig,route,column,locale,title=title,args=args)
@@ -265,15 +278,15 @@ def generic_figure_interpretation(df,fig,kind,*,domain,column,title="",args=(),
             return (f"The plotted month–hour {centre} of {label.lower()} is lowest in "
                     f"{low[1]} at {int(low[2]):02d}:00 ({low[0]:,.1f} {unit}) and highest in "
                     f"{high[1]} at {int(high[2]):02d}:00 ({high[0]:,.1f} {unit}). "
-                    "Equivalent calendar-month clock hours pool complete source hours; "
-                    "the daily contrast identifies the timing and magnitude of recurring conditions."
+                    "Each monthly profile groups valid records by hour of day. "
+                    + (f"The shaded band shows {args[2]} for each month and hour." if len(args)>2 and args[2]!="None" else "No variability band is displayed.")
                     +(" "+_quantity_physics(df,column) if family.startswith("Humidity") else ""))
         if localized:
             from .i18n import tr
             return tr("finding.extended.no_points",locale=locale)
     if route=="amplitude":
         import numpy as np
-        from .period_display import format_plotted_time
+        from .period_display import format_plotted_time,english_calendar_date
         values=[]
         for trace in fig.data:
             if getattr(trace,"y",None) is None:continue
@@ -292,7 +305,7 @@ def generic_figure_interpretation(df,fig,kind,*,domain,column,title="",args=(),
                 text=tr("finding.extended.amplitude",locale=locale,quantity=quantity_label(column,locale),period=local_label(period.capitalize(),locale),mean=number(mean,locale),high=number(high[0],locale),at=local_when(when,locale))
                 return (text+" "+moisture_context(df,column,locale)).strip()
             return (f"The mean plotted {period} {label.lower()} amplitude is {mean:,.1f} K; "
-                    f"maximum {high[0]:,.1f} K at {when}. "
+                    f"maximum {high[0]:,.1f} K at {english_calendar_date(when)}. "
                     "Amplitude equals the observed within-period maximum minus minimum. "
                     "At least two valid observations define a period range."
                     +(" "+_quantity_physics(df,column) if family.startswith("Humidity") else ""))
@@ -350,7 +363,7 @@ def generic_figure_interpretation(df,fig,kind,*,domain,column,title="",args=(),
                                  daily_stat=args[1] if len(args)>1 else "Mean",
                                  interval_hours=native_interval_hours(df))
         if reference:note+=" "+reference
-        note+=" Classes are disjoint; "+("percentages use valid observations per period." if args[0]=="Percentage" else
+        if not family.startswith(("Temperature","Humidity")):note+=" Classes are disjoint; "+("percentages use valid observations per period." if args[0]=="Percentage" else
             f"complete days use the {str(args[1]).lower()} statistic." if args[0]=="Days" and len(args)>1 else "class hours retain physical observation duration.")
     if route=="occurrence" and column=="diffuse_radiation_fraction_pct" and args and args[0]=="Days":
         note+=" Complete days with positive GHI and complete coincident daylight DHI define the daily fraction statistic."

@@ -23,7 +23,7 @@ CALLBACKS={
 }
 FIGURE={
     "epw_climate_analyzer/i18n/design.py":"a77e58d97d2895b39f4a96c43d8d9523db3af29a",
-    "epw_climate_analyzer/i18n/formatting.py":"1a03484946ca72bf547a38150b3875b69ffc992d",
+    "epw_climate_analyzer/i18n/formatting.py":"ccebaea58b8b9d19d6a29423b564d35ab937521d",
     "tests/test_i18n_design.py":"265b350ac0008575d3bc28c65cf8b67573902801",
 }
 FIGURE_EXPRESSION="fig.update_xaxes(ticktext=[format_date(pd.Timestamp(v), locale=locale, include_year=True) for v in axis.tickvals])"

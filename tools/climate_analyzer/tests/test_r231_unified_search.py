@@ -226,9 +226,21 @@ class R231(unittest.TestCase):
             for label in retired:
                 self.assertNotIn(label,source,msg=script.name)
         for name in ("interannual_overlay_browser_smoke.mjs","pr83_visual_walkthrough_core.mjs",
-                     "pr83_visual_walkthrough.mjs","pr98_geosphere_request_fast_smoke.mjs",
-                     "geosphere_precip_snow_live_smoke.mjs"):
-            self.assertIn("await selectUnifiedGeoSphere(",(deployment/name).read_text(encoding="utf-8"))
+                     "pr83_visual_walkthrough.mjs","pr83_monthly_selected_load_smoke.mjs"):
+            source=(deployment/name).read_text(encoding="utf-8")
+            self.assertIn("await openRequest(",source,msg=name)
+            self.assertNotIn("'GeoSphere dataset'",source,msg=name)
+        native=(deployment/"r248_native_geosphere_browser.mjs").read_text(encoding="utf-8")
+        self.assertIn("await selectUnifiedGeoSphere(",native)
+        aliases={"pr98_geosphere_request_fast_smoke.mjs":"pr98_geosphere_request_fast_smoke_v2.mjs",
+                 "geosphere_precip_snow_live_smoke.mjs":"pr83_precip_snow_live_smoke.mjs"}
+        for name,target in aliases.items():
+            source=(deployment/name).read_text(encoding="utf-8")
+            self.assertIn(target,source)
+            self.assertNotIn("'GeoSphere dataset'",source)
+        precip=(deployment/"pr83_precip_snow_live_smoke.mjs").read_text(encoding="utf-8")
+        self.assertIn("await openRequest(",precip)
+        self.assertIn("await activateRequest(",precip)
 
     def test_keyboard_render_keeps_equivalent_result_nodes(self):
         html=(Path(__file__).resolve().parents[1]/"epw_climate_analyzer"/"geographic_component"/"index.html").read_text(encoding="utf-8")
@@ -244,11 +256,18 @@ class R231(unittest.TestCase):
                          'dataRows.length>0', 'candidates.length===1', 'el===old'):
             self.assertIn(required,helper)
         for name in ("pr83_visual_walkthrough_core.mjs","pr83_monthly_selected_load_smoke.mjs",
-                     "pr98_geosphere_request_fast_smoke_v2.mjs","pr98_geosphere_request_fast_smoke.mjs",
                      "pr83_visual_walkthrough.mjs"):
             source=(deployment/name).read_text(encoding="utf-8")
-            self.assertIn("waitForMonthlyEditor(",source,msg=name)
+            self.assertIn("await openRequest(",source,msg=name)
+            self.assertIn("await selection(",source,msg=name)
             self.assertNotIn("tables.last()",source,msg=name)
+        self.assertIn("pr98_geosphere_request_fast_smoke_v2.mjs",(deployment/"pr98_geosphere_request_fast_smoke.mjs").read_text(encoding="utf-8"))
+        native=(deployment/"r248_native_geosphere_browser.mjs").read_text(encoding="utf-8")
+        for required in ("_table_receipt", "x.selected.includes(code)", "_row_", "input[type=checkbox]", "x.selected.length===0", "_r235a_request_receipt"):
+            self.assertIn(required,native)
+        current=(deployment/"pr98_geosphere_request_fast_smoke_v2.mjs").read_text(encoding="utf-8")
+        for required in ("await rejectEmpty(page,monthly)", "await clear(page,monthly)", "await selection(page,monthly,required)", "await selection(page,hourly,[])"):
+            self.assertIn(required,current)
         fixture=(deployment/"r231_monthly_editor_browser_test.mjs").read_text(encoding="utf-8")
         self.assertIn("assert.rejects(waitForMonthlyEditor",fixture)
         self.assertIn("old.replaceWith(fresh)",fixture)
@@ -261,12 +280,16 @@ class R231(unittest.TestCase):
                          "Current climate: ", "Data source details", "Climate overview",
                          "Activated provider parameters mismatch", "No actual monthly measurement request"):
             self.assertIn(required,helper)
-        for name in ("pr98_geosphere_request_fast_smoke_v2.mjs","pr83_visual_walkthrough_core.mjs"):
-            source=(deployment/name).read_text(encoding="utf-8")
-            self.assertIn("await submitAndVerifyMonthlyActivation(page,",source)
-        source=(deployment/"pr98_geosphere_request_fast_smoke_v2.mjs").read_text(encoding="utf-8")
-        self.assertIn("toggledFromFreshBaseline:true",source)
-        self.assertNotIn("if (state.load === 'true') return state;",source)
+        source=(deployment/"pr83_visual_walkthrough_core.mjs").read_text(encoding="utf-8")
+        self.assertIn("await activateMonthly(page,",source)
+        current=(deployment/"pr98_geosphere_request_fast_smoke_v2.mjs").read_text(encoding="utf-8")
+        self.assertIn("await activateMonthly(page,",current)
+        self.assertIn("await clear(page,monthly);await rejectEmpty(page,monthly)",current)
+        native=(deployment/"r248_native_geosphere_browser.mjs").read_text(encoding="utf-8")
+        for required in ("_load button').click()", "x.phase==='success'", "activation.binding.collection",
+                         "activation.binding.fields.map", "verifyMonthlyRequestReferences(activation.source_reference",
+                         "activation.rows>0", "_r248_activation_receipt"):
+            self.assertIn(required,native)
 
     def test_native_monthly_activation_and_fixed_fixture_interval(self):
         deployment=Path(__file__).resolve().parents[3]/"deployment"
@@ -279,8 +302,21 @@ class R231(unittest.TestCase):
         source=(deployment/"pr98_geosphere_request_fast_smoke_v2.mjs").read_text(encoding="utf-8")
         self.assertIn("FIXED_START = '2020-01-01'",source)
         self.assertIn("FIXED_END = '2025-12-31'",source)
-        self.assertIn("startDate:FIXED_START,endDate:FIXED_END",source)
-        self.assertIn("await setDate(page,'From date (UTC)',FIXED_START)",source)
+        self.assertIn("await activateMonthly(page,monthly,id,required,FIXED_START,FIXED_END)",source)
+        native=(deployment/"r248_native_geosphere_browser.mjs").read_text(encoding="utf-8")
+        for required in ("await dateInput(page,prefix,'from',start)", "await dateInput(page,prefix,'through',end)",
+                         "x.from===start&&x.through===end", "activation.binding.request_start_utc",
+                         "activation.binding.request_end_exclusive_utc", "startDate:start,endDate:end"):
+            self.assertIn(required,native)
+
+    def test_native_filter_popup_transaction_is_shared(self):
+        deployment=Path(__file__).resolve().parents[3]/"deployment"
+        native=(deployment/"r248_native_controls.mjs").read_text(encoding="utf-8")
+        for required in ("closeNativePopup(scope)", "aria-expanded", "press('Escape'", "option.click(", "selected().waitFor", "removeNativeMultiselect"):
+            self.assertIn(required,native)
+        browser=(Path(__file__).resolve().parents[1]/"scripts/r229_browser.mjs").read_text(encoding="utf-8")
+        for required in ("await selectNativeMultiselect(p,key,l,value)", "await closeNativePopup(p)", "await removeNativeMultiselect", "singleton.available"):
+            self.assertIn(required,browser)
 
     def test_locale_keys(self):
         for locale in ("en","de","es","ru"):

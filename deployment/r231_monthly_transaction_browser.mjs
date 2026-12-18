@@ -17,14 +17,14 @@ function utcMillis(value){
   return Date.parse(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(stamp)?stamp:stamp+'Z');
 }
 
-export function verifyMonthlyRequestReferences(references,{stationId,parameters,startDate,endDate}){
+export function verifyMonthlyRequestReferences(references,{stationId,parameters,startDate,endDate,resource='klima-v2-1m'}){
   const wanted=[...new Set(parameters.map(String))].sort();
   if(!wanted.length)throw Error('No expected provider parameters');
   const records=[];
   for(const reference of [...new Set(references)]){
     let url;
     try{url=new URL(reference);}catch{continue;}
-    if(!url.pathname.split('/').includes('klima-v2-1m'))continue;
+    if(!url.pathname.split('/').includes(resource))continue;
     if(!url.searchParams.has('station_ids')||!url.searchParams.has('parameters'))continue;
     if(url.protocol!=='https:'||url.hostname!=='dataset.api.hub.geosphere.at')
       throw Error('Unexpected monthly provider request endpoint: '+reference);

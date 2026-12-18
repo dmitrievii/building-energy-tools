@@ -1,6 +1,5 @@
-import { submitAndVerifyMonthlyActivation } from './r231_monthly_transaction_browser.mjs';
-import { waitForMonthlyEditor } from './r231_monthly_editor_browser.mjs';
-import { selectUnifiedGeoSphere } from './r231_geosphere_browser.mjs';
+import { openRequest,selection,selectCode,activateMonthly } from './r248_native_geosphere_browser.mjs';
+import { nativeSelected,selectNativeSingle } from './r248_native_controls.mjs';
 import { clickGroupedNavigation } from './r219_navigation.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -130,142 +129,6 @@ async function selectVisibleOption(page, frame, controlLabel, predicate, timeout
   throw new Error(`Could not select ${controlLabel}; last options: ${last.join(' | ')}`);
 }
 
-async function chooseSource(page) {
-  const started = performance.now();
-  while (performance.now() - started < 60000) {
-    const frame = await appFrame(page, 'Climate Analyzer', 10000);
-    for (const candidate of [
-      frame.getByRole('radio', { name: /^(Measured Climate|GeoSphere Austria)$/ }).last(),
-      frame.getByText(/^(Measured Climate|GeoSphere Austria)$/).last(),
-      frame.locator('label').filter({ hasText: /^(Measured Climate|GeoSphere Austria)$/ }).last(),
-    ]) {
-      if (!(await candidate.count().catch(() => 0))) continue;
-      try {
-        await candidate.click({ force: true, timeout: 5000 });
-        return await appFrame(page, 'Find measured climate data', 15000);
-      } catch {}
-    }
-    await sleep(300);
-  }
-  throw new Error('Could not select GeoSphere Austria.');
-}
-
-async function selectDataset(page) {
-  const started = performance.now();
-  while (performance.now() - started < 60000) {
-    const frame = await appFrame(page, 'Climate Analyzer', 5000);
-    const control = await combo(frame, 'GeoSphere dataset', 5000);
-    const text = await bodyText(frame);
-    if ((await rendered(control)).includes('1 month') && text.includes('Selected resource: klima-v2-1m')) return frame;
-    await control.click({ timeout: 5000 }).catch(() => {});
-    const option = await visibleOption(page, frame, (value) => value.includes('1 month'));
-    if (option) await option.click({ timeout: 8000 }).catch(() => {});
-    await sleep(500);
-  }
-  throw new Error('Could not commit klima-v2-1m.');
-}
-
-async function selectStation(page) {
-  const frame=await appFrame(page,'Selected station',60000);
-  await selectUnifiedGeoSphere(frame,fixture.station_id,fixture.station_name);
-  return appFrame(page,'Measured variables to load',60000);
-}
-async function variableEditor(page) {
-  return waitForMonthlyEditor(page);
-}
-async function resetEditor(page) {
-  let current = await variableEditor(page);
-  await current.editor.locator('.dvn-scroller').first().evaluate((node) => {
-    node.scrollLeft = 0;
-    node.scrollTop = 0;
-    node.dispatchEvent(new Event('scroll', { bubbles: true }));
-  }).catch(() => {});
-  await sleep(500);
-  return variableEditor(page);
-}
-
-async function providerState(page, provider) {
-  const label = PROVIDER_LABELS[provider];
-  if (!label) throw new Error(`No monthly label mapping for provider ${provider}.`);
-
-  let current = await resetEditor(page);
-  let lastScrollTop = -1;
-  for (let scan = 0; scan < 40; scan += 1) {
-    const rows = current.editor.locator('[role="grid"] tr[role="row"]');
-    const count = await rows.count().catch(() => 0);
-    for (let i = 0; i < count; i += 1) {
-      const row = rows.nth(i);
-      const texts = (await row.locator('[role="gridcell"]').allTextContents().catch(() => []))
-        .map((value) => value.replace(/\s+/g, ' ').trim());
-      if (!texts.includes(label)) continue;
-
-      const ariaRowIndex = Number(await row.getAttribute('aria-rowindex'));
-      if (!Number.isFinite(ariaRowIndex) || ariaRowIndex < 2) {
-        throw new Error(`Invalid row index for provider ${provider}: ${ariaRowIndex}`);
-      }
-      const load = String(
-        await row.locator('[role="gridcell"][aria-colindex="1"]').first().textContent().catch(() => ''),
-      ).trim().toLowerCase();
-      return { ...current, load, dataIndex: ariaRowIndex - 2 };
-    }
-
-    const scroll = await current.editor.locator('.dvn-scroller').first().evaluate((node) => {
-      const before = node.scrollTop;
-      const max = Math.max(0, node.scrollHeight - node.clientHeight);
-      const step = Math.max(80, Math.floor(node.clientHeight * 0.75));
-      node.scrollTop = Math.min(max, before + step);
-      node.dispatchEvent(new Event('scroll', { bubbles: true }));
-      return { before, after: node.scrollTop };
-    }).catch(() => null);
-    if (!scroll || scroll.after <= scroll.before || scroll.after === lastScrollTop) break;
-    lastScrollTop = scroll.after;
-    await sleep(350);
-    current = await variableEditor(page);
-  }
-  throw new Error(`Provider ${provider} (${label}) not visible while scanning the monthly variable editor.`);
-}
-
-async function navigateLoadCell(page, state, provider) {
-  const expected = `glide-cell-0-${state.dataIndex}`;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    const current = await resetEditor(page);
-    const box = await current.canvas.boundingBox().catch(() => null);
-    if (!box) continue;
-    await current.canvas.click({
-      position: { x: Math.min(box.width - 10, box.width * 0.55), y: Math.min(box.height - 10, 52) },
-      force: true,
-      timeout: 5000,
-    }).catch(() => {});
-    await current.canvas.focus();
-    await page.keyboard.press('Control+Home');
-    await sleep(200);
-
-    const selected = current.editor.locator('[role="gridcell"][aria-selected="true"]').first();
-    if (await selected.getAttribute('data-testid').catch(() => null) !== 'glide-cell-0-0') continue;
-    for (let row = 0; row < state.dataIndex; row += 1) await page.keyboard.press('ArrowDown');
-    await sleep(200);
-    if (await selected.getAttribute('data-testid').catch(() => null) === expected) return;
-  }
-  throw new Error(`Could not address Load cell for ${provider}.`);
-}
-
-async function selectProvider(page, provider) {
-  // This walkthrough starts from the product contract's fresh empty-selection
-  // state. Glide's accessibility text for a boolean cell can lag the canvas and
-  // report "true" even while the visible checkbox is empty. Do not use that
-  // shadow text as permission to skip the real user interaction: address the
-  // Load cell and toggle it exactly once from the known-fresh baseline.
-  const state = await providerState(page, provider);
-  await navigateLoadCell(page, state, provider);
-  await page.keyboard.press('Space');
-  await sleep(500);
-  return {
-    ...state,
-    accessibilityStateBeforeToggle: state.load,
-    toggledFromFreshBaseline: true,
-  };
-}
-
 async function screenshot(page, name) {
   await page.screenshot({ path: path.join(OUT_DIR, name), fullPage: true });
 }
@@ -280,6 +143,7 @@ async function selectAnalysis(page, name) {
   const frame = await appFrame(page, 'Analysis type', 30000);
   const control = await combo(frame, 'Analysis type', 30000);
   await control.click({ timeout: 10000 });
+  if(!await visibleOption(page,frame,text=>text===name))await control.press('ArrowDown');
   const started = performance.now();
   while (performance.now() - started < 15000) {
     const option = await visibleOption(page, frame, (text) => text === name);
@@ -316,79 +180,106 @@ try {
   page.on('console', (message) => { if (message.type() === 'error') report.console_errors.push(message.text()); });
 
   await page.goto(TARGET_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  await chooseSource(page);
-  await selectDataset(page);
-  await selectStation(page);
+  const id=String(fixture.station_id);
+  const prefix=await openRequest(page,id,'klima-v2-1m','Monthly');
+  const initial=await selection(page,prefix,[]);
+  report.checks.required_variables_available=REQUIRED.every(code=>initial.rows.some(row=>row.code===code));
+  report.checks.native_editor_visible=await page.locator('.st-key-'+prefix+'_variables__i18n_en').isVisible();
+  await screenshot(page,'01-monthly-core-source.png');
+  for(const code of REQUIRED)await selectCode(page,prefix,code);
+  report.checks.required_core_variable_toggles=await selection(page,prefix,REQUIRED);
+  await screenshot(page,'02-monthly-core-selected.png');
+  report.checks.monthly_transaction=await activateMonthly(page,prefix,id,REQUIRED,'2020-01-01','2025-12-31');
+  report.checks.required_core_variables_selected=true;
+  report.checks.one_click_load_activated_dataset=true;
 
-  // A Streamlit fragment emits deltas incrementally. Seeing the Parameter-set
-  // radio is not proof that the request form and DataEditor have completed their
-  // render. Wait for the form heading that is emitted after both dates before
-  // taking the visual/DOM contract snapshot.
-  const {frame:sourceFrame}=await waitForMonthlyEditor(page);
-  const sourceText = await bodyText(sourceFrame);
-  report.checks.parameter_set_core = sourceText.includes('Core variables');
-  report.checks.monthly_context_once = (sourceText.match(/About this GeoSphere monthly dataset/g) || []).length === 1;
-  report.checks.core_editor_visible = sourceText.includes('Measured variables to load');
-  await screenshot(page, '01-monthly-core-source.png');
+  // Native monthly Overview is a source-record coverage view, not an EPW
+  // typical-year climate overview. Check the real qualified presentation.
+  const overview=await nav(page,'Summary — Overview','Requested observation coverage');
+  await overview.getByRole('heading',{name:'Available reference periods',exact:true}).waitFor({state:'visible',timeout:30000});
+  await overview.getByRole('button',{name:'Download native CSV',exact:true}).waitFor({state:'visible',timeout:30000});
+  report.checks.native_monthly_coverage=true;
+  await screenshot(page,'03-monthly-overview.png');
 
-  // GeoSphere selection is intentionally opt-in. Exercise the same three Core
-  // variables used by the selected-load browser smoke. The boolean accessibility
-  // shadow is diagnostic only; each visible Load cell is physically toggled once
-  // from the fresh empty-selection baseline.
-  const toggleEvidence = {};
-  for (const provider of REQUIRED) {
-    const state = await selectProvider(page, provider);
-    toggleEvidence[provider] = {
-      label: PROVIDER_LABELS[provider],
-      accessibility_before_toggle: state.accessibilityStateBeforeToggle,
-      data_index: state.dataIndex,
-      toggled_from_fresh_baseline: state.toggledFromFreshBaseline,
-    };
+  const temp=await nav(page,'Climate — Temperature','Temperature and extremes');
+  let text=await bodyText(temp);
+  report.checks.temperature_threshold_sliders_hidden=!text.includes('Heating threshold [°C]')&&!text.includes('Cooling threshold [°C]');
+  const temperature=temp.locator('.st-key-_r235b_science_receipt').filter({visible:true});
+  await temperature.getByText(/tl_mittel\s*\|\s*dry_bulb_temperature_c.*monthly/).waitFor({state:'visible',timeout:60000});
+  report.checks.temperature_native_field=(await temperature.innerText()).trim();
+  await screenshot(page,'04-monthly-temperature.png');
+
+  const humidity=await nav(page,'Climate — Moisture & psychrometrics','Humidity and psychrometrics');
+  // The canonical scientific contract requires coincident proven hourly
+  // windows for psychrometric mean-state calculations. Monthly statistics
+  // must remain native and must not admit that hourly-only mode.
+  const analysis=await combo(humidity,'Analysis type',30000);
+  if(!await analysis.isDisabled()||!(await rendered(analysis)).includes('Humidity variable explorer')){
+    throw new Error('Monthly humidity analysis did not enforce the sole admitted native mode');
   }
-  report.checks.required_core_variable_toggles = toggleEvidence;
-
-  const loadFrame = await appFrame(page, 'Measured variables to load', 30000);
-  const load = loadFrame.getByRole('button', { name: 'Load measured GeoSphere interval', exact: true }).first();
-  if (!(await load.count().catch(() => 0))) throw new Error('Load button missing after explicit Core selection.');
-  await load.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
-  await sleep(700);
-  await screenshot(page, '02-monthly-core-selected.png');
-  report.checks.monthly_transaction=await submitAndVerifyMonthlyActivation(page,{
-    stationId:fixture.station_id,stationName:fixture.station_name,parameters:REQUIRED
-  });
-  // Only the successful provider-load transition proves that the three staged
-  // checkbox edits reached Python. Do not mark selection success before this.
-  report.checks.required_core_variables_selected = true;
-  report.checks.one_click_load_activated_dataset = true;
-
-  await nav(page, 'Summary — Overview', 'Climate overview');
-  await screenshot(page, '03-monthly-overview.png');
-
-  await nav(page, 'Climate — Temperature', 'Temperature and extremes');
-  let text = await bodyText(await appFrame(page, 'Temperature and extremes', 30000));
-  report.checks.temperature_threshold_sliders_hidden = !text.includes('Heating threshold [°C]') && !text.includes('Cooling threshold [°C]');
-  report.checks.dew_point_in_temperature = text.includes('Dew-point temperature');
-  await screenshot(page, '04-monthly-temperature.png');
-
-  if (text.includes('Ground temperature')) {
-    await selectAnalysis(page, 'Ground temperature');
-    await appFrame(page, 'Ground temperature', 30000);
-    await screenshot(page, '05-monthly-ground-temperature.png');
+  const receipt=humidity.locator('.st-key-_r235b_science_receipt').filter({visible:true});
+  await receipt.waitFor({state:'visible',timeout:60000});
+  // Bind to the actual canonical field widget, not a generic first combobox.
+  const fieldWidget=humidity.locator('[class*="st-key-r237_field_Humidity"][class*="__i18n_en"]').filter({visible:true});
+  await fieldWidget.waitFor({state:'visible',timeout:30000});
+  const fields=[
+    {code:'rf_mittel',quantity:'relative_humidity_pct',label:'Relative humidity',chartLabel:'Relative humidity',min:0,max:100},
+    {code:'p',quantity:'geosphere_native_monthly_p',label:'Station air pressure — mean',chartLabel:'Station air pressure — mean',unit:'hPa',min:300,max:1200},
+  ];
+  // Qualify forward and reverse transitions so a stale RH chart cannot
+  // accidentally satisfy a pressure selection (or vice versa).
+  for(const field of [...fields,fields[0]]){
+    const pattern=new RegExp('^'+field.code+'\\s*\\|\\s*'+field.quantity+'\\s*\\|[^|]*\\|\\s*monthly\\s*\\|\\s*series$');
+    const selected=()=>nativeSelected(fieldWidget,field.label);
+    if(!pattern.test((await receipt.innerText()).trim())||!await selected()){
+      await selectNativeSingle(page,fieldWidget,field.label);
+    }
+    const proof=await page.waitForFunction(({code,quantity,label,chartLabel,unit,min,max,expectedCount})=>{
+      const visible=e=>e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
+      const receipts=[...document.querySelectorAll('.st-key-_r235b_science_receipt')].filter(visible);
+      if(receipts.length!==1)return false;
+      const parts=receipts[0].innerText.trim().split('|').map(v=>v.trim());
+      if(parts[0]!==code||parts[1]!==quantity||parts[3]!=='monthly'||parts[4]!=='series')return false;
+      const graphs=[...document.querySelectorAll('[data-testid="stPlotlyChart"] .js-plotly-plot')].filter(g=>visible(g)&&g._fullLayout&&g.data?.length);
+      if(graphs.length!==1)return false;
+      const g=graphs[0],title=String(g._fullLayout.title?.text||'').replace(/<\/?b>/gi,'').trim();
+      if(!title.startsWith('Humidity: '+chartLabel+' · Native · '))return false;
+       if(unit&&String(g._fullLayout.yaxis?.title?.text||'').trim()!==unit)return false;
+       if(code==='p'&&parts[2]!=='provider_reference_value')return false;
+      // Plotly 6 can publish typed arrays instead of plain JS arrays.
+      const unpack=y=>{
+        if(Array.isArray(y)||ArrayBuffer.isView(y))return Array.from(y);
+        if(y?.bdata&&y?.dtype){
+          const types={f8:Float64Array,f4:Float32Array,i1:Int8Array,u1:Uint8Array,i2:Int16Array,u2:Uint16Array,i4:Int32Array,u4:Uint32Array};
+          const T=types[y.dtype];if(!T)return [];
+          const bytes=Uint8Array.from(atob(y.bdata),c=>c.charCodeAt(0));
+          return Array.from(new T(bytes.buffer));
+        }
+        return [];
+      };
+      const traces=g._fullData?.length?g._fullData:g.data;
+      if(!traces.some(t=>(t.type||'scatter')==='scatter'||t.type==='scattergl'))return false;
+      const values=traces.flatMap((t,i)=>{const a=unpack(t.y);return a.length?a:unpack(g.data[i]?.y);})
+        .filter(y=>y!=null&&Number.isFinite(Number(y))).map(Number);
+      if(values.length!==expectedCount||values.some(y=>y<min||y>max))return false;
+      return {receipt:receipts[0].innerText.trim(),title,count:values.length,min:Math.min(...values),max:Math.max(...values)};
+    },{...field,expectedCount:field.code==='p'?fixture.measured_station_pressure_months:fixture.valid_relative_humidity_months},{timeout:60000});
+    const result=await proof.jsonValue();await proof.dispose();
+    const deadline=Date.now()+15000;
+    while(!await selected()&&Date.now()<deadline)await sleep(200);
+    if(!await selected())throw Error('Field receipt and chart disagree with native control: '+field.code);
+    report.checks['native_'+field.code]=result.receipt;
+    report.checks['chart_'+field.code]=result;
+    await screenshot(page,'06-monthly-'+field.code+'.png');
   }
-
-  await nav(page, 'Climate — Moisture & psychrometrics', 'Humidity and psychrometrics');
-  text = await bodyText(await appFrame(page, 'Humidity and psychrometrics', 30000));
-  report.checks.station_pressure_in_humidity = text.includes('Station pressure');
-  await selectAnalysis(page, 'Psychrometric chart');
-  await appFrame(page, 'Psychrometric axes', 30000);
-  await screenshot(page, '06-monthly-psychrometric.png');
+  report.checks.monthly_reverse_selection=true;
+  report.checks.hourly_psychrometric_mode_excluded=true;
 
   await nav(page, 'Explore — Time series & overlay', 'Time series');
   await screenshot(page, '07-monthly-overlay.png');
 
-  if (!report.checks.parameter_set_core) throw new Error('Core variables parameter set is not visible.');
-  if (!report.checks.monthly_context_once) throw new Error('Monthly context is duplicated or missing.');
-  if (!report.checks.core_editor_visible) throw new Error('Monthly variable editor is not visible.');
+  if (!report.checks.required_variables_available) throw new Error('Required monthly fields missing.');
+  if (!report.checks.native_editor_visible) throw new Error('Native monthly variable table missing.');
   if (!report.checks.required_core_variables_selected) throw new Error('Required Core variables were not committed through the provider load.');
   if (!report.checks.one_click_load_activated_dataset) throw new Error('One-click monthly Load did not activate the dataset.');
   if (!report.checks.temperature_threshold_sliders_hidden) throw new Error('Threshold-only temperature sliders leaked into the default Temperature view.');
@@ -396,7 +287,16 @@ try {
   report.success = true;
 } catch (error) {
   report.error = String(error?.stack || error);
-  if (page) await screenshot(page, '99-failure.png').catch(() => {});
+  if (page) {
+    report.failure_state={body:(await page.locator('body').innerText().catch(()=>'' )).slice(0,20000),
+      options:await page.getByRole('option').allTextContents().catch(()=>[]),
+      receipts:await page.locator('.st-key-_r235b_science_receipt').allInnerTexts().catch(()=>[]),
+      fieldControls:await page.locator('[class*="st-key-r237_field_Humidity"]').evaluateAll(els=>els.map(e=>e.outerHTML.slice(0,12000))).catch(()=>[]),
+      plots:await page.locator('[data-testid="stPlotlyChart"] .js-plotly-plot').evaluateAll(gs=>gs.map(g=>({
+        title:g._fullLayout?.title?.text,axes:[g._fullLayout?.xaxis?.title?.text,g._fullLayout?.yaxis?.title?.text],
+        traces:(g._fullData||g.data||[]).map(t=>({type:t.type,yLength:t.y?.length,yDtype:t.y?.dtype}))}))).catch(()=>[])};
+    await screenshot(page, '99-failure.png').catch(() => {});
+  }
   process.exitCode = 1;
 } finally {
   await fs.writeFile(path.join(OUT_DIR, 'visual-walkthrough-core.json'), JSON.stringify(report, null, 2));

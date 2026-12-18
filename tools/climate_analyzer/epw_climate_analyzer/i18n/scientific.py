@@ -4,9 +4,9 @@ No English prose parsing and no scientific calculation changes.
 """
 from .translator import tr
 from .formatting import format_number
-from .explorer import label, calendar_label
+from .explorer import label, calendar_label, ATMOSPHERIC_COLUMNS, GROUND_TEMPERATURE_DEPTHS
 
-TEMPERATURE_COLUMNS = frozenset(("dry_bulb_temperature_c","dry_bulb_temperature_min_c","dry_bulb_temperature_max_c"))
+TEMPERATURE_COLUMNS = frozenset(("dry_bulb_temperature_c","dry_bulb_temperature_min_c","dry_bulb_temperature_max_c")) | frozenset(GROUND_TEMPERATURE_DEPTHS)
 MOISTURE_TEMPERATURES = frozenset(("dew_point_temperature_c","wet_bulb_temperature_c"))
 HUMIDITY_COLUMNS = frozenset(("relative_humidity_pct","humidity_ratio_g_kg","moist_air_enthalpy_kj_kg","specific_volume_m3_kg","moist_air_density_kg_m3","atmospheric_station_pressure_pa"))
 NARRATIVE_LOCALE = "ige_i18n_interpretation_locale"
@@ -17,16 +17,19 @@ def admitted_locale(df, column, route, locale, fig=None):
     from .solar_explorer import SOLAR_COLUMNS
     from .sky import SKY_COLUMNS
     from .precipitation_explorer import PRECIP_COLUMNS
-    if locale == "en" or column not in TEMPERATURE_COLUMNS | MOISTURE_TEMPERATURES | HUMIDITY_COLUMNS | WIND_COLUMNS | SOLAR_COLUMNS | SKY_COLUMNS | PRECIP_COLUMNS:
+    if locale == "en" or column not in TEMPERATURE_COLUMNS | MOISTURE_TEMPERATURES | HUMIDITY_COLUMNS | WIND_COLUMNS | SOLAR_COLUMNS | SKY_COLUMNS | PRECIP_COLUMNS | ATMOSPHERIC_COLUMNS.keys():
         return "en"
-    if str(df.attrs.get("canonical_native_resolution","")).lower()=="monthly":
-        return locale if route=="Time series / Profile" else "en"
+    # Language admission never changes the chart capability or data cadence.
     return locale if route in ("Time series / Profile","Heat map","Duration curve","Histogram",
         "Monthly boxplot","Monthly violin plot","Typical daily profile","Monthly occurrence classes",
         "Ridgeline plot","Amplitude") else "en"
 
 
 def quantity_label(column, locale):
+    if column in GROUND_TEMPERATURE_DEPTHS:
+        return tr("quantity.ground_temperature_depth",locale=locale,depth=format_number(float(GROUND_TEMPERATURE_DEPTHS[column]),locale=locale,decimals=2))
+    if column in ATMOSPHERIC_COLUMNS:
+        return tr(ATMOSPHERIC_COLUMNS[column][2],locale=locale)
     from .precipitation_explorer import COLUMNS as PRECIP_KEYS
     if column in PRECIP_KEYS:return tr(PRECIP_KEYS[column],locale=locale)
     from .solar_explorer import KEYS
@@ -44,6 +47,30 @@ def quantity_label(column, locale):
          "wind_speed_m_s":"quantity.wind_speed","wind_direction_deg":"quantity.wind_direction",
          "wind_gust_speed_m_s":"wind.gust_speed","wind_gust_direction_deg":"wind.gust_direction"}.get(column)
     return tr(key,locale=locale) if key else column
+
+
+def source_statistics(df,column,locale,*,unit=None):
+    """Describe available native records; never reinterpret calendar values as hours.
+
+    Scalar arithmetic statistics are explicitly identified as unweighted source
+    statistics. Circular wind directions retain their separate physical contract.
+    """
+    import numpy as np
+    import pandas as pd
+    from ..climate_model import aggregation_semantics_for
+    from ..p66_catalogue import UNITS
+    q=quantity_label(column,locale)
+    values=pd.to_numeric(df[column],errors="coerce").replace([np.inf,-np.inf],np.nan).dropna()
+    circular=aggregation_semantics_for(column) in ("circular mean","paired max direction")
+    if circular:values=values[values.between(0,360)]
+    if values.empty:return tr("finding.source.empty",locale=locale,quantity=q)
+    count=hours(len(values),locale)
+    if circular:return tr("finding.source.monthly_direction",locale=locale,quantity=q,count=count)
+    u=unit if unit is not None else (ATMOSPHERIC_COLUMNS[column][1] if column in ATMOSPHERIC_COLUMNS else UNITS.get(column,""))
+    note=tr("finding.source.scalar_summary",locale=locale,quantity=q,count=count,mean=number(values.mean(),locale),low=number(values.min(),locale),high=number(values.max(),locale),unit=u)
+    if str(df.attrs.get("canonical_native_resolution","")).lower()=="monthly":
+        note+=" "+tr("finding.source.monthly_scope",locale=locale)
+    return note
 
 
 def moisture_context(df,column,locale):

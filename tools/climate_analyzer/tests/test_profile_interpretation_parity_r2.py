@@ -52,7 +52,9 @@ class ProfileInterpretationParityTests(unittest.TestCase):
                      "°C","Observed values")
         note=profile_interpretation(df,fig,"Time series / Profile",
                                     domain="Humidity",column=DP)
-        self.assertIn("valid hourly observations",note)
+        self.assertIn(f"{df[DP].count()} valid hourly values",note)
+        self.assertIn(df[DP].idxmin().strftime("%d.%m at %H:%M"),note)
+        self.assertIn(df[DP].idxmax().strftime("%d.%m at %H:%M"),note)
         self.assertRegex(note,r"on \d{2}\.\d{2} at \d{2}:\d{2}")
         self.assertIn("P05",note)
         self.assertIn("median",note)

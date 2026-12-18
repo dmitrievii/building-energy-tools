@@ -264,13 +264,20 @@ def profile_line_chart(df,column,aggregation,title,unit,representation="Observed
     fig=go.Figure(go.Scatter(x=x,y=values,mode="lines" if len(values)>48 else "lines+markers",
               name=representation,line=dict(color=color,width=1.8),connectgaps=False,
               hovertemplate="%{x}<br>%{y:.3g} "+unit+"<extra></extra>"))
-    fig=apply_common_layout(fig,title,"Time" if aggregation in ("Hourly","Native") else "Period",unit)
+    fig=apply_common_layout(fig,title,"Time" if aggregation in ("Hourly","Native") else "Month" if aggregation=="Monthly" else "Period",unit)
     if aggregation=="Monthly" and (time_basis(df)==CALENDAR_PROFILE or not is_multiyear(df)):
         fig.update_xaxes(categoryorder="array",categoryarray=MONTH_LABELS)
     _format_profile_period(fig,df,aggregation)
     # Totals can exceed per-record physical bounds; never clip their domain.
     if representation=="Total":return fig
-    return _apply_axis_constraints(fig,column=column,y_values=values)
+    fig=_apply_axis_constraints(fig,column=column,y_values=values)
+    finite=values.dropna()
+    if len(finite)==1 and "temperature" in column:
+        point=float(finite.iloc[0])
+        pad=max(abs(point)*.05,.5)
+        fig.update_traces(marker=dict(size=10))
+        fig.update_yaxes(range=[point-pad,point+pad],autorangeoptions=dict(minallowed=point-pad,maxallowed=point+pad))
+    return fig
 
 
 def time_series_profile_chart(df,column,aggregation,title,unit,representation):
@@ -358,7 +365,7 @@ def profile_ribbon_chart(
             hovertemplate=("Mean: %{y:.2f} " + unit + "<extra></extra>") if central == "mean" else ("Sum: %{y:.2f} " + unit + "<extra></extra>"),
         )
     )
-    fig = apply_common_layout(fig, title, "Period", unit)
+    fig = apply_common_layout(fig, title, "Month" if aggregation=="Monthly" else "Period", unit)
     if _year_neutral_monthly(summary, aggregation):
         fig.update_xaxes(categoryorder="array", categoryarray=MONTH_LABELS)
     _format_profile_period(fig,df,aggregation)
@@ -388,7 +395,7 @@ def percentile_band_chart(df: pd.DataFrame, column: str, aggregation: str, title
         )
     )
     fig.add_trace(go.Scatter(x=x, y=summary["median"], mode="lines+markers", name="Median", line=dict(color=central_color, width=2.2), hovertemplate="Median: %{y:.2f} " + unit + "<extra></extra>"))
-    fig = apply_common_layout(fig, title, "Period", unit)
+    fig = apply_common_layout(fig, title, "Month" if aggregation=="Monthly" else "Period", unit)
     if _year_neutral_monthly(summary, aggregation):
         fig.update_xaxes(categoryorder="array", categoryarray=MONTH_LABELS)
     _format_profile_period(fig,df,aggregation)
