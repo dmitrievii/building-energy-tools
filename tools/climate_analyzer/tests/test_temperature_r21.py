@@ -22,8 +22,8 @@ class TemperatureR21Tests(unittest.TestCase):
         fig = go.Figure()
         fig.add_scatter(x=["Jan", "Feb"], y=[12., 28.], name="Mean")
         value = temperature_figure_interpretation(self.df, fig, "profile")
-        self.assertIn("Feb (28.0 °C)", value)
-        self.assertIn("Jan (12.0 °C)", value)
+        self.assertIn("highest in February (28.0 °C)", value)
+        self.assertIn("lowest in January (12.0 °C)", value)
         self.assertIn("seasonal envelope and passive-control priorities", value)
 
     def test_heatmap_interprets_selected_cells(self):
@@ -44,7 +44,9 @@ class TemperatureR21Tests(unittest.TestCase):
     def test_duration_is_climate_screen_only(self):
         fig = go.Figure(go.Scatter(x=[1, 2], y=[26., 10.]))
         value = temperature_figure_interpretation(self.df, fig, "duration")
-        self.assertIn("ranks", value)
+        self.assertIn("sorts valid temperatures representing 72 h", value)
+        self.assertIn("P05 = 19.0 °C", value)
+        self.assertIn("P95 = 19.0 °C", value)
         self.assertIn("P05", value)
         self.assertIn("seasonal envelope and passive-control priorities", value)
 
