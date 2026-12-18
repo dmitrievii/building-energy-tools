@@ -216,7 +216,7 @@ def design_dashboard(df,render,*,reference_df=None):
     for c in ledger:
         eligible=float(ledger[c].sum(min_count=1))
         valid=ledger[c].notna().sum()*native_interval_hours(df)
-        items.append((c,_fmt(eligible,"h",0),m("candidate_help",valid=f"{valid:g}")))
+        items.append((c,_fmt(eligible,"h",0),m("candidate_help",valid=format_number(valid,locale=get_locale(st.session_state),decimals=0,grouping=True))))
     if items:_cards(items)
     st.caption(m("degree_note",hi=f"{hi:g}",hl=f"{hl:g}",ci=f"{ci:g}",cl=f"{cl:g}"))
     if not degree.empty:
@@ -231,7 +231,7 @@ def design_dashboard(df,render,*,reference_df=None):
     for c in ledger:
         col=strategy_colours[c]
         valid=ledger[c].notna().sum()*native_interval_hours(df);total=ledger[c].sum(min_count=1)
-        note=m("candidate_note",total=f"{total:.0f}",valid=f"{valid:.0f}") if valid else m("no_candidate")
+        note=m("candidate_note",total=format_number(total,locale=get_locale(st.session_state),decimals=0,grouping=True),valid=format_number(valid,locale=get_locale(st.session_state),decimals=0,grouping=True)) if valid else m("no_candidate")
         if c=="Natural ventilation":note+=" "+m("nv_note",low=f"{t_min:g}",high=f"{t_max:g}",w=f"{w_max:g}")
         elif c=="Night flushing":note+=" "+m("night_note",cool=f"{cool:g}",hot=f"{hot:g}")
         else:note+=" "+m("solar_note")
@@ -246,7 +246,7 @@ def design_dashboard(df,render,*,reference_df=None):
             for c,col in zip(CLASSES,COLORS):
                 if c in table:fig.add_bar(x=table.index,y=table[c],name=c,marker_color=col)
             fig.update_layout(template="plotly_white",title="UTCI thermal stress · monthly",barmode="stack",yaxis_title="Valid hours")
-            _dashboard_render(render,fig,m("utci_note",factor=f"{wind_factor:g}",hours=f"{table.sum().sum():.0f}"))
+            _dashboard_render(render,fig,m("utci_note",factor=f"{wind_factor:g}",hours=format_number(table.sum().sum(),locale=get_locale(st.session_state),decimals=0,grouping=True)))
     if complete(df,T,W,"specific_volume_m3_kg"):
         if st.checkbox(m("include_loads"),value=False,key="p6_loads"):
             flow=st.number_input(m("airflow"),min_value=0.,value=1000.,step=100.,key="p6_flow")
