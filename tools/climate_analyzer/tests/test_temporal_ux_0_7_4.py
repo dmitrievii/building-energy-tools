@@ -38,7 +38,7 @@ class TemporalUx074Tests(unittest.TestCase):
         self.assertIn("2025", text)
         self.assertIn("annual mean", text)
 
-    def test_ui_uses_plain_language_percentile_labels_and_20c_cooling_limit(self) -> None:
+    def test_ui_uses_plain_language_percentile_labels_and_26c_cooling_limit(self) -> None:
         source = APP.read_text(encoding="utf-8")
         self.assertIn("Middle 90% range with median", source)
         self.assertIn("Lower 5% boundary (P05)", source)
@@ -51,7 +51,7 @@ class TemporalUx074Tests(unittest.TestCase):
         fig,_=temperature_threshold_figure(df,"Daily",mode="Nighttime hours > 20 °C (20:00–06:59)")
         self.assertAlmostEqual(float(fig.data[0].y[0]),2.)
         assert_catalog_label(self, source, "temperature.degree.cooling_limit", "Cooling limit [°C]")
-        self.assertIn('msg("temperature.degree.cooling_limit"),\n        10.0,\n        35.0,\n        20.0', source)
+        self.assertIn('msg("temperature.degree.cooling_limit"),\n        10.0,\n        35.0,\n        26.0', source)
 
 
 if __name__ == "__main__":
