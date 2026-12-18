@@ -79,7 +79,7 @@ def psych_finding(paired,high_w,high_h,caption,locale,*,show_overlay=True):
         count=format_number(len(paired),locale=locale,decimals=0,grouping=True),
         low=number(paired[W].min(),locale),high=number(paired[W].max(),locale),
         high_w=hours(high_w,locale),high_h=hours(high_h,locale)),
-        tr("finding.psych."+view,locale=locale),tr("finding.psych.overlay",locale=locale) if show_overlay else "")).strip()
+        tr("finding.psych."+view,locale=locale),tr("finding.psych.overlay",locale=locale) if show_overlay else ""))).strip()
 
 
 HUMIDITY_OPTIONS={
