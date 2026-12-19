@@ -1,6 +1,6 @@
 # R2.49 QA disposition register
 
-Baseline: 32d6121. This is an open register, not a closure certificate. Preserve existing scientific semantics unless independently disproved. Reference tests committed in R2.49A are pending CI.
+Baseline: 32d6121. This is an open register, not a closure certificate. Preserve existing scientific semantics unless independently disproved. Cumulative D5 baseline 01bd300: 22/22 workflows passed. Individual finding closure requires traceable evidence; CI success is not a blanket disposition.
 
 | ID | Subject | Engineering disposition | Evidence status |
 |---|---|---|---|
@@ -13,10 +13,10 @@ Baseline: 32d6121. This is an open register, not a closure certificate. Preserve
 | 7 | Dataset identity | Verify and correct only if deficient | Open |
 | 8 | Negative zero | Verify and correct only if deficient | Open |
 | 9 | Month wording | Verify and correct only if deficient | Open |
-| 10 | Wind classification | Verify and correct only if deficient | Reference test authored; CI pending |
-| 11 | Degree methodologies | Preserve convention; clarify where necessary | Reference test authored; CI pending |
+| 10 | Wind classification | Verify and correct only if deficient | Reference test authored; cumulative CI passed; finding-level review pending |
+| 11 | Degree methodologies | Preserve convention; clarify where necessary | Reference test authored; cumulative CI passed; finding-level review pending |
 | 12 | Number formatting | Verify and correct only if deficient | Open |
-| 13 | UTCI assumptions | Alternative solution; preserve functionality | Reference test authored; CI pending |
+| 13 | UTCI assumptions | Alternative solution; preserve functionality | Reference test authored; cumulative CI passed; finding-level review pending |
 | 14 | Provider list | Verify and correct only if deficient | Open |
 | 15 | Method identifiers | Preserve convention; clarify where necessary | Open |
 | 16 | Validation claims | Alternative solution; preserve functionality | Open |
@@ -41,7 +41,7 @@ Baseline: 32d6121. This is an open register, not a closure certificate. Preserve
 | 35 | Annual marker | Verify and correct only if deficient | Open |
 | 36 | Date formatting | Verify and correct only if deficient | Open |
 | 37 | Threshold titles | Verify and correct only if deficient | Open |
-| 38 | Night eligibility | Verify and correct only if deficient | Reference test authored; CI pending |
+| 38 | Night eligibility | Verify and correct only if deficient | Reference test authored; cumulative CI passed; finding-level review pending |
 | 39 | Cooling defaults | Preserve convention; clarify where necessary | Baseline source inspected; live verification pending |
 | 40 | Aggregation control | Verify and correct only if deficient | Baseline source inspected; live verification pending |
 | 41 | Event units | Verify and correct only if deficient | Open |
@@ -62,12 +62,29 @@ Baseline: 32d6121. This is an open register, not a closure certificate. Preserve
 | 56 | Moisture titles | Verify and correct only if deficient | Open |
 | 57 | RH inequalities | Preserve convention; clarify where necessary | Open |
 | 58 | Moisture units | Verify and correct only if deficient | Open |
-| 59 | Moisture duration | Verify and correct only if deficient | Reference test authored; CI pending |
+| 59 | Moisture duration | Verify and correct only if deficient | Reference test authored; cumulative CI passed; finding-level review pending |
 | 60 | Raw variables | Verify and correct only if deficient | Open |
 | 61 | Probability terminology | Verify and correct only if deficient | Open |
-| 62 | Condensation | Preserve convention; clarify where necessary | Reference test authored; CI pending |
+| 62 | Condensation | Preserve convention; clarify where necessary | Reference test authored; cumulative CI passed; finding-level review pending |
 | 63 | Event tables | Verify and correct only if deficient | Open |
 | 64 | Event timeline | Verify and correct only if deficient | Open |
 | 65 | Severity | Verify and correct only if deficient | Open |
 | 66 | Histogram | Preserve convention; clarify where necessary | Open |
 | 67 | Surface moisture | Verify and correct only if deficient | Open |
+
+
+## R2.49E admission gate
+
+Verified cumulative baseline: 01bd3002bf9313375dfa4d4ba20f06cac1bcad8a (22/22 workflows successful).
+
+| Residual scope | Required evidence | Status |
+|---|---|---|
+| D2 statistical consumers | Passive strategy eligibility, interannual weighting and historical wrapper inventory | Open |
+| D3 temporal operators | Optimized/canonical parity and explicit variable-duration support or documented exclusion | Open |
+| D4 event export | Empty-event provenance and severity units by quantity | Open |
+| D5 localization | Central translation catalogue and four-locale semantic/browser evidence | Open |
+| Original QA 1–67 | Individual source, correction or justified preservation, and test/visual evidence | Open |
+| Production admission | All blocking findings resolved, cumulative CI green, deployment smoke test | Not admitted |
+
+Do not infer that a finding is closed solely from the cumulative workflow result.
+Do not merge or deploy until the blocking dispositions are verified.
