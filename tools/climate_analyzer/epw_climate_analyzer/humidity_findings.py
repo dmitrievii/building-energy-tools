@@ -40,7 +40,8 @@ LABELS = {
 def numeric(df, column):
     if column not in df:
         return pd.Series(dtype=float, index=df.index)
-    return pd.to_numeric(df[column], errors="coerce").replace([np.inf, -np.inf], np.nan)
+    from .aggregations import finite_observations
+    return finite_observations(df[column], lower=0 if column in (RH,W) else None, upper=100 if column==RH else None)
 
 
 def _plotted_series(fig, preferred=None):
@@ -234,15 +235,17 @@ def humidity_figure_interpretation(
         elif comparator == "<": match = v < threshold
         elif comparator == "<=": match = v <= threshold
         else: match = v > threshold
-        n = int(match.sum())
+        from .aggregations import observation_probability
+        stats = observation_probability(match)
+        n = int(stats["exceeding"])
         hours = _duration_hours_from_count(df,n)
         if locale!="en":
             from .i18n import tr,format_number
             from .i18n.scientific import quantity_label,number,hours as fmt_hours,threshold as fmt_threshold,moisture_context
-            return tr("finding.humidity.threshold",locale=locale,quantity=quantity_label(column,locale),comparator=comparator,threshold=fmt_threshold(threshold,locale),unit=UNITS.get(column,""),hours=fmt_hours(hours,locale),share=number(100*n/len(v),locale),count=format_number(len(v),locale=locale,decimals=0,grouping=True))+" "+moisture_context(df,column,locale)
+            return tr("finding.humidity.threshold",locale=locale,quantity=quantity_label(column,locale),comparator=comparator,threshold=fmt_threshold(threshold,locale),unit=UNITS.get(column,""),hours=fmt_hours(hours,locale),share=number(100*stats['probability'],locale),count=format_number(len(v),locale=locale,decimals=0,grouping=True))+" "+moisture_context(df,column,locale)
         return (f"Selected outdoor {LABELS.get(column,column)} "
                 f"{comparator} {threshold:g} {UNITS.get(column,'')}: "
-                f"{_fmt_hours(hours)} h ({100*n/len(v):.1f}% of {len(v):,} valid records). "
+                f"{_fmt_hours(hours)} h ({100*stats['probability']:.1f}% of {len(v):,} valid records). "
                 "The percentage and hours describe the frequency of the selected atmospheric moisture condition. "+_physical_context(df,column))
 
     if kind == "scatter":
