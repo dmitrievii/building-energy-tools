@@ -331,3 +331,50 @@ def test_r249d4_daily_civil_continuity():
     result=events(pd.Series(25.,index=idx),threshold=20.,daily=True,minimum=3.)
     assert result.duration.tolist()==[3.]
     assert result.excess.tolist()==[15.]
+
+
+def test_r249d4_precipitation_spell_partition():
+    from epw_climate_analyzer.p4_extremes import wet_dry_events
+    idx=pd.date_range("2024-01-01",periods=120,freq="h")
+    df=pd.DataFrame({"liquid_precipitation_depth_mm":[([2.,1.,0.,float("nan"),0.][i//24])/24 for i in range(120)]},index=idx)
+    daily,wet,dry=wet_dry_events(df,threshold=1.)
+    assert wet.duration.tolist()==[2.]
+    assert wet.excess.tolist()==pytest.approx([1.])
+    assert dry.duration.tolist()==[1.,1.]
+    assert daily["sum"].isna().sum()==1
+
+
+def test_r249d4_freeze_thaw_gap_and_neutral_state():
+    from epw_climate_analyzer.p4_extremes import freeze_thaw_cycles
+    idx=pd.date_range("2024-01-01",periods=9,freq="h")
+    df=pd.DataFrame({"dry_bulb_temperature_c":[2.,-2.,0.,2.,-3.,float("nan"),2.,-1.,2.]},index=idx)
+    result=freeze_thaw_cycles(df)
+    assert result["Freeze-to-thaw duration [h]"].tolist()==[2.,1.]
+    assert result["Minimum air temperature [°C]"].tolist()==[-2.,-1.]
+    assert result["Antecedent wet at freeze"].isna().all()
+
+
+@pytest.mark.parametrize("column,values,threshold,expected",[
+    ("relative_humidity_pct",[90.,95.,110.,95.],90.,[2.,1.]),
+    ("wind_speed_m_s",[5.,6.,-1.,7.],5.,[2.,1.]),
+])
+def test_r249d4_multivariable_invalid_breaks(column,values,threshold,expected):
+    from epw_climate_analyzer.p4_extremes import events,valid_values,RH,V
+    column=RH if column=="relative_humidity_pct" else V
+    idx=pd.date_range("2024-01-01",periods=4,freq="h")
+    df=pd.DataFrame({column:values},index=idx)
+    result=events(valid_values(df,column),threshold=threshold,step=pd.Timedelta(hours=1))
+    assert result.duration.tolist()==expected
+    assert result.attrs["observation_population"]=={"selected":4,"valid":3,"missing":1}
+
+
+def test_r249d4_surface_saturation_boundary():
+    from epw_climate_analyzer.p4_extremes import surface_saturation_events
+    idx=pd.date_range("2024-01-01",periods=5,freq="h")
+    df=pd.DataFrame({"dew_point_temperature_c":[14.,15.,17.,float("nan"),16.]},index=idx)
+    inclusive=surface_saturation_events(df,15.)
+    strict=surface_saturation_events(df,15.,inclusive=False)
+    assert inclusive.duration.tolist()==[2.,1.]
+    assert strict.duration.tolist()==[1.,1.]
+    assert inclusive.excess.tolist()==strict.excess.tolist()==[2.,1.]
+    assert inclusive.attrs["physical_interpretation"]=="surface_saturation_opportunity"
