@@ -1907,10 +1907,16 @@ def wind_rose_chart(
     if any(column not in df.columns for column in required):
         return go.Figure().update_layout(title="No paired wind data available")
     from .aggregations import population_provenance
-    data = df[required].apply(pd.to_numeric,errors="coerce").replace([np.inf,-np.inf],np.nan).dropna()
-    data = data.loc[data[speed_column].ge(0) & data[direction_column].between(0,360)].copy()
+    from .aggregations import finite_observations
+    speed = finite_observations(df[speed_column],lower=0)
+    direction = finite_observations(df[direction_column],lower=0,upper=360)
+    calm = speed.eq(0)
+    directional = speed.gt(0) & direction.notna()
+    population = population_provenance(len(df),int((calm | directional).sum()))
+    population.update(calm=int(calm.sum()),directional=int(directional.sum()))
+    data = pd.DataFrame({speed_column:speed,direction_column:direction}).loc[directional].copy()
     if data.empty:
-        return go.Figure().update_layout(title="No paired wind data available")
+        return go.Figure().update_layout(title=title,meta={"compass_polar":True,"observation_population":population})
     direction_bin = (np.round(data[direction_column] / 22.5) * 22.5) % 360
     data["direction_sector_deg"] = direction_bin
     data["speed_bin"] = pd.cut(
@@ -1932,7 +1938,7 @@ def wind_rose_chart(
         color_discrete_map=WIND_SPEED_COLOR_MAP,
     )
     fig.update_layout(template=PLOT_TEMPLATE, margin=dict(l=40, r=20, t=70, b=45),
-                      meta={"compass_polar": True,"observation_population":population_provenance(len(df),len(data))})
+                      meta={"compass_polar": True,"observation_population":population})
     return fig
 
 
