@@ -204,3 +204,38 @@ def test_r249d_hf4_chronological_runtime_contract():
     result = chronological_period_total(pd.Series([7., 2.], index=dates[::-1]),
                                         pd.DataFrame(index=dates), "Daily")
     assert result.tolist() == [2., 7.]
+
+
+@pytest.mark.parametrize("minutes", [10, 15, 30, 60, 1440])
+def test_r249d3_conservative_resolution_reference(minutes):
+    from epw_climate_analyzer.aggregations import (
+        aggregate_sum, aggregate_summary, threshold_count_by_period,
+        threshold_observations, observation_probability, native_interval_hours,
+    )
+    idx = pd.date_range("2024-02-28", "2024-03-02", freq=f"{minutes}min", inclusive="left")
+    dt = minutes / 60.
+    warm = idx.day == 29
+    df = pd.DataFrame({"dry_bulb_temperature_c": [24. if x else 12. for x in warm],
+                       "liquid_precipitation_depth_mm": [2.*dt if x else 0. for x in warm],
+                       "global_horizontal_radiation_wh_m2": [100.*dt for _ in idx]}, index=idx)
+    df.attrs["canonical_native_interval_minutes"] = minutes
+    assert native_interval_hours(df) == pytest.approx(dt)
+    assert aggregate_sum(df, "liquid_precipitation_depth_mm", "Monthly")["sum"].sum() == pytest.approx(48.)
+    assert aggregate_sum(df, "global_horizontal_radiation_wh_m2", "Monthly")["sum"].sum() == pytest.approx(7200.)
+    daily = aggregate_summary(df, "dry_bulb_temperature_c", "Daily")
+    assert daily["mean"].tolist() == pytest.approx([12., 24., 12.])
+    condition = threshold_observations(df["dry_bulb_temperature_c"], 20.)
+    assert threshold_count_by_period(df, condition, "Monthly")["hours"].sum() == pytest.approx(24.)
+    stats = observation_probability(condition, weights=pd.Series(dt,index=idx))
+    assert stats["probability"] == pytest.approx(1/3)
+    assert stats["valid"] == pytest.approx(72.)
+
+
+def test_r249d3_nonlinear_threshold_not_recoverable_from_mean():
+    from epw_climate_analyzer.aggregations import threshold_observations, observation_probability
+    idx = pd.date_range("2024-01-01", periods=2, freq="30min")
+    fine = pd.Series([10.,30.],index=idx)
+    coarse = fine.resample("h").mean()
+    assert fine.mean() == coarse.iloc[0]
+    assert observation_probability(threshold_observations(fine,25.))["probability"] == .5
+    assert observation_probability(threshold_observations(coarse,25.))["probability"] == 0.
