@@ -40,7 +40,8 @@ LABELS = {
 def numeric(df, column):
     if column not in df:
         return pd.Series(dtype=float, index=df.index)
-    return pd.to_numeric(df[column], errors="coerce").replace([np.inf, -np.inf], np.nan)
+    from .aggregations import finite_observations
+    return finite_observations(df[column], lower=0 if column in (RH,W) else None, upper=100 if column==RH else None)
 
 
 def _plotted_series(fig, preferred=None):
@@ -121,7 +122,7 @@ def _physical_context(df, column):
 
 def humidity_figure_interpretation(
     df, fig, kind, *, column="", title="", args=(),
-    surface_c=15., airflow_m3_h=1000., target_g_kg=9., locale="en",
+    surface_c=15., airflow_m3_h=1000., target_g_kg=9., locale="en", show_overlay=True,
 ):
     """Plot-aware interpretation shared by Streamlit, the atlas, and reports."""
     kind = str(kind).lower()
@@ -142,7 +143,7 @@ def humidity_figure_interpretation(
         high_h = _duration_hours_from_count(df, int((paired[H] > 55.).sum()))
         if locale!="en":
             from .i18n.humidity import psych_finding
-            return psych_finding(paired,high_w,high_h,caption,locale)
+            return psych_finding(paired,high_w,high_h,caption,locale,show_overlay=show_overlay)
         axes = "moisture content versus enthalpy" if "i-d" in caption else "dry-bulb temperature versus moisture content"
         if "climate zone" in caption or "contour" in caption:
             view = ("The density contour encloses the selected fraction of a smoothed "
@@ -157,7 +158,7 @@ def humidity_figure_interpretation(
             f"{_fmt(paired[W].min())}–{_fmt(paired[W].max())} g/kg dry air. "
             f"{_fmt_hours(high_w)} h exceed 10 g/kg and {_fmt_hours(high_h)} h exceed 55 kJ/kg dry air. "
             + view +
-            "The bioclimatic overlays identify candidate passive strategies associated with each outdoor-air state. The overlap of zones reveals periods when several strategies can be considered."
+            ("The bioclimatic overlays identify candidate passive strategies associated with each outdoor-air state. The overlap of zones reveals periods when several strategies can be considered." if show_overlay else "")
         )
 
     if kind == "condensation":
@@ -167,7 +168,9 @@ def humidity_figure_interpretation(
                 from .i18n import tr
                 return tr("humidity.cond.empty",locale=locale)
             return "No valid outdoor dew-point values for the selected interval."
-        n = _duration_hours_from_count(df, int((dew >= float(surface_c)).sum()))
+        from .aggregations import observation_probability, threshold_observations
+        stats = observation_probability(threshold_observations(numeric(df,DP),float(surface_c),inclusive=True))
+        n = _duration_hours_from_count(df, int(stats["exceeding"]))
         if locale!="en":
             from .i18n import tr
             from .i18n.scientific import hours,threshold
@@ -188,10 +191,10 @@ def humidity_figure_interpretation(
                 from .i18n import tr
                 return tr("humidity.load.empty",locale=locale)
             return "Valid humidity ratio and dry-air specific volume are required."
-        dt = native_interval_hours(df)
-        m_dry = (float(airflow_m3_h) / paired[SV]) * dt
-        high = float((m_dry * ((paired[W] - float(target_g_kg)).clip(lower=0)) / 1000.).sum())
-        low = float((m_dry * ((float(target_g_kg) - paired[W]).clip(lower=0)) / 1000.).sum())
+        from .p3_comfort import moisture_loads
+        loads = moisture_loads(df, airflow=airflow_m3_h, target=target_g_kg)
+        high = float(loads["Dehumidification"].sum())
+        low = float(loads["Humidification"].sum())
         if locale!="en":
             from .i18n import tr,format_number
             from .i18n.scientific import number,threshold
@@ -234,15 +237,17 @@ def humidity_figure_interpretation(
         elif comparator == "<": match = v < threshold
         elif comparator == "<=": match = v <= threshold
         else: match = v > threshold
-        n = int(match.sum())
+        from .aggregations import observation_probability
+        stats = observation_probability(match)
+        n = int(stats["exceeding"])
         hours = _duration_hours_from_count(df,n)
         if locale!="en":
             from .i18n import tr,format_number
             from .i18n.scientific import quantity_label,number,hours as fmt_hours,threshold as fmt_threshold,moisture_context
-            return tr("finding.humidity.threshold",locale=locale,quantity=quantity_label(column,locale),comparator=comparator,threshold=fmt_threshold(threshold,locale),unit=UNITS.get(column,""),hours=fmt_hours(hours,locale),share=number(100*n/len(v),locale),count=format_number(len(v),locale=locale,decimals=0,grouping=True))+" "+moisture_context(df,column,locale)
+            return tr("finding.humidity.threshold",locale=locale,quantity=quantity_label(column,locale),comparator=comparator,threshold=fmt_threshold(threshold,locale),unit=UNITS.get(column,""),hours=fmt_hours(hours,locale),share=number(100*stats['probability'],locale),count=format_number(len(v),locale=locale,decimals=0,grouping=True))+" "+moisture_context(df,column,locale)
         return (f"Selected outdoor {LABELS.get(column,column)} "
                 f"{comparator} {threshold:g} {UNITS.get(column,'')}: "
-                f"{_fmt_hours(hours)} h ({100*n/len(v):.1f}% of {len(v):,} valid records). "
+                f"{_fmt_hours(hours)} h ({100*stats['probability']:.1f}% of {len(v):,} valid records). "
                 "The percentage and hours describe the frequency of the selected atmospheric moisture condition. "+_physical_context(df,column))
 
     if kind == "scatter":

@@ -192,6 +192,10 @@ def figure_to_csv_bytes(fig: Any) -> bytes:
     table = figure_to_dataframe(fig)
     if table.empty:
         return b""
+    meta = getattr(fig.layout, "meta", None)
+    if isinstance(meta, dict):
+        for key, value in meta.get("observation_population", {}).items():
+            table["population_"+key] = value
     return table.to_csv(index=False).encode("utf-8-sig")
 
 

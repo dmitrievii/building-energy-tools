@@ -73,7 +73,7 @@ def _native_interval_hours(df: pd.DataFrame, interval_minutes: float | None) -> 
         minutes = float(interval_minutes)
     except (TypeError, ValueError) as exc:
         raise ValueError("Native interval must be a positive number of minutes.") from exc
-    if minutes <= 0:
+    if not 0 < minutes < float("inf"):
         raise ValueError("Native interval must be a positive number of minutes.")
     return minutes / 60.0
 

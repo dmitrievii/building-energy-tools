@@ -99,7 +99,14 @@ export async function clickGroupedNavigation(frame,oldLabel) {
  */
 export async function waitForEpwOverview(page,idle){
   const overview=page.locator('.st-key-_r219_nav_Overview_button button').filter({visible:true});
-  await overview.waitFor({state:'visible',timeout:180000});
+  // Preserve the activation gate, but capture the actual application error
+  // instead of reporting every failed acquisition as a navigation timeout.
+  try {
+    await overview.waitFor({state:'visible',timeout:180000});
+  } catch (cause) {
+    const alerts=await page.locator('[data-testid="stAlert"], [data-testid="stException"]').filter({visible:true}).allTextContents();
+    throw new Error('EPW activation did not expose Overview; visible application diagnostics: '+JSON.stringify(alerts),{cause});
+  }
   await page.waitForFunction(()=>[...document.querySelectorAll('.st-key-_r219_nav_Overview_button button')]
     .filter(e=>e.getClientRects().length&&e.getAttribute('data-testid')==='stBaseButton-primary').length===1,
     {},{timeout:180000});

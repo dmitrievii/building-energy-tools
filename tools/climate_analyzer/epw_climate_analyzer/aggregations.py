@@ -60,7 +60,7 @@ def filter_by_months_and_hours(
 
 def _calendar_summary(df: pd.DataFrame, column: str, aggregation: str) -> pd.DataFrame:
     slot = calendar_profile_slot(pd.DatetimeIndex(df.index), aggregation)
-    values = pd.to_numeric(df[column], errors="coerce")
+    values = pd.to_numeric(df[column], errors="coerce").replace([np.inf, -np.inf], np.nan)
     temp = pd.DataFrame({"_value": values.to_numpy()}, index=df.index)
     temp["_slot"] = slot
     grouped = temp.groupby("_slot", observed=False, sort=True)["_value"]
@@ -72,7 +72,7 @@ def _calendar_summary(df: pd.DataFrame, column: str, aggregation: str) -> pd.Dat
 
 def _chronological_season_summary(df: pd.DataFrame, column: str) -> pd.DataFrame:
     starts = chronological_season_start(pd.DatetimeIndex(df.index))
-    values = pd.to_numeric(df[column], errors="coerce")
+    values = pd.to_numeric(df[column], errors="coerce").replace([np.inf, -np.inf], np.nan)
     temp = pd.DataFrame({"_value": values.to_numpy(), "_season_start": starts}, index=df.index)
     grouped = temp.groupby("_season_start", sort=True)["_value"]
     out = grouped.agg(mean="mean", min="min", max="max", median="median")
@@ -84,7 +84,7 @@ def _chronological_season_summary(df: pd.DataFrame, column: str) -> pd.DataFrame
 
 def profile_groups(df, column, aggregation):
     """Grouping coordinates identical to aggregate_summary outside overlay."""
-    v=pd.to_numeric(df[column],errors="coerce")
+    v=pd.to_numeric(df[column],errors="coerce").replace([np.inf, -np.inf], np.nan)
     if aggregation=="Native":return v.groupby(np.arange(len(v)),sort=True)
     if time_basis(df)==CALENDAR_PROFILE:
         return v.groupby(calendar_profile_slot(pd.DatetimeIndex(df.index),aggregation),observed=False,sort=True)
@@ -148,7 +148,7 @@ def aggregate_summary(df: pd.DataFrame, column: str, aggregation: str) -> pd.Dat
         return _attach_temporal_attrs(_calendar_summary(df, column, aggregation), df, aggregation)
 
     if aggregation == "Hourly":
-        grouped = pd.to_numeric(df[column], errors="coerce").resample("h")
+        grouped = pd.to_numeric(df[column], errors="coerce").replace([np.inf, -np.inf], np.nan).resample("h")
         out = grouped.agg(mean="mean", min="min", max="max", median="median")
         out["p05"] = grouped.quantile(0.05)
         out["p95"] = grouped.quantile(0.95)
@@ -168,7 +168,7 @@ def aggregate_summary(df: pd.DataFrame, column: str, aggregation: str) -> pd.Dat
     rule = RESAMPLE_RULES.get(aggregation)
     if rule is None:
         raise ValueError(f"Unsupported aggregation: {aggregation}")
-    grouped = pd.to_numeric(df[column], errors="coerce").resample(rule)
+    grouped = pd.to_numeric(df[column], errors="coerce").replace([np.inf, -np.inf], np.nan).resample(rule)
     out = grouped.agg(mean="mean", min="min", max="max", median="median")
     out["p05"] = grouped.quantile(0.05)
     out["p95"] = grouped.quantile(0.95)
@@ -179,7 +179,7 @@ def _calendar_period_totals(values: pd.Series, df: pd.DataFrame, aggregation: st
     """Return one extensive period total per year and calendar slot."""
     idx = pd.DatetimeIndex(df.index)
     slot = calendar_profile_slot(idx, aggregation)
-    temp = pd.DataFrame({"_value": pd.to_numeric(values, errors="coerce").to_numpy()}, index=idx)
+    temp = pd.DataFrame({"_value": pd.to_numeric(values, errors="coerce").replace([np.inf, -np.inf], np.nan).to_numpy()}, index=idx)
     temp["_year"] = idx.year.astype(int)
     temp["_slot"] = slot
     yearly = temp.groupby(["_year", "_slot"], observed=False, sort=True)["_value"].sum(min_count=1)
@@ -195,8 +195,7 @@ def period_total_series(values: pd.Series, df: pd.DataFrame, aggregation: str) -
     January, while still preserving all years in chronological mode.
     """
     basis = time_basis(df)
-    numeric = pd.to_numeric(values, errors="coerce")
-    numeric.index = df.index
+    numeric = finite_observations(values).reindex(df.index)
 
     if basis == CALENDAR_PROFILE:
         yearly = _calendar_period_totals(numeric, df, aggregation)
@@ -238,7 +237,7 @@ def aggregate_sum(df: pd.DataFrame, column: str, aggregation: str) -> pd.DataFra
     climatological meaning intact instead of summing several years together.
     """
     basis = time_basis(df)
-    values = pd.to_numeric(df[column], errors="coerce")
+    values = pd.to_numeric(df[column], errors="coerce").replace([np.inf, -np.inf], np.nan)
 
     if basis == CALENDAR_PROFILE:
         yearly = _calendar_period_totals(values, df, aggregation)
@@ -264,7 +263,7 @@ def aggregate_sum(df: pd.DataFrame, column: str, aggregation: str) -> pd.DataFra
             )
         temp = pd.DataFrame({"season": season_values, "_value": values.to_numpy()}, index=df.index)
         grouped = temp.groupby("season", observed=False)["_value"]
-        out = grouped.agg(sum="sum", mean="mean", min="min", max="max").reindex(list(SEASON_ORDER)).dropna(how="all")
+        out = grouped.agg(sum=lambda x: x.sum(min_count=1), mean="mean", min="min", max="max").reindex(list(SEASON_ORDER)).dropna(how="all")
         return _attach_temporal_attrs(out, df, aggregation)
 
     rule = RESAMPLE_RULES.get(aggregation)
@@ -272,13 +271,15 @@ def aggregate_sum(df: pd.DataFrame, column: str, aggregation: str) -> pd.DataFra
         starts = chronological_season_start(pd.DatetimeIndex(df.index))
         temp = pd.DataFrame({"_value": values.to_numpy(), "_season_start": starts}, index=df.index)
         grouped = temp.groupby("_season_start", sort=True)["_value"]
-        out = grouped.agg(sum="sum", mean="mean", min="min", max="max").dropna(how="all")
+        out = grouped.agg(sum=lambda x: x.sum(min_count=1), mean="mean", min="min", max="max").dropna(how="all")
         out.index = pd.DatetimeIndex(out.index, name="Season start")
         return _attach_temporal_attrs(out, df, aggregation)
     if rule is None:
         raise ValueError(f"Unsupported aggregation: {aggregation}")
-    grouped = values.resample(rule)
-    out = grouped.agg(sum="sum", mean="mean", min="min", max="max").dropna(how="all")
+    grouped = values.dropna().resample(rule)
+    out = grouped.agg(sum="sum", mean="mean", min="min", max="max")
+    out = out.loc[grouped.count().gt(0)]
+    out["sum"] = totals.reindex(out.index)
     return _attach_temporal_attrs(out, df, aggregation)
 
 
@@ -344,7 +345,7 @@ def _normalise_heatmap_statistic(column: str, statistic: str) -> str:
 
 
 def _circular_mean_degrees(values: pd.Series) -> float:
-    numeric = pd.to_numeric(values, errors="coerce").dropna().astype(float)
+    numeric = finite_observations(values,lower=0,upper=360).dropna().astype(float)
     if numeric.empty:
         return float("nan")
     radians = np.deg2rad(np.mod(numeric.to_numpy(), 360.0))
@@ -467,7 +468,7 @@ def _temporal_heatmap_matrix(
 
     statistic = _normalise_heatmap_statistic(column, statistic)
     index = pd.DatetimeIndex(df.index)
-    values = pd.to_numeric(df[column], errors="coerce")
+    values = pd.to_numeric(df[column], errors="coerce").replace([np.inf, -np.inf], np.nan)
     temp = pd.DataFrame({"_value": values.to_numpy()}, index=index)
     group = str(row_group).strip().lower()
     basis = time_basis(df)
@@ -586,7 +587,7 @@ def duration_curve(df: pd.DataFrame, column: str, ascending: bool = False, *, re
     """Return a sorted duration curve with both record rank and physical duration."""
     from .longterm_chart_kernels import cached_frame
     def sorted_values():
-        values=df[column].dropna().sort_values(ascending=True).reset_index(drop=True)
+        values=pd.to_numeric(df[column], errors="coerce").replace([np.inf, -np.inf], np.nan).dropna().sort_values(ascending=True).reset_index(drop=True)
         return values.to_frame(name=column)
     values=cached_frame(df,column,"duration-sorted",(),sorted_values)[column]
     if not ascending:values=values.iloc[::-1].reset_index(drop=True)
@@ -594,6 +595,7 @@ def duration_curve(df: pd.DataFrame, column: str, ascending: bool = False, *, re
     if not record_counts:
         out["duration_hours"] = out["rank_hour"].astype(float) * native_interval_hours(df)
     out["exceedance_fraction"] = out["rank_hour"] / max(len(out), 1)
+    out.attrs["observation_population"] = population_provenance(len(df), len(out))
     return out
 
 
@@ -612,7 +614,7 @@ def native_interval_hours(df: pd.DataFrame) -> float:
     except (TypeError, ValueError):
         minutes = float("nan")
 
-    if not pd.notna(minutes) or minutes <= 0.0:
+    if not np.isfinite(minutes) or minutes <= 0.0:
         if isinstance(df.index, pd.DatetimeIndex) and len(df.index) > 1:
             index = pd.DatetimeIndex(df.index).sort_values().unique()
             deltas = pd.Series(index[1:] - index[:-1]).dt.total_seconds().div(60.0)
@@ -632,11 +634,13 @@ def threshold_count_by_period(
 ) -> pd.DataFrame:
     """Integrate condition duration in physical hours by aggregation period."""
     hours_per_record = native_interval_hours(df)
-    aligned = condition.reindex(df.index).fillna(False).astype(float)
+    aligned = condition.reindex(df.index).astype("Float64").astype(float)
     values = aligned * hours_per_record
     values.name = label
     result = period_total_series(values, df, aggregation).rename(label).to_frame()
-    return _attach_temporal_attrs(result, df, aggregation)
+    result = _attach_temporal_attrs(result, df, aggregation)
+    result.attrs["observation_population"] = population_provenance(len(df), int(aligned.notna().sum()))
+    return result
 
 
 def monthly_box_data(df: pd.DataFrame, column: str) -> pd.DataFrame:
@@ -654,3 +658,90 @@ def monthly_box_data(df: pd.DataFrame, column: str) -> pd.DataFrame:
         data["period_order"] = data["month_index"]
     data.attrs.update(dict(df.attrs))
     return data.sort_values("period_order")
+
+
+def observation_probability(condition: pd.Series, *, eligible: pd.Series | None = None,
+                            weights: pd.Series | None = None) -> dict:
+    """Observed probability and coverage on an explicit selected coordinate set.
+
+    Unknown eligibility is excluded and reported separately. Unknown outcomes
+    within eligible observations reduce coverage, not observed probability.
+    Weights represent positive exposure durations; omitted weights count records.
+    """
+    if not condition.index.is_unique:
+        raise ValueError("Probability requires unique observation coordinates.")
+    outcome = condition.astype("boolean")
+    scope = (pd.Series(True, index=outcome.index, dtype="boolean") if eligible is None
+             else eligible.reindex(outcome.index).astype("boolean"))
+    w = (pd.Series(1., index=outcome.index) if weights is None
+         else pd.to_numeric(weights.reindex(outcome.index), errors="coerce").astype(float))
+    if not np.isfinite(w).all() or w.le(0).any():
+        raise ValueError("Exposure weights must be finite and positive.")
+    admitted = scope.fillna(False)
+    valid = admitted & outcome.notna()
+    hit = valid & outcome.fillna(False)
+    selected_weight = float(w.sum())
+    eligible_weight = float(w[admitted].sum())
+    valid_weight = float(w[valid].sum())
+    hit_weight = float(w[hit].sum())
+    return dict(selected=selected_weight, eligible=eligible_weight,
+                eligibility_unknown=float(w[scope.isna()].sum()),
+                valid=valid_weight, missing=eligible_weight-valid_weight,
+                exceeding=hit_weight,
+                probability=hit_weight/valid_weight if valid_weight else np.nan,
+                coverage=valid_weight/eligible_weight if eligible_weight else np.nan)
+
+
+def population_provenance(selected: int, valid: int) -> dict:
+    """Common record-population provenance for statistical reductions."""
+    if not 0 <= valid <= selected:
+        raise ValueError("Invalid observation population.")
+    return dict(selected=int(selected), valid=int(valid), missing=int(selected-valid),
+                coverage=valid/selected if selected else None)
+
+
+def probability_mass(counts, *, axis=None):
+    """Normalize disjoint nonnegative masses; empty populations remain unknown."""
+    a = np.asarray(counts, dtype=float)
+    if not np.isfinite(a).all() or (a < 0).any():
+        raise ValueError("Probability masses must be finite and nonnegative.")
+    total = a.sum(axis=axis, keepdims=True)
+    return np.divide(a, total, out=np.full_like(a, np.nan), where=total>0)
+
+
+def finite_observations(values: pd.Series, *, lower=None, upper=None) -> pd.Series:
+    """Preserve coordinates while excluding nonfinite and out-of-domain values."""
+    result = pd.to_numeric(values, errors="coerce").replace([np.inf, -np.inf], np.nan)
+    if lower is not None:
+        result = result.where(result.ge(lower))
+    if upper is not None:
+        result = result.where(result.le(upper))
+    return result
+
+
+def threshold_observations(values: pd.Series, threshold: float, *, above=True,
+                           inclusive=False, lower=None, upper=None) -> pd.Series:
+    """Nullable threshold outcomes: unknown physical states never become false."""
+    if not np.isfinite(threshold):
+        raise ValueError("Threshold must be finite.")
+    v = finite_observations(values, lower=lower, upper=upper)
+    hit = (v.ge(threshold) if inclusive else v.gt(threshold)) if above else (
+        v.le(threshold) if inclusive else v.lt(threshold))
+    return hit.astype("boolean").where(v.notna())
+
+
+def interannual_probability(condition: pd.Series, *, eligible=None, weights=None) -> dict:
+    """Report pooled exposure and equal-observed-year probabilities separately.
+
+    Years with no valid eligible observations are not assigned zero probability.
+    This does not certify complete annual coverage.
+    """
+    if not isinstance(condition.index, pd.DatetimeIndex):
+        raise ValueError("Interannual probability requires datetime coordinates.")
+    pooled = observation_probability(condition, eligible=eligible, weights=weights)
+    annual = {}
+    for year, group in condition.groupby(condition.index.year):
+        annual[int(year)] = observation_probability(group, eligible=eligible, weights=weights)
+    admitted = [v["probability"] for v in annual.values() if v["valid"] > 0]
+    return dict(pooled=pooled, annual=annual, observed_years=len(admitted),
+                equal_year_probability=float(np.mean(admitted)) if admitted else np.nan)

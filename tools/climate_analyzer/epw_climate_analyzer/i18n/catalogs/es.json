@@ -519,7 +519,7 @@
   "humidity.load.kgh": "kg de agua/h",
   "finding.humidity.load": "Para un caudal exterior de {flow} m³/h y un objetivo de {target} g/kg de aire seco, las diferencias de masa de agua son {removal} kg de extracción y {addition} kg de adición durante los intervalos seleccionados. Estas masas llevan el caudal exterior a la razón de humedad objetivo.",
   "humidity.relation.scatter": "Dispersión",
-  "humidity.relation.density": "Densidad de probabilidad conjunta",
+  "humidity.relation.density": "Distribución de probabilidad conjunta",
   "humidity.relation.x": "Variable X",
   "humidity.relation.y": "Variable Y",
   "humidity.relation.title": "{x} frente a {y}",

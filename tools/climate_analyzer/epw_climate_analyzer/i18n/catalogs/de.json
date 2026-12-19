@@ -519,7 +519,7 @@
   "humidity.load.kgh": "kg Wasser/h",
   "finding.humidity.load": "Bei einem Außenluftvolumenstrom von {flow} m³/h und einem Zielfeuchtegehalt von {target} g/kg trockener Luft ergeben sich über die gewählten Intervalle {removal} kg Wasserentzug und {addition} kg Wasserzugabe. Diese Wassermassen führen den Außenluftstrom zum gewählten Feuchtegehalt.",
   "humidity.relation.scatter": "Streudiagramm",
-  "humidity.relation.density": "Gemeinsame Wahrscheinlichkeitsdichte",
+  "humidity.relation.density": "Gemeinsame Wahrscheinlichkeitsverteilung",
   "humidity.relation.x": "X-Variable",
   "humidity.relation.y": "Y-Variable",
   "humidity.relation.title": "{x} und {y}",

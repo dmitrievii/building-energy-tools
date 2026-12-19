@@ -36,6 +36,7 @@ jobs:
         working-directory: tools/climate_analyzer
     env:
       IGE_GEOGRAPHIC_CACHE_DIR: /tmp/r229-geographic-cache
+      IGE_EPW_ARCHIVE_CACHE_DIR: /tmp/ige-epw-archives
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -46,6 +47,12 @@ jobs:
           node-version: '24'
       - run: pip install -r requirements.txt
       - run: npm install --no-save playwright-core@1.55.0
+      - uses: actions/cache/restore@v4
+        with:
+          path: /tmp/ige-epw-archives
+          key: ige-epw-archives-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ige-epw-archives-v1-
       - run: node --check scripts/r229_browser.mjs
       - name: R2.32 isolated autocomplete, global Leaflet navigation and real EPW downloads
         run: |
@@ -70,6 +77,11 @@ jobs:
           for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8513/_stcore/health && break; sleep 1; done
           cd tools/climate_analyzer
           node scripts/r229_browser.mjs
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: /tmp/ige-epw-archives
+          key: ige-epw-archives-v1-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

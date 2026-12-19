@@ -2505,8 +2505,7 @@ def render_bioclimatic_report(df: pd.DataFrame, pressure_pa: float = 101325.0) -
         return
     top = table.head(3)
     total_tagged = float(table["hours"].sum())
-    valid_records = len(df.dropna(subset=["dry_bulb_temperature_c", "humidity_ratio_g_kg"]))
-    total_hours = float(valid_records) * native_interval_hours(df)
+    total_hours = float(table.attrs["valid_hours"])
     leader = top.iloc[0]
     if locale!="en":
         zone_id=int(str(leader["zone"]).split(".",1)[0])
@@ -4352,7 +4351,7 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
             report_df = report_df[pd.DatetimeIndex(report_df.index).year.isin(selected_years)].copy()
             report_df.attrs.update(df.attrs)
         from epw_climate_analyzer.humidity_findings import humidity_figure_interpretation
-        note=humidity_figure_interpretation(report_df,fig,"psychrometric",title=f"Psychrometric · {chart_type} · {representation}",locale=locale)
+        note=humidity_figure_interpretation(report_df,fig,"psychrometric",title=f"Psychrometric · {chart_type} · {representation}",locale=locale,show_overlay=show_givoni)
         render_plot(psych_display(fig,locale,chart_type,representation),note)
         if show_givoni:
             render_bioclimatic_report(report_df, pressure_pa=pressure_pa)
@@ -4379,12 +4378,13 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
         d_high = st.slider(tr("humidity.threshold.humid_input",locale=locale), 5.0, 25.0, 10.0, 0.25,key="r223_moist_high")
         aggregation = st.selectbox(tr("common.aggregation",locale=locale), ["Monthly", "Weekly", "Daily", "Seasonal"], index=0,key="r223_moist_aggregation",format_func=lambda v:period_label(v,locale))
         mode = st.radio(tr("temperature.threshold.condition",locale=locale), ["Below dry-air threshold", "Above humid-air threshold", "Relative humidity above 80%"],key="r223_moist_condition",format_func=lambda v:humidity_option(v,locale))
+        from epw_climate_analyzer.aggregations import threshold_observations
         if mode == "Below dry-air threshold":
-            condition = df["humidity_ratio_g_kg"] < d_low
+            condition = threshold_observations(df["humidity_ratio_g_kg"], d_low, above=False, lower=0)
         elif mode == "Above humid-air threshold":
-            condition = df["humidity_ratio_g_kg"] > d_high
+            condition = threshold_observations(df["humidity_ratio_g_kg"], d_high, lower=0)
         else:
-            condition = df["relative_humidity_pct"] > 80.0
+            condition = threshold_observations(df["relative_humidity_pct"], 80., lower=0, upper=100)
         counts = threshold_count_by_period(df, condition, aggregation, label="hours")
         fig = threshold_bar_chart(counts, f"Moisture threshold hours: {mode}")
         from epw_climate_analyzer.humidity_findings import humidity_figure_interpretation
@@ -6680,7 +6680,10 @@ def render_historical_solar(df: pd.DataFrame) -> None:
         t_threshold = st.slider(ht("Temperature threshold [°C]"), 15.0, 35.0, 24.0, 0.5, key="historical_solar_t_threshold")
         ghi_threshold = st.slider(ht("Mean GHI threshold [W/m²]"), 50.0, 1000.0, 300.0, 25.0, key="historical_solar_ghi_threshold")
         aggregation = localized_selectbox(st,state,ht("Aggregation"), ["Monthly", "Weekly", "Daily", "Seasonal"], index=0, key="historical_solar_threshold_aggregation",format_func=ht)
-        condition = (solar["dry_bulb_temperature_c"] > t_threshold) & (solar["global_horizontal_irradiance_w_m2"] > ghi_threshold)
+        from epw_climate_analyzer.aggregations import threshold_observations
+        thermal = threshold_observations(solar["dry_bulb_temperature_c"], t_threshold)
+        radiant = threshold_observations(solar["global_horizontal_irradiance_w_m2"], ghi_threshold, lower=0)
+        condition = (thermal & radiant).where(thermal.notna() & radiant.notna())
         counts = threshold_count_by_period(solar, condition, aggregation, label="hours")
         fig = threshold_bar_chart(counts, "Measured cooling-risk solar hours")
         render_plot(

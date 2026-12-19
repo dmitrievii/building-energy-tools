@@ -6,7 +6,7 @@ Every run is on real chronological coordinates; missing values break events.
 from __future__ import annotations
 import numpy as np
 import pandas as pd
-from .aggregations import native_interval_hours
+from .aggregations import native_interval_hours, observation_probability, probability_mass
 from .p3_comfort import numeric,T,RH,W,V
 P="liquid_precipitation_depth_mm"
 SNOW="snow_depth_cm"
@@ -26,7 +26,7 @@ def cadence(df):
 
 def valid_values(df,column,nonnegative=False):
     s=numeric(df,column)
-    if nonnegative:s=s.where(s.ge(0))
+    if nonnegative or column in (P,SNOW,W,V):s=s.where(s.ge(0))
     if column==RH:s=s.where(s.between(0,100))
     return s
 
@@ -60,12 +60,12 @@ def events(values,*,threshold,above=True,minimum=1,step=None,daily=False,inclusi
     s=pd.to_numeric(values,errors="coerce").replace([np.inf,-np.inf],np.nan)
     if not isinstance(s.index,pd.DatetimeIndex) or s.index.has_duplicates or not s.index.is_monotonic_increasing:
         raise ValueError("Events require sorted unique timestamps.")
-    if minimum<=0 or not np.isfinite(threshold):raise ValueError("Invalid event parameters.")
-    if not daily and (step is None or step<=pd.Timedelta(0)):raise ValueError("A declared step is required.")
+    if not np.isfinite(minimum) or minimum<=0 or not np.isfinite(threshold):raise ValueError("Invalid event parameters.")
+    if not daily and (step is None or pd.isna(step) or step<=pd.Timedelta(0)):raise ValueError("A declared step is required.")
     duration=1. if daily else step.total_seconds()/3600
     rows=[];run=[];prev=None
     def finish():
-        if len(run)*duration>=minimum:
+        if run and (len(run)*duration>=minimum or np.isclose(len(run)*duration,minimum,rtol=1e-12,atol=0.)):
             ts=[r[0] for r in run];v=np.asarray([r[1] for r in run],float)
             excess=np.maximum(v-threshold if above else threshold-v,0)
             rows.append(dict(start=ts[0],end=ts[-1],duration=len(v)*duration,
@@ -81,7 +81,12 @@ def events(values,*,threshold,above=True,minimum=1,step=None,daily=False,inclusi
         else:finish()
         prev=stamp
     finish()
-    return pd.DataFrame(rows,columns=["start","end","duration","samples","minimum","maximum","mean","peak","excess"])
+    result = pd.DataFrame(rows,columns=["start","end","duration","samples","minimum","maximum","mean","peak","excess"])
+    result.attrs.update(threshold=float(threshold), above=bool(above), inclusive=bool(inclusive),
+                        minimum_duration=float(minimum), duration_unit="day" if daily else "h",
+                        severity_basis="threshold_deviation_integral", sample_duration=duration,
+                        observation_population={"selected":len(s),"valid":int(s.notna().sum()),"missing":int(s.isna().sum())})
+    return result
 
 def temperature_events(df,*,threshold,above,minimum,stat):
     d=daily_stats(df,T)
@@ -93,14 +98,14 @@ def day_indicators(df):
                         "Tropical nights (daily Tmin ≥ 20 °C)":d["min"].ge(20).astype(float).where(d["min"].notna())},index=d.index)
 
 def wet_dry_events(df,threshold=1.,minimum=1):
-    if threshold<=0:raise ValueError("Wet-day threshold must be positive.")
+    if not np.isfinite(threshold) or threshold<=0:raise ValueError("Wet-day threshold must be finite and positive.")
     d=daily_stats(df,P,nonnegative=True)
     return d,events(d["sum"],threshold=threshold,above=True,minimum=minimum,daily=True),events(d["sum"],threshold=threshold,above=False,minimum=minimum,daily=True,inclusive=False)
 
 def rolling_windows(df,column,hours,*,total=False,nonnegative=False):
     """Trailing complete sample windows, never bridge excluded or missing records."""
     dt=cadence(df);n=hours*3600/dt.total_seconds()
-    if n<1 or not np.isclose(n,round(n)):raise ValueError("Window must be an integer multiple of source cadence.")
+    if not np.isfinite(n) or n<1 or not np.isclose(n,round(n)):raise ValueError("Window must be an integer multiple of source cadence.")
     n=int(round(n));s=valid_values(df,column,nonnegative)
     groups=(s.index.to_series().diff().ne(dt)).cumsum()
     rolling=s.groupby(groups,group_keys=False).transform(lambda x:x.rolling(n,min_periods=n).sum() if total else x.rolling(n,min_periods=n).mean())
@@ -113,6 +118,7 @@ def cumulative_precipitation(df):
     return s.groupby(br.cumsum()).cumsum()
 
 def freeze_thaw_days(df,wet_threshold=1.):
+    if not np.isfinite(wet_threshold) or wet_threshold<=0:raise ValueError("Wet-day threshold must be finite and positive.")
     d=daily_stats(df,T)
     # One air-temperature crossing opportunity/day, not a count of material cycles.
     known=d["min"].notna()&d["max"].notna()
@@ -128,7 +134,7 @@ def freeze_thaw_cycles(df,*,freeze_below=0.,thaw_above=0.,wet_threshold=1.,antec
     Strict thresholds; neutral values retain state; missing/cadence gaps reset.
     Wet flag is a coincident antecedent-precipitation proxy, not material wetness.
     """
-    if not np.isfinite([freeze_below,thaw_above,wet_threshold,antecedent_hours]).all() or freeze_below>thaw_above or wet_threshold<=0:
+    if not np.isfinite([freeze_below,thaw_above,wet_threshold,antecedent_hours]).all() or freeze_below>thaw_above or wet_threshold<=0 or antecedent_hours<=0:
         raise ValueError("Invalid freeze/thaw thresholds.")
     dt=cadence(df)
     s=valid_values(df,T)
@@ -208,7 +214,7 @@ def design_conditions(df,column,percentages,*,upper=True,coincident=()):
         tail=s.ge(q) if upper else s.le(q)
         row={"Nominal tail [%]":pct,"Quantile":q,"Closest timestamp":stamp,
              "Observed value":s.loc[stamp],"Valid hours":len(s)*native_interval_hours(df),
-             "Actual inclusive tail [%]":100*tail.mean()}
+             "Actual inclusive tail [%]":100*observation_probability(tail)["probability"]}
         for c in coincident:
             values=valid_values(df,c)
             row[c+" · coincident"]=values.loc[stamp]
@@ -229,4 +235,34 @@ def joint_density(df,x,y,*,bins=25):
     a=pd.DataFrame({"x":valid_values(df,x),"y":valid_values(df,y)}).dropna()
     if a.empty:return None
     counts,xe,ye=np.histogram2d(a.x,a.y,bins=bins)
-    return (xe[:-1]+xe[1:])/2,(ye[:-1]+ye[1:])/2,counts.T/counts.sum()*100,counts.T*native_interval_hours(df)
+    return (xe[:-1]+xe[1:])/2,(ye[:-1]+ye[1:])/2,probability_mass(counts.T)*100,counts.T*native_interval_hours(df)
+
+
+def rank_events(table, *, criterion="excess", above=True):
+    """Rank qualified events by an explicit metric, resolving ties chronologically.
+
+    Peak is the observed maximum for upper events and minimum for lower events.
+    Integrated excess and duration are always ranked largest first.
+    """
+    if criterion not in ("excess","duration","peak","mean"):
+        raise ValueError("Unsupported event ranking criterion.")
+    ascending = not above if criterion in ("peak","mean") else False
+    result = table.sort_values([criterion,"start"],ascending=[ascending,True],kind="stable").reset_index(drop=True)
+    result.attrs.update(table.attrs)
+    result.attrs["ranking_criterion"] = criterion
+    result.attrs["ranking_ascending"] = ascending
+    return result
+
+
+def surface_saturation_events(df, surface_c, *, minimum=1., inclusive=True):
+    """Outdoor dew-point exceedance of a prescribed surface temperature.
+
+    A saturation opportunity, not a prediction of condensate mass or wetness.
+    """
+    if not np.isfinite(surface_c):
+        raise ValueError("Surface temperature must be finite.")
+    dew = valid_values(df,"dew_point_temperature_c")
+    result = events(dew,threshold=surface_c,minimum=minimum,step=cadence(df),inclusive=inclusive)
+    result.attrs.update(quantity="dew_point_temperature_c",severity_unit="K h",
+                        physical_interpretation="surface_saturation_opportunity")
+    return result

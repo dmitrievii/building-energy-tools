@@ -339,8 +339,12 @@ def occurrence_table(df,column,edges,*,basis="Hours",daily_stat="Mean"):
             labels=[zero,f"0 < x < {text[0]}"]+[f"{a} – < {b}" for a,b in zip(text,text[1:])]+[f"≥ {text[-1]}"]
     else:
         labels=[f"< {text[0]}"]+[f"{a} – < {b}" for a,b in zip(text,text[1:])]+[f"≥ {text[-1]}"]
+    from .aggregations import population_provenance
+    population = population_provenance(len(df.index.normalize().unique()) if daily else len(df),len(v))
     if v.empty:
-        return pd.DataFrame(columns=labels,dtype=float)
+        result = pd.DataFrame(columns=labels,dtype=float)
+        result.attrs["observation_population"] = population
+        return result
     if zero_separate:
         codes=np.where(v.to_numpy()==0.,0,1+np.searchsorted(edges,v.to_numpy(),side="left" if column in WIND_SPEED_COLUMNS else "right"))
         classes=pd.Series(pd.Categorical.from_codes(codes,categories=labels,ordered=True),index=v.index)
@@ -350,12 +354,15 @@ def occurrence_table(df,column,edges,*,basis="Hours",daily_stat="Mean"):
     counts=pd.crosstab(keys,classes,dropna=False).reindex(columns=labels,fill_value=0)
     counts.index=pd.Index(counts.index,name="Period")
     if basis=="Percentage":
-        counts=100.*counts.div(counts.sum(axis=1).replace(0,np.nan),axis=0)
+        from .aggregations import probability_mass
+        counts=pd.DataFrame(100.*probability_mass(counts.to_numpy(),axis=1),index=counts.index,columns=counts.columns)
     elif basis=="Hours":
         counts=counts*native_interval_hours(df)
     if time_basis(df)!=CHRONOLOGICAL:
         counts=counts.groupby(counts.index.str[-2:]).mean()
         counts.index=[MONTHS[int(m)-1] for m in counts.index]
+    counts.attrs["observation_population"]=population
+    counts.attrs["probability_weighting"]="equal_observed_year_month" if time_basis(df)!=CHRONOLOGICAL else "within_chronological_month"
     counts.attrs["occurrence_column"]=column
     counts.attrs["occurrence_edges"]=tuple(edges)
     return counts
@@ -391,7 +398,7 @@ def occurrence_figure(table,unit,basis):
         color=palette[i] if table.attrs.get("sky_condition_classes") or zero_occurrence_kind(column) else palette[min(len(palette)-1,int(i*len(palette)/max(1,len(table.columns))))]
         fig.add_bar(x=table.index,y=table[c],name=(c+" "+unit).strip(),marker_color=color)
     fig.update_layout(template="plotly_white",title="Monthly occurrence classes",
-                      meta={"period_aggregation":"monthly","occurrence_column":column,"occurrence_edges":list(table.attrs.get("occurrence_edges",()))},
+                      meta={"period_aggregation":"monthly","occurrence_column":column,"occurrence_edges":list(table.attrs.get("occurrence_edges",())),"observation_population":table.attrs.get("observation_population",{}),"probability_weighting":table.attrs.get("probability_weighting")},
                       barmode="stack",xaxis_title="Month",yaxis_title="Observed "+basis.lower() if basis!="Percentage" else "Share of observed intervals [%]",legend=dict(orientation="h",y=-.2))
     if basis=="Percentage":
         fig.update_yaxes(range=[0,100])
@@ -407,7 +414,7 @@ def probability_figure(df,column,unit,ascending=False,*,record_counts=False):
     fig=go.Figure(go.Scatter(x=drawn["exceedance_fraction"]*100,y=drawn[column],mode="lines",
                                line=dict(color=metric_color(column))))
     if contract:mark_trace(fig.data[0],drawn,contract)
-    fig.update_layout(template="plotly_white",title="Empirical frequency curve",xaxis_title=label,yaxis_title=unit)
+    fig.update_layout(template="plotly_white",title="Empirical frequency curve",xaxis_title=label,yaxis_title=unit,meta={"observation_population":v.attrs.get("observation_population",{})})
     from .duration_axes import apply_duration_axis
     apply_duration_axis(fig,100.,percentage=True)
     return fig
