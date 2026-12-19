@@ -6,7 +6,7 @@ Every run is on real chronological coordinates; missing values break events.
 from __future__ import annotations
 import numpy as np
 import pandas as pd
-from .aggregations import native_interval_hours
+from .aggregations import native_interval_hours, observation_probability
 from .p3_comfort import numeric,T,RH,W,V
 P="liquid_precipitation_depth_mm"
 SNOW="snow_depth_cm"
@@ -208,7 +208,7 @@ def design_conditions(df,column,percentages,*,upper=True,coincident=()):
         tail=s.ge(q) if upper else s.le(q)
         row={"Nominal tail [%]":pct,"Quantile":q,"Closest timestamp":stamp,
              "Observed value":s.loc[stamp],"Valid hours":len(s)*native_interval_hours(df),
-             "Actual inclusive tail [%]":100*tail.mean()}
+             "Actual inclusive tail [%]":100*observation_probability(tail)["probability"]}
         for c in coincident:
             values=valid_values(df,c)
             row[c+" · coincident"]=values.loc[stamp]
