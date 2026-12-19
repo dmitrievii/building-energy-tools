@@ -378,3 +378,32 @@ def test_r249d4_surface_saturation_boundary():
     assert strict.duration.tolist()==[1.,1.]
     assert inclusive.excess.tolist()==strict.excess.tolist()==[2.,1.]
     assert inclusive.attrs["physical_interpretation"]=="surface_saturation_opportunity"
+
+
+def test_r249d5_event_export_provenance():
+    import io
+    from epw_climate_analyzer.p4_extremes import surface_saturation_events,rank_events
+    from epw_climate_analyzer.p4_ui import event_csv_bytes
+    idx=pd.date_range("2024-01-01",periods=3,freq="h")
+    df=pd.DataFrame({"dew_point_temperature_c":[15.,17.,float("nan")]},index=idx)
+    table=rank_events(surface_saturation_events(df,15.))
+    exported=pd.read_csv(io.BytesIO(event_csv_bytes(table)))
+    assert exported["duration"].tolist()==[2.]
+    assert exported["excess"].tolist()==[2.]
+    assert exported["event_threshold"].tolist()==[15.]
+    assert exported["event_severity_unit"].tolist()==["K h"]
+    assert exported["event_ranking_criterion"].tolist()==["excess"]
+    assert exported["population_missing"].tolist()==[1]
+
+
+@pytest.mark.parametrize("locale",["en","de","es","ru"])
+def test_r249d5_surface_interpretation_preserves_operands(locale):
+    from epw_climate_analyzer.humidity_findings import humidity_figure_interpretation
+    from epw_climate_analyzer.p4_extremes import surface_saturation_events
+    idx=pd.date_range("2024-01-01",periods=4,freq="h")
+    df=pd.DataFrame({"dew_point_temperature_c":[14.,15.,17.,float("nan")]},index=idx)
+    before=df.copy(deep=True)
+    note=humidity_figure_interpretation(df,None,"condensation",surface_c=15.,locale=locale)
+    assert "15" in note and "2" in note
+    assert surface_saturation_events(df,15.).duration.sum()==pytest.approx(2.)
+    pd.testing.assert_frame_equal(df,before)
