@@ -350,7 +350,8 @@ def occurrence_table(df,column,edges,*,basis="Hours",daily_stat="Mean"):
     counts=pd.crosstab(keys,classes,dropna=False).reindex(columns=labels,fill_value=0)
     counts.index=pd.Index(counts.index,name="Period")
     if basis=="Percentage":
-        counts=100.*counts.div(counts.sum(axis=1).replace(0,np.nan),axis=0)
+        from .aggregations import probability_mass
+        counts=pd.DataFrame(100.*probability_mass(counts.to_numpy(),axis=1),index=counts.index,columns=counts.columns)
     elif basis=="Hours":
         counts=counts*native_interval_hours(df)
     if time_basis(df)!=CHRONOLOGICAL:
@@ -407,7 +408,7 @@ def probability_figure(df,column,unit,ascending=False,*,record_counts=False):
     fig=go.Figure(go.Scatter(x=drawn["exceedance_fraction"]*100,y=drawn[column],mode="lines",
                                line=dict(color=metric_color(column))))
     if contract:mark_trace(fig.data[0],drawn,contract)
-    fig.update_layout(template="plotly_white",title="Empirical frequency curve",xaxis_title=label,yaxis_title=unit)
+    fig.update_layout(template="plotly_white",title="Empirical frequency curve",xaxis_title=label,yaxis_title=unit,meta={"observation_population":v.attrs.get("observation_population",{})})
     from .duration_axes import apply_duration_axis
     apply_duration_axis(fig,100.,percentage=True)
     return fig
