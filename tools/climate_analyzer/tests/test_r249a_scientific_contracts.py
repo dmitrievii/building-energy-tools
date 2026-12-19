@@ -170,3 +170,22 @@ def test_r249d2_weighted_conditional_probability():
     assert result["coverage"] == pytest.approx(.5)
     assert result["eligibility_unknown"] == 5
     assert pd.isna(observation_probability(outcome, eligible=eligible & False)["probability"])
+
+
+def test_r249d2_hf2_disjoint_mass_and_empty_population():
+    import numpy as np
+    from epw_climate_analyzer.aggregations import probability_mass
+    mass = probability_mass([[2, 6], [0, 0]], axis=1)
+    assert mass[0].tolist() == pytest.approx([.25, .75])
+    assert np.isnan(mass[1]).all()
+    with pytest.raises(ValueError):
+        probability_mass([1, -1])
+
+
+def test_r249d2_hf2_duration_population():
+    from epw_climate_analyzer.aggregations import duration_curve
+    df = pd.DataFrame({"dry_bulb_temperature_c": [2., float("inf"), 1., float("nan")]},
+                      index=pd.date_range("2024-01-01", periods=4, freq="h"))
+    out = duration_curve(df, "dry_bulb_temperature_c")
+    assert out["exceedance_fraction"].tolist() == pytest.approx([.5, 1.])
+    assert out.attrs["observation_population"] == dict(selected=4,valid=2,missing=2,coverage=.5)
