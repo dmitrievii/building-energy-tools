@@ -6,7 +6,7 @@ Every run is on real chronological coordinates; missing values break events.
 from __future__ import annotations
 import numpy as np
 import pandas as pd
-from .aggregations import native_interval_hours, observation_probability
+from .aggregations import native_interval_hours, observation_probability, probability_mass
 from .p3_comfort import numeric,T,RH,W,V
 P="liquid_precipitation_depth_mm"
 SNOW="snow_depth_cm"
@@ -229,4 +229,4 @@ def joint_density(df,x,y,*,bins=25):
     a=pd.DataFrame({"x":valid_values(df,x),"y":valid_values(df,y)}).dropna()
     if a.empty:return None
     counts,xe,ye=np.histogram2d(a.x,a.y,bins=bins)
-    return (xe[:-1]+xe[1:])/2,(ye[:-1]+ye[1:])/2,counts.T/counts.sum()*100,counts.T*native_interval_hours(df)
+    return (xe[:-1]+xe[1:])/2,(ye[:-1]+ye[1:])/2,probability_mass(counts.T)*100,counts.T*native_interval_hours(df)
