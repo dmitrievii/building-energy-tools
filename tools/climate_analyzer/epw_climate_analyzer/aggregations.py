@@ -195,9 +195,7 @@ def period_total_series(values: pd.Series, df: pd.DataFrame, aggregation: str) -
     January, while still preserving all years in chronological mode.
     """
     basis = time_basis(df)
-    numeric = pd.to_numeric(values, errors="coerce").replace([np.inf, -np.inf], np.nan)
-    if not numeric.index.equals(df.index):
-        numeric = numeric.reindex(df.index)
+    numeric = pd.to_numeric(values.reindex(df.index), errors="coerce").replace([np.inf, -np.inf], np.nan)
 
     if basis == CALENDAR_PROFILE:
         yearly = _calendar_period_totals(numeric, df, aggregation)
