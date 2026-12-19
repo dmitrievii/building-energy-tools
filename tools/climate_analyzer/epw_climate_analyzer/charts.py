@@ -715,6 +715,8 @@ def threshold_bar_chart(counts: pd.DataFrame, title: str, unit: str = "hours") -
     ):
         categoryarray = MONTH_LABELS
     fig = px.bar(data, x="Period", y=column, title=title, color_discrete_sequence=[semantic_color_from_text(title)])
+    if "observation_population" in counts.attrs:
+        fig.update_layout(meta={"observation_population":counts.attrs["observation_population"]})
     fig.update_layout(template=PLOT_TEMPLATE, xaxis_title="Period", yaxis_title=unit, margin=dict(l=40, r=20, t=70, b=45))
     if categoryarray is not None:
         fig.update_xaxes(categoryorder="array", categoryarray=categoryarray)
