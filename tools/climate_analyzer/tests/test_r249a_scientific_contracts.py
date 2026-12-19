@@ -245,9 +245,11 @@ def test_r249d3_nonlinear_threshold_not_recoverable_from_mean():
 def test_r249d3_degree_hour_conservation(minutes):
     idx = pd.date_range("2024-02-29", periods=1440//minutes, freq=f"{minutes}min")
     df = pd.DataFrame({"dry_bulb_temperature_c": 10.},index=idx)
-    result = degree_metric_table(df,metric="Degree-hours",aggregation="Daily",interval_minutes=minutes)
-    assert result.iloc[:,0].sum() == pytest.approx(192.)
-    assert result.iloc[:,1].sum() == pytest.approx(240.)
+    result = degree_metric_table(df,metric="Degree-hours",aggregation="Daily",interval_minutes=minutes,
+                                 heating_indoor_c=20.,heating_limit_c=12.,
+                                 cooling_indoor_c=20.,cooling_limit_c=18.3)
+    assert result["Heating degree-hours (HGT)"].sum() == pytest.approx((20.-10.)*24.)
+    assert result["Cooling degree-hours (KGT)"].sum() == pytest.approx(0.)
 
 
 @pytest.mark.parametrize("minutes", [10,15,30,60])
