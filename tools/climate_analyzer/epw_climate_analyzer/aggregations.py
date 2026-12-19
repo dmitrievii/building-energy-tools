@@ -593,6 +593,7 @@ def duration_curve(df: pd.DataFrame, column: str, ascending: bool = False, *, re
     if not record_counts:
         out["duration_hours"] = out["rank_hour"].astype(float) * native_interval_hours(df)
     out["exceedance_fraction"] = out["rank_hour"] / max(len(out), 1)
+    out.attrs["observation_population"] = population_provenance(len(df), len(out))
     return out
 
 
@@ -685,3 +686,20 @@ def observation_probability(condition: pd.Series, *, eligible: pd.Series | None 
                 exceeding=hit_weight,
                 probability=hit_weight/valid_weight if valid_weight else np.nan,
                 coverage=valid_weight/eligible_weight if eligible_weight else np.nan)
+
+
+def population_provenance(selected: int, valid: int) -> dict:
+    """Common record-population provenance for statistical reductions."""
+    if not 0 <= valid <= selected:
+        raise ValueError("Invalid observation population.")
+    return dict(selected=int(selected), valid=int(valid), missing=int(selected-valid),
+                coverage=valid/selected if selected else None)
+
+
+def probability_mass(counts, *, axis=None):
+    """Normalize disjoint nonnegative masses; empty populations remain unknown."""
+    a = np.asarray(counts, dtype=float)
+    if not np.isfinite(a).all() or (a < 0).any():
+        raise ValueError("Probability masses must be finite and nonnegative.")
+    total = a.sum(axis=axis, keepdims=True)
+    return np.divide(a, total, out=np.full_like(a, np.nan), where=total>0)
