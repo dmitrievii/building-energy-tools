@@ -1904,7 +1904,9 @@ def wind_rose_chart(
     required = [direction_column, speed_column]
     if any(column not in df.columns for column in required):
         return go.Figure().update_layout(title="No paired wind data available")
-    data = df[required].dropna().copy()
+    from .aggregations import population_provenance
+    data = df[required].apply(pd.to_numeric,errors="coerce").replace([np.inf,-np.inf],np.nan).dropna()
+    data = data.loc[data[speed_column].ge(0) & data[direction_column].between(0,360)].copy()
     if data.empty:
         return go.Figure().update_layout(title="No paired wind data available")
     direction_bin = (np.round(data[direction_column] / 22.5) * 22.5) % 360
@@ -1928,7 +1930,7 @@ def wind_rose_chart(
         color_discrete_map=WIND_SPEED_COLOR_MAP,
     )
     fig.update_layout(template=PLOT_TEMPLATE, margin=dict(l=40, r=20, t=70, b=45),
-                      meta={"compass_polar": True})
+                      meta={"compass_polar": True,"observation_population":population_provenance(len(df),len(data))})
     return fig
 
 
