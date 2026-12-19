@@ -365,7 +365,7 @@ def event_viewer(df,render):
     try:a=p.events(s,threshold=threshold,above=above,minimum=minimum,step=p.cadence(df))
     except ValueError as exc:st.warning(known_error(state,exc));return
     if a.empty:st.info(m("no_events"));return
-    a=a.sort_values("excess",ascending=False).reset_index(drop=True)
+    a=p.rank_events(a,criterion="excess",above=above)
     i=localized_selectbox(st,state,m("event"),list(a.index),format_func=lambda k:event_option(state,a.loc[k,"start"],a.loc[k,"duration"]),key="p4_viewer_event")
     event=a.loc[i];padding=st.slider(m("event_context"),0,168,24,1,key="p4_viewer_pad")
     window=df.loc[(df.index>=event.start-pd.Timedelta(hours=padding))&(df.index<=event.end+pd.Timedelta(hours=padding))]
