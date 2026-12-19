@@ -168,7 +168,9 @@ def humidity_figure_interpretation(
                 from .i18n import tr
                 return tr("humidity.cond.empty",locale=locale)
             return "No valid outdoor dew-point values for the selected interval."
-        n = _duration_hours_from_count(df, int((dew >= float(surface_c)).sum()))
+        from .aggregations import observation_probability, threshold_observations
+        stats = observation_probability(threshold_observations(numeric(df,DP),float(surface_c),inclusive=True))
+        n = _duration_hours_from_count(df, int(stats["exceeding"]))
         if locale!="en":
             from .i18n import tr
             from .i18n.scientific import hours,threshold
