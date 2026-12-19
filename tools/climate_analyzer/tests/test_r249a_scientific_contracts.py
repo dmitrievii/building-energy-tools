@@ -300,3 +300,34 @@ def test_r249d3_native_monthly_extensive_conservation():
     df = pd.DataFrame({"value":[31.,29.,31.]},index=idx)
     assert period_total_series(df["value"],df,"Annual").sum() == pytest.approx(91.)
     assert chronological_period_total(df["value"],df,"Annual").sum() == pytest.approx(91.)
+
+
+@pytest.mark.parametrize("minutes",[10,15,30,60])
+@pytest.mark.parametrize("above",[True,False])
+def test_r249d4_event_severity_conservation(minutes,above):
+    from epw_climate_analyzer.p4_extremes import events
+    idx = pd.date_range("2024-01-01",periods=180//minutes,freq=f"{minutes}min")
+    values = pd.Series([20.+(1 if above else -1)*(2. if t.hour==0 else 4.) for t in idx],index=idx)
+    result = events(values,threshold=20.,above=above,minimum=3.,step=pd.Timedelta(minutes=minutes))
+    assert len(result)==1
+    assert result.duration.iloc[0]==pytest.approx(3.)
+    assert result.excess.iloc[0]==pytest.approx(10.)
+    assert result.peak.iloc[0]==pytest.approx(24. if above else 16.)
+
+
+def test_r249d4_rank_distinct_event_metrics():
+    from epw_climate_analyzer.p4_extremes import events,rank_events
+    idx=pd.date_range("2024-01-01",periods=7,freq="h")
+    result=events(pd.Series([24.,24.,24.,20.,30.,20.,30.],index=idx),
+                  threshold=20.,inclusive=False,step=pd.Timedelta(hours=1))
+    assert rank_events(result,criterion="excess").start.tolist()==[idx[0],idx[4],idx[6]]
+    assert rank_events(result,criterion="peak").start.tolist()==[idx[4],idx[6],idx[0]]
+    assert rank_events(result,criterion="duration").start.iloc[0]==idx[0]
+
+
+def test_r249d4_daily_civil_continuity():
+    from epw_climate_analyzer.p4_extremes import events
+    idx=pd.date_range("2024-03-30",periods=3,freq="D",tz="Europe/Vienna")
+    result=events(pd.Series(25.,index=idx),threshold=20.,daily=True,minimum=3.)
+    assert result.duration.tolist()==[3.]
+    assert result.excess.tolist()==[15.]
