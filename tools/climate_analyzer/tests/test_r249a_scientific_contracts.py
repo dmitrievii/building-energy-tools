@@ -239,3 +239,25 @@ def test_r249d3_nonlinear_threshold_not_recoverable_from_mean():
     assert fine.mean() == coarse.iloc[0]
     assert observation_probability(threshold_observations(fine,25.))["probability"] == .5
     assert observation_probability(threshold_observations(coarse,25.))["probability"] == 0.
+
+
+@pytest.mark.parametrize("minutes", [10,15,30,60])
+def test_r249d3_degree_hour_conservation(minutes):
+    idx = pd.date_range("2024-02-29", periods=1440//minutes, freq=f"{minutes}min")
+    df = pd.DataFrame({"dry_bulb_temperature_c": 10.},index=idx)
+    result = degree_metric_table(df,metric="Degree-hours",aggregation="Daily",interval_minutes=minutes)
+    assert result.iloc[:,0].sum() == pytest.approx(192.)
+    assert result.iloc[:,1].sum() == pytest.approx(240.)
+
+
+@pytest.mark.parametrize("minutes", [10,15,30,60])
+def test_r249d3_missing_exposure_not_zero(minutes):
+    from epw_climate_analyzer.aggregations import threshold_observations, observation_probability
+    idx = pd.date_range("2024-01-01",periods=120//minutes,freq=f"{minutes}min")
+    values = pd.Series([25. if x.hour==0 else float("nan") for x in idx],index=idx)
+    stats = observation_probability(threshold_observations(values,20.),
+                                    weights=pd.Series(minutes/60.,index=idx))
+    assert stats["valid"] == pytest.approx(1.)
+    assert stats["missing"] == pytest.approx(1.)
+    assert stats["coverage"] == pytest.approx(.5)
+    assert stats["probability"] == pytest.approx(1.)
