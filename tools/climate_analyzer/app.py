@@ -2505,8 +2505,7 @@ def render_bioclimatic_report(df: pd.DataFrame, pressure_pa: float = 101325.0) -
         return
     top = table.head(3)
     total_tagged = float(table["hours"].sum())
-    valid_records = len(df.dropna(subset=["dry_bulb_temperature_c", "humidity_ratio_g_kg"]))
-    total_hours = float(valid_records) * native_interval_hours(df)
+    total_hours = float(table.attrs["valid_hours"])
     leader = top.iloc[0]
     if locale!="en":
         zone_id=int(str(leader["zone"]).split(".",1)[0])
