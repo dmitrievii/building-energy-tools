@@ -26,7 +26,7 @@ def cadence(df):
 
 def valid_values(df,column,nonnegative=False):
     s=numeric(df,column)
-    if nonnegative:s=s.where(s.ge(0))
+    if nonnegative or column in (P,SNOW,W,V):s=s.where(s.ge(0))
     if column==RH:s=s.where(s.between(0,100))
     return s
 
@@ -65,7 +65,7 @@ def events(values,*,threshold,above=True,minimum=1,step=None,daily=False,inclusi
     duration=1. if daily else step.total_seconds()/3600
     rows=[];run=[];prev=None
     def finish():
-        if len(run)*duration>=minimum:
+        if run and (len(run)*duration>=minimum or np.isclose(len(run)*duration,minimum,rtol=1e-12,atol=0.)):
             ts=[r[0] for r in run];v=np.asarray([r[1] for r in run],float)
             excess=np.maximum(v-threshold if above else threshold-v,0)
             rows.append(dict(start=ts[0],end=ts[-1],duration=len(v)*duration,
@@ -230,3 +230,19 @@ def joint_density(df,x,y,*,bins=25):
     if a.empty:return None
     counts,xe,ye=np.histogram2d(a.x,a.y,bins=bins)
     return (xe[:-1]+xe[1:])/2,(ye[:-1]+ye[1:])/2,probability_mass(counts.T)*100,counts.T*native_interval_hours(df)
+
+
+def rank_events(table, *, criterion="excess", above=True):
+    """Rank qualified events by an explicit metric, resolving ties chronologically.
+
+    Peak is the observed maximum for upper events and minimum for lower events.
+    Integrated excess and duration are always ranked largest first.
+    """
+    if criterion not in ("excess","duration","peak","mean"):
+        raise ValueError("Unsupported event ranking criterion.")
+    ascending = not above if criterion in ("peak","mean") else False
+    result = table.sort_values([criterion,"start"],ascending=[ascending,True],kind="stable").reset_index(drop=True)
+    result.attrs.update(table.attrs)
+    result.attrs["ranking_criterion"] = criterion
+    result.attrs["ranking_ascending"] = ascending
+    return result
