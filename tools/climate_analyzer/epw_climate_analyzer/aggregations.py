@@ -636,7 +636,9 @@ def threshold_count_by_period(
     values = aligned * hours_per_record
     values.name = label
     result = period_total_series(values, df, aggregation).rename(label).to_frame()
-    return _attach_temporal_attrs(result, df, aggregation)
+    result = _attach_temporal_attrs(result, df, aggregation)
+    result.attrs["observation_population"] = population_provenance(len(df), int(aligned.notna().sum()))
+    return result
 
 
 def monthly_box_data(df: pd.DataFrame, column: str) -> pd.DataFrame:
@@ -703,3 +705,24 @@ def probability_mass(counts, *, axis=None):
         raise ValueError("Probability masses must be finite and nonnegative.")
     total = a.sum(axis=axis, keepdims=True)
     return np.divide(a, total, out=np.full_like(a, np.nan), where=total>0)
+
+
+def finite_observations(values: pd.Series, *, lower=None, upper=None) -> pd.Series:
+    """Preserve coordinates while excluding nonfinite and out-of-domain values."""
+    result = pd.to_numeric(values, errors="coerce").replace([np.inf, -np.inf], np.nan)
+    if lower is not None:
+        result = result.where(result.ge(lower))
+    if upper is not None:
+        result = result.where(result.le(upper))
+    return result
+
+
+def threshold_observations(values: pd.Series, threshold: float, *, above=True,
+                           inclusive=False, lower=None, upper=None) -> pd.Series:
+    """Nullable threshold outcomes: unknown physical states never become false."""
+    if not np.isfinite(threshold):
+        raise ValueError("Threshold must be finite.")
+    v = finite_observations(values, lower=lower, upper=upper)
+    hit = (v.ge(threshold) if inclusive else v.gt(threshold)) if above else (
+        v.le(threshold) if inclusive else v.lt(threshold))
+    return hit.astype("boolean").where(v.notna())
