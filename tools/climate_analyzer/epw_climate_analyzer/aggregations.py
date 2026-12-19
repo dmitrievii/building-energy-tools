@@ -195,7 +195,7 @@ def period_total_series(values: pd.Series, df: pd.DataFrame, aggregation: str) -
     January, while still preserving all years in chronological mode.
     """
     basis = time_basis(df)
-    numeric = pd.to_numeric(values.reindex(df.index), errors="coerce").replace([np.inf, -np.inf], np.nan)
+    numeric = finite_observations(values).reindex(df.index).sort_index()
 
     if basis == CALENDAR_PROFILE:
         yearly = _calendar_period_totals(numeric, df, aggregation)
@@ -276,8 +276,10 @@ def aggregate_sum(df: pd.DataFrame, column: str, aggregation: str) -> pd.DataFra
         return _attach_temporal_attrs(out, df, aggregation)
     if rule is None:
         raise ValueError(f"Unsupported aggregation: {aggregation}")
-    grouped = values.resample(rule)
-    out = grouped.agg(sum=lambda x: x.sum(min_count=1), mean="mean", min="min", max="max").dropna(how="all")
+    grouped = values.dropna().resample(rule)
+    out = grouped.agg(sum="sum", mean="mean", min="min", max="max")
+    out = out.loc[grouped.count().gt(0)]
+    out["sum"] = totals.reindex(out.index)
     return _attach_temporal_attrs(out, df, aggregation)
 
 
