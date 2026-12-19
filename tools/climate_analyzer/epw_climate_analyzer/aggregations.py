@@ -726,3 +726,20 @@ def threshold_observations(values: pd.Series, threshold: float, *, above=True,
     hit = (v.ge(threshold) if inclusive else v.gt(threshold)) if above else (
         v.le(threshold) if inclusive else v.lt(threshold))
     return hit.astype("boolean").where(v.notna())
+
+
+def interannual_probability(condition: pd.Series, *, eligible=None, weights=None) -> dict:
+    """Report pooled exposure and equal-observed-year probabilities separately.
+
+    Years with no valid eligible observations are not assigned zero probability.
+    This does not certify complete annual coverage.
+    """
+    if not isinstance(condition.index, pd.DatetimeIndex):
+        raise ValueError("Interannual probability requires datetime coordinates.")
+    pooled = observation_probability(condition, eligible=eligible, weights=weights)
+    annual = {}
+    for year, group in condition.groupby(condition.index.year):
+        annual[int(year)] = observation_probability(group, eligible=eligible, weights=weights)
+    admitted = [v["probability"] for v in annual.values() if v["valid"] > 0]
+    return dict(pooled=pooled, annual=annual, observed_years=len(admitted),
+                equal_year_probability=float(np.mean(admitted)) if admitted else np.nan)
