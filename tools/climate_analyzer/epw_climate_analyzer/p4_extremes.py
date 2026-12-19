@@ -81,7 +81,12 @@ def events(values,*,threshold,above=True,minimum=1,step=None,daily=False,inclusi
         else:finish()
         prev=stamp
     finish()
-    return pd.DataFrame(rows,columns=["start","end","duration","samples","minimum","maximum","mean","peak","excess"])
+    result = pd.DataFrame(rows,columns=["start","end","duration","samples","minimum","maximum","mean","peak","excess"])
+    result.attrs.update(threshold=float(threshold), above=bool(above), inclusive=bool(inclusive),
+                        minimum_duration=float(minimum), duration_unit="day" if daily else "h",
+                        severity_basis="threshold_deviation_integral", sample_duration=duration,
+                        observation_population={"selected":len(s),"valid":int(s.notna().sum()),"missing":int(s.isna().sum())})
+    return result
 
 def temperature_events(df,*,threshold,above,minimum,stat):
     d=daily_stats(df,T)
@@ -113,6 +118,7 @@ def cumulative_precipitation(df):
     return s.groupby(br.cumsum()).cumsum()
 
 def freeze_thaw_days(df,wet_threshold=1.):
+    if not np.isfinite(wet_threshold) or wet_threshold<=0:raise ValueError("Wet-day threshold must be finite and positive.")
     d=daily_stats(df,T)
     # One air-temperature crossing opportunity/day, not a count of material cycles.
     known=d["min"].notna()&d["max"].notna()
@@ -128,7 +134,7 @@ def freeze_thaw_cycles(df,*,freeze_below=0.,thaw_above=0.,wet_threshold=1.,antec
     Strict thresholds; neutral values retain state; missing/cadence gaps reset.
     Wet flag is a coincident antecedent-precipitation proxy, not material wetness.
     """
-    if not np.isfinite([freeze_below,thaw_above,wet_threshold,antecedent_hours]).all() or freeze_below>thaw_above or wet_threshold<=0:
+    if not np.isfinite([freeze_below,thaw_above,wet_threshold,antecedent_hours]).all() or freeze_below>thaw_above or wet_threshold<=0 or antecedent_hours<=0:
         raise ValueError("Invalid freeze/thaw thresholds.")
     dt=cadence(df)
     s=valid_values(df,T)
@@ -245,4 +251,18 @@ def rank_events(table, *, criterion="excess", above=True):
     result.attrs.update(table.attrs)
     result.attrs["ranking_criterion"] = criterion
     result.attrs["ranking_ascending"] = ascending
+    return result
+
+
+def surface_saturation_events(df, surface_c, *, minimum=1., inclusive=True):
+    """Outdoor dew-point exceedance of a prescribed surface temperature.
+
+    A saturation opportunity, not a prediction of condensate mass or wetness.
+    """
+    if not np.isfinite(surface_c):
+        raise ValueError("Surface temperature must be finite.")
+    dew = valid_values(df,"dew_point_temperature_c")
+    result = events(dew,threshold=surface_c,minimum=minimum,step=cadence(df),inclusive=inclusive)
+    result.attrs.update(quantity="dew_point_temperature_c",severity_unit="K h",
+                        physical_interpretation="surface_saturation_opportunity")
     return result
