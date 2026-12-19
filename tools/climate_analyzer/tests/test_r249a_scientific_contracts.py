@@ -116,3 +116,36 @@ def test_r249c_invalid_precipitation_threshold_and_window(value):
         wet_dry_events(df, threshold=value)
     with pytest.raises(ValueError):
         rolling_windows(df, "liquid_precipitation_depth_mm", value)
+
+
+def test_r249d_unknown_extensive_period_is_not_zero():
+    import numpy as np
+    import pandas as pd
+    from epw_climate_analyzer.aggregations import aggregate_sum
+    df = pd.DataFrame({"liquid_precipitation_depth_mm": [np.nan, np.inf, 2., 3.]},
+                      index=pd.to_datetime(["2024-01-01", "2024-01-02", "2024-02-01", "2024-02-02"]))
+    out = aggregate_sum(df, "liquid_precipitation_depth_mm", "Monthly")
+    assert len(out) == 1
+    assert out["sum"].iloc[0] == 5.
+
+
+def test_r249d_threshold_unknown_and_false_are_distinct():
+    import pandas as pd
+    from epw_climate_analyzer.aggregations import threshold_count_by_period
+    idx = pd.date_range("2024-01-01", periods=4, freq="30min")
+    df = pd.DataFrame(index=idx)
+    df.attrs["canonical_native_interval_minutes"] = 30
+    condition = pd.Series([pd.NA, pd.NA, False, True], index=idx, dtype="boolean")
+    out = threshold_count_by_period(df, condition, "Hourly")
+    assert len(out) == 1
+    assert out["hours"].iloc[0] == .5
+
+
+def test_r249d_period_total_aligns_coordinates():
+    import pandas as pd
+    from epw_climate_analyzer.aggregations import period_total_series
+    idx = pd.date_range("2024-01-01", periods=2, freq="D")
+    df = pd.DataFrame(index=idx)
+    values = pd.Series([7., 2.], index=idx[::-1])
+    out = period_total_series(values, df, "Daily")
+    assert out.tolist() == [2., 7.]
