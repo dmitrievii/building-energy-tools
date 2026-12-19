@@ -45,6 +45,7 @@ def extensive_total_figure(df,column,aggregation,*,locale="en"):
     x=x.dropna()
     if x.empty:raise ValueError("No valid observations for this accumulation.")
     f=_bar(x,f"{label} · {aggregation.lower()} total",unit,label,metric_color(column))
+    f.update_layout(meta={"observation_population":population_provenance(int(scope.sum()),int(eligible.sum()))})
     from .calendar_heatmap_axes import set_period_axis_scope,apply_monthly_axes
     set_period_axis_scope(f,df,aggregation=aggregation);apply_monthly_axes(f)
     if column in (G,D,N):
@@ -92,21 +93,25 @@ def temperature_threshold_figure(df,aggregation,*,low=18.,high=26.,mode="Heating
     v=_numeric(df,T);dt=native_interval_hours(df)
     from .i18n import tr
     if low>high:raise ValueError(tr("temperature.threshold.invalid",locale=locale))
+    from .aggregations import observation_probability, population_provenance
     eligible=v.notna()
+    scope=pd.Series(True,index=df.index)
     pairs=[(f"Below {low:g} °C",v.lt(low),HEATING_COLOR),(f"Above {high:g} °C",v.gt(high),COOLING_COLOR)]
     if mode=="Below heating threshold":pairs=pairs[:1]
     elif mode=="Above cooling threshold":pairs=pairs[1:]
     elif mode=="Frost hours (Tdry < 0 °C)":pairs=[("Below 0 °C",v.lt(0),HEATING_COLOR)]
     elif mode!="Heating and cooling thresholds":
         night=(df.index.hour>=20)|(df.index.hour<=6)
+        scope=pd.Series(night,index=df.index)
         eligible=eligible & night
         pairs=[("Above 20 °C · 20:00–06:59",v.gt(20)&night,COOLING_COLOR)]
     f=go.Figure();parts=[];localized_parts=[];localized_names={}
     for label,mask,color in pairs:
-        x=_period(df,mask.astype(float).where(v.notna())*dt,aggregation)
+        x=_period(df,mask.astype(float).where(eligible)*dt,aggregation)
         if x.empty:raise ValueError(tr("temperature.threshold.empty",locale=locale))
         f.add_bar(x=x.index,y=x,name=label,marker_color=color)
-        amount=float((mask&v.notna()).sum()*dt)
+        stats=observation_probability(mask.astype("boolean").where(v.notna()),eligible=scope)
+        amount=float(stats["exceeding"]*dt)
         parts.append(f"{label}: {amount:,.1f} h")
         if locale!="en":
             from .i18n.temperature_specific import threshold_trace_label
