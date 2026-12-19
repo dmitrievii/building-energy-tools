@@ -149,3 +149,24 @@ def test_r249d_period_total_aligns_coordinates():
     values = pd.Series([7., 2.], index=idx[::-1])
     out = period_total_series(values, df, "Daily")
     assert out.tolist() == [2., 7.]
+
+
+def test_r249d2_probability_denominator():
+    from epw_climate_analyzer.aggregations import observation_probability
+    outcome = pd.Series([True]*16 + [False]*64 + [pd.NA]*20, dtype="boolean")
+    result = observation_probability(outcome)
+    assert result["probability"] == pytest.approx(.2)
+    assert result["coverage"] == pytest.approx(.8)
+    assert result["missing"] == 20
+
+
+def test_r249d2_weighted_conditional_probability():
+    from epw_climate_analyzer.aggregations import observation_probability
+    outcome = pd.Series([True, False, pd.NA, True, False], dtype="boolean")
+    eligible = pd.Series([True, True, True, False, pd.NA], dtype="boolean")
+    result = observation_probability(outcome, eligible=eligible,
+                                     weights=pd.Series([2., 1., 3., 4., 5.]))
+    assert result["probability"] == pytest.approx(2/3)
+    assert result["coverage"] == pytest.approx(.5)
+    assert result["eligibility_unknown"] == 5
+    assert pd.isna(observation_probability(outcome, eligible=eligible & False)["probability"])
