@@ -273,13 +273,13 @@ def aggregate_sum(df: pd.DataFrame, column: str, aggregation: str) -> pd.DataFra
         starts = chronological_season_start(pd.DatetimeIndex(df.index))
         temp = pd.DataFrame({"_value": values.to_numpy(), "_season_start": starts}, index=df.index)
         grouped = temp.groupby("_season_start", sort=True)["_value"]
-        out = grouped.agg(sum="sum", mean="mean", min="min", max="max").dropna(how="all")
+        out = grouped.agg(sum=lambda x: x.sum(min_count=1), mean="mean", min="min", max="max").dropna(how="all")
         out.index = pd.DatetimeIndex(out.index, name="Season start")
         return _attach_temporal_attrs(out, df, aggregation)
     if rule is None:
         raise ValueError(f"Unsupported aggregation: {aggregation}")
     grouped = values.resample(rule)
-    out = grouped.agg(sum="sum", mean="mean", min="min", max="max").dropna(how="all")
+    out = grouped.agg(sum=lambda x: x.sum(min_count=1), mean="mean", min="min", max="max").dropna(how="all")
     return _attach_temporal_attrs(out, df, aggregation)
 
 
@@ -655,3 +655,35 @@ def monthly_box_data(df: pd.DataFrame, column: str) -> pd.DataFrame:
         data["period_order"] = data["month_index"]
     data.attrs.update(dict(df.attrs))
     return data.sort_values("period_order")
+
+
+def observation_probability(condition: pd.Series, *, eligible: pd.Series | None = None,
+                            weights: pd.Series | None = None) -> dict:
+    """Observed probability and coverage on an explicit selected coordinate set.
+
+    Unknown eligibility is excluded and reported separately. Unknown outcomes
+    within eligible observations reduce coverage, not observed probability.
+    Weights represent positive exposure durations; omitted weights count records.
+    """
+    if not condition.index.is_unique:
+        raise ValueError("Probability requires unique observation coordinates.")
+    outcome = condition.astype("boolean")
+    scope = (pd.Series(True, index=outcome.index, dtype="boolean") if eligible is None
+             else eligible.reindex(outcome.index).astype("boolean"))
+    w = (pd.Series(1., index=outcome.index) if weights is None
+         else pd.to_numeric(weights.reindex(outcome.index), errors="coerce").astype(float))
+    if not np.isfinite(w).all() or w.le(0).any():
+        raise ValueError("Exposure weights must be finite and positive.")
+    admitted = scope.fillna(False)
+    valid = admitted & outcome.notna()
+    hit = valid & outcome.fillna(False)
+    selected_weight = float(w.sum())
+    eligible_weight = float(w[admitted].sum())
+    valid_weight = float(w[valid].sum())
+    hit_weight = float(w[hit].sum())
+    return dict(selected=selected_weight, eligible=eligible_weight,
+                eligibility_unknown=float(w[scope.isna()].sum()),
+                valid=valid_weight, missing=eligible_weight-valid_weight,
+                exceeding=hit_weight,
+                probability=hit_weight/valid_weight if valid_weight else np.nan,
+                coverage=valid_weight/eligible_weight if eligible_weight else np.nan)
