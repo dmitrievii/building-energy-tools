@@ -195,7 +195,7 @@ def period_total_series(values: pd.Series, df: pd.DataFrame, aggregation: str) -
     January, while still preserving all years in chronological mode.
     """
     basis = time_basis(df)
-    numeric = finite_observations(values).reindex(df.index).sort_index()
+    numeric = finite_observations(values).reindex(df.index)
 
     if basis == CALENDAR_PROFILE:
         yearly = _calendar_period_totals(numeric, df, aggregation)
@@ -345,7 +345,7 @@ def _normalise_heatmap_statistic(column: str, statistic: str) -> str:
 
 
 def _circular_mean_degrees(values: pd.Series) -> float:
-    numeric = pd.to_numeric(values, errors="coerce").dropna().astype(float)
+    numeric = finite_observations(values,lower=0,upper=360).dropna().astype(float)
     if numeric.empty:
         return float("nan")
     radians = np.deg2rad(np.mod(numeric.to_numpy(), 360.0))
