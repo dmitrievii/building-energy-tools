@@ -45,7 +45,8 @@ def extensive_total_figure(df,column,aggregation,*,locale="en"):
     x=x.dropna()
     if x.empty:raise ValueError("No valid observations for this accumulation.")
     f=_bar(x,f"{label} · {aggregation.lower()} total",unit,label,metric_color(column))
-    f.update_layout(meta={"observation_population":population_provenance(int(scope.sum()),int(eligible.sum()))})
+    from .aggregations import population_provenance
+    f.update_layout(meta={"observation_population":population_provenance(len(df),int(v.notna().sum()))})
     from .calendar_heatmap_axes import set_period_axis_scope,apply_monthly_axes
     set_period_axis_scope(f,df,aggregation=aggregation);apply_monthly_axes(f)
     if column in (G,D,N):
@@ -118,6 +119,7 @@ def temperature_threshold_figure(df,aggregation,*,low=18.,high=26.,mode="Heating
             from .i18n.formatting import format_number
             localized_names[label]=threshold_trace_label(label,locale)
             localized_parts.append(f"{localized_names[label]}: {format_number(amount,locale=locale,grouping=True)} h")
+    f.update_layout(meta={"observation_population":population_provenance(int(scope.sum()),int(eligible.sum()))})
     criteria="; ".join(label for label,_,_ in pairs)
     f.update_layout(template="plotly_white",title=f"Temperature threshold hours · {criteria} ({aggregation})",xaxis_title="Season" if aggregation=="Seasonal" else "Period",yaxis_title="Hours",barmode="group",legend=dict(orientation="h",y=-.23))
     from .calendar_heatmap_axes import set_period_axis_scope,apply_monthly_axes
