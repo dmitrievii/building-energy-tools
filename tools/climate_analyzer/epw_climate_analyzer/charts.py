@@ -1324,6 +1324,7 @@ def givoni_milne_zone_table(df: pd.DataFrame, pressure_pa: float = DEFAULT_PRESS
     data = data.loc[data["humidity_ratio_g_kg"].ge(0)]
     if data.empty:
         return pd.DataFrame(columns=["zone", "hours", "share_pct", "design_response"])
+    from .aggregations import observation_probability
     hours_per_record = native_interval_hours(df)
     x = data["dry_bulb_temperature_c"].to_numpy(dtype=float)
     y = data["humidity_ratio_g_kg"].to_numpy(dtype=float)
@@ -1332,18 +1333,20 @@ def givoni_milne_zone_table(df: pd.DataFrame, pressure_pa: float = DEFAULT_PRESS
     for zone_id in GIVONI_DRAW_ORDER:
         mask = _givoni_zone_membership(zone_id, x, y, pressure_pa)
         membership_count += mask.astype(np.int16)
-        matching_records = int(mask.sum())
-        hours = float(matching_records) * hours_per_record
+        stats = observation_probability(pd.Series(mask, index=data.index))
+        hours = stats["exceeding"] * hours_per_record
         rows.append(
             {
                 "zone": f"{zone_id}. {GIVONI_ZONE_NAMES[zone_id]}",
                 "hours": hours,
-                "share_pct": matching_records / max(len(data), 1) * 100.0,
+                "share_pct": stats["probability"] * 100.0,
                 "design_response": GIVONI_ZONE_STRATEGIES[zone_id],
             }
         )
     table = pd.DataFrame(rows).sort_values("hours", ascending=False)
     table.attrs.update(valid_hours=len(data)*hours_per_record,
+                       selected_hours=len(df)*hours_per_record,
+                       missing_hours=(len(df)-len(data))*hours_per_record,
                        unique_zone_hours=float((membership_count > 0).sum())*hours_per_record,
                        overlapping_hours=float((membership_count > 1).sum())*hours_per_record,
                        unclassified_hours=float((membership_count == 0).sum())*hours_per_record)
