@@ -60,7 +60,7 @@ def filter_by_months_and_hours(
 
 def _calendar_summary(df: pd.DataFrame, column: str, aggregation: str) -> pd.DataFrame:
     slot = calendar_profile_slot(pd.DatetimeIndex(df.index), aggregation)
-    values = pd.to_numeric(df[column], errors="coerce")
+    values = pd.to_numeric(df[column], errors="coerce").replace([np.inf, -np.inf], np.nan)
     temp = pd.DataFrame({"_value": values.to_numpy()}, index=df.index)
     temp["_slot"] = slot
     grouped = temp.groupby("_slot", observed=False, sort=True)["_value"]
@@ -72,7 +72,7 @@ def _calendar_summary(df: pd.DataFrame, column: str, aggregation: str) -> pd.Dat
 
 def _chronological_season_summary(df: pd.DataFrame, column: str) -> pd.DataFrame:
     starts = chronological_season_start(pd.DatetimeIndex(df.index))
-    values = pd.to_numeric(df[column], errors="coerce")
+    values = pd.to_numeric(df[column], errors="coerce").replace([np.inf, -np.inf], np.nan)
     temp = pd.DataFrame({"_value": values.to_numpy(), "_season_start": starts}, index=df.index)
     grouped = temp.groupby("_season_start", sort=True)["_value"]
     out = grouped.agg(mean="mean", min="min", max="max", median="median")
@@ -84,7 +84,7 @@ def _chronological_season_summary(df: pd.DataFrame, column: str) -> pd.DataFrame
 
 def profile_groups(df, column, aggregation):
     """Grouping coordinates identical to aggregate_summary outside overlay."""
-    v=pd.to_numeric(df[column],errors="coerce")
+    v=pd.to_numeric(df[column],errors="coerce").replace([np.inf, -np.inf], np.nan)
     if aggregation=="Native":return v.groupby(np.arange(len(v)),sort=True)
     if time_basis(df)==CALENDAR_PROFILE:
         return v.groupby(calendar_profile_slot(pd.DatetimeIndex(df.index),aggregation),observed=False,sort=True)
@@ -148,7 +148,7 @@ def aggregate_summary(df: pd.DataFrame, column: str, aggregation: str) -> pd.Dat
         return _attach_temporal_attrs(_calendar_summary(df, column, aggregation), df, aggregation)
 
     if aggregation == "Hourly":
-        grouped = pd.to_numeric(df[column], errors="coerce").resample("h")
+        grouped = pd.to_numeric(df[column], errors="coerce").replace([np.inf, -np.inf], np.nan).resample("h")
         out = grouped.agg(mean="mean", min="min", max="max", median="median")
         out["p05"] = grouped.quantile(0.05)
         out["p95"] = grouped.quantile(0.95)
@@ -168,7 +168,7 @@ def aggregate_summary(df: pd.DataFrame, column: str, aggregation: str) -> pd.Dat
     rule = RESAMPLE_RULES.get(aggregation)
     if rule is None:
         raise ValueError(f"Unsupported aggregation: {aggregation}")
-    grouped = pd.to_numeric(df[column], errors="coerce").resample(rule)
+    grouped = pd.to_numeric(df[column], errors="coerce").replace([np.inf, -np.inf], np.nan).resample(rule)
     out = grouped.agg(mean="mean", min="min", max="max", median="median")
     out["p05"] = grouped.quantile(0.05)
     out["p95"] = grouped.quantile(0.95)
@@ -179,7 +179,7 @@ def _calendar_period_totals(values: pd.Series, df: pd.DataFrame, aggregation: st
     """Return one extensive period total per year and calendar slot."""
     idx = pd.DatetimeIndex(df.index)
     slot = calendar_profile_slot(idx, aggregation)
-    temp = pd.DataFrame({"_value": pd.to_numeric(values, errors="coerce").to_numpy()}, index=idx)
+    temp = pd.DataFrame({"_value": pd.to_numeric(values, errors="coerce").replace([np.inf, -np.inf], np.nan).to_numpy()}, index=idx)
     temp["_year"] = idx.year.astype(int)
     temp["_slot"] = slot
     yearly = temp.groupby(["_year", "_slot"], observed=False, sort=True)["_value"].sum(min_count=1)
@@ -195,8 +195,9 @@ def period_total_series(values: pd.Series, df: pd.DataFrame, aggregation: str) -
     January, while still preserving all years in chronological mode.
     """
     basis = time_basis(df)
-    numeric = pd.to_numeric(values, errors="coerce")
-    numeric.index = df.index
+    numeric = pd.to_numeric(values, errors="coerce").replace([np.inf, -np.inf], np.nan)
+    if not numeric.index.equals(df.index):
+        numeric = numeric.reindex(df.index)
 
     if basis == CALENDAR_PROFILE:
         yearly = _calendar_period_totals(numeric, df, aggregation)
@@ -238,7 +239,7 @@ def aggregate_sum(df: pd.DataFrame, column: str, aggregation: str) -> pd.DataFra
     climatological meaning intact instead of summing several years together.
     """
     basis = time_basis(df)
-    values = pd.to_numeric(df[column], errors="coerce")
+    values = pd.to_numeric(df[column], errors="coerce").replace([np.inf, -np.inf], np.nan)
 
     if basis == CALENDAR_PROFILE:
         yearly = _calendar_period_totals(values, df, aggregation)
@@ -264,7 +265,7 @@ def aggregate_sum(df: pd.DataFrame, column: str, aggregation: str) -> pd.DataFra
             )
         temp = pd.DataFrame({"season": season_values, "_value": values.to_numpy()}, index=df.index)
         grouped = temp.groupby("season", observed=False)["_value"]
-        out = grouped.agg(sum="sum", mean="mean", min="min", max="max").reindex(list(SEASON_ORDER)).dropna(how="all")
+        out = grouped.agg(sum=lambda x: x.sum(min_count=1), mean="mean", min="min", max="max").reindex(list(SEASON_ORDER)).dropna(how="all")
         return _attach_temporal_attrs(out, df, aggregation)
 
     rule = RESAMPLE_RULES.get(aggregation)
@@ -467,7 +468,7 @@ def _temporal_heatmap_matrix(
 
     statistic = _normalise_heatmap_statistic(column, statistic)
     index = pd.DatetimeIndex(df.index)
-    values = pd.to_numeric(df[column], errors="coerce")
+    values = pd.to_numeric(df[column], errors="coerce").replace([np.inf, -np.inf], np.nan)
     temp = pd.DataFrame({"_value": values.to_numpy()}, index=index)
     group = str(row_group).strip().lower()
     basis = time_basis(df)
@@ -586,7 +587,7 @@ def duration_curve(df: pd.DataFrame, column: str, ascending: bool = False, *, re
     """Return a sorted duration curve with both record rank and physical duration."""
     from .longterm_chart_kernels import cached_frame
     def sorted_values():
-        values=df[column].dropna().sort_values(ascending=True).reset_index(drop=True)
+        values=pd.to_numeric(df[column], errors="coerce").replace([np.inf, -np.inf], np.nan).dropna().sort_values(ascending=True).reset_index(drop=True)
         return values.to_frame(name=column)
     values=cached_frame(df,column,"duration-sorted",(),sorted_values)[column]
     if not ascending:values=values.iloc[::-1].reset_index(drop=True)
@@ -612,7 +613,7 @@ def native_interval_hours(df: pd.DataFrame) -> float:
     except (TypeError, ValueError):
         minutes = float("nan")
 
-    if not pd.notna(minutes) or minutes <= 0.0:
+    if not np.isfinite(minutes) or minutes <= 0.0:
         if isinstance(df.index, pd.DatetimeIndex) and len(df.index) > 1:
             index = pd.DatetimeIndex(df.index).sort_values().unique()
             deltas = pd.Series(index[1:] - index[:-1]).dt.total_seconds().div(60.0)
@@ -632,7 +633,7 @@ def threshold_count_by_period(
 ) -> pd.DataFrame:
     """Integrate condition duration in physical hours by aggregation period."""
     hours_per_record = native_interval_hours(df)
-    aligned = condition.reindex(df.index).fillna(False).astype(float)
+    aligned = condition.reindex(df.index).astype("Float64").astype(float)
     values = aligned * hours_per_record
     values.name = label
     result = period_total_series(values, df, aggregation).rename(label).to_frame()
