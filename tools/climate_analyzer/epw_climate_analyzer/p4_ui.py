@@ -13,10 +13,22 @@ from .chart_theme import metric_color, metric_colorscale, series_color, event_co
 def _available(df):
     return {k:v for k,v in VARS.items() if numeric(df,v).notna().any()}
 
+def event_csv_bytes(table):
+    """Serialize canonical event values and scalar provenance independently of locale."""
+    export=table.copy()
+    if "severity_basis" in table.attrs:
+        for key,value in table.attrs.items():
+            if isinstance(value,(str,int,float,bool)):
+                export["event_"+key]=value
+            elif key=="observation_population":
+                for name,count in value.items():export["population_"+name]=count
+    return export.to_csv(index=True).encode("utf-8")
+
+
 def _show_table(table,key,*,locale="en",column_config=None,display=None):
     from .i18n import tr
     st.dataframe(table if display is None else display,use_container_width=True,column_config=column_config,hide_index=display is not None)
-    st.download_button(tr("temperature.event.csv",locale=locale),table.to_csv(index=True).encode("utf-8"),key+".csv","text/csv",key="p4_csv_"+key)
+    st.download_button(tr("temperature.event.csv",locale=locale),event_csv_bytes(table),key+".csv","text/csv",key="p4_csv_"+key)
 
 def _bars(table,title,unit,render,note):
     fig=go.Figure()
