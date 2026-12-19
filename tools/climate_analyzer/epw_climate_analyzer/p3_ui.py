@@ -324,6 +324,23 @@ def condensation_panel(df,render):
     def capture(fig,text):render(moisture_display(fig,locale,"humidity.analysis.condensation" if chart=="Monthly exposure hours" else "humidity.cond.margin_title"),text)
     if chart=="Monthly exposure hours":_monthly(df,pd.DataFrame({"At or below dew point":margin.le(0).astype(float).where(margin.notna())*native_interval_hours(df)}),"Condensation potential","Hours",capture,note)
     else:_duration(df,pd.DataFrame({"Surface minus dew point":margin}),"Surface-temperature margin","K",capture,note)
+    # Persistence is only meaningful on native daily or finer coordinates.
+    if native_interval_hours(df)<=24:
+        from .p4_extremes import surface_saturation_events
+        from .p4_ui import _show_table
+        labels={
+            "en":("Surface saturation events","Start","End","Duration [h]","Samples","Minimum [°C]","Maximum [°C]","Mean [°C]","Peak [°C]","Severity [K·h]"),
+            "de":("Oberflächensättigungsereignisse","Beginn","Ende","Dauer [h]","Messwerte","Minimum [°C]","Maximum [°C]","Mittelwert [°C]","Spitzenwert [°C]","Schweregrad [K·h]"),
+            "es":("Eventos de saturación superficial","Inicio","Fin","Duración [h]","Muestras","Mínimo [°C]","Máximo [°C]","Media [°C]","Pico [°C]","Severidad [K·h]"),
+            "ru":("События насыщения у поверхности","Начало","Конец","Длительность [ч]","Отсчёты","Минимум [°C]","Максимум [°C]","Среднее [°C]","Пик [°C]","Интегральное превышение [К·ч]"),
+        }[locale]
+        try:
+            events=surface_saturation_events(df,surface,minimum=native_interval_hours(df))
+        except ValueError:
+            return
+        st.caption(labels[0])
+        _show_table(events,"surface_saturation",locale=locale,display=events.rename(columns=dict(zip(events.columns,labels[1:]))))
+
 
 def moisture_panel(df,render):
     from .i18n import get_locale,tr
