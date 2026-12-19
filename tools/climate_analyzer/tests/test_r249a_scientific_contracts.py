@@ -189,3 +189,18 @@ def test_r249d2_hf2_duration_population():
     out = duration_curve(df, "dry_bulb_temperature_c")
     assert out["exceedance_fraction"].tolist() == pytest.approx([.5, 1.])
     assert out.attrs["observation_population"] == dict(selected=4,valid=2,missing=2,coverage=.5)
+
+
+def test_r249d_hf4_chronological_runtime_contract():
+    import numpy as np
+    from epw_climate_analyzer.source_parity_longterm_hotfix import (
+        chronological_aggregate_sum, chronological_period_total,
+    )
+    idx = pd.to_datetime(["2024-01-01", "2024-01-02", "2024-02-01", "2024-02-02"])
+    df = pd.DataFrame({"liquid_precipitation_depth_mm": [np.nan, np.inf, 2., 3.]}, index=idx)
+    result = chronological_aggregate_sum(df, "liquid_precipitation_depth_mm", "Monthly")
+    assert result["sum"].tolist() == [5.]
+    dates = pd.date_range("2024-01-01", periods=2, freq="D")
+    result = chronological_period_total(pd.Series([7., 2.], index=dates[::-1]),
+                                        pd.DataFrame(index=dates), "Daily")
+    assert result.tolist() == [2., 7.]
