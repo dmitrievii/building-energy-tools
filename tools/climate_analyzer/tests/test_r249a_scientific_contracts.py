@@ -263,3 +263,40 @@ def test_r249d3_missing_exposure_not_zero(minutes):
     assert stats["missing"] == pytest.approx(1.)
     assert stats["coverage"] == pytest.approx(.5)
     assert stats["probability"] == pytest.approx(1.)
+
+
+def test_r249d3_circular_direction_reference():
+    import numpy as np
+    from epw_climate_analyzer.aggregations import _circular_mean_degrees
+    angle = _circular_mean_degrees(pd.Series([350.,10.,np.inf,-1.,361.]))
+    assert min(abs(angle),abs(angle-360.)) < 1e-10
+    assert np.isnan(_circular_mean_degrees(pd.Series([0.,180.])))
+    assert np.isnan(_circular_mean_degrees(pd.Series([np.inf,np.nan])))
+
+
+@pytest.mark.parametrize("day,hours", [("2024-03-31",23),("2024-10-27",25)])
+def test_r249d3_civil_day_conservation(day,hours):
+    from epw_climate_analyzer.source_parity_longterm_hotfix import chronological_period_total
+    start = pd.Timestamp(day,tz="Europe/Vienna")
+    end = start + pd.DateOffset(days=1)
+    idx = pd.date_range(start,end,freq="h",inclusive="left")
+    df = pd.DataFrame({"value":1.},index=idx)
+    assert chronological_period_total(df["value"],df,"Daily").tolist() == [float(hours)]
+
+
+def test_r249d3_gaps_do_not_extend_native_exposure():
+    from epw_climate_analyzer.aggregations import threshold_count_by_period
+    idx = pd.to_datetime(["2024-01-01 00:00","2024-01-01 00:10","2024-01-01 05:00"])
+    df = pd.DataFrame(index=idx)
+    df.attrs["canonical_native_interval_minutes"] = 10
+    result = threshold_count_by_period(df,pd.Series(True,index=idx),"Daily")
+    assert result["hours"].sum() == pytest.approx(.5)
+
+
+def test_r249d3_native_monthly_extensive_conservation():
+    from epw_climate_analyzer.aggregations import period_total_series
+    from epw_climate_analyzer.source_parity_longterm_hotfix import chronological_period_total
+    idx = pd.date_range("2024-01-01",periods=3,freq="MS")
+    df = pd.DataFrame({"value":[31.,29.,31.]},index=idx)
+    assert period_total_series(df["value"],df,"Annual").sum() == pytest.approx(91.)
+    assert chronological_period_total(df["value"],df,"Annual").sum() == pytest.approx(91.)
