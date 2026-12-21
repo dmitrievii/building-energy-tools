@@ -47,9 +47,19 @@ Key documentation:
 - `deployment/STREAMLIT_COMMUNITY_CLOUD.md`
 - `deployment/BROWSER_AUDIT_CHECKLIST.md`
 
-## Licensing status
+## License
 
-No repository-wide open-source licence has been selected yet. Public source availability must not be interpreted as an unrestricted licence to copy, modify or redistribute the project. Third-party software, map data and climate datasets retain their own terms and attribution requirements.
+The original software is released under the [MIT License](LICENSE).
+
+Copyright (c) 2026 Ivan Dmitriev.
+
+Third-party software, map data, climate datasets, standards and other externally licensed materials retain their own terms and attribution requirements.
+
+**Hinweis:** KI-generiert/modifiziert.
+
+**Please note:** AI generated/modified.
+
+This software has been developed and modified with the assistance of artificial intelligence.
 
 ## Development status
 
