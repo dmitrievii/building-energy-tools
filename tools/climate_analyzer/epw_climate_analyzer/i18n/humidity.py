@@ -99,7 +99,7 @@ def quantity_with_unit(value,locale):
     from ..relationship_findings import VARS
     from .scientific import quantity_label
     if locale=="en":return value
-    column=VARS.get(value)
+    column=VARS.get(value) or VARS.get(value.replace(" [g/kg dry air]"," [g/kg]"))
     if not column:
         from .explorer import label
         return label(value,locale)
@@ -134,6 +134,20 @@ def humidity_occurrence(df,fig,column,args,locale):
     parts.append(physical_context(df,column,locale))
     return " ".join(x for x in parts if x)
 
+def append_title_details(fig, detail):
+    """Append physical settings to both source and deferred localized titles."""
+    from .temperature_specific import PENDING
+    meta=dict(fig.layout.meta or {})
+    if PENDING in meta:
+        pending=dict(meta[PENDING])
+        pending["title"] += detail
+        meta[PENDING]=pending
+        fig.update_layout(meta=meta)
+    else:
+        fig.update_layout(title_text=str(fig.layout.title.text or "")+detail)
+    return fig
+
+
 def moisture_display(fig,locale,title_key,**values):
     from .temperature_specific import mark_specific
     labels={k:tr(v,locale=locale) for k,v in {
@@ -156,7 +170,7 @@ def persistence_display(fig,table,style,quantity,threshold_value,above,locale,ex
     from ..event_severity import severity_unit
     from .formatting import format_number
     shown=quantity_with_unit(quantity,locale)
-    names={quantity:shown,f"Threshold: {threshold_value:g}":tr("temperature.event.trace_threshold",locale=locale,value=threshold(threshold_value,locale)),
+    names={quantity:shown,"Qualifying event intervals":tr("temperature.event.intervals",locale=locale),f"Threshold: {threshold_value:g}":tr("temperature.event.trace_threshold",locale=locale,value=threshold(threshold_value,locale)),
            "Number of events":tr("temperature.event.count",locale=locale),"Zero excess":tr("temperature.event.zero",locale=locale),
            "Area = cumulative threshold excess":tr("temperature.event.area",locale=locale)}
     labels={**names,"Duration [hours]":tr("humidity.persistence.duration",locale=locale),"Duration [h]":tr("humidity.persistence.duration",locale=locale)}
@@ -199,15 +213,17 @@ SURFACE_LABELS={
 def surface_label(value,locale):
     return tr(SURFACE_LABELS[value],locale=locale) if value in SURFACE_LABELS else value
 
-def surface_display(fig,hours,denom,ref,ref_hours,relative,locale):
+def surface_display(fig,hours,denom,ref,ref_hours,relative,locale,*,percentage=False):
     import numpy as np
     from .temperature_specific import mark_specific
     from .scientific import number,threshold
     labels={k:surface_label(k,locale) for k in SURFACE_LABELS}
     note=tr("finding.humidity.surface_base",locale=locale,denom=number(denom,locale))
     finite=hours[np.isfinite(hours)]
-    if finite.size:note+=" "+tr("finding.humidity.surface_range",locale=locale,low=number(finite.min(),locale),high=number(finite.max(),locale))
-    if np.isfinite(ref_hours) and denom>0:note+=" "+tr("finding.humidity.surface_ref",locale=locale,x=threshold(ref[0],locale),y=threshold(ref[1],locale),hours=number(ref_hours,locale),share=number(100*ref_hours/denom,locale))
+    if finite.size:
+        displayed=finite-ref_hours if relative else 100*finite/denom if percentage and denom>0 else finite
+        note+=" "+tr("finding.humidity.surface_display_range",locale=locale,low=number(displayed.min(),locale),high=number(displayed.max(),locale),unit="%" if percentage and not relative else "h")
+    if np.isfinite(ref_hours) and denom>0:note+=" "+tr("finding.humidity.surface_ref",locale=locale,x=threshold(ref[0],locale),y=threshold(ref[1],locale),hours=number(ref_hours,locale),share=number(100*ref_hours/denom,locale),denom=number(denom,locale))
     note+=" "+tr("finding.humidity.surface_physics",locale=locale)
     if np.isnan(hours).any():note+=" "+tr("finding.humidity.surface_grey",locale=locale)
     if relative:note+=" "+tr("finding.humidity.surface_relative",locale=locale)

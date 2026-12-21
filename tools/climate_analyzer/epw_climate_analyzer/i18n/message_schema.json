@@ -3139,6 +3139,7 @@
   "finding.humidity.surface_ref": {
     "kind": "text",
     "fields": {
+      "denom": "text",
       "hours": "text",
       "share": "text",
       "x": "text",
@@ -20879,6 +20880,108 @@
     "status": "draft_review"
   },
   "temperature.event.peak_cold": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "temperature.event.metadata": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.persistence.column_start": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.persistence.column_end": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.persistence.column_duration": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.persistence.column_samples": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.persistence.column_minimum": {
+    "kind": "text",
+    "fields": {
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "humidity.persistence.column_maximum": {
+    "kind": "text",
+    "fields": {
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "humidity.persistence.column_mean": {
+    "kind": "text",
+    "fields": {
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "humidity.persistence.column_peak": {
+    "kind": "text",
+    "fields": {
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "humidity.persistence.column_excess": {
+    "kind": "text",
+    "fields": {
+      "severity": "text"
+    },
+    "status": "draft_review"
+  },
+  "humidity.persistence.timestamp_note": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.load.independent_duration": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.report.duration": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "psych.axis_excluded": {
+    "kind": "text",
+    "fields": {
+      "count": "text",
+      "total": "text"
+    },
+    "status": "draft_review"
+  },
+  "humidity.relation.distinct": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "finding.humidity.surface_display_range": {
+    "kind": "text",
+    "fields": {
+      "low": "text",
+      "high": "text",
+      "unit": "text"
+    },
+    "status": "draft_review"
+  },
+  "temperature.event.intervals": {
     "kind": "text",
     "fields": {},
     "status": "draft_review"

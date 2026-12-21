@@ -757,7 +757,11 @@ def scatter_chart(
     y_label: str,
 ) -> go.Figure:
     """Create a general scatter chart for climate-variable relationships."""
-    data = df[[x, y] + ([color] if color else [])].dropna()
+    data = df[[x, y] + ([color] if color else [])].dropna().copy()
+    if color=="month_index":
+        from calendar import month_abbr
+        data["Month"]=data[color].map(lambda v:month_abbr[int(v)] if 1<=int(v)<=12 else "")
+        color="Month"
     if color is None and not data.empty and (np.isfinite(pd.to_numeric(data[x],errors="coerce"))&np.isfinite(pd.to_numeric(data[y],errors="coerce"))).any():
         fig=paired_scatter_chart(data[x],data[y],title,x_label,y_label)
     else:

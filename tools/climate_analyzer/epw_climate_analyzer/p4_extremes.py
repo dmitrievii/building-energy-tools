@@ -51,7 +51,14 @@ def daily_stats(df,column,*,nonnegative=False):
     daily.loc[daily["count"].eq(0),["min","mean","max","sum"]]=np.nan
     return daily
 
-def events(values,*,threshold,above=True,minimum=1,step=None,daily=False,inclusive=True):
+EVENT_QUANTITY_UNITS = {
+    T: "K", "dew_point_temperature_c": "K", "wet_bulb_temperature_c": "K",
+    RH: "percentage points", W: "g/kg dry air", V: "m/s", H: "kJ/kg dry air",
+    P: "mm", SNOW: "cm", "atmospheric_station_pressure_pa": "Pa",
+    "global_horizontal_radiation_wh_m2": "Wh/m²",
+}
+
+def events(values,*,threshold,above=True,minimum=1,step=None,daily=False,inclusive=True,quantity=None):
     """Maximal runs, separate duration/count and excess intensity integral.
     Daily events use consecutive civil dates and K·day-like units; interval
     events use exact elapsed cadence and quantity·h. Boundaries are inclusive
@@ -86,11 +93,15 @@ def events(values,*,threshold,above=True,minimum=1,step=None,daily=False,inclusi
                         minimum_duration=float(minimum), duration_unit="day" if daily else "h",
                         severity_basis="threshold_deviation_integral", sample_duration=duration,
                         observation_population={"selected":len(s),"valid":int(s.notna().sum()),"missing":int(s.isna().sum())})
+    quantity = quantity or values.name
+    if isinstance(quantity,str) and quantity in EVENT_QUANTITY_UNITS:
+        unit=EVENT_QUANTITY_UNITS[quantity]
+        result.attrs.update(quantity=quantity,severity_unit=unit if daily and quantity==P else unit+" "+("d" if daily else "h"))
     return result
 
 def temperature_events(df,*,threshold,above,minimum,stat):
     d=daily_stats(df,T)
-    return d,events(d[stat],threshold=threshold,above=above,minimum=minimum,daily=True)
+    return d,events(d[stat],threshold=threshold,above=above,minimum=minimum,daily=True,quantity=T)
 
 def day_indicators(df):
     d=daily_stats(df,T)
@@ -100,7 +111,7 @@ def day_indicators(df):
 def wet_dry_events(df,threshold=1.,minimum=1):
     if not np.isfinite(threshold) or threshold<=0:raise ValueError("Wet-day threshold must be finite and positive.")
     d=daily_stats(df,P,nonnegative=True)
-    return d,events(d["sum"],threshold=threshold,above=True,minimum=minimum,daily=True),events(d["sum"],threshold=threshold,above=False,minimum=minimum,daily=True,inclusive=False)
+    return d,events(d["sum"],threshold=threshold,above=True,minimum=minimum,daily=True,quantity=P),events(d["sum"],threshold=threshold,above=False,minimum=minimum,daily=True,inclusive=False,quantity=P)
 
 def rolling_windows(df,column,hours,*,total=False,nonnegative=False):
     """Trailing complete sample windows, never bridge excluded or missing records."""

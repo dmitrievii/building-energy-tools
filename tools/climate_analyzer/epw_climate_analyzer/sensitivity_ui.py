@@ -43,7 +43,8 @@ def panel(df,render,kinds,*,key,fixed=None,references=None):
         "surface":"Compare surface temperature and surface RH threshold to assess exposure to elevated surface relative humidity.",
     }
     st.caption(msg("explain") if kind=="surface" else ext("explain_"+kind,locale) if locale!="en" and kind.startswith(("nv_","night")) else screening_msg(kind+"_explain",locale) if kind in ("neutral","economizer","solar") else explanations[kind])
-    if locale!="en":st.markdown(msg("reference",x=display(spec.x_label),y=display(spec.y_label),a=threshold(ref[0],locale),b=threshold(ref[1],locale)))
+    if kind=="surface":st.markdown(msg("reference",x=surface_label(spec.x_label,locale),y=surface_label(spec.y_label,locale),a=threshold(ref[0],locale),b=threshold(ref[1],locale)))
+    elif locale!="en":st.markdown(msg("reference",x=display(spec.x_label),y=display(spec.y_label),a=threshold(ref[0],locale),b=threshold(ref[1],locale)))
     else:st.markdown(f"**Reference:** {spec.x_label} = {ref[0]:g}; {spec.y_label} = {ref[1]:g}.")
     st.caption(msg("cells"))
     with st.expander(msg("fixed"),expanded=False):

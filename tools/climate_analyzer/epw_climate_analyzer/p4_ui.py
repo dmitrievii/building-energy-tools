@@ -25,10 +25,18 @@ def event_csv_bytes(table):
     return export.to_csv(index=True).encode("utf-8")
 
 
+def event_metadata_bytes(table):
+    """Machine-readable event metadata even if the CSV contains no event rows."""
+    import json
+    return json.dumps(table.attrs,ensure_ascii=False,sort_keys=True,allow_nan=False).encode("utf-8")
+
+
 def _show_table(table,key,*,locale="en",column_config=None,display=None):
     from .i18n import tr
     st.dataframe(table if display is None else display,use_container_width=True,column_config=column_config,hide_index=display is not None)
     st.download_button(tr("temperature.event.csv",locale=locale),event_csv_bytes(table),key+".csv","text/csv",key="p4_csv_"+key)
+    if "severity_basis" in table.attrs:
+        st.download_button(tr("temperature.event.metadata",locale=locale),event_metadata_bytes(table),key+".metadata.json","application/json",key="p4_metadata_"+key)
 
 def _bars(table,title,unit,render,note):
     fig=go.Figure()
@@ -63,6 +71,8 @@ def event_timeline_figure(table,series,*,unit,threshold,above=True,quantity="Tem
                  x0=r.start,x1=r.end+delta,line=dict(width=0),
                  fillcolor=event_color(quantity,above),opacity=.20,layer="below")
             for _,r in table.iterrows()]
+    if shapes:
+        fig.add_scatter(x=[None],y=[None],mode="markers",marker=dict(symbol="square",color=event_color(quantity,above),opacity=.35),name="Qualifying event intervals",hoverinfo="skip")
     fig.update_layout(template="plotly_white",shapes=shapes,xaxis_title="Date",
                       yaxis_title=quantity,title="Extreme-event timeline")
     return fig
@@ -70,7 +80,7 @@ def event_timeline_figure(table,series,*,unit,threshold,above=True,quantity="Tem
 def event_interpretation(table,*,unit,extra_note=""):
     """One event narrative for the interactive and report representations."""
     count=len(table)
-    summary=(f"{count:,} qualifying continuous events; longest duration {table.duration.max():g} {unit}. "
+    summary=(f"{count:,} qualifying continuous events; longest duration {table.duration.max():,g} {unit}. "
              if count else "The selected criterion identifies zero qualifying continuous events. ")
     method="Events group consecutive observations meeting the selected threshold. The event peak and integrated threshold excess describe severity; the duration and timing identify persistent climatic episodes."
     return (summary+method+" "+extra_note).strip()
@@ -84,12 +94,14 @@ def _events(table,render,*,key,unit,threshold,series=None,above=True,quantity="T
             st.info(tr("temperature.event.none_timeline",locale=locale))
         else:
             st.info(tr("temperature.event.no_valid",locale=locale))
-        if series is None or series.empty:return
+        if series is None or series.empty:
+            _show_table(table,key,locale=locale)
+            return
     else:
         if locale!="en" and key in ("humidity","wind"):
             from .i18n.humidity import persistence_summary
             st.caption(persistence_summary(table,locale))
-        else:st.caption(event_summary(table,locale) if locale!="en" else f"{len(table)} events · longest {table.duration.max():g} {unit}.")
+        else:st.caption(event_summary(table,locale) if locale!="en" else f"{len(table)} events · longest {table.duration.max():,g} {unit}.")
     choices=(["Event timeline"] if series is not None else [])
     if not table.empty:choices+=["Duration and intensity","Duration distribution"]
     chart_key="p4_event_chart_"+key
@@ -106,7 +118,14 @@ def _events(table,render,*,key,unit,threshold,series=None,above=True,quantity="T
             extra_note=(extra_note+" "+bubble_note(table,unit=unit,above=above,quantity=quantity)).strip()
     else:
         d=table.duration.value_counts().sort_index()
-        fig.add_bar(x=d.index,y=d,name="Number of events",marker_color=event_color(quantity,above))
+        # Preserve exact duration classes for regular spacing. Sparse class
+        # coordinates use data-derived histogram widths, conserving event counts.
+        if len(d)>1 and np.ptp(d.index.to_numpy(float))>len(d)*np.diff(d.index.to_numpy(float)).min():
+            edges=np.histogram_bin_edges(table.duration.to_numpy(float),bins="sturges")
+            counts,_=np.histogram(table.duration.to_numpy(float),bins=edges)
+            fig.add_bar(x=(edges[:-1]+edges[1:])/2,y=counts,width=np.diff(edges),name="Number of events",marker_color=event_color(quantity,above))
+        else:
+            fig.add_bar(x=d.index,y=d,name="Number of events",marker_color=event_color(quantity,above))
         fig.update_layout(title="Event duration distribution",xaxis_title="Duration ["+unit+"]",yaxis_title="Number of events")
     fig.update_layout(template="plotly_white")
     if locale!="en" and key in ("humidity","wind"):
@@ -127,6 +146,13 @@ def _events(table,render,*,key,unit,threshold,series=None,above=True,quantity="T
         display=display.round(2)
         display=display.rename(columns={c:tr("temperature.event.column_"+c,locale=locale) for c in display.columns})
         st.caption(tr("temperature.event.peak_heat" if above else "temperature.event.peak_cold",locale=locale))
+    if key in ("humidity","wind"):
+        from .event_severity import severity_unit
+        import re
+        match=re.search(r"\[([^]]+)\]",quantity)
+        q_unit=match.group(1) if match else quantity
+        display=table.rename(columns={c:tr("humidity.persistence.column_"+c,locale=locale,**({"severity":severity_unit(quantity,"hours")} if c=="excess" else {"unit":q_unit})) if c in ("minimum","maximum","mean","peak","excess") else tr("humidity.persistence.column_"+c,locale=locale) for c in table.columns}).round(2)
+        st.caption(tr("humidity.persistence.timestamp_note",locale=locale))
     _show_table(table,key,locale=locale,column_config=event_columns(locale) if key=="rain" and locale!="en" else None,display=display)
 
 def temperature_panel(df,render):
@@ -165,11 +191,12 @@ def persistence_panel(df,render,*,wind=False):
     label=st.selectbox(msg("humidity.persistence.quantity"),list(options),key="p4_persist_quantity_"+str(wind),format_func=lambda v:quantity_with_unit(v,locale));column=options[label]
     above=st.radio(msg("temperature.threshold.condition"),["At or above threshold","At or below threshold"],index=1 if wind else 0,horizontal=True,key="p4_persist_condition_"+str(wind),format_func=lambda v:humidity_option(v,locale))=="At or above threshold"
     default=.5 if wind else (80. if column==p.RH else 10.)
-    threshold=st.number_input(msg("humidity.persistence.threshold"),min_value=0.,value=default,step=.5,key="p4_persist_threshold_"+str(wind)+column)
+    unit=label.rsplit("[",1)[-1].rstrip("]")
+    threshold=st.number_input(msg("humidity.persistence.threshold")+" ["+unit+"]",min_value=0.,value=default,step=.5,key="p4_persist_threshold_"+str(wind)+column)
     minimum=st.number_input(msg("humidity.persistence.minimum"),min_value=.1,value=3.,step=.5,key="p4_persist_duration_"+str(wind))
     try:
         s=p.valid_values(df,column,True)
-        a=p.events(s,threshold=threshold,above=above,minimum=minimum,step=p.cadence(df))
+        a=p.events(s,threshold=threshold,above=above,minimum=minimum,step=p.cadence(df),quantity=column)
         extra=""
         if wind:
             from .wind_findings import wind_figure_interpretation
@@ -374,9 +401,10 @@ def event_viewer(df,render):
     above=localized_radio(st,state,m("event_type"),["High","Low"],horizontal=True,key="p4_viewer_direction",format_func=lambda v:shown(state,v))=="High"
     threshold=st.number_input(tr("humidity.persistence.threshold",locale=locale),value=float(s.quantile(.95 if above else .05)),key="p4_viewer_threshold_"+label+str(above))
     minimum=st.number_input(m("event_minimum"),min_value=.1,value=3.,step=.5,key="p4_viewer_min")
-    try:a=p.events(s,threshold=threshold,above=above,minimum=minimum,step=p.cadence(df))
+    try:a=p.events(s,threshold=threshold,above=above,minimum=minimum,step=p.cadence(df),quantity=options[label])
     except ValueError as exc:st.warning(known_error(state,exc));return
-    if a.empty:st.info(m("no_events"));return
+    if a.empty:
+        st.info(m("no_events"));_show_table(a,"event_viewer_empty",locale=locale);return
     a=p.rank_events(a,criterion="excess",above=above)
     i=localized_selectbox(st,state,m("event"),list(a.index),format_func=lambda k:event_option(state,a.loc[k,"start"],a.loc[k,"duration"]),key="p4_viewer_event")
     event=a.loc[i];padding=st.slider(m("event_context"),0,168,24,1,key="p4_viewer_pad")

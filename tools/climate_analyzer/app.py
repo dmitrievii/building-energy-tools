@@ -2520,7 +2520,7 @@ def render_bioclimatic_report(df: pd.DataFrame, pressure_pa: float = 101325.0) -
         return f"{numeric:,.2f}".rstrip("0").rstrip(".")
 
     st.info(
-        f"The largest Givoni-Milne-style strategy region is **{leader['zone']}** "
+        f"The Givoni-Milne-style strategy with the greatest qualifying duration is **{leader['zone']}** "
         f"with {format_hours(float(leader['hours']))} hours ({float(leader['share_pct']):.1f}% of valid psychrometric duration). "
         f"The zones overlap where multiple bioclimatic strategies are available simultaneously; their durations reveal the seasonal importance of each strategy. "
         f"Across all displayed strategy regions, {format_hours(total_tagged)} zone-hours were detected over {format_hours(total_hours)} valid climate-data hours. "
@@ -2528,7 +2528,10 @@ def render_bioclimatic_report(df: pd.DataFrame, pressure_pa: float = 101325.0) -
         "not verified occupied-space comfort or energy savings. Opening geometry, "
         "airflow, latent control and building use require independent checks."
     )
-    st.dataframe(table, hide_index=True, use_container_width=True)
+    st.dataframe(table.round({"share_pct":1}), hide_index=True, use_container_width=True,column_config={
+        "zone":tr("psych.report.zone",locale=locale),"hours":tr("psych.report.duration",locale=locale),
+        "share_pct":tr("psych.report.share",locale=locale),
+        "design_response":tr("psych.report.response",locale=locale)})
 
 def sidebar_filters(df: pd.DataFrame) -> pd.DataFrame:
     """Apply the source-neutral global time, month and hour filters.
@@ -4253,9 +4256,9 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
             col_a, col_b, col_c = st.columns(3)
             t_min = float(df["dry_bulb_temperature_c"].min())
             t_max = float(df["dry_bulb_temperature_c"].max())
-            d_max_default = max(20.0, float(df["humidity_ratio_g_kg"].quantile(0.995)) * 1.1)
-            h_min = float(df["moist_air_enthalpy_kj_kg"].quantile(0.005))
-            h_max = float(df["moist_air_enthalpy_kj_kg"].quantile(0.995))
+            d_max_default = max(20.0, float(df["humidity_ratio_g_kg"].max()) * 1.1)
+            h_min = float(df["moist_air_enthalpy_kj_kg"].min())
+            h_max = float(df["moist_air_enthalpy_kj_kg"].max())
             t_limits = col_a.slider(
                 msg("psych.t_range"),
                 -40.0,
@@ -4352,6 +4355,14 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
             report_df.attrs.update(df.attrs)
         from epw_climate_analyzer.humidity_findings import humidity_figure_interpretation
         note=humidity_figure_interpretation(report_df,fig,"psychrometric",title=f"Psychrometric · {chart_type} · {representation}",locale=locale,show_overlay=show_givoni)
+        from epw_climate_analyzer.aggregations import finite_observations
+        xcol,ycol,xlim,ylim=("humidity_ratio_g_kg","moist_air_enthalpy_kj_kg",d_limits,h_limits) if chart_type=="i-d" else ("dry_bulb_temperature_c","humidity_ratio_g_kg",t_limits,d_limits)
+        x,y=finite_observations(report_df[xcol]),finite_observations(report_df[ycol])
+        paired=x.notna()&y.notna()
+        excluded=int((paired&~(x.between(*xlim)&y.between(*ylim))).sum())
+        if excluded:
+            from epw_climate_analyzer.i18n.formatting import format_number
+            note+=" "+tr("psych.axis_excluded",locale=locale,count=format_number(excluded,locale=locale,decimals=0,grouping=True),total=format_number(int(paired.sum()),locale=locale,decimals=0,grouping=True))
         render_plot(psych_display(fig,locale,chart_type,representation),note)
         if show_givoni:
             render_bioclimatic_report(report_df, pressure_pa=pressure_pa)
@@ -4366,7 +4377,7 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
         condensation_panel(df,render_plot)
     elif chart_group == "Moisture thresholds":
         from epw_climate_analyzer.p3_comfort import complete,W,SV
-        from epw_climate_analyzer.i18n.humidity import humidity_option,moisture_display
+        from epw_climate_analyzer.i18n.humidity import humidity_option,moisture_display,append_title_details
         from epw_climate_analyzer.i18n.temperature import period_label
         views=["Threshold hours"]+(["Outdoor moisture load"] if complete(df,W,SV) else [])
         view=st.selectbox(tr("explorer.chart_type",locale=locale),views,key="p3_moist_view",format_func=lambda v:humidity_option(v,locale))
@@ -4393,20 +4404,38 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
                    d_low if mode=="Below dry-air threshold" else d_high)
         comparator="<" if mode=="Below dry-air threshold" else ">"
         note=humidity_figure_interpretation(df,fig,"threshold",column=quantity,args=(threshold,comparator),locale=locale)
-        render_plot(moisture_display(fig,locale,"humidity.threshold.title",mode=humidity_option(mode,locale)),note)
+        fig=moisture_display(fig,locale,"humidity.threshold.title",mode=humidity_option(mode,locale))
+        threshold_unit="%" if quantity=="relative_humidity_pct" else "g/kg dry air"
+        append_title_details(fig,f" · {comparator} {threshold:g} {threshold_unit}")
+        render_plot(fig,note)
     else:
         from epw_climate_analyzer.i18n.humidity import humidity_option
         from epw_climate_analyzer.i18n.temperature_specific import mark_specific
         from epw_climate_analyzer.i18n.explorer import label
         view=st.selectbox(tr("common.representation",locale=locale),["Scatter","Joint probability density"],key="p4_humidity_relation",format_func=lambda v:humidity_option(v,locale))
-        if view=="Joint probability density":
-            from epw_climate_analyzer.p4_ui import multivariate_panel
-            multivariate_panel(df,render_plot,density_only=True,locale=locale)
+        from epw_climate_analyzer.relationship_findings import VARS as PAIRED_VARS
+        admitted=set(PAIRED_VARS.values())
+        available=[name for name,(col,_) in VARIABLES.items() if col in admitted and col in df and df[col].notna().any()]
+        if len(available)<2:
+            st.info(tr("extended.two_quantities",locale=locale))
             return
-        x_label = st.selectbox(tr("humidity.relation.x",locale=locale), ["Dry-bulb temperature", "Dew-point temperature", "Humidity ratio", "Moist-air enthalpy"],key="r223_humidity_x",format_func=lambda v:label(v,locale))
-        y_label = st.selectbox(tr("humidity.relation.y",locale=locale), ["Humidity ratio", "Relative humidity", "Moist-air enthalpy", "Wet-bulb temperature"],key="r223_humidity_y",format_func=lambda v:label(v,locale))
+        x_options=[v for v in ("Dry-bulb temperature","Dew-point temperature","Humidity ratio","Moist-air enthalpy") if v in available]
+        x_options+= [v for v in available if v not in x_options]
+        y_options=[v for v in ("Humidity ratio","Relative humidity","Moist-air enthalpy","Wet-bulb temperature") if v in available]
+        y_options+= [v for v in available if v not in y_options]
+        x_label = st.selectbox(tr("humidity.relation.x",locale=locale),x_options,key="r223_humidity_x",format_func=lambda v:label(v,locale))
+        y_label = st.selectbox(tr("humidity.relation.y",locale=locale),y_options,key="r223_humidity_y",format_func=lambda v:label(v,locale))
         x, x_unit = VARIABLES[x_label]
         y, y_unit = VARIABLES[y_label]
+        if x==y:
+            st.info(tr("humidity.relation.distinct",locale=locale))
+            return
+        if view=="Joint probability density":
+            from epw_climate_analyzer.relationship_findings import joint_chart
+            bins=st.slider(tr("humidity.relation.bins",locale=locale),10,60,25,5,key="p4_density_bins_True")
+            try:render_plot(*joint_chart(df,x,y,style="density",bins=bins,locale=locale))
+            except ValueError as exc:st.info(str(exc))
+            return
         fig = scatter_chart(df, x, y, "month_index", f"{x_label} vs {y_label}", f"{x_label} [{x_unit}]", f"{y_label} [{y_unit}]")
         from epw_climate_analyzer.humidity_findings import humidity_figure_interpretation
         note=humidity_figure_interpretation(df,fig,"scatter",args=(x,y),locale=locale)

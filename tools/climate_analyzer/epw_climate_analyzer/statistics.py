@@ -46,7 +46,8 @@ def _fmt_number(value: float | int | None, digits: int = 1) -> str:
         return "n/a"
     if isinstance(value, (int, np.integer)):
         return f"{int(value):,}"
-    return f"{float(value):,.{digits}f}"
+    from .i18n.formatting import format_number
+    return format_number(float(value),locale="en",decimals=digits,grouping=True)
 
 
 def _safe_series(df: pd.DataFrame, column: str) -> pd.Series:
@@ -152,8 +153,8 @@ def calculated_statistics_tables(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
     daily_amp = _daily_temperature_amplitude(df)
     tropical_nights = 0
     if "dry_bulb_temperature_c" in df.columns:
-        night = df[(df["hour_of_day"] >= 20) | (df["hour_of_day"] <= 6)]
-        tropical_nights = int((night["dry_bulb_temperature_c"].resample("D").min() > 20.0).sum())
+        from .p4_extremes import day_indicators
+        tropical_nights = int(day_indicators(df)["Tropical nights (daily Tmin ≥ 20 °C)"].sum())
 
     tables: dict[str, list[MetricDefinition]] = {
         "Dataset": [
@@ -175,7 +176,7 @@ def calculated_statistics_tables(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
             MetricDefinition("Temperature", "Maximum daily temperature amplitude", _fmt_number(float(daily_amp.max()) if not daily_amp.empty else float('nan')), "K", "Largest daily outdoor temperature swing."),
             MetricDefinition("Temperature", "Frost hours", f"{_count(df, df['dry_bulb_temperature_c'] < 0.0):,}" if "dry_bulb_temperature_c" in df else "n/a", "h", "Hours with outdoor temperature below 0 °C."),
             MetricDefinition("Temperature", "Very hot hours above 30 °C", f"{_count(df, df['dry_bulb_temperature_c'] > 30.0):,}" if "dry_bulb_temperature_c" in df else "n/a", "h", "Outdoor overheating severity indicator."),
-            MetricDefinition("Temperature", "Tropical nights", f"{tropical_nights:,}", "d", "Nights with a minimum temperature above 20 °C."),
+            MetricDefinition("Temperature", "Tropical nights", f"{tropical_nights:,}", "d", "Complete calendar days with daily minimum temperature at or above 20 °C."),
         ],
         "Humidity and psychrometrics": [
             MetricDefinition("Humidity and psychrometrics", "Mean relative humidity", _fmt_number(_safe_mean(df, "relative_humidity_pct")), "%", "Average outdoor relative humidity."),
@@ -204,7 +205,7 @@ def calculated_statistics_tables(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
             MetricDefinition("Wind", "Maximum wind speed", _fmt_number(_safe_max(df, "wind_speed_m_s")), "m/s", f"Timestamp: {_timestamp_at_extreme(df, 'wind_speed_m_s', 'max')}."),
             MetricDefinition("Wind", "Calm hours below 1 m/s", f"{_count(df, df['wind_speed_m_s'] < 1.0):,}" if "wind_speed_m_s" in df else "n/a", "h", "Low wind-speed hours; relevant for natural ventilation and outdoor comfort."),
             MetricDefinition("Wind", "Strong-wind hours above 8 m/s", f"{_count(df, df['wind_speed_m_s'] > 8.0):,}" if "wind_speed_m_s" in df else "n/a", "h", "Potential wind discomfort or façade-exposure periods."),
-            MetricDefinition("Wind", "Dominant wind-direction sector", _dominant_direction_sector(df), "deg", "Most frequent direction sector for hours with wind speed at least 0.5 m/s."),
+            MetricDefinition("Wind", "Dominant wind-direction sector", _dominant_direction_sector(df), "", "Most frequent direction sector for hours with wind speed at least 0.5 m/s."),
         ],
         "Sky, precipitation and snow": [
             MetricDefinition("Sky, precipitation and snow", "Mean total sky cover", _fmt_number(_safe_mean(df, "total_sky_cover_tenths")), "tenths", "Average EPW total sky-cover value."),

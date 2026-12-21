@@ -10,20 +10,20 @@ from .aggregations import native_interval_hours
 from .temporal_filtering import available_years,filter_year
 from .chart_theme import semantic_color_from_text
 
-def _monthly(df,ledger,title,unit,render,note):
+def _monthly(df,ledger,title,unit,render,note,*,display_columns=None):
     table=p.monthly_totals(df,ledger)
     fig=go.Figure()
     for c in table:fig.add_bar(x=table.index,y=table[c],name=c,marker_color=semantic_color_from_text(c))
     fig.update_layout(template="plotly_white",title=title,barmode="stack",yaxis_title=unit)
     render(fig,note)
-    st.dataframe(table,use_container_width=True)
+    st.dataframe(table if display_columns is None else table.rename(columns=display_columns),use_container_width=True)
 
 def duration_ledger_figure(df,series,title,unit):
     fig=go.Figure();dt=native_interval_hours(df)
     for c in series:
         y=np.sort(series[c].dropna().to_numpy())[::-1]
         if len(y):fig.add_scatter(x=np.arange(1,len(y)+1)*dt,y=y,mode="lines",name=c,line_color=semantic_color_from_text(c))
-    fig.update_layout(template="plotly_white",title=title,xaxis_title="Physical hours",yaxis_title=unit)
+    fig.update_layout(template="plotly_white",title=title,xaxis_title="Ranked duration [h]",yaxis_title=unit)
     return fig
 
 
@@ -312,7 +312,7 @@ def adaptive_panel(df,render):
 
 def condensation_panel(df,render):
     from .i18n import get_locale,tr
-    from .i18n.humidity import humidity_option,moisture_display
+    from .i18n.humidity import humidity_option,moisture_display,append_title_details
     locale=get_locale(st.session_state)
     def msg(key):return tr(key,locale=locale)
     surface=st.number_input(msg("humidity.cond.surface"),value=12.,step=.5,key="p3_cond_surface")
@@ -321,8 +321,14 @@ def condensation_panel(df,render):
     chart=st.selectbox(msg("explorer.chart_type"),["Monthly exposure hours","Dew-point margin duration"],key="p3_cond_chart",format_func=lambda v:humidity_option(v,locale))
     from .humidity_findings import humidity_figure_interpretation
     note=humidity_figure_interpretation(df,None,"condensation",surface_c=surface,locale=locale)
-    def capture(fig,text):render(moisture_display(fig,locale,"humidity.analysis.condensation" if chart=="Monthly exposure hours" else "humidity.cond.margin_title"),text)
-    if chart=="Monthly exposure hours":_monthly(df,pd.DataFrame({"At or below dew point":margin.le(0).astype(float).where(margin.notna())*native_interval_hours(df)}),"Condensation potential","Hours",capture,note)
+    def capture(fig,text):
+        f=moisture_display(fig,locale,"humidity.analysis.condensation" if chart=="Monthly exposure hours" else "humidity.cond.margin_title")
+        append_title_details(f,f" · {surface:g} °C")
+        if chart!="Monthly exposure hours":
+            f.update_yaxes(title_text=msg("humidity.cond.margin")+" [K]")
+            f.add_hline(y=0,line_dash="dash",line_color="#555555")
+        render(f,text)
+    if chart=="Monthly exposure hours":_monthly(df,pd.DataFrame({"At or below dew point":margin.le(0).astype(float).where(margin.notna())*native_interval_hours(df)}),"Condensation potential","Hours",capture,note,display_columns={"At or below dew point":msg("humidity.cond.at_dew")+" [h]"})
     else:_duration(df,pd.DataFrame({"Surface minus dew point":margin}),"Surface-temperature margin","K",capture,note)
     # Persistence is only meaningful on native daily or finer coordinates.
     if native_interval_hours(df)<=24:
@@ -344,7 +350,7 @@ def condensation_panel(df,render):
 
 def moisture_panel(df,render):
     from .i18n import get_locale,tr
-    from .i18n.humidity import humidity_option,moisture_display
+    from .i18n.humidity import humidity_option,moisture_display,append_title_details
     locale=get_locale(st.session_state)
     def msg(key):return tr(key,locale=locale)
     flow=st.number_input(msg("humidity.load.flow"),0.,1000000.,1000.,100.,key="p3_moist_flow")
@@ -354,10 +360,13 @@ def moisture_panel(df,render):
     from .humidity_findings import humidity_figure_interpretation
     note=humidity_figure_interpretation(
         df,None,"moisture",airflow_m3_h=flow,target_g_kg=target,locale=locale)
-    chart=st.selectbox(msg("explorer.chart_type"),["Monthly water mass","Moisture-load duration"],key="p3_moist_chart",format_func=lambda v:humidity_option(v,locale))
-    def capture(fig,text):render(moisture_display(fig,locale,"humidity.load.title" if chart=="Monthly water mass" else "humidity.load.duration_title"),text)
+    chart=st.selectbox(tr("common.representation",locale=locale),["Monthly water mass","Moisture-load duration"],key="p3_moist_chart",format_func=lambda v:humidity_option(v,locale))
+    def capture(fig,text):
+        f=moisture_display(fig,locale,"humidity.load.title" if chart=="Monthly water mass" else "humidity.load.duration_title")
+        append_title_details(f,f" · {flow:g} m³/h · {target:g} g/kg dry air")
+        render(f,text+(" "+msg("humidity.load.independent_duration") if chart=="Moisture-load duration" else ""))
     if chart=="Monthly water mass":
-        _monthly(df,q,"Outdoor-air moisture load","kg water",capture,note)
+        _monthly(df,q,"Outdoor-air moisture load","kg water",capture,note,display_columns={c:msg("humidity.load."+("humidify" if c=="Humidification" else "dehumidify"))+" ["+msg("humidity.load.kg")+"]" for c in q})
     else:_duration(df,q/native_interval_hours(df),"Outdoor-air moisture-load duration","kg water/h",capture,note)
 
 def illuminance_panel(df,render):

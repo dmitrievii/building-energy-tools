@@ -219,10 +219,10 @@ def figure(df,kind,x,y,*,fixed=None,reference=None,percentage=False,basis="hours
     if locale!="en" and (kind.startswith("nv_") or kind.startswith("night")):
         from .i18n.nv import sensitivity_display
         return sensitivity_display(f,kind,hours,denom,ref,ref_hours,relative,percentage,basis,locale,fixed)
-    if kind=="surface" and locale!="en":
+    if kind=="surface":
         from .i18n.humidity import surface_display
         from .i18n.screening import display_heatmap
-        f,note=surface_display(f,hours,denom,ref,ref_hours,relative,locale)
+        f,note=surface_display(f,hours,denom,ref,ref_hours,relative,locale,percentage=percentage)
         return display_heatmap(f,kind,locale,relative,percentage),note
     if kind in ("neutral","economizer","solar") and locale!="en":
         from .i18n.screening import sensitivity_display

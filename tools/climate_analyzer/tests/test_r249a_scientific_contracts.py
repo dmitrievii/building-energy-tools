@@ -407,3 +407,81 @@ def test_r249d5_surface_interpretation_preserves_operands(locale):
     assert "15" in note and "2" in note
     assert surface_saturation_events(df,15.).duration.sum()==pytest.approx(2.)
     pd.testing.assert_frame_equal(df,before)
+
+
+# Definitive QA: reference cases exercise the production operators, not screenshots.
+def test_r249_final_interannual_equal_year_and_pooled_are_distinct():
+    from epw_climate_analyzer.aggregations import interannual_probability
+    idx=pd.to_datetime(["2020-01-01","2021-01-01","2021-01-02","2021-01-03","2022-01-01"])
+    v=pd.Series([True,False,False,False,pd.NA],index=idx,dtype="boolean")
+    result=interannual_probability(v)
+    assert result["pooled"]["probability"]==pytest.approx(.25)
+    assert result["equal_year_probability"]==pytest.approx(.5)
+    assert result["observed_years"]==2
+
+
+def test_r249_final_night_reference_requires_exact_complete_day():
+    from epw_climate_analyzer.decisions import night_flushing_reference
+    index=pd.date_range("2024-01-01",periods=48,freq="h")
+    df=pd.DataFrame({"dry_bulb_temperature_c":25.},index=index)
+    df.attrs["canonical_native_interval_minutes"]=60
+    # Keep 24 observations on the first day but replace a slot by an off-grid
+    # measurement. A mere record count previously certified this day.
+    index=index.to_list()
+    index[10]+=pd.Timedelta(minutes=1)
+    df.index=pd.DatetimeIndex(index)
+    _,reference=night_flushing_reference(df)
+    assert pd.isna(reference.loc["2024-01-01 22:00"])
+    assert pd.isna(reference.loc["2024-01-02 05:00"])
+    assert reference.loc["2024-01-02 22:00"]==25.
+
+
+@pytest.mark.parametrize("quantity,unit",[
+    ("relative_humidity_pct","percentage points h"),
+    ("humidity_ratio_g_kg","g/kg dry air h"),
+    ("wind_speed_m_s","m/s h"),
+])
+def test_r249_final_empty_event_provenance(quantity,unit):
+    import json,io
+    from epw_climate_analyzer.p4_extremes import events
+    from epw_climate_analyzer.p4_ui import event_csv_bytes,event_metadata_bytes
+    values=pd.Series([5.,6.],index=pd.date_range("2024-01-01",periods=2,freq="h"),name=quantity)
+    result=events(values,threshold=90.,step=pd.Timedelta(hours=1))
+    assert result.empty
+    assert pd.read_csv(io.BytesIO(event_csv_bytes(result))).empty
+    meta=json.loads(event_metadata_bytes(result))
+    assert meta["quantity"]==quantity
+    assert meta["severity_unit"]==unit
+    assert meta["threshold"]==90.
+    assert meta["observation_population"]=={"selected":2,"valid":2,"missing":0}
+
+
+@pytest.mark.parametrize("locale",["en","de","es","ru"])
+@pytest.mark.parametrize("percentage,relative",[(False,False),(True,False),(False,True)])
+def test_r249_final_surface_interpretation_units(locale,percentage,relative):
+    from epw_climate_analyzer.threshold_sensitivity import figure,SPECS
+    spec=SPECS["surface"]
+    idx=pd.date_range("2024-01-01",periods=3,freq="h")
+    df=pd.DataFrame({spec.fields[0]:[800.,1000.,1200.]},index=idx)
+    df.attrs["canonical_native_interval_minutes"]=60.
+    fig,note=figure(df,"surface",[10.,12.,14.],[75.,80.,85.],reference=(12.,80.),percentage=percentage,relative=relative,locale=locale)
+    assert "12" in note and "80" in note
+    assert "°C" in note and "%" in note
+    if locale=="en":
+        assert "nights" not in note.lower()
+        assert "mould growth" in note
+    if percentage:
+        assert fig.data[0].colorbar.title.text.endswith("[%]")
+
+
+@pytest.mark.parametrize("aggregation",["Daily","Weekly","Monthly","Annual"])
+def test_r249_final_historical_operator_value_parity(aggregation):
+    from epw_climate_analyzer.aggregations import aggregate_sum,aggregate_summary
+    from epw_climate_analyzer.source_parity_longterm_hotfix import chronological_aggregate_sum,chronological_aggregate_summary
+    idx=pd.date_range("2024-03-30","2024-04-02",freq="h",tz="Europe/Vienna",inclusive="left")
+    df=pd.DataFrame({"dry_bulb_temperature_c":range(len(idx))},index=idx,dtype=float)
+    df.iloc[4,0]=float("nan")
+    for a,b in [(aggregate_sum,chronological_aggregate_sum),(aggregate_summary,chronological_aggregate_summary)]:
+        expected=a(df,"dry_bulb_temperature_c",aggregation)
+        actual=b(df,"dry_bulb_temperature_c",aggregation)
+        pd.testing.assert_frame_equal(expected.reset_index(drop=True),actual.reset_index(drop=True),check_dtype=False,check_freq=False)
