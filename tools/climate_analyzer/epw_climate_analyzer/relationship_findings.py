@@ -13,6 +13,7 @@ VARS={"Air temperature [°C]":p.T,"Relative humidity [%]":p.RH,
       "Humidity ratio [g/kg]":p.W,"Enthalpy [kJ/kg dry air]":p.H,
       "Wind speed [m/s]":p.V,"Dew point [°C]":"dew_point_temperature_c",
       "Station pressure [Pa]":"atmospheric_station_pressure_pa",
+      "Wet-bulb temperature [°C]":"wet_bulb_temperature_c",
       "Global irradiation [Wh/m²]":"global_horizontal_radiation_wh_m2",
       "Precipitation [mm]":p.P,"Snow depth [cm]":p.SNOW}
 LABELS={v:k for k,v in VARS.items()}
@@ -41,7 +42,7 @@ def correlation_chart(df,columns,*,locale="en"):
 
 
 def joint_chart(df,x,y,*,style="density",bins=25,locale="en"):
-    labels=(LABELS[x],LABELS[y])
+    labels=tuple(LABELS[c].replace("Humidity ratio [g/kg]","Humidity ratio [g/kg dry air]") for c in (x,y))
     values=pd.DataFrame({"x":p.valid_values(df,x),"y":p.valid_values(df,y)}).dropna()
     if values.empty:raise ValueError("No coincident valid observations.")
     n=len(values)

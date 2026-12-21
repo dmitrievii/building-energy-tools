@@ -240,9 +240,13 @@ Climate Analyzer currently does not claim to provide:
 - code-compliance verification;
 - building thermal simulation from geometry/constructions;
 - CFD or pressure-network natural-ventilation simulation;
-- future-weather morphing or climate-change scenario generation;
+- scientifically qualified future-weather morphing or climate-change scenario generation across all supported models, scenarios and locations;
 - uncertainty propagation for weather-source uncertainty;
 - automatic suitability determination for a specific building project.
+
+## Research capabilities outside the qualified scope
+
+Experimental climate-file generation and selected CMIP6-based future-weather morphing are implemented. These capabilities have limited qualification coverage and are excluded from the qualified scope of the present study.
 
 ## Engineering responsibility
 

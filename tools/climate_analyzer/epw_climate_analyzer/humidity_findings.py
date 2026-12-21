@@ -40,7 +40,8 @@ LABELS = {
 def numeric(df, column):
     if column not in df:
         return pd.Series(dtype=float, index=df.index)
-    return pd.to_numeric(df[column], errors="coerce").replace([np.inf, -np.inf], np.nan)
+    from .aggregations import finite_observations
+    return finite_observations(df[column], lower=0 if column in (RH,W) else None, upper=100 if column==RH else None)
 
 
 def _plotted_series(fig, preferred=None):
@@ -84,7 +85,7 @@ def _physical_context(df, column):
             high_rh = both[RH] >= 80.
             low_w = both[W] < 9.
             n = _duration_hours_from_count(df, int((high_rh & low_w).sum()))
-            return (f"{_fmt_hours(n)} h have RH ≥80% while absolute humidity ratio is below "
+            return (f"{_fmt_hours(n)} h have RH ≥80% while humidity ratio is below "
                     "the 9 g/kg reference. The combination shows how high relative humidity can coincide with modest water-vapour content.")
         return "Relative humidity indicates proximity to saturation at the prevailing air temperature; humidity ratio quantifies the associated water-vapour content."
     if column == W:
@@ -121,7 +122,7 @@ def _physical_context(df, column):
 
 def humidity_figure_interpretation(
     df, fig, kind, *, column="", title="", args=(),
-    surface_c=15., airflow_m3_h=1000., target_g_kg=9., locale="en",
+    surface_c=15., airflow_m3_h=1000., target_g_kg=9., locale="en", show_overlay=True,
 ):
     """Plot-aware interpretation shared by Streamlit, the atlas, and reports."""
     kind = str(kind).lower()
@@ -142,7 +143,7 @@ def humidity_figure_interpretation(
         high_h = _duration_hours_from_count(df, int((paired[H] > 55.).sum()))
         if locale!="en":
             from .i18n.humidity import psych_finding
-            return psych_finding(paired,high_w,high_h,caption,locale)
+            return psych_finding(paired,high_w,high_h,caption,locale,show_overlay=show_overlay)
         axes = "moisture content versus enthalpy" if "i-d" in caption else "dry-bulb temperature versus moisture content"
         if "climate zone" in caption or "contour" in caption:
             view = ("The density contour encloses the selected fraction of a smoothed "
@@ -157,7 +158,7 @@ def humidity_figure_interpretation(
             f"{_fmt(paired[W].min())}–{_fmt(paired[W].max())} g/kg dry air. "
             f"{_fmt_hours(high_w)} h exceed 10 g/kg and {_fmt_hours(high_h)} h exceed 55 kJ/kg dry air. "
             + view +
-            "The bioclimatic overlays identify candidate passive strategies associated with each outdoor-air state. The overlap of zones reveals periods when several strategies can be considered."
+            ("The bioclimatic overlays identify candidate passive strategies associated with each outdoor-air state. The overlap of zones reveals periods when several strategies can be considered." if show_overlay else "")
         )
 
     if kind == "condensation":
@@ -167,7 +168,9 @@ def humidity_figure_interpretation(
                 from .i18n import tr
                 return tr("humidity.cond.empty",locale=locale)
             return "No valid outdoor dew-point values for the selected interval."
-        n = _duration_hours_from_count(df, int((dew >= float(surface_c)).sum()))
+        from .aggregations import observation_probability, threshold_observations
+        stats = observation_probability(threshold_observations(numeric(df,DP),float(surface_c),inclusive=True))
+        n = _duration_hours_from_count(df, int(stats["exceeding"]))
         if locale!="en":
             from .i18n import tr
             from .i18n.scientific import hours,threshold
@@ -188,10 +191,10 @@ def humidity_figure_interpretation(
                 from .i18n import tr
                 return tr("humidity.load.empty",locale=locale)
             return "Valid humidity ratio and dry-air specific volume are required."
-        dt = native_interval_hours(df)
-        m_dry = (float(airflow_m3_h) / paired[SV]) * dt
-        high = float((m_dry * ((paired[W] - float(target_g_kg)).clip(lower=0)) / 1000.).sum())
-        low = float((m_dry * ((float(target_g_kg) - paired[W]).clip(lower=0)) / 1000.).sum())
+        from .p3_comfort import moisture_loads
+        loads = moisture_loads(df, airflow=airflow_m3_h, target=target_g_kg)
+        high = float(loads["Dehumidification"].sum())
+        low = float(loads["Humidification"].sum())
         if locale!="en":
             from .i18n import tr,format_number
             from .i18n.scientific import number,threshold
@@ -206,7 +209,8 @@ def humidity_figure_interpretation(
     if kind == "persistence":
         threshold, above, _ = (args + (80., True, ""))[:3] if args else (80., True, "")
         column = column or RH
-        v = numeric(df, column).dropna()
+        from .p4_extremes import valid_values
+        v = valid_values(df,column,True).dropna()
         n = _duration_hours_from_count(
             df, int((v >= float(threshold) if above else v <= float(threshold)).sum()))
         if locale!="en":
@@ -234,15 +238,17 @@ def humidity_figure_interpretation(
         elif comparator == "<": match = v < threshold
         elif comparator == "<=": match = v <= threshold
         else: match = v > threshold
-        n = int(match.sum())
+        from .aggregations import observation_probability
+        stats = observation_probability(match)
+        n = int(stats["exceeding"])
         hours = _duration_hours_from_count(df,n)
         if locale!="en":
             from .i18n import tr,format_number
             from .i18n.scientific import quantity_label,number,hours as fmt_hours,threshold as fmt_threshold,moisture_context
-            return tr("finding.humidity.threshold",locale=locale,quantity=quantity_label(column,locale),comparator=comparator,threshold=fmt_threshold(threshold,locale),unit=UNITS.get(column,""),hours=fmt_hours(hours,locale),share=number(100*n/len(v),locale),count=format_number(len(v),locale=locale,decimals=0,grouping=True))+" "+moisture_context(df,column,locale)
+            return tr("finding.humidity.threshold",locale=locale,quantity=quantity_label(column,locale),comparator=comparator,threshold=fmt_threshold(threshold,locale),unit=UNITS.get(column,""),hours=fmt_hours(hours,locale),share=number(100*stats['probability'],locale),count=format_number(len(v),locale=locale,decimals=0,grouping=True))+" "+moisture_context(df,column,locale)
         return (f"Selected outdoor {LABELS.get(column,column)} "
                 f"{comparator} {threshold:g} {UNITS.get(column,'')}: "
-                f"{_fmt_hours(hours)} h ({100*n/len(v):.1f}% of {len(v):,} valid records). "
+                f"{_fmt_hours(hours)} h ({100*stats['probability']:.1f}% of {len(v):,} valid records). "
                 "The percentage and hours describe the frequency of the selected atmospheric moisture condition. "+_physical_context(df,column))
 
     if kind == "scatter":
@@ -277,6 +283,10 @@ def humidity_figure_interpretation(
         return f"No valid {LABELS.get(column, column)} observations support this plot."
     unit = UNITS.get(column, "")
     name = LABELS.get(column, column)
+    from .i18n.formatting import format_number
+    def fmt(value, digits=None):
+        precision = digits if digits is not None else (3 if column in (SV,RHO) else 1)
+        return format_number(float(value),locale=locale,decimals=precision,grouping=True) if np.isfinite(value) else "n/a"
     context = _physical_context(df, column)
     hours = _duration_hours_from_count(df, len(v))
     localized=locale!="en" and column in admitted_columns
@@ -286,7 +296,7 @@ def humidity_figure_interpretation(
         quantity=quantity_label(column,locale)
         context=moisture_context(df,column,locale)
         def msg(key,**values):return translate_message("finding.moisture."+key,locale=locale,**values)
-        def n(value):return number(value,locale)
+        def n(value):return fmt(value)
         def quantiles():return dict(p05=n(v.quantile(.05)),median=n(v.median()),p95=n(v.quantile(.95)))
 
     if kind in ("time_series", "native"):
@@ -311,15 +321,15 @@ def humidity_figure_interpretation(
             multi=source_year(df) is None
             earlier=format_timestamp(low,multiple_years=multi,with_time=True)
             later=format_timestamp(high,multiple_years=multi,with_time=True)
-            timing=(f" Lowest: {_fmt(v.min())} {unit} on {earlier}; "
-                    f"highest: {_fmt(v.max())} {unit} on {later}.")
+            timing=(f" Lowest: {fmt(v.min())} {unit} on {earlier}; "
+                    f"highest: {fmt(v.max())} {unit} on {later}.")
         else:
-            timing=f" The observed range is {_fmt(v.min())}–{_fmt(v.max())} {unit}."
-        quantiles=(f" P05 {_fmt(v.quantile(.05))}, median {_fmt(v.median())}, "
-                   f"P95 {_fmt(v.quantile(.95))} {unit}.")
+            timing=f" The observed range is {fmt(v.min())}–{fmt(v.max())} {unit}."
+        quantiles=(f" P05 {fmt(v.quantile(.05))}, median {fmt(v.median())}, "
+                   f"P95 {fmt(v.quantile(.95))} {unit}.")
         return (
             f"The {name} time series contains {coverage}, with a mean of "
-            f"{_fmt(v.mean())} {unit}."+timing+quantiles+" "+context
+            f"{fmt(v.mean())} {unit}."+timing+quantiles+" "+context
         )
 
     if kind in ("profile", "percentile", "time series / profile"):
@@ -334,7 +344,7 @@ def humidity_figure_interpretation(
         if plotted.empty:
             return f"Selected {name} profile contains no numeric plotted ordinates. " + context
         if plotted.count()==1 and locale=="en":
-            return f"The {centre} {name} for the selected period is {_fmt(plotted.dropna().iloc[0])} {unit}. "+context
+            return f"The {centre} {name} for the selected period is {fmt(plotted.dropna().iloc[0])} {unit}. "+context
         smallest, largest = int(plotted.idxmin()), int(plotted.idxmax())
         at = lambda idx: format_plotted_time(x[idx], df, title=label) if idx < len(x) else f"plotted point {idx+1}"
         band_type = profile_band(fig,kind,label)
@@ -347,8 +357,8 @@ def humidity_figure_interpretation(
             return " ".join(x for x in (text,band,context) if x)
         return (
             f"In this selected {name} profile, the plotted {centre} is lowest at "
-            f"{at(smallest)} ({_fmt(plotted.iloc[smallest])} {unit}) and highest at "
-            f"{at(largest)} ({_fmt(plotted.iloc[largest])} {unit}). "
+            f"{at(smallest)} ({fmt(plotted.iloc[smallest])} {unit}) and highest at "
+            f"{at(largest)} ({fmt(plotted.iloc[largest])} {unit}). "
             + band + context
         )
 
@@ -367,8 +377,8 @@ def humidity_figure_interpretation(
         location = lambda p: format_heatmap_cell(fig, tr, p, df)
         if localized:return msg("heatmap",quantity=quantity,low=n(z[lo]),high=n(z[hi]),unit=unit,low_at=when(location(lo),locale),high_at=when(location(hi),locale))+" "+context
         return (
-            f"Selected {name} cell statistic ranges from {_fmt(z[lo])} {unit} "
-            f"({english_calendar_date(location(lo))}) to {_fmt(z[hi])} {unit} ({english_calendar_date(location(hi))}). "
+            f"Selected {name} cell statistic ranges from {fmt(z[lo])} {unit} "
+            f"({english_calendar_date(location(lo))}) to {fmt(z[hi])} {unit} ({english_calendar_date(location(hi))}). "
             "The minimum and maximum identify the periods with the lowest and highest cell values. " + context
         )
 
@@ -376,8 +386,8 @@ def humidity_figure_interpretation(
         if localized:return msg("duration",quantity=quantity,hours=local_hours(hours,locale),unit=unit,**quantiles())+" "+context
         return (
             f"The {name} duration curve sorts valid values representing {_fmt_hours(hours)} h and shows their distribution. "
-            f"P05 {_fmt(v.quantile(.05))}, median {_fmt(v.median())}, "
-            f"P95 {_fmt(v.quantile(.95))} {unit}. " + context
+            f"P05 {fmt(v.quantile(.05))}, median {fmt(v.median())}, "
+            f"P95 {fmt(v.quantile(.95))} {unit}. " + context
         )
 
     if kind in ("histogram", "box", "violin", "monthly boxplot", "monthly violin plot"):
@@ -389,8 +399,8 @@ def humidity_figure_interpretation(
             return text+" "+context
         sentence = (
             f"{name.capitalize()} P05–P95 interval is "
-            f"{_fmt(v.quantile(.05))}–{_fmt(v.quantile(.95))} {unit}; "
-            f"median {_fmt(v.median())} {unit}. "
+            f"{fmt(v.quantile(.05))}–{fmt(v.quantile(.95))} {unit}; "
+            f"median {fmt(v.median())} {unit}. "
         )
         if kind in ("box", "violin", "monthly boxplot", "monthly violin plot") and isinstance(v.index, pd.DatetimeIndex):
             monthly = v.groupby(v.index.month).median()
@@ -412,8 +422,8 @@ def humidity_figure_interpretation(
         a, b = m.idxmin(), m.idxmax()
         return (
             f"The month–hour {centre} is lowest in month {a[0]} at {a[1]:02d}:00 "
-            f"({_fmt(m.min())} {unit}) and highest in month {b[0]} at {b[1]:02d}:00 "
-            f"({_fmt(m.max())} {unit}). " + context
+            f"({fmt(m.min())} {unit}) and highest in month {b[0]} at {b[1]:02d}:00 "
+            f"({fmt(m.max())} {unit}). " + context
         )
 
     if kind == "occurrence":
@@ -479,6 +489,6 @@ def humidity_figure_interpretation(
     if localized:
         return translate_message("finding.humidity.selected",locale=locale,quantity=quantity,mean=n(v.mean()),low=n(v.min()),high=n(v.max()),unit=unit)+" "+context
     return (
-        f"Selected {name}: mean {_fmt(v.mean())} {unit}, "
-        f"range {_fmt(v.min())}–{_fmt(v.max())} {unit}. " + context
+        f"Selected {name}: mean {fmt(v.mean())} {unit}, "
+        f"range {fmt(v.min())}–{fmt(v.max())} {unit}. " + context
     )

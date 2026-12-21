@@ -2,7 +2,7 @@
 from __future__ import annotations
 import numpy as np
 import pandas as pd
-from .aggregations import native_interval_hours, period_total_series
+from .aggregations import native_interval_hours, period_total_series, finite_observations, population_provenance, threshold_observations
 from .temporal_filtering import display_period_labels,time_basis
 from .atlas_profile import phase,utci_count
 
@@ -25,7 +25,7 @@ COLORS=("#312E81","#4338CA","#2563EB","#60A5FA","#B9D9F3","#8BCB88","#F6D365","#
 def numeric(df,c):
     if c not in df:
         return pd.Series(np.nan,index=df.index,dtype=float)
-    return pd.to_numeric(df[c],errors="coerce").replace([np.inf,-np.inf],np.nan)
+    return finite_observations(df[c])
 
 def complete(df,*columns):
     return bool(pd.concat([numeric(df,c).notna() for c in columns],axis=1).all(axis=1).any())
@@ -101,9 +101,12 @@ def monthly_totals(df,ledger):
     return out
 
 def utci_class_hours(df,values):
+    values=finite_observations(values)
     bins=pd.cut(values,[-np.inf,*EDGES,np.inf],labels=CLASSES,right=True)
     dt=native_interval_hours(df)
-    return monthly_totals(df,pd.DataFrame({c:bins.eq(c).astype(float).where(values.notna())*dt for c in CLASSES}))
+    result=monthly_totals(df,pd.DataFrame({c:bins.eq(c).astype(float).where(values.notna())*dt for c in CLASSES}))
+    result.attrs["observation_population"]=population_provenance(len(df),int(values.notna().sum()))
+    return result
 
 def ventilation_loads(df,*,airflow,heat,cool,w_low,w_high):
     """Actual outdoor volume flow; dry-air mass; separate positive interval kWh."""
@@ -213,6 +216,7 @@ def suitability_grid(df,mask,*,axis):
 
 def persistence(df,mask,*,night=False,end_hour=6):
     """Longest uninterrupted eligible run per date or night-start date."""
+    mask=mask.reindex(df.index).astype("boolean")
     dt=native_interval_hours(df);idx=pd.DatetimeIndex(df.index)
     if not idx.is_monotonic_increasing or idx.has_duplicates:
         raise ValueError("Persistence requires sorted unique timestamps.")
@@ -241,7 +245,7 @@ def persistence_monthly(table,threshold):
         raise ValueError("Minimum continuous duration must be positive.")
     run=table["Longest run [h]"]
     valid=run.notna()
-    met=run.ge(threshold)&valid
+    met=threshold_observations(run,threshold,inclusive=True).fillna(False)
     counts=pd.DataFrame({"Meets minimum":met.astype(int),
                          "Below minimum":(valid&~met).astype(int),
                          "Observed days":valid.astype(int)},index=table.index)

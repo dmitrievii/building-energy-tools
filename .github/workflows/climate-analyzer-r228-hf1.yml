@@ -8,7 +8,76 @@ on:
 permissions:
   contents: read
 jobs:
+  acquire-fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    env:
+      IGE_R228_SINGAPORE_EPW: /tmp/r228-hf1-singapore.epw
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache/restore@v4
+        id: fixture-cache
+        with:
+          path: |
+            /tmp/r228-hf1-singapore.zip
+            tools/climate_analyzer/artifacts/r228-hf1/singapore-retrieved-url.txt
+            tools/climate_analyzer/artifacts/r228-hf1/archive-sha256.txt
+          key: epw-onebuilding-486980-tmyx-2009-2023-v1
+      - name: Verify cached archive digest
+        if: steps.fixture-cache.outputs.cache-hit == 'true'
+        run: |
+          cd /tmp
+          sha256sum -c "$GITHUB_WORKSPACE/tools/climate_analyzer/artifacts/r228-hf1/archive-sha256.txt"
+      - name: Acquire and verify actual Singapore Changi TMYx 2009–2023 fixture
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/r228-hf1
+          url='https://climate.onebuilding.org/WMO_Region_5_Southwest_Pacific/SGP_Singapore/SGP_SG_Singapore-Changi.Intl.AP.486980_TMYx.2009-2023.zip'
+          # Bounded exponential backoff; the live provider remains mandatory.
+          if [ ! -s /tmp/r228-hf1-singapore.zip ]; then
+            curl --fail --location --proto '=https' --proto-redir '=https' --retry 5 --retry-all-errors --retry-max-time 360 --connect-timeout 30 --max-time 180 --write-out '%{url_effective}\n' "$url" -o /tmp/r228-hf1-singapore.zip > artifacts/r228-hf1/singapore-retrieved-url.txt
+          fi
+          test "$(cat artifacts/r228-hf1/singapore-retrieved-url.txt)" = "$url"
+          python - <<'PY'
+          from zipfile import ZipFile
+          from pathlib import Path
+          from hashlib import sha256
+          import os
+          with ZipFile('/tmp/r228-hf1-singapore.zip') as archive:
+              names=[n for n in archive.namelist() if n.lower().endswith('.epw')]
+              assert len(names)==1,names
+              data=archive.read(names[0])
+          assert data.startswith(b'LOCATION,') and len(data.splitlines())>8760
+          assert data.splitlines()[0].split(b',')[5].strip()==b'486980', data.splitlines()[0]
+          assert Path(names[0]).stem=='SGP_SG_Singapore-Changi.Intl.AP.486980_TMYx.2009-2023', names
+          Path(os.environ['IGE_R228_SINGAPORE_EPW']).write_bytes(data)
+          Path('artifacts/r228-hf1/archive-sha256.txt').write_text(sha256(Path('/tmp/r228-hf1-singapore.zip').read_bytes()).hexdigest()+'  r228-hf1-singapore.zip\n')
+          Path('artifacts/r228-hf1/singapore-sha256.txt').write_text(names[0]+' '+sha256(data).hexdigest())
+          PY
+      - uses: actions/cache/save@v4
+        if: steps.fixture-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            /tmp/r228-hf1-singapore.zip
+            tools/climate_analyzer/artifacts/r228-hf1/singapore-retrieved-url.txt
+            tools/climate_analyzer/artifacts/r228-hf1/archive-sha256.txt
+          key: epw-onebuilding-486980-tmyx-2009-2023-v1
+      - name: Stage verified archive and provenance
+        run: |
+          cp /tmp/r228-hf1-singapore.zip artifacts/r228-hf1/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r228-hf1-verified-fixture
+          path: tools/climate_analyzer/artifacts/r228-hf1/
+          if-no-files-found: error
   real-builder-and-browser:
+    needs: acquire-fixture
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -26,13 +95,22 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -r requirements.txt pytest
-      - name: Fetch actual Singapore Changi TMYx 2009–2023 fixture
+      - uses: actions/download-artifact@v4
+        with:
+          name: r228-hf1-verified-fixture
+          path: tools/climate_analyzer/artifacts/r228-hf1/
+      - name: Verify shared archive integrity
+        run: |
+          cd artifacts/r228-hf1
+          sha256sum -c archive-sha256.txt
+          cp r228-hf1-singapore.zip /tmp/
+      - name: Validate shared actual Singapore Changi TMYx 2009–2023 fixture
         run: |
           set -euo pipefail
           mkdir -p artifacts/r228-hf1
           url='https://climate.onebuilding.org/WMO_Region_5_Southwest_Pacific/SGP_Singapore/SGP_SG_Singapore-Changi.Intl.AP.486980_TMYx.2009-2023.zip'
           # Bounded exponential backoff; the live provider remains mandatory.
-          curl --fail --location --proto '=https' --proto-redir '=https' --retry 5 --retry-all-errors --retry-max-time 360 --connect-timeout 30 --max-time 180 --write-out '%{url_effective}\n' "$url" -o /tmp/r228-hf1-singapore.zip > artifacts/r228-hf1/singapore-retrieved-url.txt
+          test -s /tmp/r228-hf1-singapore.zip
           test "$(cat artifacts/r228-hf1/singapore-retrieved-url.txt)" = "$url"
           python - <<'PY'
           from zipfile import ZipFile
@@ -47,6 +125,7 @@ jobs:
           assert data.splitlines()[0].split(b',')[5].strip()==b'486980', data.splitlines()[0]
           assert Path(names[0]).stem=='SGP_SG_Singapore-Changi.Intl.AP.486980_TMYx.2009-2023', names
           Path(os.environ['IGE_R228_SINGAPORE_EPW']).write_bytes(data)
+          Path('artifacts/r228-hf1/archive-sha256.txt').write_text(sha256(Path('/tmp/r228-hf1-singapore.zip').read_bytes()).hexdigest()+'  r228-hf1-singapore.zip\n')
           Path('artifacts/r228-hf1/singapore-sha256.txt').write_text(names[0]+' '+sha256(data).hexdigest())
           PY
       - name: Real EPW builder, palette, locale, serialized report and stale-worker regression

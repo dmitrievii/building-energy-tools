@@ -79,17 +79,10 @@ def night_flushing_reference(df, night_start_hour=22, night_end_hour=6):
 
     # A preceding hot day must be completely observed. A partial day with
     # one hot reading must not qualify the following night.
-    observed_t = pd.to_numeric(df["dry_bulb_temperature_c"], errors="coerce")
-    daily_max = observed_t.resample("D").max()
-    daily_observed_hours = observed_t.resample("D").count() * native_interval_hours(df)
-    expected_hours = pd.Series(
-        [(day + pd.DateOffset(days=1) - day).total_seconds() / 3600
-         for day in daily_max.index],
-        index=daily_max.index, dtype=float,
-    )
-    daily_max = daily_max.where(
-        (daily_observed_hours - expected_hours).abs() <= 1e-7
-    )
+    from .p4_extremes import daily_stats
+    if native_interval_hours(df)>1:
+        return is_night, pd.Series(float("nan"),index=df.index,dtype=float)
+    daily_max = daily_stats(df,"dry_bulb_temperature_c")["max"]
     normalized_days = pd.DatetimeIndex(df.index).normalize()
 
     current_day_max = pd.Series(
@@ -218,7 +211,7 @@ def _passive_strategy_masks(df: pd.DataFrame) -> dict[str, pd.Series]:
     tw=t.notna()&w.notna()
     add("Comfort without conditioning",(T,W),t.between(20.,26.)&w.le(12.),tw)
     add("Natural ventilation",(T,W),t.between(16.,26.)&w.le(9.),tw)
-    if T in df and len(df):
+    if T in df and len(df) and native_interval_hours(df)<=1:
         # Reuse the canonical complete-day and night-clock authority; evaluate
         # on the selected chronology before any annual partition.
         clock=pd.DataFrame({T:t},index=df.index)

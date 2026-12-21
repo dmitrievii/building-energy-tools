@@ -159,7 +159,7 @@ LABELS = {
     "Largest daily outdoor temperature swing.": "overview.label_147",
     "Hours with outdoor temperature below 0 °C.": "overview.label_148",
     "Outdoor overheating severity indicator.": "overview.label_149",
-    "Nights with a minimum temperature above 20 °C.": "overview.label_150",
+    "Complete calendar days with daily minimum temperature at or above 20 °C.": "overview.label_150",
     "Average outdoor relative humidity.": "overview.label_151",
     "Humidity range excluding the most extreme 10% of hours.": "overview.label_152",
     "Psychrometric moisture content calculated from EPW temperature, RH and pressure.": "overview.label_153",

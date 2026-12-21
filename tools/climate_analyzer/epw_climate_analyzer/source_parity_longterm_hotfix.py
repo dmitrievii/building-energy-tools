@@ -51,7 +51,8 @@ def chronological_period_key(index: pd.DatetimeIndex, aggregation: str) -> pd.Da
 
 def chronological_aggregate_summary(df: pd.DataFrame, column: str, aggregation: str) -> pd.DataFrame:
     """Aggregate an intensive/state variable by local calendar labels."""
-    values = pd.to_numeric(df[column], errors="coerce")
+    from .aggregations import finite_observations
+    values = finite_observations(df[column])
     key = chronological_period_key(pd.DatetimeIndex(df.index), aggregation)
     temp = pd.DataFrame({"_value": values.to_numpy(), "_period": key.to_numpy()})
     grouped = temp.groupby("_period", sort=True)["_value"]
@@ -65,7 +66,8 @@ def chronological_aggregate_summary(df: pd.DataFrame, column: str, aggregation: 
 
 def chronological_period_total(values: pd.Series, df: pd.DataFrame, aggregation: str) -> pd.Series:
     """Aggregate an extensive quantity by local calendar labels."""
-    numeric = pd.to_numeric(values, errors="coerce")
+    from .aggregations import finite_observations
+    numeric = finite_observations(values).reindex(df.index)
     key = chronological_period_key(pd.DatetimeIndex(df.index), aggregation)
     temp = pd.DataFrame({"_value": numeric.to_numpy(), "_period": key.to_numpy()})
     result = temp.groupby("_period", sort=True)["_value"].sum(min_count=1).dropna()
@@ -75,7 +77,8 @@ def chronological_period_total(values: pd.Series, df: pd.DataFrame, aggregation:
 
 def chronological_aggregate_sum(df: pd.DataFrame, column: str, aggregation: str) -> pd.DataFrame:
     """Return period sum plus raw-interval descriptive statistics."""
-    values = pd.to_numeric(df[column], errors="coerce")
+    from .aggregations import finite_observations
+    values = finite_observations(df[column])
     key = chronological_period_key(pd.DatetimeIndex(df.index), aggregation)
     temp = pd.DataFrame({"_value": values.to_numpy(), "_period": key.to_numpy()})
     grouped = temp.groupby("_period", sort=True)["_value"]

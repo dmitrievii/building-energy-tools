@@ -715,6 +715,8 @@ def threshold_bar_chart(counts: pd.DataFrame, title: str, unit: str = "hours") -
     ):
         categoryarray = MONTH_LABELS
     fig = px.bar(data, x="Period", y=column, title=title, color_discrete_sequence=[semantic_color_from_text(title)])
+    if "observation_population" in counts.attrs:
+        fig.update_layout(meta={"observation_population":counts.attrs["observation_population"]})
     fig.update_layout(template=PLOT_TEMPLATE, xaxis_title="Period", yaxis_title=unit, margin=dict(l=40, r=20, t=70, b=45))
     if categoryarray is not None:
         fig.update_xaxes(categoryorder="array", categoryarray=categoryarray)
@@ -755,7 +757,11 @@ def scatter_chart(
     y_label: str,
 ) -> go.Figure:
     """Create a general scatter chart for climate-variable relationships."""
-    data = df[[x, y] + ([color] if color else [])].dropna()
+    data = df[[x, y] + ([color] if color else [])].dropna().copy()
+    if color=="month_index":
+        from calendar import month_abbr
+        data["Month"]=data[color].map(lambda v:month_abbr[int(v)] if 1<=int(v)<=12 else "")
+        color="Month"
     if color is None and not data.empty and (np.isfinite(pd.to_numeric(data[x],errors="coerce"))&np.isfinite(pd.to_numeric(data[y],errors="coerce"))).any():
         fig=paired_scatter_chart(data[x],data[y],title,x_label,y_label)
     else:
@@ -1320,26 +1326,37 @@ def givoni_milne_zone_table(df: pd.DataFrame, pressure_pa: float = DEFAULT_PRESS
     pressure_pa = float(pressure_pa)
     if not np.isfinite(pressure_pa) or not 30000.0 <= pressure_pa <= 120000.0:
         raise ValueError("Givoni reference pressure must be within 30000...120000 Pa.")
-    data = df[["dry_bulb_temperature_c", "humidity_ratio_g_kg"]].dropna()
+    data = df[["dry_bulb_temperature_c", "humidity_ratio_g_kg"]].replace([np.inf, -np.inf], np.nan).dropna()
+    data = data.loc[data["humidity_ratio_g_kg"].ge(0)]
     if data.empty:
         return pd.DataFrame(columns=["zone", "hours", "share_pct", "design_response"])
+    from .aggregations import observation_probability
     hours_per_record = native_interval_hours(df)
     x = data["dry_bulb_temperature_c"].to_numpy(dtype=float)
     y = data["humidity_ratio_g_kg"].to_numpy(dtype=float)
     rows = []
+    membership_count = np.zeros(len(data), dtype=np.int16)
     for zone_id in GIVONI_DRAW_ORDER:
         mask = _givoni_zone_membership(zone_id, x, y, pressure_pa)
-        matching_records = int(mask.sum())
-        hours = float(matching_records) * hours_per_record
+        membership_count += mask.astype(np.int16)
+        stats = observation_probability(pd.Series(mask, index=data.index))
+        hours = stats["exceeding"] * hours_per_record
         rows.append(
             {
                 "zone": f"{zone_id}. {GIVONI_ZONE_NAMES[zone_id]}",
                 "hours": hours,
-                "share_pct": matching_records / max(len(data), 1) * 100.0,
+                "share_pct": stats["probability"] * 100.0,
                 "design_response": GIVONI_ZONE_STRATEGIES[zone_id],
             }
         )
-    return pd.DataFrame(rows).sort_values("hours", ascending=False)
+    table = pd.DataFrame(rows).sort_values("hours", ascending=False)
+    table.attrs.update(valid_hours=len(data)*hours_per_record,
+                       selected_hours=len(df)*hours_per_record,
+                       missing_hours=(len(df)-len(data))*hours_per_record,
+                       unique_zone_hours=float((membership_count > 0).sum())*hours_per_record,
+                       overlapping_hours=float((membership_count > 1).sum())*hours_per_record,
+                       unclassified_hours=float((membership_count == 0).sum())*hours_per_record)
+    return table
 
 
 def _add_line(fig: go.Figure, xs: list[float], ys: list[float], name: str, dash: str = "dot", width: float = 0.55) -> None:
@@ -1893,9 +1910,17 @@ def wind_rose_chart(
     required = [direction_column, speed_column]
     if any(column not in df.columns for column in required):
         return go.Figure().update_layout(title="No paired wind data available")
-    data = df[required].dropna().copy()
+    from .aggregations import population_provenance
+    from .aggregations import finite_observations
+    speed = finite_observations(df[speed_column],lower=0)
+    direction = finite_observations(df[direction_column],lower=0,upper=360)
+    calm = speed.eq(0)
+    directional = speed.gt(0) & direction.notna()
+    population = population_provenance(len(df),int((calm | directional).sum()))
+    population.update(calm=int(calm.sum()),directional=int(directional.sum()))
+    data = pd.DataFrame({speed_column:speed,direction_column:direction}).loc[directional].copy()
     if data.empty:
-        return go.Figure().update_layout(title="No paired wind data available")
+        return go.Figure().update_layout(title=title,meta={"compass_polar":True,"observation_population":population})
     direction_bin = (np.round(data[direction_column] / 22.5) * 22.5) % 360
     data["direction_sector_deg"] = direction_bin
     data["speed_bin"] = pd.cut(
@@ -1917,7 +1942,7 @@ def wind_rose_chart(
         color_discrete_map=WIND_SPEED_COLOR_MAP,
     )
     fig.update_layout(template=PLOT_TEMPLATE, margin=dict(l=40, r=20, t=70, b=45),
-                      meta={"compass_polar": True})
+                      meta={"compass_polar": True,"observation_population":population})
     return fig
 
 

@@ -97,6 +97,9 @@ jobs:
           print('Community Cloud deployment contract PASS')
           PY
 
+      - name: Independent R2.49 aggregation regression
+        run: python -m pytest tests/test_r249a_scientific_contracts.py -v
+
       - name: Run security and scientific regression tests
         run: python -m pytest tests -v
 

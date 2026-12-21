@@ -22,6 +22,11 @@ from urllib.parse import urljoin, urlparse
 from zipfile import BadZipFile, ZipFile
 
 import html
+import hashlib
+import json
+import os
+import tempfile
+import base64
 import re
 import xml.etree.ElementTree as ET
 
@@ -313,7 +318,41 @@ def download_climate_file(url: str, timeout_s: int = 120) -> DownloadResult:
         Extracted EPW payload and metadata.
     """
     clean_url = _validate_onebuilding_url(url)
+    cache_root = os.environ.get("IGE_EPW_ARCHIVE_CACHE_DIR")
+    if not cache_root:
+        return _decode_climate_download(*_download_with_transient_retry(clean_url, timeout_s=timeout_s))
+    root = Path(cache_root)
+    root.mkdir(parents=True, exist_ok=True)
+    entry = root / (hashlib.sha256(clean_url.encode()).hexdigest() + ".json")
+    if entry.exists():
+        try:
+            if entry.stat().st_size > MAX_DOWNLOAD_BYTES * 2:
+                raise ValueError("Oversized cache entry")
+            record = json.loads(entry.read_text(encoding="utf-8"))
+            payload = base64.b64decode(record["payload"], validate=True)
+            if (record["requested"] != clean_url or len(payload) > MAX_DOWNLOAD_BYTES
+                    or hashlib.sha256(payload).hexdigest() != record["sha256"]):
+                raise ValueError("Archive cache integrity mismatch")
+            final_url = _validate_onebuilding_url(record["retrieved"])
+            return _decode_climate_download(payload, record["content_type"], final_url)
+        except (ValueError, KeyError, TypeError, OSError):
+            pass
     payload, content_type, final_url = _download_with_transient_retry(clean_url, timeout_s=timeout_s)
+    result = _decode_climate_download(payload, content_type, final_url)
+    record = dict(requested=clean_url, retrieved=final_url, content_type=content_type,
+                  sha256=hashlib.sha256(payload).hexdigest(),
+                  payload=base64.b64encode(payload).decode("ascii"))
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=root, delete=False) as handle:
+        temporary = Path(handle.name)
+        json.dump(record, handle)
+    try:
+        os.replace(temporary, entry)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return result
+
+
+def _decode_climate_download(payload: bytes, content_type: str | None, final_url: str) -> DownloadResult:
     url_name = _safe_file_name_from_url(final_url)
     lower_name = url_name.lower()
 
