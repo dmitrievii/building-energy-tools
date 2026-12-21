@@ -55,10 +55,6 @@ Copyright (c) 2026 Ivan Dmitriev.
 
 Third-party software, map data, climate datasets, standards and other externally licensed materials retain their own terms and attribution requirements.
 
-**Hinweis:** KI-generiert/modifiziert.
-
-**Please note:** AI generated/modified.
-
 This software has been developed and modified with the assistance of artificial intelligence.
 
 ## Development status
