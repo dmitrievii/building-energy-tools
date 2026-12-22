@@ -20988,4 +20988,225 @@
     "fields": {},
     "status": "draft_review"
   }
+,
+  "bioclimatic.strategy.1": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.strategy.2": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.strategy.3": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.strategy.4": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.strategy.5": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.strategy.6": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.strategy.7": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.strategy.8": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.strategy.9": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.strategy.10": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.strategy.11": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.strategy.12": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.strategy.13": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.strategy.14": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.strategy.15": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.strategy.16": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.parameter.low": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.parameter.high": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.parameter.rh": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.parameter.dew": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.parameter.wet": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.parameter.mass": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.parameter.flush": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.parameter.evap_eff": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.parameter.vent_rh": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.parameter.vent_wet": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.parameter.natural_extension": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.parameter.fan_extension": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.parameter.balance": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.parameter.wind_delta": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.parameter.shade_radiation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.parameter.mass_reduction": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.parameter.solar_low": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.parameter.solar_high": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.parameter.solar_increment": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.parameter.solar_low_lag": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.parameter.solar_high_lag": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.parameter.wind_min": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.parameter.station_height": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.parameter.building_height": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.parameter.wind_cap": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.parameter.wind_base": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.parameter.wind_gain": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.analysis.strategy_fields": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  }
 }
