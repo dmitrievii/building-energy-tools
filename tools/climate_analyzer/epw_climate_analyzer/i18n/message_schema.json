@@ -34,6 +34,8 @@
     "fields": {},
     "status": "draft_review"
   },
+  "nav.psychrometrics": {"kind":"text","fields":{},"status":"draft_review"},
+  "humidity.analysis.bioclimatic": {"kind":"text","fields":{},"status":"draft_review"},
   "nav.humidity": {
     "kind": "text",
     "fields": {},
