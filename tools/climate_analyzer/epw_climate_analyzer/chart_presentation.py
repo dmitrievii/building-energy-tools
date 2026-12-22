@@ -247,7 +247,7 @@ def _space_bottom_legends(fig: Any, settings: ChartPresentationSettings, size: i
     Explicitly anchored in-plot/side legends are left alone. Moving a legend
     from negative paper coordinates to the bottom of its container decouples
     its position from changes in the plot-area height. Reserve rows in pixels
-    for the active font and a conservative responsive-width estimate.
+    for the active font when canvas dimensions are known.
     """
     layout = fig.layout
     if layout.showlegend is False:
@@ -293,18 +293,20 @@ def _space_bottom_legends(fig: Any, settings: ChartPresentationSettings, size: i
         if axis.ticktext is not None:
             tick_lines = max(tick_lines, max((str(t).count("<br>") + 1 for t in axis.ticktext), default=1))
     dimensions = settings.display_dimensions()
-    width = dimensions[0] if dimensions else int(layout.width or 420)
+    # For unknown width reserve the worst-case one-entry-per-row legend
+    # without inventing a viewport width. Native legend overflow remains active.
+    width = dimensions[0] if dimensions else layout.width
     height = dimensions[1] if dimensions else int(layout.height or 450)
     margin = layout.margin
-    usable_width = max(160, width - int(margin.l or 65) - int(margin.r or 35))
+    usable_width = max(160, width - int(margin.l or 65) - int(margin.r or 35)) if width else None
     title = legend.title.text or ""
-    widths = [min(usable_width, 42 + math.ceil(len(str(t.name or "")) * size * 0.60))
+    widths = [42 + math.ceil(len(str(t.name or "")) * size * 0.60)
               for t in traces]
     if title:
-        widths.insert(0, min(usable_width, 25 + math.ceil(len(title) * size * 0.60)))
+        widths.insert(0, 25 + math.ceil(len(title) * size * 0.60))
     rows, occupied = 1, 0
     for item in widths:
-        if occupied and occupied + item > usable_width:
+        if occupied and (usable_width is None or occupied + item > usable_width):
             rows += 1
             occupied = 0
         occupied += item
@@ -320,11 +322,11 @@ def _space_bottom_legends(fig: Any, settings: ChartPresentationSettings, size: i
 
 
 @contextmanager
-def responsive_external_labels(fig, settings):
+def responsive_external_labels(fig, settings, *, wrap_title=True):
     """Publication-only wrapping for the single external horizontal legend.
 
-    Auto canvas uses a conservative narrow viewport estimate; explicit
-    canvases use their actual width. Preserve complete names, font sizes,
+    Responsive legends use a conservative entry budget; explicit
+    canvases use their actual width. Titles are independent. Preserve complete names, font sizes,
     data, hover payloads, and the original figure for report/export capture.
     Plotly's native scrolling remains available for exceptionally dense
     legends; never grow the canvas in proportion to an unbounded trace count.
@@ -341,6 +343,9 @@ def responsive_external_labels(fig, settings):
         yield fig
         return
     dims=settings.display_dimensions()
+    # Unknown-width legends need a portable entry budget because Plotly 5.24
+    # cannot wrap individual SVG legend entries at browser resize. This budget
+    # applies only to legend labels, never to chart titles or plot width.
     width=int(dims[0] if dims else layout.width or 320)
     size=max(8,min(26,int(settings.font_size)))
     def wrap(value,font,padding):
@@ -358,10 +363,10 @@ def responsive_external_labels(fig, settings):
     old_margin=layout.margin.to_plotly_json()
     old_legend=legend.to_plotly_json()
     old_height=layout.height
-    title=wrap(layout.title.text,size+3,24)
+    title=wrap(layout.title.text,size+3,48) if wrap_title else layout.title.text
     names=[wrap(t.name,size,60) for t in traces]
     legend_title=wrap(legend.title.text,size,60)
-    if title==layout.title.text and legend_title==legend.title.text and all(n==t.name for t,n in zip(traces,names)):
+    if dims is not None and title==layout.title.text and legend_title==legend.title.text and all(n==t.name for t,n in zip(traces,names)):
         yield fig
         return
     try:
@@ -389,9 +394,7 @@ def responsive_external_labels(fig, settings):
         legend.y=min(.95,(legend_room+12)/height)
         if title_lines>1:
             layout.margin.t=max(int(layout.margin.t or 0),title_room)
-            layout.title.update(x=.5,xanchor="center",xref="container",
-                y=max(.05,1-(title_lines*(size+11)+26)/int(layout.height or 450)),
-                yanchor="top",yref="container",automargin=True)
+            layout.title.update(automargin=True, y=1-(size+12)/height, yanchor="top", yref="container")
         yield fig
     finally:
         for t,n in originals:t.name=n
@@ -626,6 +629,11 @@ def apply_chart_presentation(fig: Any, settings: ChartPresentationSettings) -> A
         labels=settings.contour_labels,width=settings.contour_width,contrast=settings.contour_contrast,
         geometry=settings.heatmap_geometry,arrangement=settings.heatmap_arrangement,
         boundary_guides=settings.boundary_guides,dynamic_legend=True)
+    # Calendar formatting can materialize previously implicit Cartesian axes.
+    # Apply the canonical font to those axes as well.
+    for name in list(getattr(fig.layout, "_props", {}) or {}):
+        if str(name).startswith(("xaxis", "yaxis")):
+            _set_axis_font(getattr(fig.layout, name, None), size)
     _space_external_legends(fig, settings, size)
 
     def reflow_if_diurnal():
@@ -870,7 +878,7 @@ def install_global_chart_presentation(st: Any | None = None) -> None:
             st.caption({"de":"Keine zulässigen Konturen im gewählten Zeitraum; exakte Tageskacheln werden angezeigt.",
                         "es":"Sin contornos admisibles en este periodo; se muestran las celdas diarias exactas.",
                         "ru":"В выбранном периоде построение изолиний недоступно; показаны точные дневные ячейки."}.get(get_locale(st.session_state),"No eligible contours in the selected window; exact daily tiles are displayed."))
-        with responsive_external_labels(displayed,settings), compact_transport(displayed) as transport, publication(displayed):
+        with responsive_external_labels(displayed,settings,wrap_title=not settings.is_auto), compact_transport(displayed) as transport, publication(displayed):
             record_presentation(displayed,transport,local,source=fig if viewport is not None else None)
             result=original(displayed, *args, **kwargs)
         record("streamlit_enqueue",enqueue_started)
