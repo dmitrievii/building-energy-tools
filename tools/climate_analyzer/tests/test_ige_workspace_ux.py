@@ -139,8 +139,8 @@ class DisplayTests(unittest.TestCase):
             self.assertTrue(any("EPW Climate Analyzer" in h.value for h in app.header))
             navigate_app(app,"Temperature")
             self.assertTrue(any(s.label == "Analysis type" for s in app.selectbox))
-            navigate_app(app,"Humidity and Psychrometrics")
-            app.selectbox(key="humidity_analysis_type").set_value("Psychrometric chart").run()
+            navigate_app(app,"Psychrometrics")
+            app.selectbox(key="r250_psych_analysis").set_value("Psychrometric chart").run()
             self.assertTrue(any(r.label == "Representation" for r in app.radio))
             self.assertEqual([e.message for e in app.exception], [])
 
