@@ -394,7 +394,7 @@ def responsive_external_labels(fig, settings, *, wrap_title=True):
         legend.y=min(.95,(legend_room+12)/height)
         if title_lines>1:
             layout.margin.t=max(int(layout.margin.t or 0),title_room)
-            layout.title.update(automargin=True, y=1, yanchor="top", yref="container")
+            layout.title.update(automargin=True, y=1-(size+12)/height, yanchor="top", yref="container")
         yield fig
     finally:
         for t,n in originals:t.name=n
