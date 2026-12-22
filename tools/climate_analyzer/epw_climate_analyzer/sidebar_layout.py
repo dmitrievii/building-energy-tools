@@ -11,7 +11,7 @@ from .ui_contract import NAVIGATION_KEY, NAVIGATION_LABELS
 GROUPS=(
     ("Climate source",("Climate File Source",)),
     ("Overview",("Overview",)),
-    ("Climate",("Temperature","Humidity and Psychrometrics","Solar and Radiation","Wind and Ventilation","Sky and Daylight","Precipitation and Snow")),
+    ("Climate",("Temperature","Humidity and Psychrometrics","Psychrometrics","Solar and Radiation","Wind and Ventilation","Sky and Daylight","Precipitation and Snow")),
     ("Explore",("Time Series and Overlay","Climate Anomalies","Compare Climates","Data Quality")),
     ("Design",("Natural Ventilation","Shading analysis","HVAC and Passive Design","Outdoor Thermal Comfort")),
     ("Report",("Report",)),
@@ -33,14 +33,14 @@ def grouped_pages(pages):
 ICONS={
     "Climate source":"location_on","Overview":"dashboard","Climate":"partly_cloudy_day",
     "Explore":"explore","Design":"architecture","Report":"description",
-    "Temperature":"thermostat","Humidity and Psychrometrics":"humidity_percentage",
+    "Temperature":"thermostat","Humidity and Psychrometrics":"humidity_percentage","Psychrometrics":"scatter_plot",
     "Solar and Radiation":"wb_sunny","Wind and Ventilation":"air",
     "Sky and Daylight":"partly_cloudy_day","Precipitation and Snow":"rainy",
     "Time Series and Overlay":"show_chart","Climate Anomalies":"monitoring","Compare Climates":"compare_arrows",
     "Data Quality":"database","Natural Ventilation":"window","Shading analysis":"wb_twilight",
     "HVAC and Passive Design":"home","Outdoor Thermal Comfort":"device_thermostat",
 }
-LABELS={"Humidity and Psychrometrics":"Humidity & psychrometrics",
+LABELS={"Humidity and Psychrometrics":"Humidity and Moisture","Psychrometrics":"Psychrometrics",
         "Compare Climates":"Compare climates","Data Quality":"Data quality",
         "Shading analysis":"Shading","HVAC and Passive Design":"Passive design & HVAC"}
 
@@ -519,6 +519,7 @@ def render_navigation(st,pages,area=None):
     area=area if area is not None else st.sidebar
     state=st.session_state
     pages=tuple(pages)
+
     # Native providers expose only admitted scientific pages; comparison is
     # a workspace, available once a real source or retained basket exists.
     from .measured_comparison import enabled as comparison_enabled
@@ -628,7 +629,7 @@ def pressure_selection(st,page,modes,*,source,default=0,mode_key=None,custom_key
     custom_key=custom_key or "_r219_"+source+"_custom_pressure"
     mode,custom=store.get(source,(state.get(mode_key,modes[default]),state.get(custom_key,101325.)))
     if mode not in modes:mode=modes[default]
-    if page=="Humidity and Psychrometrics":
+    if page in {"Humidity and Psychrometrics","Psychrometrics"}:
         with st.expander(setting_text(st.session_state,"Psychrometric pressure"),expanded=False):
             if mode_key not in state or state[mode_key] not in modes:state[mode_key]=mode
             mode=localized_selectbox(st,state,setting_text(st.session_state,"Psychrometric pressure mode"),modes,key=mode_key,help=help,format_func=lambda value:setting_text(state,value))

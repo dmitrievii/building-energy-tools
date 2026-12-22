@@ -257,8 +257,8 @@ class ActualStationRouteTests(unittest.TestCase):
                     if page in ("Climate File Source","Overview"):continue
                     navigate_app(app,page);self.clean(app)
                     if page!="Data Quality":self.assertGreaterEqual(len(app.get("plotly_chart")),1)
-                navigate_app(app,"Humidity and Psychrometrics");self.clean(app)
-                app.selectbox(key="humidity_analysis_type").set_value("Psychrometric chart").run();self.clean(app)
+                navigate_app(app,"Psychrometrics");self.clean(app)
+                app.selectbox(key="r250_psych_analysis").set_value("Psychrometric chart").run();self.clean(app)
                 self.assertEqual(len(app.get("plotly_chart")),1)
                 next(x for x in app.sidebar.multiselect if x.label == "Months").set_value(["Jan"]).run();self.clean(app)
                 self.assertEqual(product.files["climate.epw"],app.session_state["ige_engine_completed_product"].files["climate.epw"])

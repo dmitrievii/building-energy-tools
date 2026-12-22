@@ -183,7 +183,7 @@ def available_historical_pages(df: pd.DataFrame) -> tuple[str, ...]:
     if has_temperature or has_ground:
         pages.append("Temperature")
     if has_mean_temperature and has_humidity:
-        pages.append("Humidity and Psychrometrics")
+        pages.extend(("Humidity and Psychrometrics", "Psychrometrics"))
     if has_solar:
         pages.append("Solar and Radiation")
     if has_daylight:

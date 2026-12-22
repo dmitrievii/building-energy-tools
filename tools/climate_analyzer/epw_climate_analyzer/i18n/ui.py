@@ -18,7 +18,7 @@ GROUP_MESSAGES = {
     "Design": "nav.group.design", "Report": "nav.group.report",
 }
 PAGE_MESSAGES = {
-    "Temperature": "nav.temperature", "Humidity and Psychrometrics": "nav.humidity",
+    "Temperature": "nav.temperature", "Humidity and Psychrometrics": "nav.humidity", "Psychrometrics": "nav.psychrometrics",
     "Solar and Radiation": "nav.solar", "Wind and Ventilation": "nav.wind",
     "Sky and Daylight": "nav.sky", "Precipitation and Snow": "nav.precipitation",
     "Time Series and Overlay": "nav.time_series", "Climate Anomalies": "nav.anomalies",

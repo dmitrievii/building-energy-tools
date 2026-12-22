@@ -947,7 +947,7 @@ def _render_canonical_analysis(legacy: Any, dataset: CanonicalClimateDataset) ->
         return
 
     has_psych = _numeric(prepared_dataset.data, "dry_bulb_temperature_c") and _numeric(prepared_dataset.data, "relative_humidity_pct")
-    include_psych = has_psych and page in {"Climate Anomalies", "Temperature", "Humidity and Psychrometrics", "Wind and Ventilation", "Time Series and Overlay", "Natural Ventilation", "HVAC and Passive Design", "Outdoor Thermal Comfort", "Overview", "Report"}
+    include_psych = has_psych and page in {"Climate Anomalies", "Temperature", "Humidity and Psychrometrics", "Psychrometrics", "Wind and Ventilation", "Time Series and Overlay", "Natural Ventilation", "HVAC and Passive Design", "Outdoor Thermal Comfort", "Overview", "Report"}
     include_solar = page in {"Solar and Radiation", "Overview", "Shading analysis", "Outdoor Thermal Comfort", "Report"}
 
     # The default monthly humidity-ratio plot needs only T, RH and pressure.
@@ -1077,7 +1077,7 @@ def _render_canonical_analysis(legacy: Any, dataset: CanonicalClimateDataset) ->
             )
             native = legacy.apply_active_global_filter(native)
         legacy.render_temperature(filtered_df, ground_source_label="GeoSphere measured", ground_native_df=native)
-    elif page == "Humidity and Psychrometrics":
+    elif page in {"Humidity and Psychrometrics", "Psychrometrics"}:
         _render_humidity_capability(legacy, legacy._source_parity_original_humidity, filtered_df, fallback_pressure)
     elif page == "Solar and Radiation":
         _render_solar_capability(legacy, legacy._source_parity_original_solar, legacy._source_parity_original_historical_solar, filtered_df)
@@ -1110,7 +1110,7 @@ def _render_canonical_analysis(legacy: Any, dataset: CanonicalClimateDataset) ->
     else:
         _render_quality_decoded(legacy, legacy._source_parity_original_quality, dataset, filtered_df)
 
-    if page in {"Humidity and Psychrometrics", "Time Series and Overlay", "Overview"}:
+    if page in {"Humidity and Psychrometrics", "Psychrometrics", "Time Series and Overlay", "Overview"}:
         _render_psychrometric_integrity_footer(
             closure_report,
             saturation_integrity,

@@ -574,6 +574,7 @@ def page_derivation_flags(page: str) -> tuple[bool, bool]:
         "Report",
         "Temperature",
         "Humidity and Psychrometrics",
+        "Psychrometrics",
         "Wind and Ventilation",
         "Time Series and Overlay",
         "Natural Ventilation",
@@ -4192,7 +4193,8 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
     locale=get_locale(st.session_state)
     def msg(key):return tr(key,locale=locale)
     def display(value):return psych_option(value,locale)
-    st.header(tr("humidity.heading",locale=locale))
+    psych_page = st.session_state.get("climate_analyzer_navigation") == "Psychrometrics"
+    st.header(msg("nav.psychrometrics" if psych_page else "nav.humidity"))
     chart_options = ["Humidity variable explorer", "Psychrometric chart", "Moisture thresholds", "Psychrometric scatter relationships"]
     if not interval_count_metrics:
         chart_options.remove("Moisture thresholds")
@@ -4203,7 +4205,15 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
         chart_options.append("Humidity persistence")
         from epw_climate_analyzer.sensitivity_ui import available
         if available(df,["surface"]):chart_options.append("Surface moisture sensitivity")
-    chart_group = _select_domain_analysis("Humidity and Psychrometrics",chart_options,reference)
+    if psych_page:
+        chart_options = ["Psychrometric chart", "Bioclimatic zones and strategies", "Psychrometric scatter relationships"]
+        chart_group = st.selectbox(tr("explorer.chart_type",locale=locale), chart_options, key="r250_psych_analysis", format_func=lambda v: analysis_label(v,locale))
+    else:
+        chart_options = [v for v in chart_options if v not in {"Psychrometric chart","Psychrometric scatter relationships"}]
+        chart_group = _select_domain_analysis("Humidity and Psychrometrics",chart_options,reference)
+    if chart_group == "Bioclimatic zones and strategies":
+        render_bioclimatic_report(df, pressure_pa=pressure_pa)
+        return
     if chart_group == "Humidity variable explorer":
         if _reference_explorer(reference,chart_group,df):return
         render_generic_variable_page(
@@ -6795,6 +6805,7 @@ def render_canonical_climate_analysis(dataset) -> None:
         "Outdoor Thermal Comfort",
         "Temperature",
         "Humidity and Psychrometrics",
+        "Psychrometrics",
         "Wind and Ventilation",
         "Time Series and Overlay",
         "Climate Anomalies",
@@ -6916,7 +6927,7 @@ def render_canonical_climate_analysis(dataset) -> None:
             ground_native_df=native_ground_df,
             reference=reference,
         )
-    elif page == "Humidity and Psychrometrics":
+    elif page in {"Humidity and Psychrometrics", "Psychrometrics"}:
         st.caption(ht("Moisture-threshold hours are evaluated on the canonical hourly analysis series. Physically incomplete source hours are absent and contribute no duration."))
         render_humidity(filtered_df, pressure_pa=active_pressure,reference=reference)
     elif page == "Solar and Radiation":
@@ -7007,7 +7018,7 @@ def render_generated_climate_analysis(dataset) -> None:
         _downloads(st, product)
     elif page == "Temperature":
         render_temperature(data, ground_source_label="Calculated from the generated air-temperature pattern")
-    elif page == "Humidity and Psychrometrics":
+    elif page in {"Humidity and Psychrometrics", "Psychrometrics"}:
         st.caption(f"RH, guide curves, distribution bins and contour masks use {full.attrs['ige_display_water_curve']}. "
                    "Point humidity ratios keep their hourly pressure. Guides and RH-bin coordinates use the year's median pressure; the contour's physical envelope uses the lowest source pressure so valid hourly states are retained. Wet-bulb estimates and wet-bulb guides are unavailable for this source contract.")
         render_humidity(data, pressure_pa=active_pressure)
@@ -7334,7 +7345,7 @@ def main() -> None:
         render_overview(epw, filtered_df, full_df, issues, source_name=active_file.name)
     elif page == "Temperature":
         render_temperature(filtered_df, ground_source_label="EPW calculated")
-    elif page == "Humidity and Psychrometrics":
+    elif page in {"Humidity and Psychrometrics", "Psychrometrics"}:
         render_humidity(filtered_df, pressure_pa=active_pressure)
     elif page == "Solar and Radiation":
         render_solar(filtered_df)
