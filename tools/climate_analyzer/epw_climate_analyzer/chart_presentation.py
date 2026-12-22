@@ -635,6 +635,11 @@ def apply_chart_presentation(fig: Any, settings: ChartPresentationSettings) -> A
         labels=settings.contour_labels,width=settings.contour_width,contrast=settings.contour_contrast,
         geometry=settings.heatmap_geometry,arrangement=settings.heatmap_arrangement,
         boundary_guides=settings.boundary_guides,dynamic_legend=True)
+    # Calendar formatting can materialize previously implicit Cartesian axes.
+    # Apply the canonical font to those axes as well.
+    for name in list(getattr(fig.layout, "_props", {}) or {}):
+        if str(name).startswith(("xaxis", "yaxis")):
+            _set_axis_font(getattr(fig.layout, name, None), size)
     _space_external_legends(fig, settings, size)
 
     def reflow_if_diurnal():
