@@ -325,8 +325,8 @@ def _space_bottom_legends(fig: Any, settings: ChartPresentationSettings, size: i
 def responsive_external_labels(fig, settings):
     """Publication-only wrapping for the single external horizontal legend.
 
-    Unknown responsive widths are left to native browser layout; explicit
-    canvases use their actual width. Preserve complete names, font sizes,
+    Responsive legends use a conservative entry budget; explicit
+    canvases use their actual width. Titles are independent. Preserve complete names, font sizes,
     data, hover payloads, and the original figure for report/export capture.
     Plotly's native scrolling remains available for exceptionally dense
     legends; never grow the canvas in proportion to an unbounded trace count.
@@ -343,10 +343,10 @@ def responsive_external_labels(fig, settings):
         yield fig
         return
     dims=settings.display_dimensions()
-    if dims is None and not layout.width:
-        yield fig
-        return
-    width=int(dims[0] if dims else layout.width)
+    # Unknown-width legends need a portable entry budget because Plotly 5.24
+    # cannot wrap individual SVG legend entries at browser resize. This budget
+    # applies only to legend labels, never to chart titles or plot width.
+    width=int(dims[0] if dims else layout.width or 320)
     size=max(8,min(26,int(settings.font_size)))
     def wrap(value,font,padding):
         # Existing rich text is owned by its builder/user, not reinterpreted.
@@ -366,7 +366,7 @@ def responsive_external_labels(fig, settings):
     title=layout.title.text
     names=[wrap(t.name,size,60) for t in traces]
     legend_title=wrap(legend.title.text,size,60)
-    if title==layout.title.text and legend_title==legend.title.text and all(n==t.name for t,n in zip(traces,names)):
+    if dims is not None and legend_title==legend.title.text and all(n==t.name for t,n in zip(traces,names)):
         yield fig
         return
     try:
