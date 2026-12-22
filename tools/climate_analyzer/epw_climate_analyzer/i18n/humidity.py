@@ -2,6 +2,7 @@
 from .translator import tr
 ANALYSES={
     "Humidity variable explorer":"humidity.analysis.explorer",
+    "Bioclimatic zones and strategies":"humidity.analysis.bioclimatic",
     "Psychrometric chart":"humidity.analysis.chart",
     "Moisture thresholds":"humidity.analysis.threshold",
     "Psychrometric scatter relationships":"humidity.analysis.scatter",
