@@ -293,26 +293,20 @@ def _space_bottom_legends(fig: Any, settings: ChartPresentationSettings, size: i
         if axis.ticktext is not None:
             tick_lines = max(tick_lines, max((str(t).count("<br>") + 1 for t in axis.ticktext), default=1))
     dimensions = settings.display_dimensions()
-    if dimensions is None and not layout.width:
-        # Let Plotly measure the actual responsive legend and expand margins.
-        legend.yref = "paper"
-        axis_room = tick_lines * (size + 6) + (2 * size + 14 if titled else 8)
-        plot_height = max(1, int(layout.height or 450) - int(layout.margin.t or 0) - int(layout.margin.b or 0))
-        legend.y = -axis_room / plot_height
-        legend.yanchor = "top"
-        return
-    width = dimensions[0] if dimensions else int(layout.width)
+    # For unknown width reserve the worst-case one-entry-per-row legend
+    # without inventing a viewport width. Native legend overflow remains active.
+    width = dimensions[0] if dimensions else layout.width
     height = dimensions[1] if dimensions else int(layout.height or 450)
     margin = layout.margin
-    usable_width = max(160, width - int(margin.l or 65) - int(margin.r or 35))
+    usable_width = max(160, width - int(margin.l or 65) - int(margin.r or 35)) if width else None
     title = legend.title.text or ""
-    widths = [min(usable_width, 42 + math.ceil(len(str(t.name or "")) * size * 0.60))
+    widths = [42 + math.ceil(len(str(t.name or "")) * size * 0.60)
               for t in traces]
     if title:
-        widths.insert(0, min(usable_width, 25 + math.ceil(len(title) * size * 0.60)))
+        widths.insert(0, 25 + math.ceil(len(title) * size * 0.60))
     rows, occupied = 1, 0
     for item in widths:
-        if occupied and occupied + item > usable_width:
+        if occupied and (usable_width is None or occupied + item > usable_width):
             rows += 1
             occupied = 0
         occupied += item
@@ -369,7 +363,7 @@ def responsive_external_labels(fig, settings):
     old_margin=layout.margin.to_plotly_json()
     old_legend=legend.to_plotly_json()
     old_height=layout.height
-    title=wrap(layout.title.text,size+3,24)
+    title=layout.title.text
     names=[wrap(t.name,size,60) for t in traces]
     legend_title=wrap(legend.title.text,size,60)
     if title==layout.title.text and legend_title==legend.title.text and all(n==t.name for t,n in zip(traces,names)):
