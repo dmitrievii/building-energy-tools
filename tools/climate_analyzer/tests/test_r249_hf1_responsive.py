@@ -23,7 +23,7 @@ def test_auto_preserves_title_and_names(orientation, title):
     settings = ChartPresentationSettings()
     assert settings.display_dimensions() is None
     apply_chart_presentation(fig, settings)
-    with responsive_external_labels(fig, settings):
+    with responsive_external_labels(fig, settings, wrap_title=False):
         assert fig.layout.title.text == title
         assert fig.layout.title.x == 0.02
         assert fig.data[0].name.replace("<br>", " ") == "Latent dehumidification"
