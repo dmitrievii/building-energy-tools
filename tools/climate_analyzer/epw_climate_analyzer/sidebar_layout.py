@@ -519,9 +519,7 @@ def render_navigation(st,pages,area=None):
     area=area if area is not None else st.sidebar
     state=st.session_state
     pages=tuple(pages)
-    if "Humidity and Psychrometrics" in pages and "Psychrometrics" not in pages:
-        i=pages.index("Humidity and Psychrometrics")+1
-        pages=pages[:i]+("Psychrometrics",)+pages[i:]
+
     # Native providers expose only admitted scientific pages; comparison is
     # a workspace, available once a real source or retained basket exists.
     from .measured_comparison import enabled as comparison_enabled
