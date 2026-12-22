@@ -322,7 +322,7 @@ def _space_bottom_legends(fig: Any, settings: ChartPresentationSettings, size: i
 
 
 @contextmanager
-def responsive_external_labels(fig, settings):
+def responsive_external_labels(fig, settings, *, wrap_title=True):
     """Publication-only wrapping for the single external horizontal legend.
 
     Responsive legends use a conservative entry budget; explicit
@@ -363,10 +363,10 @@ def responsive_external_labels(fig, settings):
     old_margin=layout.margin.to_plotly_json()
     old_legend=legend.to_plotly_json()
     old_height=layout.height
-    title=layout.title.text
+    title=wrap(layout.title.text,size+3,48) if wrap_title else layout.title.text
     names=[wrap(t.name,size,60) for t in traces]
     legend_title=wrap(legend.title.text,size,60)
-    if dims is not None and legend_title==legend.title.text and all(n==t.name for t,n in zip(traces,names)):
+    if dims is not None and title==layout.title.text and legend_title==legend.title.text and all(n==t.name for t,n in zip(traces,names)):
         yield fig
         return
     try:
@@ -394,7 +394,7 @@ def responsive_external_labels(fig, settings):
         legend.y=min(.95,(legend_room+12)/height)
         if title_lines>1:
             layout.margin.t=max(int(layout.margin.t or 0),title_room)
-            layout.title.update(automargin=True)
+            layout.title.update(automargin=True, y=1, yanchor="top", yref="container")
         yield fig
     finally:
         for t,n in originals:t.name=n
@@ -878,7 +878,7 @@ def install_global_chart_presentation(st: Any | None = None) -> None:
             st.caption({"de":"Keine zulässigen Konturen im gewählten Zeitraum; exakte Tageskacheln werden angezeigt.",
                         "es":"Sin contornos admisibles en este periodo; se muestran las celdas diarias exactas.",
                         "ru":"В выбранном периоде построение изолиний недоступно; показаны точные дневные ячейки."}.get(get_locale(st.session_state),"No eligible contours in the selected window; exact daily tiles are displayed."))
-        with responsive_external_labels(displayed,settings), compact_transport(displayed) as transport, publication(displayed):
+        with responsive_external_labels(displayed,settings,wrap_title=not settings.is_auto), compact_transport(displayed) as transport, publication(displayed):
             record_presentation(displayed,transport,local,source=fig if viewport is not None else None)
             result=original(displayed, *args, **kwargs)
         record("streamlit_enqueue",enqueue_started)
