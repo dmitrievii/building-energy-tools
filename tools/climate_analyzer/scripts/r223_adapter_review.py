@@ -186,7 +186,7 @@ class Contracts:
         reviewed={
             "temperature":("93c43f5c27d0be0f5fdc730e7ae37ca8dc0c37e4",{
                 "analysis_label":("map_locale","ANALYSIS_KEYS"),"metric_label":("map_locale","METRIC_KEYS"),"representation_label":("map_locale","REPRESENTATION_KEYS")}),
-            "humidity":("ae37632a1291fc9de803a6f2fa8f85999445d7c1",{
+            "humidity":("5d161ec66cf60c8081562731d7e35af1e3fcd853",{
                 "analysis_label":("map_locale","ANALYSES"),"psych_option":("map_locale","PSYCH_OPTIONS")}),
             "wind":("2a9bad1597c629f3c5eb3e063465941feabb4a6a",{"label":("map_locale","LABELS")}),
             "precipitation":("f75577e0dbbee9e6b4ef037ed1069e97ee028b62",{"label":("map_locale","LABELS")}),
@@ -195,7 +195,7 @@ class Contracts:
             "passive":("a911f5772ba2839637684494e0af688a5b96d052",{"shown":("map_locale","LABELS")}),
             "shading_geometry":("b33854ec48c92b7903b908275299c7e7df602548",{"shown":("map_locale","LABELS")}),
             "solar_final":("1c63a9e902655fe24ac65a2b6541d79cb392c2c9",{"label":("map_locale","LABELS")}),
-            "ui":("2ef2a41cac70c5261879809a01a296636e52d321",{
+            "ui":("d4137c6bf523125b26fb1da1e99390d9ee621f9e",{
                 "ui_text":("direct_state",""),"group_label":("map_locale","GROUP_MESSAGES"),
                 "page_label":("map_locale","PAGE_MESSAGES"),"source_label":("map_locale","SOURCE_MESSAGES")}),
             "filters":("8628642af0caa196594397412b45d6880bfe2bcf",{
