@@ -247,7 +247,7 @@ def _space_bottom_legends(fig: Any, settings: ChartPresentationSettings, size: i
     Explicitly anchored in-plot/side legends are left alone. Moving a legend
     from negative paper coordinates to the bottom of its container decouples
     its position from changes in the plot-area height. Reserve rows in pixels
-    for the active font and a conservative responsive-width estimate.
+    for the active font when canvas dimensions are known.
     """
     layout = fig.layout
     if layout.showlegend is False:
@@ -293,7 +293,15 @@ def _space_bottom_legends(fig: Any, settings: ChartPresentationSettings, size: i
         if axis.ticktext is not None:
             tick_lines = max(tick_lines, max((str(t).count("<br>") + 1 for t in axis.ticktext), default=1))
     dimensions = settings.display_dimensions()
-    width = dimensions[0] if dimensions else int(layout.width or 420)
+    if dimensions is None and not layout.width:
+        # Let Plotly measure the actual responsive legend and expand margins.
+        legend.yref = "paper"
+        axis_room = tick_lines * (size + 6) + (2 * size + 14 if titled else 8)
+        plot_height = max(1, int(layout.height or 450) - int(layout.margin.t or 0) - int(layout.margin.b or 0))
+        legend.y = -axis_room / plot_height
+        legend.yanchor = "top"
+        return
+    width = dimensions[0] if dimensions else int(layout.width)
     height = dimensions[1] if dimensions else int(layout.height or 450)
     margin = layout.margin
     usable_width = max(160, width - int(margin.l or 65) - int(margin.r or 35))
@@ -323,7 +331,7 @@ def _space_bottom_legends(fig: Any, settings: ChartPresentationSettings, size: i
 def responsive_external_labels(fig, settings):
     """Publication-only wrapping for the single external horizontal legend.
 
-    Auto canvas uses a conservative narrow viewport estimate; explicit
+    Unknown responsive widths are left to native browser layout; explicit
     canvases use their actual width. Preserve complete names, font sizes,
     data, hover payloads, and the original figure for report/export capture.
     Plotly's native scrolling remains available for exceptionally dense
@@ -341,7 +349,10 @@ def responsive_external_labels(fig, settings):
         yield fig
         return
     dims=settings.display_dimensions()
-    width=int(dims[0] if dims else layout.width or 320)
+    if dims is None and not layout.width:
+        yield fig
+        return
+    width=int(dims[0] if dims else layout.width)
     size=max(8,min(26,int(settings.font_size)))
     def wrap(value,font,padding):
         # Existing rich text is owned by its builder/user, not reinterpreted.
@@ -389,9 +400,7 @@ def responsive_external_labels(fig, settings):
         legend.y=min(.95,(legend_room+12)/height)
         if title_lines>1:
             layout.margin.t=max(int(layout.margin.t or 0),title_room)
-            layout.title.update(x=.5,xanchor="center",xref="container",
-                y=max(.05,1-(title_lines*(size+11)+26)/int(layout.height or 450)),
-                yanchor="top",yref="container",automargin=True)
+            layout.title.update(automargin=True)
         yield fig
     finally:
         for t,n in originals:t.name=n
