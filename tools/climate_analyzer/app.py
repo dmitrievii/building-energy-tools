@@ -4194,7 +4194,7 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
     def msg(key):return tr(key,locale=locale)
     def display(value):return psych_option(value,locale)
     psych_page = st.session_state.get("climate_analyzer_navigation") == "Psychrometrics"
-    st.header({"de":"Psychrometrie","es":"Psicrometría","ru":"Психрометрия"}.get(locale,"Psychrometrics") if psych_page else {"de":"Luftfeuchte und Feuchteanalyse","es":"Humedad y análisis de humedad","ru":"Влажность и анализ влаги"}.get(locale,"Humidity and Moisture"))
+    st.header(msg("nav.psychrometrics" if psych_page else "nav.humidity"))
     chart_options = ["Humidity variable explorer", "Psychrometric chart", "Moisture thresholds", "Psychrometric scatter relationships"]
     if not interval_count_metrics:
         chart_options.remove("Moisture thresholds")
@@ -4207,7 +4207,7 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
         if available(df,["surface"]):chart_options.append("Surface moisture sensitivity")
     if psych_page:
         chart_options = ["Psychrometric chart", "Bioclimatic zones and strategies", "Psychrometric scatter relationships"]
-        chart_group = st.selectbox(tr("explorer.chart_type",locale=locale), chart_options, key="r250_psych_analysis", format_func=lambda v: {"Bioclimatic zones and strategies":{"de":"Bioklimatische Zonen und Strategien","es":"Zonas y estrategias bioclimáticas","ru":"Биоклиматические зоны и стратегии"}.get(locale,v)}.get(v,analysis_label(v,locale)))
+        chart_group = st.selectbox(tr("explorer.chart_type",locale=locale), chart_options, key="r250_psych_analysis", format_func=lambda v: analysis_label(v,locale))
     else:
         chart_options = [v for v in chart_options if v not in {"Psychrometric chart","Psychrometric scatter relationships"}]
         chart_group = _select_domain_analysis("Humidity and Psychrometrics",chart_options,reference)
