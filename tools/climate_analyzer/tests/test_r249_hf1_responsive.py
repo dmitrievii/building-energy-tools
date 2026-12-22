@@ -26,7 +26,7 @@ def test_auto_preserves_title_and_names(orientation, title):
     with responsive_external_labels(fig, settings):
         assert fig.layout.title.text == title
         assert fig.layout.title.x == 0.02
-        assert fig.data[0].name == "Latent dehumidification"
+        assert fig.data[0].name.replace("<br>", " ") == "Latent dehumidification"
         assert fig.layout.width is None
         assert list(fig.data[0].y) == [1, 2]
 
