@@ -4216,7 +4216,7 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
         from epw_climate_analyzer.sensitivity_ui import available
         if available(df,["surface"]):chart_options.append("Surface moisture sensitivity")
     if psych_page:
-        chart_options = ["Psychrometric chart", "Bioclimatic zones and strategies", "Psychrometric scatter relationships"]
+        chart_options = ["Psychrometric chart", "Psychrometric scatter relationships"]
         if full_df is not None and interval_count_metrics:
             chart_options.insert(1, "Climate-conditioned strategy fields")
         chart_group = st.selectbox(tr("explorer.chart_type",locale=locale), chart_options, key="r250_psych_analysis", format_func=lambda v: analysis_label(v,locale))
