@@ -21280,5 +21280,20 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "bioclimatic.ui.mode": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.ui.independent": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.ui.residual": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

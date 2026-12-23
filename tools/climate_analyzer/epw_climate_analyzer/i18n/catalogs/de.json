@@ -3856,7 +3856,7 @@
   "bioclimatic.parameter.wind_base": "Referenzwindgeschwindigkeit",
   "bioclimatic.parameter.wind_gain": "Temperaturkorrekturkoeffizient für Wind",
   "humidity.analysis.strategy_fields": "Klimaabhängige Strategiefelder",
-  "bioclimatic.ui.scope": "Empirische stündliche Anwendbarkeit, keine Gebäudeprognose. Unabhängige Strategien.",
+  "bioclimatic.ui.scope": "Empirische stündliche Anwendbarkeit, keine Gebäudeprognose.",
   "bioclimatic.ui.unsupported": "Eine vollständige stündliche Zeitreihe ist erforderlich.",
   "bioclimatic.ui.strategy": "Strategie",
   "bioclimatic.ui.metric": "Feldgröße",
@@ -3868,5 +3868,8 @@
   "bioclimatic.ui.reset": "Standardwerte zurücksetzen",
   "bioclimatic.ui.reference": "Referenz",
   "bioclimatic.ui.invalid": "Ungültige Parameter",
-  "bioclimatic.ui.excluded": "Ausgeschlossen [h]"
+  "bioclimatic.ui.excluded": "Ausgeschlossen [h]",
+  "bioclimatic.ui.mode": "Anwendbarkeitsmodus",
+  "bioclimatic.ui.independent": "Unabhängig",
+  "bioclimatic.ui.residual": "Verbleibend nach alternativen Strategien"
 }

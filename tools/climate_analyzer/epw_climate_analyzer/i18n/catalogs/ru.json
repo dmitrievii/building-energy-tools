@@ -3860,7 +3860,7 @@
   "bioclimatic.parameter.wind_base": "Референсная скорость ветра",
   "bioclimatic.parameter.wind_gain": "Коэффициент температурной поправки на ветер",
   "humidity.analysis.strategy_fields": "Климатически обусловленные поля стратегий",
-  "bioclimatic.ui.scope": "Эмпирическая часовая применимость, не прогноз работы здания. Независимые стратегии.",
+  "bioclimatic.ui.scope": "Эмпирическая часовая применимость, не прогноз работы здания.",
   "bioclimatic.ui.unsupported": "Требуется полная часовая последовательность.",
   "bioclimatic.ui.strategy": "Стратегия",
   "bioclimatic.ui.metric": "Величина поля",
@@ -3872,5 +3872,8 @@
   "bioclimatic.ui.reset": "Сбросить параметры",
   "bioclimatic.ui.reference": "Эталон",
   "bioclimatic.ui.invalid": "Недопустимые параметры",
-  "bioclimatic.ui.excluded": "Исключено [ч]"
+  "bioclimatic.ui.excluded": "Исключено [ч]",
+  "bioclimatic.ui.mode": "Режим применимости",
+  "bioclimatic.ui.independent": "Независимый",
+  "bioclimatic.ui.residual": "Остаточный после альтернативных стратегий"
 }

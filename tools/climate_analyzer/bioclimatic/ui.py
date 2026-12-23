@@ -14,9 +14,9 @@ from epw_climate_analyzer.i18n import tr
 COLUMNS=("dry_bulb_temperature_c","humidity_ratio_g_kg","global_horizontal_radiation_wh_m2","direct_normal_radiation_wh_m2","wind_speed_m_s")
 
 @st.cache_data(show_spinner=False)
-def classify(rows,params,pressure,cyclic,strategy):
+def classify(rows,params,pressure,cyclic,selected):
     hours=tuple(Hour(t,w/1000,g,d,v) for t,w,g,d,v in rows)
-    return ClassifiedClimate.build(hours,Parameters(**dict(params)),pressure,cyclic,selected=(strategy,))
+    return ClassifiedClimate.build(hours,Parameters(**dict(params)),pressure,cyclic,selected=selected)
 
 def render_fields(full,filtered,pressure,locale,cyclic=False):
     def msg(k):return tr(k,locale=locale)
@@ -30,6 +30,8 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
     if cyclic and len(full)!=8760:
         st.info(label("unsupported"));return
     strategy=st.selectbox(label("strategy"),[i for i,k in STRATEGIES],format_func=lambda i:msg(dict(STRATEGIES)[i]),key="r251_strategy")
+    mode=st.radio(label("mode"),["independent","residual"],format_func=label,horizontal=True,key="r251_mode")
+    overlay=st.checkbox(msg("psych.givoni"),key="r251_overlay")
     axes=st.radio(msg("psych.axes"),["T-d","i-d"],horizontal=True,key="r251_axes")
     coordinate="td" if axes=="T-d" else "id"
     representation=st.radio(msg("common.representation"),["points","grid","contour"],format_func=lambda v:msg("psych."+v),horizontal=True,key="r251_view")
@@ -45,11 +47,12 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
             params.append((p["id"],v))
     rows=tuple(map(tuple,full.reindex(columns=COLUMNS).apply(pd.to_numeric,errors="coerce").to_numpy(dtype=float)))
     try:
-        classified=classify(rows,tuple(params),float(pressure),cyclic,strategy)
+        selected=tuple(range(1,17)) if strategy in (15,16) else (strategy,)
+        classified=classify(rows,tuple(params),float(pressure),cyclic,selected)
     except (ValueError,ArithmeticError):
         st.error(label("invalid"));return
     mask=full.index.isin(filtered.index)
-    points=classified.points(strategy,coordinate,mask=mask)
+    points=classified.points(strategy,coordinate,mode,mask=mask)
     valid=[p for p in points if math.isfinite(p[1]) and math.isfinite(p[2])]
     if not valid:
         st.info(label("unsupported"));return
@@ -60,7 +63,7 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
         return np.arange(lo,max(lo+step,hi)+step/2,step)
     xe=edges(x,1. if coordinate=="td" else 2.)
     ye=edges(y,.5)
-    cells,account=classified.field(strategy,xe,ye,coordinate,mask=mask)
+    cells,account=classified.field(strategy,xe,ye,coordinate,mode,mask=mask)
     fig=go.Figure()
     if representation=="points":
         for flag,key in ((True,"applicable"),(False,"rejected"),(None,"indeterminate")):
@@ -75,6 +78,11 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
             for a,b in contour_segments(cells,xe,ye,level):
                 xx.extend((a[0],b[0],None));yy.extend((a[1],b[1],None))
             fig.add_scatter(x=xx,y=yy,mode="lines",name=str(level),line={"color":"black"})
+    if overlay:
+        from epw_climate_analyzer.charts import _zone_path_for_chart
+        for z in range(1,15):
+            zx,zy=_zone_path_for_chart(z,axes,pressure)
+            fig.add_scatter(x=zx,y=zy,mode="lines",name=f"{z}. "+msg(f"psych.zone.z{z}"),line={"width":1,"dash":"dash"},hoverinfo="name")
     fig.update_layout(xaxis_title=msg("psych.axis_t" if coordinate=="td" else "psych.axis_i"),yaxis_title=msg("psych.axis_d"))
     st.plotly_chart(fig,use_container_width=True)
     totals={key:sum(getattr(c,key) for c in cells.values()) for key in ("applicable","rejected","indeterminate")}

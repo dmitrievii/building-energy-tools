@@ -3856,7 +3856,7 @@
   "bioclimatic.parameter.wind_base": "Reference wind speed",
   "bioclimatic.parameter.wind_gain": "Wind temperature correction coefficient",
   "humidity.analysis.strategy_fields": "Climate-conditioned strategy fields",
-  "bioclimatic.ui.scope": "Hourly empirical applicability, not predicted building performance. Independent strategies.",
+  "bioclimatic.ui.scope": "Hourly empirical applicability, not predicted building performance.",
   "bioclimatic.ui.unsupported": "A complete hourly chronology is required.",
   "bioclimatic.ui.strategy": "Strategy",
   "bioclimatic.ui.metric": "Field quantity",
@@ -3868,5 +3868,8 @@
   "bioclimatic.ui.reset": "Reset defaults",
   "bioclimatic.ui.reference": "Reference",
   "bioclimatic.ui.invalid": "Invalid parameters",
-  "bioclimatic.ui.excluded": "Excluded [h]"
+  "bioclimatic.ui.excluded": "Excluded [h]",
+  "bioclimatic.ui.mode": "Applicability mode",
+  "bioclimatic.ui.independent": "Independent",
+  "bioclimatic.ui.residual": "Residual after alternative strategies"
 }
