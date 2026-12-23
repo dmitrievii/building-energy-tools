@@ -2008,8 +2008,6 @@ def render_climate_file_source() -> None:
     def m(key,**values):return message(state,key,**values)
     st.markdown(f"#### {tr('app.tagline', locale=locale)}")
     st.write(tr("app.intro", locale=locale))
-    with st.expander(tr("about.label", locale=locale), expanded=False):
-        st.markdown(tr("about.content", locale=locale))
     st.write(tr("source.intro", locale=locale))
 
     active = get_active_climate_file()
