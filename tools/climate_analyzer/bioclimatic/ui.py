@@ -43,15 +43,16 @@ def _add_strategy_layer(fig, strategy, name, representation, points, cells, xe, 
                 xx.extend([p[0] for p in polygon]+[None]); yy.extend([p[1] for p in polygon]+[None])
                 centers.append((cell.applicable, *xy((u+v)/2,(w+z)/2)))
     rgb=tuple(int(color[i:i+2],16) for i in (1,3,5))
+    tooltip=name+"<br>"+label("probability")+f" ≥ {level:.2f}<extra></extra>"
     fig.add_scatter(x=xx or [None],y=yy or [None],mode="lines",fill="toself",
         fillcolor=f"rgba({rgb[0]},{rgb[1]},{rgb[2]},0.22)",line={"color":color,"width":0},
         name=name,legendgroup=group,showlegend=True,cliponaxis=True,
-        hovertemplate=name+"<br>"+label("probability")+f" ≥ {level:.2f}<extra></extra>")
+        hoveron="fills",hovertemplate=tooltip,hoverlabel={"namelength":0})
     if centers:
         _,x,y=max(centers)
         fig.add_scatter(x=[x],y=[y],mode="markers+text",text=[str(strategy)],textposition="middle center",
             textfont={"color":color},marker={"size":22,"color":"white","line":{"color":color,"width":1}},
-            name=name,legendgroup=group,showlegend=False,hovertemplate=name+"<extra></extra>")
+            name=name,legendgroup=group,showlegend=False,hovertemplate=tooltip,hoverlabel={"namelength":0})
 
 def _finish_field_view(fig, xe, ye, axes, pressure, overlay, msg):
     """Keep the viewport owned by the field, not by reference polygons."""
@@ -65,7 +66,7 @@ def _finish_field_view(fig, xe, ye, axes, pressure, overlay, msg):
             # strategy fields retain enthalpy on x and humidity on y.
             if axes=="i-d":
                 zx,zy=zy,zx
-            fig.add_scatter(x=zx,y=zy,mode="lines",name=f"{z}. "+msg(f"psych.zone.z{z}"),line={"width":1,"dash":"dash"},hoverinfo="name",cliponaxis=True,legendgroup=f"reference_{z}",legend="legend2")
+            fig.add_scatter(x=zx,y=zy,mode="lines",name=f"{z}. "+msg(f"psych.zone.z{z}"),line={"width":1,"dash":"dash"},hoverinfo="skip",cliponaxis=True,legendgroup=f"reference_{z}",legend="legend2")
 
 def _reference_display(p):
     value=float(p["reference_si"])
@@ -166,7 +167,10 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
         for trace in fig.data:
             if trace.type=="scattergl":
                 trace.marker.update(color="#64748b",showscale=False)
-    for trace in fig.data:trace.showlegend=False
+    for trace in fig.data:
+        trace.showlegend=False
+        trace.hoverinfo="skip"
+        trace.hovertemplate=None
     totals=[]
     for strategy,key in STRATEGIES:
         name=f"{strategy}. "+msg(key)
@@ -182,8 +186,10 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
         _add_givoni_milne_overlay(fig,axes,pressure,None)
         for trace in fig.data[before:]:
             trace.legend="legend2"
+            trace.hoverinfo="skip"
+            trace.hovertemplate=None
     title={"de":"Klimabedingte Strategiefelder","ru":"Климатически обусловленные поля стратегий"}.get(locale,"Climate-conditioned strategy fields")
-    fig.update_layout(title=f"{title} ({axes})",height=750,
+    fig.update_layout(title=f"{title} ({axes})",height=750,hovermode="closest",hoverlabel={"namelength":0},
         xaxis_title=msg("psych.axis_t" if axes=="T-d" else "psych.axis_d"),
         yaxis_title=msg("psych.axis_d" if axes=="T-d" else "psych.axis_i"),
         legend={"orientation":"v","x":1.02,"xanchor":"left","y":1,"yanchor":"top","groupclick":"togglegroup","title":{"text":label("strategy")}},
