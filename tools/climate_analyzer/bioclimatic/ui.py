@@ -93,7 +93,7 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
     overlay=st.checkbox(msg("psych.givoni"),key="r251_overlay")
     axes=st.radio(msg("psych.axes"),["T-d","i-d"],horizontal=True,key="r251_axes")
     coordinate="td" if axes=="T-d" else "id"
-    representation=st.radio(msg("common.representation"),["points","grid","contour"],format_func=lambda v:msg("psych."+v),horizontal=True,key="r251_view")
+    representation=st.radio(msg("common.representation"),["points","grid","contour"],index=2,format_func=lambda v:msg("psych."+v),horizontal=True,key="r251_view")
     metric="probability"
     with st.expander(label("parameters")):
         if st.button(label("reset"),key="r251_reset"):
