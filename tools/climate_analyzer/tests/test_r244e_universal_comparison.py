@@ -40,7 +40,13 @@ def test_navigation_admission():
     assert u.navigation_available({},object())
     assert u.navigation_available({},None,SimpleNamespace(climate_id="dwd:001"))
     assert not u.navigation_available({},None,SimpleNamespace(climate_id="generated:001"))
-    assert u.navigation_available({c.KEY:{"A":entry()}})
+    state={c.KEY:{"A":entry()},"comparison_climate_payloads":[{"payload":b"fixture"}]}
+    assert not u.navigation_available(state)
+    assert u.navigation_available(state,object())
+    assert u.navigation_available(state,None,SimpleNamespace(climate_id="dwd:001"))
+    assert not u.navigation_available(state)
+    assert "A" in c.basket(state)
+    assert state["comparison_climate_payloads"][0]["payload"]==b"fixture"
 
 @pytest.mark.parametrize("res,count",[("hourly",8784),("daily",366),("monthly",12),("annual",1)])
 def test_mixed_calendar_independent_no_alignment(res,count):
