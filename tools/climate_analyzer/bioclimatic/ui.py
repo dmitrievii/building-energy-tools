@@ -186,6 +186,7 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
                 trace.marker.update(color="#64748b",showscale=False)
     for trace in fig.data:
         trace.showlegend=False
+        trace.legend="legend3"  # Climate background is outside strategy isolation.
         trace.hoverinfo="skip"
         trace.hovertemplate=None
     totals=[]
@@ -215,8 +216,8 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
     fig.update_layout(title=f"{title} ({axes})",height=750,hovermode="closest",hoverlabel={"namelength":0},
         xaxis_title=msg("psych.axis_t" if axes=="T-d" else "psych.axis_d"),
         yaxis_title=msg("psych.axis_d" if axes=="T-d" else "psych.axis_i"),
-        legend={"orientation":"v","x":1.02,"xanchor":"left","y":1,"yanchor":"top","groupclick":"togglegroup","title":{"text":label("strategy")}},
-        legend2={"x":1.02,"xanchor":"left","y":.45,"yanchor":"top","title":{"text":"Givoni–Milne"}},margin={"b":80,"r":390})
+        legend={"orientation":"v","x":1.02,"xanchor":"left","y":1,"yanchor":"top","groupclick":"togglegroup","itemclick":"toggle","itemdoubleclick":"toggleothers","title":{"text":label("strategy")}},
+        legend2={"groupclick":"togglegroup","itemclick":"toggle","itemdoubleclick":"toggleothers","x":1.02,"xanchor":"left","y":.45,"yanchor":"top","title":{"text":"Givoni–Milne"}},margin={"b":80,"r":390})
     fig.update_xaxes(domain=[0,1])
     st.plotly_chart(fig,use_container_width=True)
     # Presentation only: keep the original classification accounting intact.
