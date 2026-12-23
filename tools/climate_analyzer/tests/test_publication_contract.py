@@ -104,16 +104,20 @@ class PublicationContractTests(unittest.TestCase):
 
     def test_public_app_exposes_beta_and_disclaimer_contract(self) -> None:
         app_source = (TOOL_ROOT / "app.py").read_text(encoding="utf-8")
-        self.assertIn('with st.expander(tr("about.label", locale=locale), expanded=False):\n        st.markdown(tr("about.content", locale=locale))', app_source)
+        service = (TOOL_ROOT / "epw_climate_analyzer" / "sidebar_layout.py").read_text(encoding="utf-8")
+        self.assertIn('service_tab, about_tab = st.tabs([label, tr("about.label", locale=locale)])', service)
+        self.assertIn('with about_tab:\n        st.markdown(tr("about.content", locale=locale))', service)
+        self.assertNotIn('tr("about.content", locale=locale)', app_source)
         from localized_legacy_contract import assert_catalog_label
         from epw_climate_analyzer.about_content import ABOUT_MARKDOWN
-        assert_catalog_label(self, app_source, "about.label", "About")
-        assert_catalog_label(self, app_source, "about.content", ABOUT_MARKDOWN)
+        assert_catalog_label(self, service, "about.label", "About")
+        assert_catalog_label(self, service, "about.content", ABOUT_MARKDOWN)
         self.assertNotIn("APP_RELEASE_LABEL", app_source)
-        self.assertIn('with st.expander(tr("about.legal", locale=locale), expanded=False):\n        st.write(tr("about.engineering", locale=locale))\n        st.write(tr("about.independence", locale=locale))', app_source)
-        assert_catalog_label(self, app_source, "about.legal", "Legal notice")
-        assert_catalog_label(self, app_source, "about.engineering", APP_ENGINEERING_DISCLAIMER)
-        assert_catalog_label(self, app_source, "about.independence", APP_INDEPENDENCE_NOTICE)
+        self.assertIn('st.subheader(tr("about.legal", locale=locale))\n        st.write(tr("about.engineering", locale=locale))\n        st.write(tr("about.independence", locale=locale))', service)
+        self.assertNotIn('tr("about.legal", locale=locale)', app_source)
+        assert_catalog_label(self, service, "about.legal", "Legal notice")
+        assert_catalog_label(self, service, "about.engineering", APP_ENGINEERING_DISCLAIMER)
+        assert_catalog_label(self, service, "about.independence", APP_INDEPENDENCE_NOTICE)
         service = (TOOL_ROOT / "epw_climate_analyzer" / "sidebar_layout.py").read_text(encoding="utf-8")
         self.assertIn('st.caption(f"{APP_RELEASE_LABEL} · runtime {RUNTIME_BUILD_ID[:12]}")',service)
 

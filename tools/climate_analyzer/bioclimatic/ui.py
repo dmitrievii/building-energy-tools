@@ -94,6 +94,15 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
     axes=st.radio(msg("psych.axes"),["T-d","i-d"],horizontal=True,key="r251_axes")
     coordinate="td" if axes=="T-d" else "id"
     representation=st.radio(msg("common.representation"),["points","grid","contour"],index=2,format_func=lambda v:msg("psych."+v),horizontal=True,key="r251_view")
+    coverage=.90
+    interior="Density gradient"
+    additional=[]
+    if representation=="contour":
+        a,b,c=st.columns(3)
+        pct=a.slider(msg("psych.coverage"),50,99,90,1,key="r252_field_coverage")
+        coverage=pct/100.
+        interior=b.selectbox(msg("psych.interior"),["Density gradient","Sparse points","Solid fill","Contour only"],key="r252_field_interior")
+        additional=[v/100. for v in c.multiselect(msg("psych.additional"),list(range(1,pct)),key="r252_field_levels",help=msg("psych.additional_help"))]
     metric="probability"
     with st.expander(label("parameters")):
         if st.button(label("reset"),key="r251_reset"):
@@ -151,7 +160,8 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
     fig=psychrometric_chart(climate,chart_type=axes,pressure_pa=pressure,show_comfort_zone=False,
         data_mode={"points":"Points","grid":"Distribution grid","contour":"Climate zone"}[representation],
         color_mode="Frequency" if representation=="grid" else "Climate data",
-        color_metric_column="_neutral",color_metric_label=label("scope"))
+        color_metric_column="_neutral",color_metric_label=label("scope"),
+        zone_coverage=coverage,zone_interior_style=interior,additional_contour_coverages=additional)
     if representation=="points":
         for trace in fig.data:
             if trace.type=="scattergl":

@@ -574,10 +574,19 @@ def render_service(st,area,render_memory):
     st.button(ui_text(state,"common.back_to_analysis"),key="_r219_service_back",on_click=toggle)
     from .runtime_identity import RUNTIME_BUILD_ID
     from .ui_contract import APP_RELEASE_LABEL
-    st.caption(f"{APP_RELEASE_LABEL} · runtime {RUNTIME_BUILD_ID[:12]}")
-    from .measured_service import render as render_measured_service
-    render_measured_service(st)
-    render_memory(st)
+    from .i18n import get_locale, tr
+    locale = get_locale(state)
+    service_tab, about_tab = st.tabs([label, tr("about.label", locale=locale)])
+    with service_tab:
+        st.caption(f"{APP_RELEASE_LABEL} · runtime {RUNTIME_BUILD_ID[:12]}")
+        from .measured_service import render as render_measured_service
+        render_measured_service(st)
+        render_memory(st)
+    with about_tab:
+        st.markdown(tr("about.content", locale=locale))
+        st.subheader(tr("about.legal", locale=locale))
+        st.write(tr("about.engineering", locale=locale))
+        st.write(tr("about.independence", locale=locale))
     return True
 
 FILTER_STORE="_r219_filter_preferences"

@@ -87,10 +87,12 @@ class PublicUxContractTests(unittest.TestCase):
         source = (TOOL_ROOT / "app.py").read_text(encoding="utf-8")
         self.assertNotIn("st.caption(APP_RELEASE_LABEL)", source)
         self.assertNotIn("st.write(APP_RELEASE_LABEL)", source)
-        self.assertIn('st.markdown(tr("about.content", locale=locale))', source)
+        service = (TOOL_ROOT / "epw_climate_analyzer" / "sidebar_layout.py").read_text(encoding="utf-8")
+        self.assertNotIn('st.markdown(tr("about.content", locale=locale))', source)
+        self.assertIn('st.markdown(tr("about.content", locale=locale))', service)
         from epw_climate_analyzer.about_content import ABOUT_MARKDOWN
         from localized_legacy_contract import assert_catalog_label
-        assert_catalog_label(self, source, "about.content", ABOUT_MARKDOWN)
+        assert_catalog_label(self, service, "about.content", ABOUT_MARKDOWN)
         self.assertNotIn(
             'st.caption(\n        "Start with an EPW weather file from your computer or select a climate from the reviewed "',
             source,

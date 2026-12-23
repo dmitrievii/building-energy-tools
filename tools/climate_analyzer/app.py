@@ -1962,10 +1962,14 @@ _r235_unwrapped_measured_source=render_geosphere_source
 def _r236_source_slots(active):
     """Stable Streamlit block positions across all four source modes."""
     hidden="" if active else "display:none!important;"
-    st.markdown(
+    # Keep persistent map ownership, but remove the outer Streamlit
+    # element wrappers from layout when their provider is inactive.
+    st.html(
         "<style>.st-key-_r236_measured_top,.st-key-_r236_measured_map,"
-        ".st-key-_r236_measured_bottom{"+hidden+"}</style>",
-        unsafe_allow_html=True,
+        ".st-key-_r236_measured_bottom,"
+        "[data-testid='stVerticalBlock'] > [data-testid='stLayoutWrapper']:has(> :is("
+        ".st-key-_r236_measured_top,.st-key-_r236_measured_map,.st-key-_r236_measured_bottom))"
+        "{"+hidden+"}</style>"
     )
     top=st.container(key="_r236_measured_top")
     host=st.container(key="_r236_measured_map")
@@ -2008,11 +2012,6 @@ def render_climate_file_source() -> None:
     def m(key,**values):return message(state,key,**values)
     st.markdown(f"#### {tr('app.tagline', locale=locale)}")
     st.write(tr("app.intro", locale=locale))
-    with st.expander(tr("about.label", locale=locale), expanded=False):
-        st.markdown(tr("about.content", locale=locale))
-    with st.expander(tr("about.legal", locale=locale), expanded=False):
-        st.write(tr("about.engineering", locale=locale))
-        st.write(tr("about.independence", locale=locale))
     st.write(tr("source.intro", locale=locale))
 
     active = get_active_climate_file()
@@ -2032,6 +2031,17 @@ def render_climate_file_source() -> None:
 
     st.divider()
     from epw_climate_analyzer.i18n.widgets import localized_radio
+    st.html("""<style>
+    .st-key-climate_source_mode [role="radiogroup"] label p {
+        font-size: clamp(16px, 2.5vw, 18px) !important;
+        font-weight: 500 !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+    }
+    .st-key-climate_source_mode [role="radiogroup"] {
+        flex-wrap: wrap !important;
+    }
+    </style>""")
     source_mode = localized_radio(st,state,
         "Climate source",
         ["Upload EPW", "Find climate", "GeoSphere Austria", "Generate climate"],
@@ -4245,7 +4255,7 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
         show_core_zone = False
         additional_contour_coverages: list[float] = []
         if representation == "Climate contour":
-            z1, z2 = st.columns([1, 1.4])
+            z1, z2, z3 = st.columns([1, 1, 1])
             coverage_pct = z1.slider(msg("psych.coverage"), 50, 99, 90, 1, key="psych_zone_coverage")
             zone_coverage = float(coverage_pct) / 100.0
             zone_interior_style = z2.selectbox(
@@ -4256,7 +4266,7 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
             )
             contour_options = list(range(1, coverage_pct))
             contour_defaults: list[int] = []
-            selected_levels = st.multiselect(
+            selected_levels = z3.multiselect(
                 msg("psych.additional"),
                 contour_options,
                 default=contour_defaults,
