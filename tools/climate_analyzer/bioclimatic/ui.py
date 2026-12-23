@@ -25,7 +25,7 @@ def _add_strategy_layer(fig, strategy, name, representation, points, cells, xe, 
     from epw_climate_analyzer.charts import _sat_humidity_ratio_g_kg
     color=STRATEGY_COLORS[strategy-1]
     group=f"strategy_{strategy}"
-    xx=[]; yy=[]; centers=[]
+    xx=[]; yy=[]; centers=[]; local_x=[]; local_y=[]; local_data=[]
     def physical(x,y):
         t=x if axes=="T-d" else (x-2.501*y)/(1.006+.00186*y)
         return y>=0 and y<=_sat_humidity_ratio_g_kg(float(t),pressure)
@@ -41,18 +41,26 @@ def _add_strategy_layer(fig, strategy, name, representation, points, cells, xe, 
                 if not all(physical(x,y) for x,y in corners):continue
                 polygon=[xy(x,y) for x,y in corners+[corners[0]]]
                 xx.extend([p[0] for p in polygon]+[None]); yy.extend([p[1] for p in polygon]+[None])
-                centers.append((cell.applicable, *xy((u+v)/2,(w+z)/2)))
+                cx,cy=xy((u+v)/2,(w+z)/2)
+                centers.append((cell.applicable,cx,cy))
+                local_x.append(cx); local_y.append(cy)
+                local_data.append((cell.probability,cell.evaluated))
     rgb=tuple(int(color[i:i+2],16) for i in (1,3,5))
-    tooltip=name+"<br>"+label("probability")+f" ≥ {level:.2f}<extra></extra>"
+    marker_tooltip=name+"<extra></extra>"
+    local_tooltip=name+"<br>"+label("probability")+": %{customdata[0]:.1%}<br>"+label("applicable")+" + "+label("rejected")+": %{customdata[1]:.0f}<extra></extra>"
     fig.add_scatter(x=xx or [None],y=yy or [None],mode="lines",fill="toself",
         fillcolor=f"rgba({rgb[0]},{rgb[1]},{rgb[2]},0.22)",line={"color":color,"width":0},
         name=name,legendgroup=group,showlegend=True,cliponaxis=True,
-        hoveron="fills",hovertemplate=tooltip,hoverlabel={"namelength":0})
+        hoverinfo="skip")
+    if local_x:
+        fig.add_scatter(x=local_x,y=local_y,mode="markers",marker={"size":8,"color":"rgba(0,0,0,0)"},
+            customdata=local_data,name=name,legendgroup=group,showlegend=False,
+            hovertemplate=local_tooltip,hoverlabel={"namelength":0})
     if centers:
         _,x,y=max(centers)
         fig.add_scatter(x=[x],y=[y],mode="markers+text",text=[str(strategy)],textposition="middle center",
             textfont={"color":color},marker={"size":22,"color":"white","line":{"color":color,"width":1}},
-            name=name,legendgroup=group,showlegend=False,hovertemplate=tooltip,hoverlabel={"namelength":0})
+            name=name,legendgroup=group,showlegend=False,hovertemplate=marker_tooltip,hoverlabel={"namelength":0})
 
 def _finish_field_view(fig, xe, ye, axes, pressure, overlay, msg):
     """Keep the viewport owned by the field, not by reference polygons."""
