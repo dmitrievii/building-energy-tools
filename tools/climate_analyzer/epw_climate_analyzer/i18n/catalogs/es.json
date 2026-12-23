@@ -3811,8 +3811,7 @@
   "psych.axis_excluded": "{count} de {total} pares válidos quedan fuera de los límites visibles.",
   "humidity.relation.distinct": "Seleccione dos magnitudes físicas diferentes.",
   "finding.humidity.surface_display_range": "Los resultados mostrados para pares admisibles van de {low} a {high} {unit}.",
-  "temperature.event.intervals": "Intervalos de eventos que cumplen"
-,
+  "temperature.event.intervals": "Intervalos de eventos que cumplen",
   "bioclimatic.strategy.cc01": "Confort",
   "bioclimatic.strategy.cc02": "Protección solar de ventanas",
   "bioclimatic.strategy.cc03": "Alta masa térmica",
@@ -3856,5 +3855,18 @@
   "bioclimatic.parameter.wind_cap": "Velocidad máxima corregida del viento",
   "bioclimatic.parameter.wind_base": "Velocidad de referencia del viento",
   "bioclimatic.parameter.wind_gain": "Coeficiente de corrección térmica por viento",
-  "humidity.analysis.strategy_fields": "Campos de estrategias condicionados por el clima"
+  "humidity.analysis.strategy_fields": "Campos de estrategias condicionados por el clima",
+  "bioclimatic.ui.scope": "Aplicabilidad horaria empírica, no predicción del edificio. Estrategias independientes.",
+  "bioclimatic.ui.unsupported": "Se requiere una serie horaria completa.",
+  "bioclimatic.ui.strategy": "Estrategia",
+  "bioclimatic.ui.metric": "Magnitud del campo",
+  "bioclimatic.ui.probability": "Probabilidad de aplicabilidad",
+  "bioclimatic.ui.applicable": "Aplicable [h]",
+  "bioclimatic.ui.rejected": "No aplicable [h]",
+  "bioclimatic.ui.indeterminate": "Indeterminado [h]",
+  "bioclimatic.ui.parameters": "Parámetros",
+  "bioclimatic.ui.reset": "Restablecer valores",
+  "bioclimatic.ui.reference": "Referencia",
+  "bioclimatic.ui.invalid": "Parámetros no válidos",
+  "bioclimatic.ui.excluded": "Excluido [h]"
 }

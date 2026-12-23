@@ -34,8 +34,16 @@
     "fields": {},
     "status": "draft_review"
   },
-  "nav.psychrometrics": {"kind":"text","fields":{},"status":"draft_review"},
-  "humidity.analysis.bioclimatic": {"kind":"text","fields":{},"status":"draft_review"},
+  "nav.psychrometrics": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "humidity.analysis.bioclimatic": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
   "nav.humidity": {
     "kind": "text",
     "fields": {},
@@ -20987,8 +20995,7 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
-  }
-,
+  },
   "bioclimatic.strategy.cc01": {
     "kind": "text",
     "fields": {},
@@ -21205,6 +21212,71 @@
     "status": "draft_review"
   },
   "humidity.analysis.strategy_fields": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.ui.scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.ui.unsupported": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.ui.strategy": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.ui.metric": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.ui.probability": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.ui.applicable": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.ui.rejected": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.ui.indeterminate": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.ui.parameters": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.ui.reset": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.ui.reference": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.ui.invalid": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "bioclimatic.ui.excluded": {
     "kind": "text",
     "fields": {},
     "status": "draft_review"

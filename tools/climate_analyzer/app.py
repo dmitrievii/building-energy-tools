@@ -4186,7 +4186,7 @@ def _render_degree_days_fragment(df):
         state.pop("_active_filtered_export_df",None)
 
 
-def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metrics: bool = True, reference=None) -> None:
+def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metrics: bool = True, reference=None, full_df=None, cyclic=False) -> None:
     """Render humidity and psychrometric charts."""
     from epw_climate_analyzer.i18n import get_locale,tr
     from epw_climate_analyzer.i18n.humidity import analysis_label,psych_option,psych_display
@@ -4207,10 +4207,16 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
         if available(df,["surface"]):chart_options.append("Surface moisture sensitivity")
     if psych_page:
         chart_options = ["Psychrometric chart", "Bioclimatic zones and strategies", "Psychrometric scatter relationships"]
+        if full_df is not None and interval_count_metrics:
+            chart_options.append("Climate-conditioned strategy fields")
         chart_group = st.selectbox(tr("explorer.chart_type",locale=locale), chart_options, key="r250_psych_analysis", format_func=lambda v: analysis_label(v,locale))
     else:
         chart_options = [v for v in chart_options if v not in {"Psychrometric chart","Psychrometric scatter relationships"}]
         chart_group = _select_domain_analysis("Humidity and Psychrometrics",chart_options,reference)
+    if chart_group == "Climate-conditioned strategy fields":
+        from bioclimatic.ui import render_fields
+        render_fields(full_df, df, pressure_pa, locale, cyclic=cyclic)
+        return
     if chart_group == "Bioclimatic zones and strategies":
         render_bioclimatic_report(df, pressure_pa=pressure_pa)
         return
@@ -6929,7 +6935,7 @@ def render_canonical_climate_analysis(dataset) -> None:
         )
     elif page in {"Humidity and Psychrometrics", "Psychrometrics"}:
         st.caption(ht("Moisture-threshold hours are evaluated on the canonical hourly analysis series. Physically incomplete source hours are absent and contribute no duration."))
-        render_humidity(filtered_df, pressure_pa=active_pressure,reference=reference)
+        render_humidity(filtered_df, pressure_pa=active_pressure,reference=reference,full_df=full_df)
     elif page == "Solar and Radiation":
         render_historical_solar(filtered_df)
     elif page == "Shading analysis":
@@ -7346,7 +7352,7 @@ def main() -> None:
     elif page == "Temperature":
         render_temperature(filtered_df, ground_source_label="EPW calculated")
     elif page in {"Humidity and Psychrometrics", "Psychrometrics"}:
-        render_humidity(filtered_df, pressure_pa=active_pressure)
+        render_humidity(filtered_df, pressure_pa=active_pressure,full_df=full_df,cyclic=True)
     elif page == "Solar and Radiation":
         render_solar(filtered_df)
     elif page == "Shading analysis":

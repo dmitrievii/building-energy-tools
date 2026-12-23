@@ -3811,8 +3811,7 @@
   "psych.axis_excluded": "{count} of {total} valid paired states lie outside the visible axis limits.",
   "humidity.relation.distinct": "Select two different physical quantities.",
   "finding.humidity.surface_display_range": "Displayed results across admissible pairs range from {low} to {high} {unit}.",
-  "temperature.event.intervals": "Qualifying event intervals"
-,
+  "temperature.event.intervals": "Qualifying event intervals",
   "bioclimatic.strategy.cc01": "Comfort",
   "bioclimatic.strategy.cc02": "Sun shading of windows",
   "bioclimatic.strategy.cc03": "High thermal mass",
@@ -3856,5 +3855,18 @@
   "bioclimatic.parameter.wind_cap": "Maximum corrected wind speed",
   "bioclimatic.parameter.wind_base": "Reference wind speed",
   "bioclimatic.parameter.wind_gain": "Wind temperature correction coefficient",
-  "humidity.analysis.strategy_fields": "Climate-conditioned strategy fields"
+  "humidity.analysis.strategy_fields": "Climate-conditioned strategy fields",
+  "bioclimatic.ui.scope": "Hourly empirical applicability, not predicted building performance. Independent strategies.",
+  "bioclimatic.ui.unsupported": "A complete hourly chronology is required.",
+  "bioclimatic.ui.strategy": "Strategy",
+  "bioclimatic.ui.metric": "Field quantity",
+  "bioclimatic.ui.probability": "Applicability probability",
+  "bioclimatic.ui.applicable": "Applicable [h]",
+  "bioclimatic.ui.rejected": "Rejected [h]",
+  "bioclimatic.ui.indeterminate": "Indeterminate [h]",
+  "bioclimatic.ui.parameters": "Parameters",
+  "bioclimatic.ui.reset": "Reset defaults",
+  "bioclimatic.ui.reference": "Reference",
+  "bioclimatic.ui.invalid": "Invalid parameters",
+  "bioclimatic.ui.excluded": "Excluded [h]"
 }
