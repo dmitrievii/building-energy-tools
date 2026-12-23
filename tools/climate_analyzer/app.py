@@ -4218,7 +4218,7 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
     if psych_page:
         chart_options = ["Psychrometric chart", "Bioclimatic zones and strategies", "Psychrometric scatter relationships"]
         if full_df is not None and interval_count_metrics:
-            chart_options.append("Climate-conditioned strategy fields")
+            chart_options.insert(1, "Climate-conditioned strategy fields")
         chart_group = st.selectbox(tr("explorer.chart_type",locale=locale), chart_options, key="r250_psych_analysis", format_func=lambda v: analysis_label(v,locale))
     else:
         chart_options = [v for v in chart_options if v not in {"Psychrometric chart","Psychrometric scatter relationships"}]
