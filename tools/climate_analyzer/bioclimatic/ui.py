@@ -20,30 +20,38 @@ def classify(rows,params,pressure,cyclic,selected):
 
 STRATEGY_COLORS = ("#0072B2","#E69F00","#009E73","#CC79A7","#D55E00","#56B4E9","#882255","#44AA99","#999933","#332288","#AA4499","#117733","#DDCC77","#661100","#4477AA","#EE6677")
 
-def _add_strategy_layer(fig, strategy, name, representation, points, cells, xe, ye, metric, level, label):
+def _add_strategy_layer(fig, strategy, name, representation, points, cells, xe, ye, metric, level, label, axes="T-d", pressure=101325.):
+    """Piecewise constant empirical superlevel regions; no unobserved cells."""
+    from epw_climate_analyzer.charts import _sat_humidity_ratio_g_kg
     color=STRATEGY_COLORS[strategy-1]
     group=f"strategy_{strategy}"
-    if representation=="points":
-        for flag,key,symbol in ((True,"applicable","circle"),(False,"rejected","x"),(None,"indeterminate","diamond-open")):
-            pts=[p for p in points if p[3] is flag and math.isfinite(p[1]) and math.isfinite(p[2])]
-            fig.add_scattergl(x=[p[1] for p in pts],y=[p[2] for p in pts],mode="markers",
-                name=name if flag is True else name+" — "+label(key),legendgroup=group,
-                showlegend=flag is True,visible=True if flag is True else "legendonly",
-                marker={"size":4,"color":color,"symbol":symbol},text=[label(key)]*len(pts))
-    elif representation=="grid":
-        xs=(xe[:-1]+xe[1:])/2;ys=(ye[:-1]+ye[1:])/2
-        fig.add_heatmap(x=xs,y=ys,z=field_matrix(cells,len(xs),len(ys),metric),
-            zmin=0,zmax=1 if metric=="probability" else None,
-            colorscale=[[0,"rgba(255,255,255,0)"],[1,color]],opacity=.55,
-            name=name,legendgroup=group,showlegend=True,showscale=False,hoverongaps=False,
-            hovertemplate=name+"<br>"+label(metric)+": %{z}<extra></extra>")
-    else:
-        xx=[];yy=[]
-        for a,b in contour_segments(cells,xe,ye,level):
-            xx.extend((a[0],b[0],None));yy.extend((a[1],b[1],None))
-        fig.add_scatter(x=xx or [None],y=yy or [None],mode="lines",name=name,
-            legendgroup=group,line={"color":color,"width":2},cliponaxis=True,
-            hovertemplate=name+"<br>"+label("probability")+f": {level:.2f}<extra></extra>")
+    xx=[]; yy=[]; centers=[]
+    def physical(x,y):
+        t=x if axes=="T-d" else (x-2.501*y)/(1.006+.00186*y)
+        return y>=0 and y<=_sat_humidity_ratio_g_kg(float(t),pressure)
+    def xy(x,y):
+        return (x,y) if axes=="T-d" else (y,x)
+    for (i,j),cell in cells.items():
+        if cell.probability is None or cell.probability<level:continue
+        l,r=xe[i:i+2]; lo,hi=ye[j:j+2]
+        # Conservative admission: subdivide boundary cells without extending support.
+        for u,v in zip(np.linspace(l,r,5)[:-1],np.linspace(l,r,5)[1:]):
+            for w,z in zip(np.linspace(lo,hi,5)[:-1],np.linspace(lo,hi,5)[1:]):
+                corners=[(u,w),(v,w),(v,z),(u,z)]
+                if not all(physical(x,y) for x,y in corners):continue
+                polygon=[xy(x,y) for x,y in corners+[corners[0]]]
+                xx.extend([p[0] for p in polygon]+[None]); yy.extend([p[1] for p in polygon]+[None])
+                centers.append((cell.applicable, *xy((u+v)/2,(w+z)/2)))
+    rgb=tuple(int(color[i:i+2],16) for i in (1,3,5))
+    fig.add_scatter(x=xx or [None],y=yy or [None],mode="lines",fill="toself",
+        fillcolor=f"rgba({rgb[0]},{rgb[1]},{rgb[2]},0.22)",line={"color":color,"width":0},
+        name=name,legendgroup=group,showlegend=True,cliponaxis=True,
+        hovertemplate=name+"<br>"+label("probability")+f" ≥ {level:.2f}<extra></extra>")
+    if centers:
+        _,x,y=max(centers)
+        fig.add_scatter(x=[x],y=[y],mode="markers+text",text=[str(strategy)],textposition="middle center",
+            textfont={"color":color},marker={"size":22,"color":"white","line":{"color":color,"width":1}},
+            name=name,legendgroup=group,showlegend=False,hoverinfo="name")
 
 def _finish_field_view(fig, xe, ye, axes, pressure, overlay, msg):
     """Keep the viewport owned by the field, not by reference polygons."""
@@ -75,7 +83,7 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
     axes=st.radio(msg("psych.axes"),["T-d","i-d"],horizontal=True,key="r251_axes")
     coordinate="td" if axes=="T-d" else "id"
     representation=st.radio(msg("common.representation"),["points","grid","contour"],format_func=lambda v:msg("psych."+v),horizontal=True,key="r251_view")
-    metric=st.selectbox(label("metric"),["probability","applicable","rejected"],format_func=label,key="r251_metric") if representation=="grid" else "probability"
+    metric="probability"
     with st.expander(label("parameters")):
         if st.button(label("reset"),key="r251_reset"):
             for p in PARAMETERS:st.session_state.pop("r251_param_"+p["id"],None)
@@ -103,20 +111,43 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
         return np.arange(lo,max(lo+step,hi)+step/2,step)
     xe=edges(x,1. if coordinate=="td" else 2.)
     ye=edges(y,.5)
-    fig=go.Figure()
-    level=st.slider(label("probability"),0.05,0.95,.5,.05,key="r251_level") if representation=="contour" else .5
+    from epw_climate_analyzer.charts import psychrometric_chart, _add_givoni_milne_overlay
+    climate=full.loc[mask].copy()
+    t=pd.to_numeric(climate[COLUMNS[0]],errors="coerce")
+    d=pd.to_numeric(climate[COLUMNS[1]],errors="coerce")
+    climate["moist_air_enthalpy_kj_kg"]=1.006*t+d/1000*(2501+1.86*t)
+    climate["month_index"]=climate.index.month
+    climate["_neutral"]=0.
+    fig=psychrometric_chart(climate,chart_type=axes,pressure_pa=pressure,show_comfort_zone=False,
+        data_mode={"points":"Points","grid":"Distribution grid","contour":"Climate zone"}[representation],
+        color_mode="Frequency" if representation=="grid" else "Climate data",
+        color_metric_column="_neutral",color_metric_label=label("scope"))
+    if representation=="points":
+        for trace in fig.data:
+            if trace.type=="scattergl":
+                trace.marker.update(color="#64748b",showscale=False)
+    for trace in fig.data:trace.showlegend=False
+    level=st.slider(label("probability"),0.05,0.95,.5,.05,key="r251_level")
     totals=[]
     for strategy,key in STRATEGIES:
         name=f"{strategy}. "+msg(key)
         points=classified.points(strategy,coordinate,mode,mask=mask)
         cells,account=classified.field(strategy,xe,ye,coordinate,mode,mask=mask)
-        _add_strategy_layer(fig,strategy,name,representation,points,cells,xe,ye,metric,level,label)
+        _add_strategy_layer(fig,strategy,name,representation,points,cells,xe,ye,metric,level,label,axes,pressure)
         row={label("strategy"):name}
         row.update({label(k):sum(getattr(c,k) for c in cells.values()) for k in ("applicable","rejected","indeterminate")})
         row[label("excluded")]=account["excluded_hours"]
         totals.append(row)
-    _finish_field_view(fig,xe,ye,axes,pressure,overlay,msg)
-    fig.update_layout(xaxis_title=msg("psych.axis_t" if coordinate=="td" else "psych.axis_i"),yaxis_title=msg("psych.axis_d"))
-    fig.update_layout(legend={"groupclick":"toggleitem"},legend2={"x":1.02,"y":0.45,"title":{"text":"Givoni–Milne"}})
+    if overlay:
+        before=len(fig.data)
+        _add_givoni_milne_overlay(fig,axes,pressure,None)
+        for trace in fig.data[before:]:
+            trace.legend="legend2"
+    title={"de":"Klimabedingte Strategiefelder","ru":"Климатически обусловленные поля стратегий"}.get(locale,"Climate-conditioned strategy fields")
+    fig.update_layout(title=f"{title} ({axes})",height=1000,
+        xaxis_title=msg("psych.axis_t" if axes=="T-d" else "psych.axis_d"),
+        yaxis_title=msg("psych.axis_d" if axes=="T-d" else "psych.axis_i"),
+        legend={"orientation":"v","x":.74,"y":1,"groupclick":"togglegroup","title":{"text":label("strategy")}},
+        legend2={"x":.74,"y":.45,"title":{"text":"Givoni–Milne"}},margin={"b":80})
     st.plotly_chart(fig,use_container_width=True)
     st.dataframe(pd.DataFrame(totals),hide_index=True)
