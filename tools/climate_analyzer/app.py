@@ -2027,6 +2027,17 @@ def render_climate_file_source() -> None:
 
     st.divider()
     from epw_climate_analyzer.i18n.widgets import localized_radio
+    st.html("""<style>
+    .st-key-climate_source_mode [role="radiogroup"] label p {
+        font-size: clamp(16px, 2.5vw, 18px) !important;
+        font-weight: 500 !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+    }
+    .st-key-climate_source_mode [role="radiogroup"] {
+        flex-wrap: wrap !important;
+    }
+    </style>""")
     source_mode = localized_radio(st,state,
         "Climate source",
         ["Upload EPW", "Find climate", "GeoSphere Austria", "Generate climate"],
