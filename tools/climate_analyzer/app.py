@@ -1962,10 +1962,14 @@ _r235_unwrapped_measured_source=render_geosphere_source
 def _r236_source_slots(active):
     """Stable Streamlit block positions across all four source modes."""
     hidden="" if active else "display:none!important;"
-    st.markdown(
+    # Keep persistent map ownership, but remove the outer Streamlit
+    # element wrappers from layout when their provider is inactive.
+    st.html(
         "<style>.st-key-_r236_measured_top,.st-key-_r236_measured_map,"
-        ".st-key-_r236_measured_bottom{"+hidden+"}</style>",
-        unsafe_allow_html=True,
+        ".st-key-_r236_measured_bottom,"
+        "[data-testid='stVerticalBlock'] > [data-testid='stLayoutWrapper']:has(> :is("
+        ".st-key-_r236_measured_top,.st-key-_r236_measured_map,.st-key-_r236_measured_bottom))"
+        "{"+hidden+"}</style>"
     )
     top=st.container(key="_r236_measured_top")
     host=st.container(key="_r236_measured_map")
