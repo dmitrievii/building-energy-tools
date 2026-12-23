@@ -492,6 +492,46 @@ WIND_DIRECTION_FROM_NOTE = (
 def _render_page_shell():
     st.set_page_config(page_title=APP_BROWSER_TITLE, layout="wide", page_icon="🌦️")
 
+    # UI typography only. Never target SVG, canvas, Plotly or chart text:
+    # chart_presentation owns the independent Chart font size [pt] setting.
+    st.html("""<style>
+    :root {
+        --ige-body-size:16px;
+        --ige-control-size:15px;
+        --ige-nav-size:15px;
+        --ige-caption-size:13px;
+    }
+    [data-testid="stMainBlockContainer"] {padding-top:2.5rem;}
+    :is([data-testid="stMain"],[data-testid="stSidebar"]) [data-testid="stMarkdownContainer"] > p {
+        font-size:var(--ige-body-size);line-height:1.5;
+    }
+    :is([data-testid="stMain"],[data-testid="stSidebar"]) :is([data-testid="stWidgetLabel"],[data-testid="stButton"],[data-testid="stDownloadButton"],[data-testid="stRadio"],[data-testid="stCheckbox"],[data-testid="stToggle"],[data-testid="stExpander"],[data-testid="stTabs"]) :is(label p,button p,summary p,[data-testid="stWidgetLabel"] p) {
+        font-size:var(--ige-control-size);
+    }
+    :is([data-testid="stMain"],[data-testid="stSidebar"]) :is(input,textarea,[role="combobox"]) {
+        font-size:var(--ige-control-size);
+    }
+    [data-testid="stSidebar"] :is(button p,summary p) {
+        font-size:var(--ige-nav-size)!important;
+    }
+    [data-testid="stSidebar"] .st-key-_ige_language_header button p {font-size:inherit!important;}
+    [data-testid="stCaptionContainer"] p {
+        font-size:var(--ige-caption-size)!important;
+        color:color-mix(in srgb,var(--text-color,currentColor) 82%,transparent)!important;
+        line-height:1.45;
+    }
+    [data-testid="stRadio"]:has([role="radiogroup"]) [role="radiogroup"] label p {
+        font-size:var(--ige-control-size);
+    }
+    :is(.st-key-climate_source_mode,[data-testid="stRadio"]:has(input[name="climate_source_mode"])) [role="radiogroup"] label p {
+        font-size:clamp(16px,2.5vw,18px)!important;
+    }
+    @media(max-width:640px) {
+        [data-testid="stMainBlockContainer"] {padding-top:1.5rem;}
+    }
+    </style>""")
+
+
     # Hidden machine-readable deployment identity.  The live browser audit compares
     # this source-derived fingerprint with the exact checked-out source set before a
     # deployment is considered current.  The semantic GHI colour is included as a
