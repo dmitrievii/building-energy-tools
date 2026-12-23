@@ -1865,6 +1865,23 @@ def psychrometric_chart(
         legend_title = "Distribution"
     else:
         legend_title = "Month" if color_mode == "Month" else "Climate data"
+    # Suppress only the redundant single climate-distribution legend.
+    # Preserve the independent Givoni legend and any distinct coverage traces.
+    climate_legend_traces = [
+        trace for trace in fig.data
+        if getattr(trace, "legend", None) in (None, "legend")
+        and trace.showlegend is not False
+    ]
+    hide_climate_legend = (
+        representation == "Climate contour"
+        and not compare_years
+        and not show_core_zone
+        and not additional_contour_coverages
+        and len(climate_legend_traces) <= 1
+    )
+    if hide_climate_legend:
+        for trace in climate_legend_traces:
+            trace.showlegend = False
     fig.update_layout(
         height=1000,
         autosize=True,
@@ -1893,7 +1910,7 @@ def psychrometric_chart(
             groupclick="togglegroup",
             traceorder="normal",
         ),
-        margin=dict(l=64, r=24, t=74, b=155),
+        margin=dict(l=64, r=24, t=74, b=70 if hide_climate_legend else 155),
     )
     fig.update_xaxes(domain=[0.0, 0.72], range=list(axis_ranges[0]), autorange=False, constrain="domain")
     fig.update_yaxes(range=list(axis_ranges[1]), autorange=False)
