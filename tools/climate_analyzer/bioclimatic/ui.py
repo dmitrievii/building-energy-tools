@@ -51,7 +51,7 @@ def _add_strategy_layer(fig, strategy, name, representation, points, cells, xe, 
         _,x,y=max(centers)
         fig.add_scatter(x=[x],y=[y],mode="markers+text",text=[str(strategy)],textposition="middle center",
             textfont={"color":color},marker={"size":22,"color":"white","line":{"color":color,"width":1}},
-            name=name,legendgroup=group,showlegend=False,hoverinfo="name")
+            name=name,legendgroup=group,showlegend=False,hovertemplate=name+"<extra></extra>")
 
 def _finish_field_view(fig, xe, ye, axes, pressure, overlay, msg):
     """Keep the viewport owned by the field, not by reference polygons."""
