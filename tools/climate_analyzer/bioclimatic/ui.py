@@ -160,7 +160,8 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
     fig.update_layout(title=f"{title} ({axes})",height=1000,
         xaxis_title=msg("psych.axis_t" if axes=="T-d" else "psych.axis_d"),
         yaxis_title=msg("psych.axis_d" if axes=="T-d" else "psych.axis_i"),
-        legend={"orientation":"v","x":.74,"y":1,"groupclick":"togglegroup","title":{"text":label("strategy")}},
-        legend2={"x":.74,"y":.45,"title":{"text":"Givoni–Milne"}},margin={"b":80})
+        legend={"orientation":"v","x":1.02,"xanchor":"left","y":1,"yanchor":"top","groupclick":"togglegroup","title":{"text":label("strategy")}},
+        legend2={"x":1.02,"xanchor":"left","y":.45,"yanchor":"top","title":{"text":"Givoni–Milne"}},margin={"b":80,"r":390})
+    fig.update_xaxes(domain=[0,1])
     st.plotly_chart(fig,use_container_width=True)
     st.dataframe(pd.DataFrame(totals),hide_index=True)
