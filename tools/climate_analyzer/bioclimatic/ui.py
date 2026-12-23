@@ -18,6 +18,20 @@ def classify(rows,params,pressure,cyclic,selected):
     hours=tuple(Hour(t,w/1000,g,d,v) for t,w,g,d,v in rows)
     return ClassifiedClimate.build(hours,Parameters(**dict(params)),pressure,cyclic,selected=selected)
 
+def _finish_field_view(fig, xe, ye, axes, pressure, overlay, msg):
+    """Keep the viewport owned by the field, not by reference polygons."""
+    fig.update_xaxes(range=[float(xe[0]), float(xe[-1])], autorange=False)
+    fig.update_yaxes(range=[float(ye[0]), float(ye[-1])], autorange=False)
+    if overlay:
+        from epw_climate_analyzer.charts import _zone_path_for_chart
+        for z in range(1,15):
+            zx,zy=_zone_path_for_chart(z,axes,pressure)
+            # Legacy i-d uses humidity on x and enthalpy on y;
+            # strategy fields retain enthalpy on x and humidity on y.
+            if axes=="i-d":
+                zx,zy=zy,zx
+            fig.add_scatter(x=zx,y=zy,mode="lines",name=f"{z}. "+msg(f"psych.zone.z{z}"),line={"width":1,"dash":"dash"},hoverinfo="name",cliponaxis=True)
+
 def render_fields(full,filtered,pressure,locale,cyclic=False):
     def msg(k):return tr(k,locale=locale)
     def label(k):return msg("bioclimatic.ui."+k)
@@ -78,11 +92,7 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
             for a,b in contour_segments(cells,xe,ye,level):
                 xx.extend((a[0],b[0],None));yy.extend((a[1],b[1],None))
             fig.add_scatter(x=xx,y=yy,mode="lines",name=str(level),line={"color":"black"})
-    if overlay:
-        from epw_climate_analyzer.charts import _zone_path_for_chart
-        for z in range(1,15):
-            zx,zy=_zone_path_for_chart(z,axes,pressure)
-            fig.add_scatter(x=zx,y=zy,mode="lines",name=f"{z}. "+msg(f"psych.zone.z{z}"),line={"width":1,"dash":"dash"},hoverinfo="name")
+    _finish_field_view(fig,xe,ye,axes,pressure,overlay,msg)
     fig.update_layout(xaxis_title=msg("psych.axis_t" if coordinate=="td" else "psych.axis_i"),yaxis_title=msg("psych.axis_d"))
     st.plotly_chart(fig,use_container_width=True)
     totals={key:sum(getattr(c,key) for c in cells.values()) for key in ("applicable","rejected","indeterminate")}
