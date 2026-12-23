@@ -172,6 +172,7 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
         trace.hoverinfo="skip"
         trace.hovertemplate=None
     totals=[]
+    report=[]
     for strategy,key in STRATEGIES:
         name=f"{strategy}. "+msg(key)
         points=classified.points(strategy,coordinate,mode,mask=mask)
@@ -181,6 +182,9 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
         row.update({label(k):sum(getattr(c,k) for c in cells.values()) for k in ("applicable","rejected","indeterminate")})
         row[label("excluded")]=account["excluded_hours"]
         totals.append(row)
+        applicable=row[label("applicable")]
+        duration=sum(mask)*classified.interval_hours
+        report.append((strategy,name,applicable,100*applicable/duration if duration else 0.))
     if overlay:
         before=len(fig.data)
         _add_givoni_milne_overlay(fig,axes,pressure,None)
@@ -196,4 +200,23 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
         legend2={"x":1.02,"xanchor":"left","y":.45,"yanchor":"top","title":{"text":"Givoni–Milne"}},margin={"b":80,"r":390})
     fig.update_xaxes(domain=[0,1])
     st.plotly_chart(fig,use_container_width=True)
-    st.dataframe(pd.DataFrame(totals),hide_index=True)
+    # Presentation only: keep the original classification accounting intact.
+    responses={
+        "en":("Maintain comfort with minimal conditioning.","Limit solar gains through window shading.","Use thermal mass to moderate temperature swings.","Combine thermal mass with night flushing.","Assess direct evaporative cooling.","Assess two-stage evaporative cooling.","Use natural ventilation for cooling.","Use fan-assisted ventilation for cooling.","Utilize internal heat gains.","Assess direct solar gains with low thermal mass.","Assess direct solar gains with high thermal mass.","Assess outdoor wind protection.","Assess humidification needs.","Assess dehumidification needs.","Assess cooling and latent control.","Assess heating and humidification needs."),
+        "de":("Komfort mit geringer Konditionierung erhalten.","Solare Gewinne durch Fensterverschattung begrenzen.","Temperaturschwankungen durch Speichermasse dämpfen.","Speichermasse mit Nachtlüftung kombinieren.","Direkte Verdunstungskühlung prüfen.","Zweistufige Verdunstungskühlung prüfen.","Natürliche Lüftung zur Kühlung nutzen.","Ventilatorgestützte Lüftung zur Kühlung nutzen.","Interne Wärmegewinne nutzen.","Direkte Solargewinne bei geringer Speichermasse prüfen.","Direkte Solargewinne bei hoher Speichermasse prüfen.","Windschutz im Außenbereich prüfen.","Befeuchtungsbedarf prüfen.","Entfeuchtungsbedarf prüfen.","Kühlung und Feuchteregelung prüfen.","Heizung und Befeuchtung prüfen."),
+        "ru":("Поддерживать комфорт с минимальным кондиционированием.","Ограничивать солнечные теплопоступления затенением окон.","Сглаживать колебания температуры тепловой массой.","Сочетать тепловую массу с ночным проветриванием.","Оценить прямое испарительное охлаждение.","Оценить двухступенчатое испарительное охлаждение.","Использовать естественную вентиляцию для охлаждения.","Использовать механическую вентиляцию для охлаждения.","Использовать внутренние теплопоступления.","Оценить прямые солнечные теплопоступления при малой теплоёмкости.","Оценить прямые солнечные теплопоступления при высокой теплоёмкости.","Оценить защиту от ветра снаружи.","Оценить потребность в увлажнении.","Оценить потребность в осушении.","Оценить охлаждение и регулирование влажности.","Оценить отопление и увлажнение.")
+    }
+    headings={
+        "en":("Climate-conditioned strategy report","Share [%]","Design response","Classification diagnostics","Greatest applicable duration:","Share refers to the selected climate duration. Strategies may overlap; applicability is design potential, not verified comfort or energy savings."),
+        "de":("Bericht zu klimabedingten Strategien","Anteil [%]","Entwurfsmaßnahme","Klassifikationsdiagnostik","Größte anwendbare Dauer:","Der Anteil bezieht sich auf den gewählten Klimazeitraum. Strategien können sich überlagern; die Anwendbarkeit beschreibt Entwurfspotenzial, keinen Komfort- oder Energieeinsparnachweis."),
+        "ru":("Отчёт по климатически обусловленным стратегиям","Доля [%]","Проектное решение","Диагностика классификации","Наибольшая продолжительность применимости:","Доля рассчитана относительно выбранного климатического периода. Стратегии могут пересекаться; применимость отражает проектный потенциал, а не подтверждённый комфорт или экономию энергии.")
+    }
+    heading,share,response,diagnostics,leading,note=headings.get(locale,headings["en"])
+    report.sort(key=lambda item:(-item[2],item[0]))
+    st.subheader(heading)
+    if report:
+        _,name,hours,pct=report[0]
+        st.info(f"{leading} **{name}** — {hours:,.0f} h ({pct:.1f}%). {note}")
+    st.dataframe(pd.DataFrame([{label("strategy"):name,label("applicable"):hours,share:round(pct,1),response:responses.get(locale,responses["en"])[strategy-1]} for strategy,name,hours,pct in report]),hide_index=True)
+    with st.expander(diagnostics):
+        st.dataframe(pd.DataFrame(totals),hide_index=True)
