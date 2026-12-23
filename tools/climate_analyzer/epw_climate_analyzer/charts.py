@@ -1908,6 +1908,8 @@ def psychrometric_chart(
             itemsizing="constant",
             font=dict(size=12),
             groupclick="togglegroup",
+            itemclick="toggle",
+            itemdoubleclick="toggleothers",
             traceorder="normal",
         ),
         margin=dict(l=64, r=24, t=74, b=70 if hide_climate_legend else 155),
