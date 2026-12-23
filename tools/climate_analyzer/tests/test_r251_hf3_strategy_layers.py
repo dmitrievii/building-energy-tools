@@ -18,8 +18,20 @@ def test_all_strategy_layers(representation, axes):
     traces = [t for t in fig.data if t.showlegend is not False]
     assert len(traces) == 16
     assert len({t.legendgroup for t in traces}) == 16
-    if representation == "grid":
-        assert [t.z[0][0] for t in traces] == [i/16 for i in range(1,17)]
+    assert all(t.fill == "toself" for t in traces)
+    assert all(t.legendgroup.startswith("strategy_") for t in traces)
+    assert all(t.x is not None for t in traces)
     _finish_field_view(fig, edges, edges, axes, 101325., True, str)
     assert tuple(fig.layout.xaxis.range) == (0.,2.)
     assert all(t.legend == "legend2" for t in fig.data[-14:])
+
+
+def test_unsupported_and_below_threshold_cells_not_filled():
+    fig=go.Figure()
+    edges=np.array([20.,21.,22.])
+    humidity=np.array([5.,6.,7.])
+    cells={(0,0):Cell(1,3),(1,0):Cell(0,0,4),(1,1):Cell(3,1)}
+    _add_strategy_layer(fig,1,"Comfort","contour",[],cells,edges,humidity,"probability",.5,str)
+    assert all(x>=21 for x in fig.data[0].x if x is not None)
+    assert all(y>=6 for y in fig.data[0].y if y is not None)
+    assert fig.data[1].legendgroup==fig.data[0].legendgroup
