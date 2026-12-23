@@ -45,3 +45,19 @@ def aggregate_field(x,y,flags,durations,x_edges,y_edges):
         elif flag is False:cell.rejected+=dt
         else:cell.indeterminate+=dt
     return cells,{"period_hours":total,"excluded_hours":excluded}
+
+def supported_contour_quads(cells,nx,ny):
+    """Only permit interpolation between four observed, evaluated cell centers.
+    Return indices and corner probabilities; no extrapolation across gaps.
+    """
+    for j in range(ny-1):
+        for i in range(nx-1):
+            keys=((i,j),(i+1,j),(i+1,j+1),(i,j+1))
+            if all(k in cells and cells[k].probability is not None for k in keys):
+                yield i,j,tuple(cells[k].probability for k in keys)
+
+def conservation(cells,account):
+    """Duration balance including excluded coordinates."""
+    return math.fsum([account["excluded_hours"]]+[
+        v for c in cells.values() for v in (c.applicable,c.rejected,c.indeterminate)
+    ])-account["period_hours"]
