@@ -116,6 +116,19 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
     t=pd.to_numeric(climate[COLUMNS[0]],errors="coerce")
     d=pd.to_numeric(climate[COLUMNS[1]],errors="coerce")
     climate["moist_air_enthalpy_kj_kg"]=1.006*t+d/1000*(2501+1.86*t)
+    # Canonical distribution grid requires RH even for minimal T-d inputs.
+    # Derive from the same pressure and moisture state, without changing classification.
+    import psychrolib
+    def relative_humidity(temp, moisture):
+        if not (math.isfinite(temp) and math.isfinite(moisture) and moisture>=0):
+            return math.nan
+        try:
+            pv=pressure*(moisture/1000)/(.621945+moisture/1000)
+            return 100*pv/psychrolib.GetSatVapPres(float(temp))
+        except (ValueError, ArithmeticError):
+            return math.nan
+    if "relative_humidity_pct" not in climate:
+        climate["relative_humidity_pct"]=[relative_humidity(a,b) for a,b in zip(t,d)]
     climate["month_index"]=climate.index.month
     climate["_neutral"]=0.
     fig=psychrometric_chart(climate,chart_type=axes,pressure_pa=pressure,show_comfort_zone=False,
