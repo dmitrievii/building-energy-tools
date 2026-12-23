@@ -4245,7 +4245,7 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
         show_core_zone = False
         additional_contour_coverages: list[float] = []
         if representation == "Climate contour":
-            z1, z2 = st.columns([1, 1.4])
+            z1, z2, z3 = st.columns([1, 1, 1])
             coverage_pct = z1.slider(msg("psych.coverage"), 50, 99, 90, 1, key="psych_zone_coverage")
             zone_coverage = float(coverage_pct) / 100.0
             zone_interior_style = z2.selectbox(
@@ -4256,7 +4256,7 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
             )
             contour_options = list(range(1, coverage_pct))
             contour_defaults: list[int] = []
-            selected_levels = st.multiselect(
+            selected_levels = z3.multiselect(
                 msg("psych.additional"),
                 contour_options,
                 default=contour_defaults,
