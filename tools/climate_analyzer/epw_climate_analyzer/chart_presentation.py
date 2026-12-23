@@ -381,11 +381,11 @@ def responsive_external_labels(fig, settings, *, wrap_title=True):
         legend_room=min(label_lines*(size+10)+25, max(320,int(old_height or 450)*2))
         axis_room=3*size+42
         title_room=title_lines*(size+11)+42 if title_lines else 0
-        if settings.is_auto and not old_height:
-            layout.height=max(450,title_room+legend_room+axis_room+220)
+        if settings.is_auto:
+            layout.height=max(int(old_height or 450),title_room+legend_room+axis_room+220)
         height=int(layout.height or 450)
         legend_room=min(legend_room,max(40,height-title_room-axis_room-140))
-        layout.margin.b=min(max(int(layout.margin.b or 0),legend_room+axis_room), max(0,height-int(layout.margin.t or 0)-220))
+        layout.margin.b=max(int(layout.margin.b or 0),legend_room+axis_room)
         # Plotly 5.24 computes bottom-anchor translation from an incomplete
         # single-line legend height. A top anchor at our reserved pixel band
         # is stable for both wrapped and unwrapped rows and all viewport widths.
