@@ -1883,7 +1883,7 @@ def psychrometric_chart(
         for trace in climate_legend_traces:
             trace.showlegend = False
     fig.update_layout(
-        height=1000,
+        height=750,
         autosize=True,
         hovermode="closest",
         legend=dict(
