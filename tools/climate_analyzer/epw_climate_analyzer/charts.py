@@ -1242,11 +1242,9 @@ def _add_givoni_milne_overlay(
                 line=dict(width=1.65, color=GIVONI_OUTLINE_COLOR, dash="dash"),
                 fill="toself",
                 fillcolor=fill_color,
-                hovertemplate=(
-                    f"{zone_id}. {zone_name}<br>"
-                    + GIVONI_ZONE_STRATEGIES[zone_id]
-                    + "<extra></extra>"
-                ),
+                hovertemplate=f"{zone_id}. {zone_name}<extra></extra>",
+                hoverlabel=dict(namelength=0),
+                hoveron="fills",
             )
         )
         t_label, w_label = GIVONI_LABEL_POSITIONS[zone_id]
@@ -1266,6 +1264,7 @@ def _add_givoni_milne_overlay(
                 legendrank=zone_id,
                 showlegend=False,
                 hovertemplate=f"{zone_id}. {zone_name}<extra></extra>",
+                hoverlabel=dict(namelength=0),
             )
         )
 
