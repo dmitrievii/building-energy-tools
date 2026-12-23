@@ -577,6 +577,11 @@ def render_service(st,area,render_memory):
     st.caption(f"{APP_RELEASE_LABEL} · runtime {RUNTIME_BUILD_ID[:12]}")
     from .measured_service import render as render_measured_service
     render_measured_service(st)
+    from .i18n import get_locale, tr
+    locale = get_locale(state)
+    with st.expander(tr("about.legal", locale=locale), expanded=False):
+        st.write(tr("about.engineering", locale=locale))
+        st.write(tr("about.independence", locale=locale))
     render_memory(st)
     return True
 
