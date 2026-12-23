@@ -24,7 +24,9 @@ def labels(state):return TEXT.get(get_locale(state),TEXT["en"])
 def navigation_available(state,active_file=None,active_canonical=None):
     if active_file is not None:return True
     if active_canonical is not None and str(getattr(active_canonical,"climate_id","")).startswith(("geosphere:","dwd:","meteoswiss:")):return True
-    return bool(state.get("comparison_climate_payloads") or measured.basket(state))
+    # Retained comparison operands are not an active climate source.
+    # Keep the basket intact, but do not admit analytical navigation.
+    return False
 
 def admit_payloads(state,payloads,budget=measured.BUDGET):
     size=estimate_bytes((payloads,measured.basket(state)))
