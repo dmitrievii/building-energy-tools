@@ -1,6 +1,7 @@
 """Independent hourly applicability and selected-strategy residual dispatch."""
 from dataclasses import dataclass
 import math
+from bisect import bisect_left
 from .geometry import Parameters, geometry, contains
 
 @dataclass(frozen=True)
@@ -41,15 +42,30 @@ def evaluate(hours, p=Parameters(), pressure_pa=101325., cyclic=False, selected=
     def g(z,h):return contains(polygons[z],h.temperature,h.humidity_ratio) if state(h) else None
     comfort=[g(1,h) for h in hours]
     def index(i):return i%len(hours) if cyclic else i if 0<=i<len(hours) else None
+    # Prefix counts and next beneficial index preserve the reference's
+    # first-beneficial rule while avoiding a scan of every history window.
+    n=len(hours)
+    offset=history_steps if cyclic else 0
+    indices=[j%n for j in range(-offset,n)] if n else []
+    good=[]; bad=[]; missing=[]
+    for k in indices:
+        c=comfort[k]; t=hours[k].temperature
+        good.append(c is not None and (t<p.low or c) and t<=p.high-p.mass_reduction)
+        bad.append(c is False and not good[-1])
+        missing.append(c is None)
+    def prefix(values):
+        out=[0]
+        for v in values:out.append(out[-1]+int(v))
+        return out
+    pg,pb,pm=map(prefix,(good,bad,missing))
+    starts=[j for j,v in enumerate(good) if v]
     def history(i,z):
-        b=u=0;started=False
-        for j in range(i-history_steps,i):
-            k=index(j)
-            if k is None or comfort[k] is None:return None
-            t=hours[k].temperature
-            good=(t<p.low or comfort[k]) and t<=p.high-p.mass_reduction
-            if good:started=True;b+=1
-            elif started and not comfort[k]:u+=1
+        end=i+offset; start=end-history_steps
+        if start<0 or pm[end]!=pm[start]:return None
+        k=bisect_left(starts,start)
+        if k==len(starts) or starts[k]>=end:return False
+        b=pg[end]-pg[start]
+        u=pb[end]-pb[starts[k]]
         return b*(1 if z==3 else 2)>u
     def solar(i,h,z):
         if not math.isfinite(h.temperature):return None
