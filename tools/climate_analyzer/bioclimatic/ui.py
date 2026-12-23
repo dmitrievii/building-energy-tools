@@ -20,12 +20,12 @@ def classify(rows,params,pressure,cyclic,selected):
 
 STRATEGY_COLORS = ("#0072B2","#E69F00","#009E73","#CC79A7","#D55E00","#56B4E9","#882255","#44AA99","#999933","#332288","#AA4499","#117733","#DDCC77","#661100","#4477AA","#EE6677")
 
-def _add_strategy_layer(fig, strategy, name, representation, points, cells, xe, ye, metric, level, label, axes="T-d", pressure=101325.):
+def _add_strategy_layer(fig, strategy, name, representation, points, cells, xe, ye, metric, level, label, axes="T-d", pressure=101325., appearance="Outline + fill"):
     """Piecewise constant empirical superlevel regions; no unobserved cells."""
     from epw_climate_analyzer.charts import _sat_humidity_ratio_g_kg
     color=STRATEGY_COLORS[strategy-1]
     group=f"strategy_{strategy}"
-    xx=[]; yy=[]; centers=[]
+    xx=[]; yy=[]; centers=[]; edges=set()
     def physical(x,y):
         t=x if axes=="T-d" else (x-2.501*y)/(1.006+.00186*y)
         return y>=0 and y<=_sat_humidity_ratio_g_kg(float(t),pressure)
@@ -35,25 +35,40 @@ def _add_strategy_layer(fig, strategy, name, representation, points, cells, xe, 
         if cell.probability is None or cell.probability<level:continue
         l,r=xe[i:i+2]; lo,hi=ye[j:j+2]
         # Conservative admission: subdivide boundary cells without extending support.
-        for u,v in zip(np.linspace(l,r,5)[:-1],np.linspace(l,r,5)[1:]):
-            for w,z in zip(np.linspace(lo,hi,5)[:-1],np.linspace(lo,hi,5)[1:]):
+        for a,(u,v) in enumerate(zip(np.linspace(l,r,5)[:-1],np.linspace(l,r,5)[1:])):
+            for b,(w,z) in enumerate(zip(np.linspace(lo,hi,5)[:-1],np.linspace(lo,hi,5)[1:])):
                 corners=[(u,w),(v,w),(v,z),(u,z)]
                 if not all(physical(x,y) for x,y in corners):continue
+                # Cancel shared edges on the integer subdivision lattice.
+                q=[(4*i+a,4*j+b),(4*i+a+1,4*j+b),(4*i+a+1,4*j+b+1),(4*i+a,4*j+b+1)]
+                for p0,p1 in zip(q,q[1:]+q[:1]):
+                    edge=tuple(sorted((p0,p1)))
+                    if edge in edges:edges.remove(edge)
+                    else:edges.add(edge)
                 polygon=[xy(x,y) for x,y in corners+[corners[0]]]
                 xx.extend([p[0] for p in polygon]+[None]); yy.extend([p[1] for p in polygon]+[None])
                 cx,cy=xy((u+v)/2,(w+z)/2)
                 centers.append((cell.applicable,cx,cy))
     rgb=tuple(int(color[i:i+2],16) for i in (1,3,5))
     marker_tooltip=name+"<extra></extra>"
+    opacity={"Outline + fill":.08,"Outline only":0.,"Filled regions":.22}[appearance]
     fig.add_scatter(x=xx or [None],y=yy or [None],mode="lines",fill="toself",
-        fillcolor=f"rgba({rgb[0]},{rgb[1]},{rgb[2]},0.22)",line={"color":color,"width":0},
+        fillcolor=f"rgba({rgb[0]},{rgb[1]},{rgb[2]},{opacity})",line={"color":color,"width":0},
         name=name,legendgroup=group,showlegend=True,cliponaxis=True,
         hoveron="fills",hovertemplate=marker_tooltip,hoverlabel={"namelength":0})
+    if edges and appearance!="Filled regions":
+        bx=[];by=[]
+        def lattice_point(p):
+            return xy(float(np.interp(p[0],np.arange(len(xe))*4,xe)),float(np.interp(p[1],np.arange(len(ye))*4,ye)))
+        for p0,p1 in sorted(edges):
+            a,b=lattice_point(p0),lattice_point(p1)
+            bx.extend([a[0],b[0],None]);by.extend([a[1],b[1],None])
+        fig.add_scatter(x=bx,y=by,mode="lines",line={"color":color,"width":1.5},name=name,legendgroup=group,showlegend=False,hoverinfo="skip",meta="strategy_boundary")
     if centers:
         _,x,y=max(centers)
         fig.add_scatter(x=[x],y=[y],mode="markers+text",text=[str(strategy)],textposition="middle center",
             textfont={"color":color},marker={"size":22,"color":"white","line":{"color":color,"width":1}},
-            name=name,legendgroup=group,showlegend=False,hovertemplate=marker_tooltip,hoverlabel={"namelength":0})
+            name=name,legendgroup=group,showlegend=False,meta="strategy_marker",hovertemplate=marker_tooltip,hoverlabel={"namelength":0})
 
 def _finish_field_view(fig, xe, ye, axes, pressure, overlay, msg):
     """Keep the viewport owned by the field, not by reference polygons."""
@@ -96,6 +111,7 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
     axes=st.radio(msg("psych.axes"),["T-d","i-d"],horizontal=True,key="r251_axes")
     coordinate="td" if axes=="T-d" else "id"
     representation=st.radio(msg("common.representation"),["points","grid","contour"],index=2,format_func=lambda v:msg("psych."+v),horizontal=True,key="r251_view")
+    appearance=st.radio({"de":"Strategiedarstellung","ru":"Отображение стратегий"}.get(locale,"Strategy appearance"),["Outline + fill","Outline only","Filled regions"],horizontal=True,key="r252_strategy_appearance",format_func=lambda v: {"de":{"Outline + fill":"Kontur + Füllung","Outline only":"Nur Kontur","Filled regions":"Gefüllte Bereiche"},"ru":{"Outline + fill":"Контур и заливка","Outline only":"Только контур","Filled regions":"Заливка"}}.get(locale,{}).get(v,v))
     coverage=.90
     interior="Density gradient"
     additional=[]
@@ -178,7 +194,7 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
         name=f"{strategy}. "+msg(key)
         points=classified.points(strategy,coordinate,mode,mask=mask)
         cells,account=classified.field(strategy,xe,ye,coordinate,mode,mask=mask)
-        _add_strategy_layer(fig,strategy,name,representation,points,cells,xe,ye,metric,level,label,axes,pressure)
+        _add_strategy_layer(fig,strategy,name,representation,points,cells,xe,ye,metric,level,label,axes,pressure,appearance)
         row={label("strategy"):name}
         row.update({label(k):sum(getattr(c,k) for c in cells.values()) for k in ("applicable","rejected","indeterminate")})
         row[label("excluded")]=account["excluded_hours"]
@@ -193,6 +209,8 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
             trace.legend="legend2"
             trace.hoverinfo="skip"
             trace.hovertemplate=None
+    # All strategy boundaries and markers must sit above every filled region.
+    fig.data=tuple(sorted(fig.data,key=lambda t: 2 if t.meta=="strategy_marker" else 1 if t.meta=="strategy_boundary" else 0))
     title={"de":"Klimabedingte Strategiefelder","ru":"Климатически обусловленные поля стратегий"}.get(locale,"Climate-conditioned strategy fields")
     fig.update_layout(title=f"{title} ({axes})",height=750,hovermode="closest",hoverlabel={"namelength":0},
         xaxis_title=msg("psych.axis_t" if axes=="T-d" else "psych.axis_d"),
