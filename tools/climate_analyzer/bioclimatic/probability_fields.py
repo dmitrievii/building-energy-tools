@@ -61,3 +61,28 @@ def conservation(cells,account):
     return math.fsum([account["excluded_hours"]]+[
         v for c in cells.values() for v in (c.applicable,c.rejected,c.indeterminate)
     ])-account["period_hours"]
+
+def contour_segments(cells,x_edges,y_edges,level):
+    """Piecewise-linear isolines on supported cell-center quads.
+    Fixed diagonal triangulation; equality belongs to the upper half-space.
+    No interpolation through missing or indeterminate-only cells.
+    """
+    if not math.isfinite(level) or not 0<=level<=1:
+        raise ValueError("invalid probability level")
+    xs=[(a+b)/2 for a,b in zip(x_edges,x_edges[1:])]
+    ys=[(a+b)/2 for a,b in zip(y_edges,y_edges[1:])]
+    seen=set()
+    for i,j,values in supported_contour_quads(cells,len(xs),len(ys)):
+        pts=((xs[i],ys[j]),(xs[i+1],ys[j]),(xs[i+1],ys[j+1]),(xs[i],ys[j+1]))
+        for tri in ((0,1,2),(0,2,3)):
+            crossings=[]
+            for a,b in zip(tri,tri[1:]+tri[:1]):
+                if (values[a]>=level)==(values[b]>=level):continue
+                if a>b:a,b=b,a
+                f=(level-values[a])/(values[b]-values[a])
+                crossings.append(tuple(u+f*(v-u) for u,v in zip(pts[a],pts[b])))
+            if len(crossings)==2 and crossings[0]!=crossings[1]:
+                segment=tuple(sorted(crossings))
+                if segment not in seen:
+                    seen.add(segment)
+                    yield segment
