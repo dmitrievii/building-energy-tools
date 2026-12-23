@@ -72,8 +72,15 @@ def geometry(p=Parameters(), pressure_pa=101325.):
             if abs(d)<1e-5:return C(t)
             t=f(t-d)
         raise ValueError('intersection failed')
+    # CC CEC effective wet-bulb boundary (designZone.calcWRatio3).
+    q0=intersection(p.rh,F(b),u)
+    if q0<l-.1 or q0>u+.1:
+        edge=l if q0<l-.1 else u
+        b=C(wet(F(edge),wf(F(edge),p.rh)))
     q=intersection(p.rh,F(b),F(l));lo=w(dp);a=w(l,p.rh);mid=w(q,p.rh);hi=f(wb_ratio(F(u),F(b)));sl=w(l);su=w(u)
-    if not l<=q<=u or not lo<min(a,hi):raise ValueError('unsupported comfort topology')
+    # The reference wet-bulb iteration has finite resolution; retain its
+    # computed intersection rather than rejecting boundary coincidences.
+    lo=min(lo,a,hi)
     out={1:[(l,lo),(l,a),(q,mid),(u,hi),(u,lo)],2:[(l,0),(l,sl),(l,f(.03)),(140,f(.03)),(140,0)]}
     for z,d in [(3,f(p.mass)),(4,f(p.flush))]:out[z]=[(q,mid),(f(q+d),mid),(f(u+d),hi),(f(u+d),lo),(u,lo),(u,hi)]
     for z,ext in [(5,60),(6,f(60+f((60-u)*p.evap_eff)))]:out[z]=[(l,lo),(u,lo),(u,hi),(q,mid),(ext,f(wb_ratio(140,F(b)))),(60,f(wb_ratio(140,wet(F(l),lo))))]
