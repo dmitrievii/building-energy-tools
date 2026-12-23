@@ -73,10 +73,10 @@ def _reference_display(p):
     conversions={"°C":(lambda v:v*1.8+32,"°F"),"K":(lambda v:v*1.8,"°F Δ"),
         "W/m²":(lambda v:v/3.154590745,"Btu/(h·ft²)"),
         "m/s":(lambda v:v/0.44704,"mph"),"m":(lambda v:v/0.3048,"ft")}
-    result=f"{value:.6g} {unit}"
+    result=f"{value:.1f} {unit}"
     if unit in conversions:
         convert,imperial=conversions[unit]
-        result+=f" ({convert(value):.6g} {imperial})"
+        result+=f" ({convert(value):.1f} {imperial})"
     return result
 
 def render_fields(full,filtered,pressure,locale,cyclic=False):
@@ -90,7 +90,6 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
         st.info(label("unsupported"));return
     if cyclic and len(full)!=8760:
         st.info(label("unsupported"));return
-    mode=st.radio(label("mode"),["independent","residual"],format_func=label,horizontal=True,key="r251_mode")
     overlay=st.checkbox(msg("psych.givoni"),key="r251_overlay")
     axes=st.radio(msg("psych.axes"),["T-d","i-d"],horizontal=True,key="r251_axes")
     coordinate="td" if axes=="T-d" else "id"
@@ -100,13 +99,15 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
         if st.button(label("reset"),key="r251_reset"):
             for p in PARAMETERS:st.session_state.pop("r251_param_"+p["id"],None)
             st.session_state.pop("r251_level",None)
+            st.session_state.pop("r251_mode",None)
+        mode=st.radio(label("mode"),["independent","residual"],index=1,format_func=label,horizontal=True,key="r251_mode")
         level=st.slider(label("probability"),0.05,0.95,.5,.05,key="r251_level",format="%.2f")
         params=[]
         for p in PARAMETERS:
             c,d,e=st.columns([4,2,4],vertical_alignment="center")
             name=msg(p["message"])+" ["+p["unit"]+"]"
             c.write(name)
-            v=d.number_input(name,value=float(p["default"]),format="%.6f",key="r251_param_"+p["id"],label_visibility="collapsed")
+            v=d.number_input(name,value=float(p["default"]),format="%.1f",key="r251_param_"+p["id"],label_visibility="collapsed")
             e.write(label("reference")+": "+_reference_display(p))
             params.append((p["id"],v))
     rows=tuple(map(tuple,full.reindex(columns=COLUMNS).apply(pd.to_numeric,errors="coerce").to_numpy(dtype=float)))
