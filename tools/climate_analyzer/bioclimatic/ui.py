@@ -173,7 +173,7 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
         for trace in fig.data[before:]:
             trace.legend="legend2"
     title={"de":"Klimabedingte Strategiefelder","ru":"Климатически обусловленные поля стратегий"}.get(locale,"Climate-conditioned strategy fields")
-    fig.update_layout(title=f"{title} ({axes})",height=1000,
+    fig.update_layout(title=f"{title} ({axes})",height=750,
         xaxis_title=msg("psych.axis_t" if axes=="T-d" else "psych.axis_d"),
         yaxis_title=msg("psych.axis_d" if axes=="T-d" else "psych.axis_i"),
         legend={"orientation":"v","x":1.02,"xanchor":"left","y":1,"yanchor":"top","groupclick":"togglegroup","title":{"text":label("strategy")}},
