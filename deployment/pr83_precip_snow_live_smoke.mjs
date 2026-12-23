@@ -422,7 +422,7 @@ try {
     // Public deployment does not expose qualification-only receipts.
     // Keep the actual native-control and exact CSV checks on that surface.
     frame=await widgetFrame(page,'.st-key-climate_source_mode__i18n_en');
-  await frame.locator('.st-key-climate_source_mode__i18n_en').getByText('Measured Climate',{exact:true}).click();
+  await frame.locator('.st-key-climate_source_mode__i18n_en').getByText('Measured climate',{exact:true}).click();
   frame=await widgetFrame(page,' .st-key-_r233_measured_countries__i18n_en'.trim());
   const station = await selectStationByName(page, frame, fixture.station_name, stationId); frame = station.frame; report.checks.station = station.metadata;
   report.checks.resource='klima-v2-10min';
