@@ -81,7 +81,7 @@ def geometry(p=Parameters(), pressure_pa=101325.):
     # The reference wet-bulb iteration has finite resolution; retain its
     # computed intersection rather than rejecting boundary coincidences.
     lo=min(lo,a,hi)
-    out={1:[(l,lo),(l,a),(q,mid),(u,hi),(u,lo)],2:[(l,0),(l,sl),(l,f(.03)),(140,f(.03)),(140,0)]}
+    out={1:[(l,lo),(l,a)]+[(t,w(t,p.rh)) for t in range(math.ceil(l)+1,math.floor(q))]+[(q,mid),(u,hi),(u,lo)],2:[(l,0),(l,sl),(l,f(.03)),(140,f(.03)),(140,0)]}
     for z,d in [(3,f(p.mass)),(4,f(p.flush))]:out[z]=[(q,mid),(f(q+d),mid),(f(u+d),hi),(f(u+d),lo),(u,lo),(u,hi)]
     for z,ext in [(5,60),(6,f(60+f((60-u)*p.evap_eff)))]:out[z]=[(l,lo),(u,lo),(u,hi),(q,mid),(ext,f(wb_ratio(140,F(b)))),(60,f(wb_ratio(140,wet(F(l),lo))))]
     tb=f(p.balance)
