@@ -2010,9 +2010,6 @@ def render_climate_file_source() -> None:
     st.write(tr("app.intro", locale=locale))
     with st.expander(tr("about.label", locale=locale), expanded=False):
         st.markdown(tr("about.content", locale=locale))
-    with st.expander(tr("about.legal", locale=locale), expanded=False):
-        st.write(tr("about.engineering", locale=locale))
-        st.write(tr("about.independence", locale=locale))
     st.write(tr("source.intro", locale=locale))
 
     active = get_active_climate_file()
