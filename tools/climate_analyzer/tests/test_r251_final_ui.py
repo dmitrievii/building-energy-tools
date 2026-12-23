@@ -14,10 +14,15 @@ render_fields(df,df.iloc[24:],101325.,'en')
     for view in ('grid','contour','points'):
         app.radio(key='r251_view').set_value(view).run()
         assert not app.exception
-    app.selectbox(key='r251_strategy').set_value(15).run()
+    assert all(widget.key != 'r251_strategy' for widget in app.selectbox)
+    assert len(app.dataframe[-1].value) == 16
     app.radio(key='r251_mode').set_value('residual').run()
     assert not app.exception
+    assert len(app.dataframe[-1].value) == 16
     app.checkbox(key='r251_overlay').check().run()
     assert not app.exception
+    app.radio(key='r251_axes').set_value('i-d').run()
+    assert not app.exception
+    assert len(app.dataframe[-1].value) == 16
     app.button(key='r251_reset').click().run()
     assert not app.exception
