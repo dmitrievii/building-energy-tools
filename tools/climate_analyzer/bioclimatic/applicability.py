@@ -12,6 +12,12 @@ class Hour:
     dni: float = math.nan
     wind: float = math.nan
 
+    def __post_init__(self):
+        # Normalize numeric provider scalars before any identity-based
+        # three-state logic, including geometry and residual dispatch.
+        for name in ('temperature','humidity_ratio','ghi','dni','wind'):
+            object.__setattr__(self,name,float(getattr(self,name)))
+
 def valid(x): return math.isfinite(x) and x>=0
 def any_known(values):
     return True if True in values else None if None in values else False
