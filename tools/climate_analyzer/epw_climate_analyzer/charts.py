@@ -1866,7 +1866,7 @@ def psychrometric_chart(
     else:
         legend_title = "Month" if color_mode == "Month" else "Climate data"
     fig.update_layout(
-        height=760,
+        height=1000,
         autosize=True,
         hovermode="closest",
         legend=dict(
