@@ -67,6 +67,18 @@ def _finish_field_view(fig, xe, ye, axes, pressure, overlay, msg):
                 zx,zy=zy,zx
             fig.add_scatter(x=zx,y=zy,mode="lines",name=f"{z}. "+msg(f"psych.zone.z{z}"),line={"width":1,"dash":"dash"},hoverinfo="name",cliponaxis=True,legendgroup=f"reference_{z}",legend="legend2")
 
+def _reference_display(p):
+    value=float(p["reference_si"])
+    unit=p["unit"]
+    conversions={"°C":(lambda v:v*1.8+32,"°F"),"K":(lambda v:v*1.8,"°F Δ"),
+        "W/m²":(lambda v:v/3.154590745,"Btu/(h·ft²)"),
+        "m/s":(lambda v:v/0.44704,"mph"),"m":(lambda v:v/0.3048,"ft")}
+    result=f"{value:.6g} {unit}"
+    if unit in conversions:
+        convert,imperial=conversions[unit]
+        result+=f" ({convert(value):.6g} {imperial})"
+    return result
+
 def render_fields(full,filtered,pressure,locale,cyclic=False):
     def msg(k):return tr(k,locale=locale)
     def label(k):return msg("bioclimatic.ui."+k)
@@ -87,11 +99,15 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
     with st.expander(label("parameters")):
         if st.button(label("reset"),key="r251_reset"):
             for p in PARAMETERS:st.session_state.pop("r251_param_"+p["id"],None)
+            st.session_state.pop("r251_level",None)
+        level=st.slider(label("probability"),0.05,0.95,.5,.05,key="r251_level",format="%.2f")
         params=[]
         for p in PARAMETERS:
-            c,d=st.columns([3,1])
-            v=c.number_input(msg(p["message"])+" ["+p["unit"]+"]",value=float(p["default"]),format="%.6f",key="r251_param_"+p["id"])
-            d.caption(label("reference")+": "+format(p["reference_si"],".6g"))
+            c,d,e=st.columns([4,2,4],vertical_alignment="center")
+            name=msg(p["message"])+" ["+p["unit"]+"]"
+            c.write(name)
+            v=d.number_input(name,value=float(p["default"]),format="%.6f",key="r251_param_"+p["id"],label_visibility="collapsed")
+            e.write(label("reference")+": "+_reference_display(p))
             params.append((p["id"],v))
     rows=tuple(map(tuple,full.reindex(columns=COLUMNS).apply(pd.to_numeric,errors="coerce").to_numpy(dtype=float)))
     try:
@@ -140,7 +156,6 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
             if trace.type=="scattergl":
                 trace.marker.update(color="#64748b",showscale=False)
     for trace in fig.data:trace.showlegend=False
-    level=st.slider(label("probability"),0.05,0.95,.5,.05,key="r251_level")
     totals=[]
     for strategy,key in STRATEGIES:
         name=f"{strategy}. "+msg(key)
