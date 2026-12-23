@@ -6,6 +6,12 @@ from .geometry import Parameters, geometry, contains
 
 @dataclass(frozen=True)
 class Hour:
+    def __post_init__(self):
+        # Canonical scalar boundary: pandas/NumPy operands must not leak
+        # array-library boolean scalars into the tri-state dispatcher.
+        for name in ('temperature','humidity_ratio','ghi','dni','wind'):
+            object.__setattr__(self,name,float(getattr(self,name)))
+
     temperature: float
     humidity_ratio: float
     ghi: float = math.nan
@@ -79,7 +85,7 @@ def evaluate(hours, p=Parameters(), pressure_pa=101325., cyclic=False, selected=
     for i,h in enumerate(hours):
         a={}
         for z in sorted(selected):
-            if z in (10,11):a[z]=solar(i,h,z);continue
+            if z in (10,11):v=solar(i,h,z);a[z]=None if v is None else bool(v);continue
             v=g(z,h)
             if z==12:v=any_known([v,g(120,h)])
             if v is not True:a[z]=v;continue
@@ -93,7 +99,7 @@ def evaluate(hours, p=Parameters(), pressure_pa=101325., cyclic=False, selected=
                     v=h.temperature-delta<=p.high
             elif z==8:v=p.fan_extension>0
             elif z==12:v=h.wind>=p.wind_min if valid(h.wind) else None
-            a[z]=v
+            a[z]=None if v is None else bool(v)
         d=dict(a)
         if 15 in d:d[15]=residual(d[15],[a[z] for z in (1,3,4,5,6,7,8,13,14) if z in a])
         if 16 in d:d[16]=residual(d[16],[a[z] for z in (9,10,11) if z in a])
