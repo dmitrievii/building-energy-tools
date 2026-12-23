@@ -20,14 +20,20 @@ def residual(value, alternatives):
     if value is None or a is None:return None
     return True
 
-def evaluate(hours, p=Parameters(), pressure_pa=101325., cyclic=False, selected=range(1,17)):
+def evaluate(hours, p=Parameters(), pressure_pa=101325., cyclic=False, selected=range(1,17), interval_hours=1.):
     """Input must be a complete regular hourly chronology; gaps represented by NaN.
     Cyclic history is opt-in for complete typical years. None means indeterminate.
     Returns independent and residual flags, not a building energy prediction.
     """
     hours=tuple(hours);selected=set(selected)
     if not selected<=set(range(1,17)):raise ValueError('unknown strategy')
-    if cyclic and len(hours)!=8760:raise ValueError('cyclic history requires complete typical year')
+    if not math.isfinite(interval_hours) or interval_hours<=0:raise ValueError('invalid interval duration')
+    def steps(duration):
+        n=duration/interval_hours
+        if not math.isclose(n,round(n),rel_tol=0,abs_tol=1e-9):raise ValueError('temporal boundary not aligned with interval grid')
+        return round(n)
+    history_steps=steps(24)
+    if cyclic and len(hours)!=steps(8760):raise ValueError('cyclic history requires complete typical year')
     if p.station_height<=0 or p.building_height<=0 or p.wind_base<=0 or p.wind_cap<=0 or min(p.solar_low,p.solar_high)<=0:raise ValueError('invalid strategy parameters')
     if min(p.solar_low_lag,p.solar_high_lag)<0:raise ValueError('negative lag')
     polygons=geometry(p,pressure_pa)
@@ -37,7 +43,7 @@ def evaluate(hours, p=Parameters(), pressure_pa=101325., cyclic=False, selected=
     def index(i):return i%len(hours) if cyclic else i if 0<=i<len(hours) else None
     def history(i,z):
         b=u=0;started=False
-        for j in range(i-24,i):
+        for j in range(i-history_steps,i):
             k=index(j)
             if k is None or comfort[k] is None:return None
             t=hours[k].temperature
@@ -49,7 +55,7 @@ def evaluate(hours, p=Parameters(), pressure_pa=101325., cyclic=False, selected=
         if not math.isfinite(h.temperature):return None
         if h.temperature>=p.low:return False
         lag,ref=(p.solar_low_lag,p.solar_low) if z==10 else (p.solar_high_lag,p.solar_high)
-        k=index(i-lag)
+        k=index(i-steps(lag))
         if k is None or not valid(hours[k].dni):return None
         rad=hours[k].dni
         return rad>=ref and h.temperature+int(rad/ref)*p.solar_increment>=p.low

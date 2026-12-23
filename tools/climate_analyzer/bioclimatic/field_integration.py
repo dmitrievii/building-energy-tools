@@ -10,12 +10,13 @@ class ClassifiedClimate:
     hours: tuple
     flags: tuple
     selected: tuple
+    interval_hours: float = 1.
 
     @classmethod
-    def build(cls,hours,p=Parameters(),pressure_pa=101325.,cyclic=False,selected=range(1,17)):
+    def build(cls,hours,p=Parameters(),pressure_pa=101325.,cyclic=False,selected=range(1,17),interval_hours=1.):
         hours=tuple(hours)
         selected=tuple(sorted(set(selected)))
-        return cls(hours,tuple(evaluate(hours,p,pressure_pa,cyclic,selected)),selected)
+        return cls(hours,tuple(evaluate(hours,p,pressure_pa,cyclic,selected,interval_hours)),selected,interval_hours)
 
     def points(self,strategy,coordinate="td",mode="independent",mask=None):
         if strategy not in self.selected:raise ValueError("strategy not classified")
@@ -35,7 +36,7 @@ class ClassifiedClimate:
     def field(self,strategy,x_edges,y_edges,coordinate="td",mode="independent",mask=None):
         points=self.points(strategy,coordinate,mode,mask)
         return aggregate_field([p[1] for p in points],[p[2] for p in points],
-            [p[3] for p in points],[1.]*len(points),x_edges,y_edges)
+            [p[3] for p in points],[self.interval_hours]*len(points),x_edges,y_edges)
 
 def field_matrix(cells,nx,ny,metric="probability"):
     """Unobserved cells are masked. No interpolation or invented support."""
