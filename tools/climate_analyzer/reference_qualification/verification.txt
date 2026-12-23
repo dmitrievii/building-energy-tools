@@ -1,0 +1,36 @@
+Reference qualification recorded local execution; not a GitHub CI result.
+Original JAR SHA-256: 73b46a3f875cf9fde927d81aa7cb844cec03534cf0f8d48430d4f84807b35426
+reference polygons 15 invalid []
+1 geometry mismatches 0
+5 geometry mismatches 0
+6 geometry mismatches 0
+9 geometry mismatches 0
+13 geometry mismatches 0
+14 geometry mismatches 0
+15 geometry mismatches 0
+16 geometry mismatches 0
+10 formula mismatches 0
+11 formula mismatches 0
+2 combined mismatches 0
+3 combined mismatches 0
+4 combined mismatches 0
+7 combined mismatches 0
+8 combined mismatches 0
+12 combined mismatches 0
+adapted polygons 15 invalid []
+1 geometry mismatches 0
+5 geometry mismatches 0
+6 geometry mismatches 0
+9 geometry mismatches 0
+13 geometry mismatches 0
+14 geometry mismatches 0
+15 geometry mismatches 0
+16 geometry mismatches 0
+10 formula mismatches 0
+11 formula mismatches 0
+2 combined mismatches 0
+3 combined mismatches 0
+4 combined mismatches 0
+7 combined mismatches 0
+8 combined mismatches 0
+12 combined mismatches 0

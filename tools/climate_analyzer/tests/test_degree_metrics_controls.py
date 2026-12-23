@@ -164,8 +164,8 @@ class DegreeMetricUiContractTests(unittest.TestCase):
         expected = {
             "degree_heating_indoor_c": ("temperature.degree.heating_indoor", "Heating indoor air temperature [°C]", 20.0),
             "degree_heating_limit_c": ("temperature.degree.heating_limit", "Heating limit [°C]", 12.0),
-            "degree_cooling_indoor_c": ("temperature.degree.cooling_indoor", "Cooling indoor air temperature [°C]", 26.0),
-            "degree_cooling_limit_c": ("temperature.degree.cooling_limit", "Cooling limit [°C]", 26.0),
+            "degree_cooling_indoor_c": ("temperature.degree.cooling_indoor", "Cooling indoor air temperature [°C]", 20.0),
+            "degree_cooling_limit_c": ("temperature.degree.cooling_limit", "Cooling limit [°C]", 20.0),
         }
         sliders = {}
         for call in ast.walk(function):

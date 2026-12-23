@@ -186,7 +186,7 @@ class Contracts:
         reviewed={
             "temperature":("93c43f5c27d0be0f5fdc730e7ae37ca8dc0c37e4",{
                 "analysis_label":("map_locale","ANALYSIS_KEYS"),"metric_label":("map_locale","METRIC_KEYS"),"representation_label":("map_locale","REPRESENTATION_KEYS")}),
-            "humidity":("5d161ec66cf60c8081562731d7e35af1e3fcd853",{
+            "humidity":("3ea42db062d90fe3edf4ce1c905ecb9736b4fd92",{
                 "analysis_label":("map_locale","ANALYSES"),"psych_option":("map_locale","PSYCH_OPTIONS")}),
             "wind":("2a9bad1597c629f3c5eb3e063465941feabb4a6a",{"label":("map_locale","LABELS")}),
             "precipitation":("f75577e0dbbee9e6b4ef037ed1069e97ee028b62",{"label":("map_locale","LABELS")}),

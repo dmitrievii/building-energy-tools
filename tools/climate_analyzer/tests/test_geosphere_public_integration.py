@@ -111,7 +111,19 @@ class GeoSpherePublicUiContractTests(unittest.TestCase):
         self.assertIn('render_temperature(', self.source)
         self.assertIn('ground_source_label="GeoSphere measured"', self.source)
         self.assertIn('ground_native_df=native_ground_df', self.source)
-        self.assertIn('render_humidity(filtered_df, pressure_pa=active_pressure)', self.source)
+        # Both routes must reuse the shared renderer and supply the full
+        # chronology for lagged strategies, not merely the displayed period.
+        calls = [n for n in ast.walk(self.tree) if isinstance(n, ast.Call)
+                 and isinstance(n.func, ast.Name) and n.func.id == "render_humidity"
+                 and n.args and ast.unparse(n.args[0]) == "filtered_df"]
+        routes = [{k.arg: ast.unparse(k.value) for k in n.keywords} for n in calls]
+        self.assertTrue(any(k.get("pressure_pa") == "active_pressure"
+                            and k.get("full_df") == "full_df"
+                            and k.get("reference") == "reference"
+                            and k.get("cyclic", "False") == "False" for k in routes))
+        self.assertTrue(any(k.get("pressure_pa") == "active_pressure"
+                            and k.get("full_df") == "full_df"
+                            and k.get("cyclic") == "True" for k in routes))
         self.assertIn('render_wind(filtered_df)', self.source)
         self.assertIn('render_time_series_overlay(filtered_df)', self.source)
         self.assertNotIn('def render_geosphere_temperature', self.source)

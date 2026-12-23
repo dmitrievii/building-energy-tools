@@ -1,6 +1,7 @@
 """Humidity-specific physical context and explicit navigation labels."""
 from .translator import tr
 ANALYSES={
+    "Climate-conditioned strategy fields":"humidity.analysis.strategy_fields",
     "Humidity variable explorer":"humidity.analysis.explorer",
     "Bioclimatic zones and strategies":"humidity.analysis.bioclimatic",
     "Psychrometric chart":"humidity.analysis.chart",
