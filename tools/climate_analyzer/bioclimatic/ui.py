@@ -106,10 +106,10 @@ PARAMETER_GROUPS = (
     ((3,4), ("mass","flush","mass_reduction"),
      r"T_{\max,3}=T_{\max}+\Delta T_{\rm mass},\quad T_{\max,4}=T_{\max}+\Delta T_{\rm flush}",
      r"T_{\rm history}\le T_{\max}-\Delta T_{\rm red},\quad \underbrace{B>U}_{3},\quad \underbrace{2B>U}_{4}"),
-    ((5,6), ("evap_eff",), r"T_{\max,6}=60+(60-T_{\max})\eta_{\rm evap}", ""),
+    ((5,6), ("evap_eff",), r"T_{\max,6}=T_{\rm ref}+(T_{\rm ref}-T_{\max})\eta_{\rm evap}", ""),
     ((7,8), ("vent_rh","vent_wet","natural_extension","fan_extension","station_height","building_height","wind_cap","wind_base","wind_gain"),
      r"T_{\max,7}=T_{\max}+\Delta T_7,\quad T_{\max,8}=T_{\max}+\Delta T_8",
-     r"v_{\rm eff}=\min(v_{\rm cap},v(274.32/h_s)^{0.14}(h_b/365.76)^{0.22}),\quad T_{\rm db}-k_v\ln(v_{\rm eff}/v_0)\le T_{\max}"),
+     r"v_{\rm eff}=\min(v_{\rm cap},v(H_s/h_s)^{\alpha_s}(h_b/H_b)^{\alpha_b}),\quad T_{\rm db}-k_v\ln(v_{\rm eff}/v_0)\le T_{\max}"),
     ((9,), ("balance",), r"T_{\rm bal}\le T_{\rm db}<T_{\min}", ""),
     ((10,11), ("solar_low","solar_high","solar_low_lag","solar_high_lag","solar_increment"),
      r"T_{\rm db}<T_{\min},\quad I_{\rm DNI}(t-\tau_s)\ge I_s",
@@ -168,6 +168,18 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
             if show_equations:
                 st.latex(eq1)
                 if eq2:st.latex(eq2)
+                if zones==(5,6):
+                    st.caption({
+                        "de":"Tref = 60 °C: übernommener geometrischer Referenzwert, keine physikalisch erreichbare Komforttemperatur. ηevap wird intern als Verhältnis (Prozentwert / 100) verwendet.",
+                        "ru":"Tref = 60 °C: унаследованная геометрическая константа, а не физически достижимая комфортная температура. ηevap используется как доля (проценты / 100).",
+                        "es":"Tref = 60 °C: constante geométrica heredada, no temperatura de confort físicamente alcanzable. ηevap se utiliza como fracción (porcentaje / 100)."
+                    }.get(locale,"Tref = 60 °C: inherited geometric reference, not a physically achievable comfort temperature. ηevap is used as a ratio (percentage / 100)."))
+                if zones==(7,8):
+                    st.caption({
+                        "de":"Hs = 274.32 m (900 ft), Hb = 365.76 m (1200 ft): Referenzhöhen; αs = 0.14, αb = 0.22: empirische Windprofilexponenten. v: Stationswindgeschwindigkeit. Übernommene Koeffizienten; ursprüngliche Geländeklassifikation nicht unabhängig bestätigt. Bei veff = 0 wird keine Temperaturkorrektur angewandt.",
+                        "ru":"Hs = 274.32 м (900 ft), Hb = 365.76 м (1200 ft): опорные высоты; αs = 0.14, αb = 0.22: эмпирические показатели ветрового профиля. v — скорость ветра на станции. Исходная классификация местности независимо не подтверждена. При veff = 0 температурная поправка равна нулю.",
+                        "es":"Hs = 274.32 m (900 ft), Hb = 365.76 m (1200 ft): alturas de referencia; αs = 0.14, αb = 0.22: exponentes empíricos del perfil de viento. v: velocidad en la estación. Clasificación original del terreno no verificada independientemente. Si veff = 0, no se aplica corrección térmica."
+                    }.get(locale,"Hs = 274.32 m (900 ft), Hb = 365.76 m (1200 ft): reference heights; αs = 0.14, αb = 0.22: empirical wind-profile exponents. v: station wind speed. Inherited coefficients; original terrain classification not independently verified. At veff = 0, no temperature correction is applied."))
                 if zones==(3,4):
                     st.caption({
                         "en": "B: beneficial hours in the preceding 24 h (below the lower comfort temperature or within the comfort zone, and at least ΔTred below the upper comfort temperature). U: non-beneficial hours outside the comfort zone, counted from the first beneficial hour. Factor 2: empirical night-ventilation weighting, not a doubling of cooling capacity. Missing climate states make the history indeterminate.",
