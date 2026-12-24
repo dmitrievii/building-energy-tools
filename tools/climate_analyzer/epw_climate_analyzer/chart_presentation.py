@@ -57,6 +57,7 @@ TRANSPARENT_COLOR = "rgba(0,0,0,0)"
 
 DEFAULT_CANVAS = CANVAS_AUTO
 DEFAULT_WIDTH_PERCENT = 100
+DEFAULT_HEIGHT_PERCENT = 115
 DEFAULT_FONT_SIZE = 18
 DEFAULT_EXPORT_SCALE = 2
 DEFAULT_CUSTOM_WIDTH = 1200
@@ -64,6 +65,7 @@ DEFAULT_CUSTOM_HEIGHT = 800
 
 KEY_CANVAS = "chart_presentation_canvas"
 KEY_WIDTH = "chart_presentation_width_percent"
+KEY_HEIGHT = "chart_presentation_height_percent"
 KEY_FONT = "chart_presentation_font_size"
 KEY_BACKGROUND = "chart_presentation_background"
 KEY_EXPORT_SCALE = "chart_presentation_export_scale"
@@ -105,6 +107,7 @@ class ChartPresentationSettings:
     contour_width: float = 0.25
     contour_contrast: str = "Auto"
     boundary_guides: bool = True
+    height_percent: int = DEFAULT_HEIGHT_PERCENT
 
     @property
     def transparent(self) -> bool:
@@ -144,6 +147,7 @@ def settings_from_state(state: Mapping[str, Any]) -> ChartPresentationSettings:
         canvas=canvas,
         background=background,
         width_percent=int(state.get(KEY_WIDTH, DEFAULT_WIDTH_PERCENT)),
+        height_percent=int(state.get(KEY_HEIGHT, DEFAULT_HEIGHT_PERCENT)),
         font_size=int(state.get(KEY_FONT, DEFAULT_FONT_SIZE)),
         export_scale=int(state.get(KEY_EXPORT_SCALE, DEFAULT_EXPORT_SCALE)),
         custom_width=int(state.get(KEY_CUSTOM_WIDTH, DEFAULT_CUSTOM_WIDTH)),
@@ -156,6 +160,7 @@ def settings_from_state(state: Mapping[str, Any]) -> ChartPresentationSettings:
 def reset_state(state: MutableMapping[str, Any]) -> None:
     state[KEY_CANVAS] = DEFAULT_CANVAS
     state[KEY_WIDTH] = DEFAULT_WIDTH_PERCENT
+    state[KEY_HEIGHT] = DEFAULT_HEIGHT_PERCENT
     state[KEY_FONT] = DEFAULT_FONT_SIZE
     state[KEY_BACKGROUND] = DEFAULT_BACKGROUND
     state[KEY_EXPORT_SCALE] = DEFAULT_EXPORT_SCALE
@@ -169,7 +174,7 @@ def reset_state(state: MutableMapping[str, Any]) -> None:
 def reset_appearance(state):
     """Reset only the global appearance; retain background and chart-local state."""
     for key,value in ((KEY_CANVAS,DEFAULT_CANVAS),(KEY_WIDTH,DEFAULT_WIDTH_PERCENT),
-                      (KEY_FONT,DEFAULT_FONT_SIZE),(KEY_BACKGROUND,DEFAULT_BACKGROUND),
+                      (KEY_HEIGHT,DEFAULT_HEIGHT_PERCENT),(KEY_FONT,DEFAULT_FONT_SIZE),(KEY_BACKGROUND,DEFAULT_BACKGROUND),
                       (KEY_CUSTOM_WIDTH,DEFAULT_CUSTOM_WIDTH),(KEY_CUSTOM_HEIGHT,DEFAULT_CUSTOM_HEIGHT)):
         state[key]=value
     for name in ("show_title","show_legend","show_grid","line_scale","north_rotation","axis_title","axis_min","axis_max"):
@@ -183,6 +188,7 @@ def ensure_default_state(state: MutableMapping[str, Any]) -> None:
     """Seed widget state once so controls never fight explicit widget defaults."""
     state.setdefault(KEY_CANVAS, DEFAULT_CANVAS)
     state.setdefault(KEY_WIDTH, DEFAULT_WIDTH_PERCENT)
+    state.setdefault(KEY_HEIGHT, DEFAULT_HEIGHT_PERCENT)
     state.setdefault(KEY_FONT, DEFAULT_FONT_SIZE)
     state.setdefault(KEY_BACKGROUND, DEFAULT_BACKGROUND)
     state.setdefault(KEY_EXPORT_SCALE, DEFAULT_EXPORT_SCALE)
@@ -660,6 +666,23 @@ def apply_chart_presentation(fig: Any, settings: ChartPresentationSettings) -> A
     return reflow_if_diurnal()
 
 
+@contextmanager
+def scaled_display_height(fig, settings):
+    """Scale responsive Cartesian publication only; restore source geometry."""
+    old=fig.layout.height
+    props=fig.layout.to_plotly_json()
+    circular=any(str(k).startswith(("polar","scene","ternary","geo")) for k in props)
+    circular=circular or any(t.type in ("scatterpolar","scatterpolargl","barpolar","scatter3d","surface","mesh3d","pie","scattergeo","scatterternary") for t in fig.data)
+    if not settings.is_auto or circular or settings.height_percent==100:
+        yield fig
+        return
+    try:
+        fig.layout.height=round((old or 450)*max(.75,min(1.5,settings.height_percent/100)))
+        yield fig
+    finally:
+        fig.layout.height=old
+
+
 def merge_plotly_config(
     config: Mapping[str, Any] | None,
     settings: ChartPresentationSettings,
@@ -711,6 +734,10 @@ def render_presentation_sidebar(st: Any) -> None:
         )
         if auto_canvas:
             st.caption(setting_text(st.session_state,"Auto keeps the current responsive chart size. Choose a canvas preset or Custom to control proportions and display width."))
+        from .i18n import get_locale
+        locale=get_locale(state)
+        scalar(st,"slider",{"de":"Diagrammhöhe [%]","ru":"Высота диаграммы [%]","es":"Altura del gráfico [%]"}.get(locale,"Chart height [%]"),
+            default=DEFAULT_HEIGHT_PERCENT,min_value=75,max_value=150,step=5,key=KEY_HEIGHT,disabled=not auto_canvas)
         scalar(st,"slider",
             setting_text(st.session_state,"Chart font size [pt]"),default=DEFAULT_FONT_SIZE,
             min_value=8,
@@ -878,7 +905,7 @@ def install_global_chart_presentation(st: Any | None = None) -> None:
             st.caption({"de":"Keine zulässigen Konturen im gewählten Zeitraum; exakte Tageskacheln werden angezeigt.",
                         "es":"Sin contornos admisibles en este periodo; se muestran las celdas diarias exactas.",
                         "ru":"В выбранном периоде построение изолиний недоступно; показаны точные дневные ячейки."}.get(get_locale(st.session_state),"No eligible contours in the selected window; exact daily tiles are displayed."))
-        with responsive_external_labels(displayed,settings,wrap_title=not settings.is_auto), compact_transport(displayed) as transport, publication(displayed):
+        with scaled_display_height(displayed,settings), responsive_external_labels(displayed,settings,wrap_title=not settings.is_auto), compact_transport(displayed) as transport, publication(displayed):
             record_presentation(displayed,transport,local,source=fig if viewport is not None else None)
             result=original(displayed, *args, **kwargs)
         record("streamlit_enqueue",enqueue_started)
