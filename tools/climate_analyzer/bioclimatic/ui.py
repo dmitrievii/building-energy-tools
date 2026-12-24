@@ -152,6 +152,7 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
     with st.expander(label("parameters")):
         if st.button(label("reset"),key="r251_reset"):
             for p in PARAMETERS:st.session_state.pop("r251_param_"+p["id"],None)
+            st.session_state.pop("r251_param_evap_eff_percent",None)
             st.session_state.pop("r251_level",None)
             st.session_state.pop("r251_mode",None)
         mode=st.radio(label("mode"),["independent","residual"],index=1,format_func=label,horizontal=True,key="r251_mode")
@@ -170,10 +171,13 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
                 if eq2:st.latex(eq2)
             for pid in ids:
                 p=metadata[pid]
+                scale=100. if pid=="evap_eff" else 1.
+                if pid=="evap_eff":
+                    p=dict(p,unit="%",default=p["default"]*scale,reference_si=p["reference_si"]*scale)
                 c,d,e=st.columns([4,2,4],vertical_alignment="center")
                 name=msg(p["message"])+" ["+p["unit"]+"]"
                 c.markdown(msg(p["message"])+", $"+PARAMETER_SYMBOLS[pid]+"$ ["+p["unit"]+"]")
-                values[pid]=d.number_input(name,value=float(p["default"]),format="%.1f",key="r251_param_"+pid,label_visibility="collapsed")
+                values[pid]=d.number_input(name,value=float(p["default"]),format="%.1f",key="r251_param_"+pid+("_percent" if pid=="evap_eff" else ""),label_visibility="collapsed")/scale
                 e.write(label("reference")+": "+_reference_display(p))
         params=[(p["id"],values[p["id"]]) for p in PARAMETERS]
     rows=tuple(map(tuple,full.reindex(columns=COLUMNS).apply(pd.to_numeric,errors="coerce").to_numpy(dtype=float)))
