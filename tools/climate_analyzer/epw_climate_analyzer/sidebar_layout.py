@@ -205,6 +205,15 @@ section[data-testid="stSidebar"] .st-key-_r220_page_Humidity_and_Psychrometrics 
 section[data-testid="stSidebar"] .st-key-_r220_page_Precipitation_and_Snow [data-testid="stIconMaterial"] {color:#2563EB}
 section[data-testid="stSidebar"] .st-key-_r220_page_Wind_and_Ventilation [data-testid="stIconMaterial"],
 section[data-testid="stSidebar"] .st-key-_r220_page_Natural_Ventilation [data-testid="stIconMaterial"] {color:#059669}
+/* R2.53 HF2.3: semantic destination colours; group icons remain neutral. */
+section[data-testid="stSidebar"] .st-key-_r220_page_Psychrometrics [data-testid="stIconMaterial"] {color:#0891B2}
+section[data-testid="stSidebar"] .st-key-_r220_page_Time_Series_and_Overlay [data-testid="stIconMaterial"] {color:#2563EB}
+section[data-testid="stSidebar"] .st-key-_r220_page_Climate_Anomalies [data-testid="stIconMaterial"] {color:#DC2626}
+section[data-testid="stSidebar"] .st-key-_r220_page_Compare_Climates [data-testid="stIconMaterial"] {color:#7C3AED}
+section[data-testid="stSidebar"] .st-key-_r220_page_Data_Quality [data-testid="stIconMaterial"] {color:#64748B}
+section[data-testid="stSidebar"] .st-key-_r220_page_Shading_analysis [data-testid="stIconMaterial"] {color:#D97706}
+section[data-testid="stSidebar"] .st-key-_r220_page_HVAC_and_Passive_Design [data-testid="stIconMaterial"] {color:#0D9488}
+section[data-testid="stSidebar"] .st-key-_r220_page_Outdoor_Thermal_Comfort [data-testid="stIconMaterial"] {color:#EA580C}
 /* Sky and Daylight: two-tone sun/cloud, scoped to the destination only. */
 section[data-testid="stSidebar"] .st-key-_r220_page_Sky_and_Daylight [data-testid="stIconMaterial"] {
     color:#D97706;
