@@ -640,7 +640,9 @@ def apply_chart_presentation(fig: Any, settings: ChartPresentationSettings) -> A
     for name, props in list((getattr(fig.layout, "_props", {}) or {}).items()):
         if str(name).startswith(("xaxis", "yaxis")) and isinstance(props, Mapping):
             axis=getattr(fig.layout,name)
-            if "size" in (props.get("tickfont") or {}):
+            if props.get("tickmode") == "array" and props.get("ticktext") is not None:
+                _set_font_size(axis.tickfont,size)
+            elif "size" in (props.get("tickfont") or {}):
                 _set_font_size(axis.tickfont,size)
             if "size" in ((props.get("title") or {}).get("font") or {}):
                 _set_font_size(axis.title.font,size)
