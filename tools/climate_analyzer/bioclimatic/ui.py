@@ -115,8 +115,7 @@ PARAMETER_GROUPS = (
      r"T_{\rm db}<T_{\min},\quad I_{\rm DNI}(t-\tau_s)\ge I_s",
      r"T_{\rm db}+\left\lfloor I_{\rm DNI}(t-\tau_s)/I_s\right\rfloor\Delta T_{\rm solar}\ge T_{\min}"),
     ((12,), ("wind_delta","wind_min"),
-     r"T_{\rm db}\le T_{\min}-\Delta T_w\quad\lor\quad T_{\rm db}\ge T_{\max}+\Delta T_w",
-     r"v\ge v_{\min}"),
+     r"\left(T_{\rm db}\le T_{\min}-\Delta T_w\ \lor\ T_{\rm db}\ge T_{\max}+\Delta T_w\right),\quad v\ge v_{\min}", ""),
 )
 PARAMETER_SYMBOLS = dict(zip(
     ("low","high","rh","dew","wet","mass","flush","mass_reduction","shade_radiation","evap_eff","vent_rh","vent_wet","natural_extension","fan_extension","station_height","building_height","wind_cap","wind_base","wind_gain","balance","solar_low","solar_high","solar_low_lag","solar_high_lag","solar_increment","wind_delta","wind_min"),
