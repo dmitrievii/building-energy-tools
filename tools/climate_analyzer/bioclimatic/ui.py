@@ -101,8 +101,7 @@ def _reference_display(p):
 # not a complete independent reconstruction of the applicability model.
 PARAMETER_GROUPS = (
     ((1,), ("low","high","rh","dew","wet"),
-     r"T_{\min}\le T_{\rm db}\le T_{\max},\quad \varphi\le\varphi_{\max},\quad T_{\rm dp}\ge T_{\rm dp,min}",
-     r"T_{\rm wb}\le T_{\rm wb,eff}"),
+     r"T_{\min}\le T_{\rm db}\le T_{\max},\quad \varphi\le\varphi_{\max},\quad T_{\rm dp}\ge T_{\rm dp,min},\quad T_{\rm wb}\le T_{\rm wb,eff}", ""),
     ((2,), ("shade_radiation",), r"T_{\rm db}\ge T_{\min},\quad I_{\rm GHI}\ge I_{\rm shade}", ""),
     ((3,4), ("mass","flush","mass_reduction"),
      r"T_{\max,3}=T_{\max}+\Delta T_{\rm mass},\quad T_{\max,4}=T_{\max}+\Delta T_{\rm flush}",
