@@ -105,7 +105,7 @@ PARAMETER_GROUPS = (
     ((2,), ("shade_radiation",), r"T_{\rm db}\ge T_{\min},\quad I_{\rm GHI}\ge I_{\rm shade}", ""),
     ((3,4), ("mass","flush","mass_reduction"),
      r"T_{\max,3}=T_{\max}+\Delta T_{\rm mass},\quad T_{\max,4}=T_{\max}+\Delta T_{\rm flush}",
-     r"T_{\rm history}\le T_{\max}-\Delta T_{\rm red},\quad B_3>U_3,\quad 2B_4>U_4"),
+     r"T_{\rm history}\le T_{\max}-\Delta T_{\rm red},\quad \underbrace{B>U}_{3},\quad \underbrace{2B>U}_{4}"),
     ((5,6), ("evap_eff",), r"T_{\max,6}=60+(60-T_{\max})\eta_{\rm evap}", ""),
     ((7,8), ("vent_rh","vent_wet","natural_extension","fan_extension","station_height","building_height","wind_cap","wind_base","wind_gain"),
      r"T_{\max,7}=T_{\max}+\Delta T_7,\quad T_{\max,8}=T_{\max}+\Delta T_8",
@@ -168,6 +168,13 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
             if show_equations:
                 st.latex(eq1)
                 if eq2:st.latex(eq2)
+                if zones==(3,4):
+                    st.caption({
+                        "en": "B: beneficial hours in the preceding 24 h (below the lower comfort temperature or within the comfort zone, and at least ΔTred below the upper comfort temperature). U: non-beneficial hours outside the comfort zone, counted from the first beneficial hour. Factor 2: empirical night-ventilation weighting, not a doubling of cooling capacity. Missing climate states make the history indeterminate.",
+                        "de": "B: günstige Stunden der letzten 24 h (unter der unteren Komforttemperatur oder innerhalb der Komfortzone und mindestens ΔTred unter der oberen Komforttemperatur). U: ungünstige Stunden außerhalb der Komfortzone ab der ersten günstigen Stunde. Faktor 2: empirische Gewichtung der Nachtlüftung, keine Verdopplung der Kühlleistung. Fehlende Klimazustände machen die Bewertung unbestimmt.",
+                        "ru": "B: благоприятные часы за предыдущие 24 ч (ниже нижней границы температуры комфорта или в зоне комфорта и не менее чем на ΔTred ниже верхней границы). U: неблагоприятные часы вне зоны комфорта, начиная с первого благоприятного часа. Коэффициент 2 — эмпирический вес ночного проветривания, а не удвоение мощности охлаждения. При пропусках климатических данных оценка неопределённа.",
+                        "es": "B: horas favorables en las 24 h anteriores (por debajo de la temperatura mínima de confort o dentro de la zona de confort, y al menos ΔTred por debajo de la temperatura máxima). U: horas desfavorables fuera de la zona de confort desde la primera hora favorable. Factor 2: ponderación empírica de la ventilación nocturna, no duplicación de la capacidad de refrigeración. Los datos climáticos ausentes impiden determinar el resultado."
+                    }.get(locale, "B: beneficial hours in the preceding 24 h; U: non-beneficial hours outside comfort from the first beneficial hour. Factor 2: empirical night-ventilation weighting."))
             for pid in ids:
                 p=metadata[pid]
                 scale=100. if pid=="evap_eff" else 1.
