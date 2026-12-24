@@ -205,6 +205,17 @@ section[data-testid="stSidebar"] .st-key-_r220_page_Humidity_and_Psychrometrics 
 section[data-testid="stSidebar"] .st-key-_r220_page_Precipitation_and_Snow [data-testid="stIconMaterial"] {color:#2563EB}
 section[data-testid="stSidebar"] .st-key-_r220_page_Wind_and_Ventilation [data-testid="stIconMaterial"],
 section[data-testid="stSidebar"] .st-key-_r220_page_Natural_Ventilation [data-testid="stIconMaterial"] {color:#059669}
+/* Sky and Daylight: two-tone sun/cloud, scoped to the destination only. */
+section[data-testid="stSidebar"] .st-key-_r220_page_Sky_and_Daylight [data-testid="stIconMaterial"] {
+    color:#D97706;
+}
+@supports (background-image: url("")) {
+    section[data-testid="stSidebar"] .st-key-_r220_page_Sky_and_Daylight [data-testid="stIconMaterial"] {
+        color:transparent!important;
+        flex:0 0 1.25rem; width:1.25rem; height:1.25rem;
+        background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%3E%3Cg%20fill%3D%22%23D97706%22%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2217%22%20r%3D%228%22%2F%3E%3Cpath%20d%3D%22M16%202h4v5h-4z%20M3%2015h5v4H3z%20M28%2015h5v4h-5z%20M6%205l4-2%204%205-3%203z%20M26%203l4%203-5%205-3-3z%22%2F%3E%3C%2Fg%3E%3Cpath%20fill%3D%22%23769AB8%22%20d%3D%22M14%2039a9%209%200%200%201-1-18%2012%2012%200%200%201%2023%203%208%208%200%200%201-1%2016H14z%22%2F%3E%3C%2Fsvg%3E") center / contain no-repeat;
+    }
+}
 /* Custom casement-window glyph. Retain the native Material window icon
    as a fallback and replace its visual shape only in mask-capable browsers.
    The native button, label, focus and click callback remain unchanged. */
