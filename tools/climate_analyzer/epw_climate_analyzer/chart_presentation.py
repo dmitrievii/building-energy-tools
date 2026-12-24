@@ -635,11 +635,15 @@ def apply_chart_presentation(fig: Any, settings: ChartPresentationSettings) -> A
         labels=settings.contour_labels,width=settings.contour_width,contrast=settings.contour_contrast,
         geometry=settings.heatmap_geometry,arrangement=settings.heatmap_arrangement,
         boundary_guides=settings.boundary_guides,dynamic_legend=True)
-    # Calendar formatting can materialize previously implicit Cartesian axes.
-    # Apply the canonical font to those axes as well.
-    for name in list(getattr(fig.layout, "_props", {}) or {}):
-        if str(name).startswith(("xaxis", "yaxis")):
-            _set_axis_font(getattr(fig.layout, name, None), size)
+    # Newly materialized axes inherit layout.font. Only override explicit
+    # local font sizes, rather than adding redundant tick/title objects.
+    for name, props in list((getattr(fig.layout, "_props", {}) or {}).items()):
+        if str(name).startswith(("xaxis", "yaxis")) and isinstance(props, Mapping):
+            axis=getattr(fig.layout,name)
+            if "size" in (props.get("tickfont") or {}):
+                _set_font_size(axis.tickfont,size)
+            if "size" in ((props.get("title") or {}).get("font") or {}):
+                _set_font_size(axis.title.font,size)
     _space_external_legends(fig, settings, size)
 
     def reflow_if_diurnal():
