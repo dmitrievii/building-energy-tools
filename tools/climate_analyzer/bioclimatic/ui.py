@@ -96,6 +96,33 @@ def _reference_display(p):
         result+=f" ({convert(value):.1f} {imperial})"
     return result
 
+
+# Presentation metadata only: equations describe selected kernel boundaries,
+# not a complete independent reconstruction of the applicability model.
+PARAMETER_GROUPS = (
+    ((1,), ("low","high","rh","dew","wet"),
+     r"T_{\min}\le T_{\rm db}\le T_{\max},\quad \varphi\le\varphi_{\max},\quad T_{\rm dp}\ge T_{\rm dp,min}",
+     r"T_{\rm wb}\le T_{\rm wb,eff}"),
+    ((2,), ("shade_radiation",), r"T_{\rm db}\ge T_{\min},\quad I_{\rm GHI}\ge I_{\rm shade}", ""),
+    ((3,4), ("mass","flush","mass_reduction"),
+     r"T_{\max,3}=T_{\max}+\Delta T_{\rm mass},\quad T_{\max,4}=T_{\max}+\Delta T_{\rm flush}",
+     r"T_{\rm history}\le T_{\max}-\Delta T_{\rm red},\quad B_3>U_3,\quad 2B_4>U_4"),
+    ((5,6), ("evap_eff",), r"T_{\max,6}=60+(60-T_{\max})\eta_{\rm evap}", ""),
+    ((7,8), ("vent_rh","vent_wet","natural_extension","fan_extension","station_height","building_height","wind_cap","wind_base","wind_gain"),
+     r"T_{\max,7}=T_{\max}+\Delta T_7,\quad T_{\max,8}=T_{\max}+\Delta T_8",
+     r"v_{\rm eff}=\min(v_{\rm cap},v(274.32/h_s)^{0.14}(h_b/365.76)^{0.22}),\quad T_{\rm db}-k_v\ln(v_{\rm eff}/v_0)\le T_{\max}"),
+    ((9,), ("balance",), r"T_{\rm bal}\le T_{\rm db}<T_{\min}", ""),
+    ((10,11), ("solar_low","solar_high","solar_low_lag","solar_high_lag","solar_increment"),
+     r"T_{\rm db}<T_{\min},\quad I_{\rm DNI}(t-\tau_s)\ge I_s",
+     r"T_{\rm db}+\left\lfloor I_{\rm DNI}(t-\tau_s)/I_s\right\rfloor\Delta T_{\rm solar}\ge T_{\min}"),
+    ((12,), ("wind_delta","wind_min"),
+     r"T_{\rm db}\le T_{\min}-\Delta T_w\quad\lor\quad T_{\rm db}\ge T_{\max}+\Delta T_w",
+     r"v\ge v_{\min}"),
+)
+PARAMETER_SYMBOLS = dict(zip(
+    ("low","high","rh","dew","wet","mass","flush","mass_reduction","shade_radiation","evap_eff","vent_rh","vent_wet","natural_extension","fan_extension","station_height","building_height","wind_cap","wind_base","wind_gain","balance","solar_low","solar_high","solar_low_lag","solar_high_lag","solar_increment","wind_delta","wind_min"),
+    (r"T_{\min}",r"T_{\max}",r"\varphi_{\max}",r"T_{\rm dp,min}",r"T_{\rm wb,max}",r"\Delta T_{\rm mass}",r"\Delta T_{\rm flush}",r"\Delta T_{\rm red}",r"I_{\rm shade}",r"\eta_{\rm evap}",r"\varphi_7",r"T_{\rm wb,7}",r"\Delta T_7",r"\Delta T_8",r"h_s",r"h_b",r"v_{\rm cap}",r"v_0",r"k_v",r"T_{\rm bal}",r"I_{10}",r"I_{11}",r"\tau_{10}",r"\tau_{11}",r"\Delta T_{\rm solar}",r"\Delta T_w",r"v_{\min}")))
+
 def render_fields(full,filtered,pressure,locale,cyclic=False):
     def msg(k):return tr(k,locale=locale)
     def label(k):return msg("bioclimatic.ui."+k)
@@ -129,14 +156,26 @@ def render_fields(full,filtered,pressure,locale,cyclic=False):
             st.session_state.pop("r251_mode",None)
         mode=st.radio(label("mode"),["independent","residual"],index=1,format_func=label,horizontal=True,key="r251_mode")
         level=st.slider(label("probability"),0.05,0.95,.5,.05,key="r251_level",format="%.2f")
-        params=[]
-        for p in PARAMETERS:
-            c,d,e=st.columns([4,2,4],vertical_alignment="center")
-            name=msg(p["message"])+" ["+p["unit"]+"]"
-            c.write(name)
-            v=d.number_input(name,value=float(p["default"]),format="%.1f",key="r251_param_"+p["id"],label_visibility="collapsed")
-            e.write(label("reference")+": "+_reference_display(p))
-            params.append((p["id"],v))
+        show_equations=st.checkbox({"de":"Gleichungen anzeigen","ru":"Показать уравнения","es":"Mostrar ecuaciones"}.get(locale,"Show equations"),value=True,key="r254_equations")
+        metadata={p["id"]:p for p in PARAMETERS}
+        values={}
+        for zones,ids,eq1,eq2 in PARAMETER_GROUPS:
+            st.divider()
+            heading=" / ".join(f"{z}. "+msg(dict(STRATEGIES)[z]) for z in zones)
+            if zones==(1,):
+                heading={"de":"Gemeinsame Komfortgrenzen","ru":"Общие границы комфорта","es":"Límites de confort compartidos"}.get(locale,"Shared comfort boundaries")
+            st.markdown("**"+heading+"**")
+            if show_equations:
+                st.latex(eq1)
+                if eq2:st.latex(eq2)
+            for pid in ids:
+                p=metadata[pid]
+                c,d,e=st.columns([4,2,4],vertical_alignment="center")
+                name=msg(p["message"])+" ["+p["unit"]+"]"
+                c.markdown(msg(p["message"])+", $"+PARAMETER_SYMBOLS[pid]+"$ ["+p["unit"]+"]")
+                values[pid]=d.number_input(name,value=float(p["default"]),format="%.1f",key="r251_param_"+pid,label_visibility="collapsed")
+                e.write(label("reference")+": "+_reference_display(p))
+        params=[(p["id"],values[p["id"]]) for p in PARAMETERS]
     rows=tuple(map(tuple,full.reindex(columns=COLUMNS).apply(pd.to_numeric,errors="coerce").to_numpy(dtype=float)))
     try:
         selected=tuple(i for i,k in STRATEGIES)
