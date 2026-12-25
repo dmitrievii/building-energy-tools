@@ -557,6 +557,16 @@ def _render_page_shell():
             align-items:stretch;
         }
     }
+    @media(max-width:640px), (pointer:coarse) {
+        /* Reserve a real toolbar strip above Plotly's SVG, not a title offset. */
+        [data-testid="stPlotlyChart"] .js-plotly-plot {
+            padding-top:32px;
+            box-sizing:content-box;
+        }
+        [data-testid="stPlotlyChart"] .modebar-container {
+            top:0!important;
+        }
+    }
     @media(max-width:640px) {
         [data-testid="stMainBlockContainer"] {padding-top:1.5rem;}
     }
