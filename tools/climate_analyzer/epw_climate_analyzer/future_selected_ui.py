@@ -8,7 +8,7 @@ from hashlib import sha256
 import csv
 import io
 import math
-import re
+from .epw_reference_metadata import resolve_reference_metadata
 
 from .engine.f1_base import admit_base, SURFACE, COLLOCATED, MK, BUCK, epw_reference
 from .engine.f1_sources import SignalRequest, admit_nex_packet, MAX_PACKET, SCENARIOS, SCENARIO_LABELS
@@ -29,20 +29,6 @@ def _epw_map_location(body):
     if not all(map(math.isfinite, (lat, lon, height))) or not -90 <= lat <= 90 or not -180 <= lon <= 180:
         raise ValueError("Invalid EPW geographical coordinates")
     return lat, lon, height
-
-
-def _representative_metadata(body):
-    """Recognize explicit typical-year descriptors, never infer from row years."""
-    if not body:
-        return False, None
-    header = b"\n".join(body.splitlines()[:8]).decode("utf-8-sig", errors="replace")
-    typical = bool(re.search(r"\b(?:TMY\w*|TRY|IWEC\w*|CWEC\w*|Meteonorm)\b", header, re.I))
-    periods = set()
-    for match in re.finditer(r"(?:reference|baseline|climatological|climate normal)\s+period\s*[:=]?\s*((?:19|20)\d{2})\s*[-–—/]\s*((?:19|20)\d{2})", header, re.I):
-        a, b = map(int, match.groups())
-        if 1950 <= a <= b <= 2025 and 10 <= b-a+1 <= 30:
-            periods.add((a,b))
-    return typical, next(iter(periods)) if typical and len(periods) == 1 else None
 
 
 def _session_bases(st):
@@ -103,7 +89,10 @@ def render_future_source(st, activate):
             active = st.session_state.get("active_climate_file")
             if active is not None: body = active.payload
             else: st.info(provider_text(st.session_state,"Load / find an EPW first, upload one here, or complete a historical background / S1 point year."))
-        typical, metadata_period = _representative_metadata(body)
+        metadata = resolve_reference_metadata(body)
+        typical, metadata_period = metadata.representative, metadata.period
+        if metadata.conflict:
+            st.warning(provider_text(st.session_state, "Conflicting reference periods in source metadata; enter documented years manually."))
         source_key = (choice, sha256(body).hexdigest() if body is not None else None)
         if st.session_state.get("ige_f1_metadata_source") != source_key:
             st.session_state["ige_f1_metadata_source"] = source_key
@@ -111,7 +100,7 @@ def render_future_source(st, activate):
             st.session_state.pop("ige_f1_period_evidence", None)
             if metadata_period is not None:
                 st.session_state["ige_f1_ref_first"], st.session_state["ige_f1_ref_last"] = metadata_period
-                st.session_state["ige_f1_period_evidence"] = "Explicit EPW header reference period: %d–%d" % metadata_period
+                st.session_state["ige_f1_period_evidence"] = metadata.evidence
             else:
                 st.session_state.pop("ige_f1_ref_first", None)
                 st.session_state.pop("ige_f1_ref_last", None)
@@ -175,8 +164,8 @@ def render_future_source(st, activate):
         st.write(provider_text(st.session_state,"The number indicates approximate radiative forcing by 2100 relative to pre-industrial conditions. Local warming depends on model, location and period. SSP1-1.9 and other CMIP6 experiments are not part of the four-scenario NEX product used here."))
         st.caption(provider_text(st.session_state,"NASA source documentation: https://www.nasa.gov/ames/earth-science/nasa-earth-exchange-nex/gddp/downscaled-climate-projections-nex-gddp-cmip6/"))
     c = st.columns(4)
-    r0 = int(c[0].number_input(provider_text(st.session_state, "Reference first year"), 1950, 2025, 2002, key="ige_f1_ref_first"))
-    r1 = int(c[1].number_input(provider_text(st.session_state, "Reference last year"), 1950, 2025, 2014, key="ige_f1_ref_last"))
+    r0 = c[0].number_input(provider_text(st.session_state, "Reference first year"), 1950, 2025, None if choice not in bases else 2002, key="ige_f1_ref_first")
+    r1 = c[1].number_input(provider_text(st.session_state, "Reference last year"), 1950, 2025, None if choice not in bases else 2014, key="ige_f1_ref_last")
     f0 = int(c[2].number_input(provider_text(st.session_state, "Future first year"), 2015, 2100, 2040, key="ige_f1_future_first"))
     f1 = int(c[3].number_input(provider_text(st.session_state, "Future last year"), 2015, 2100, 2059, key="ige_f1_future_last"))
     st.caption(provider_text(st.session_state,"Both climate windows require 10–30 complete years. If the reference extends beyond 2014, the model reference uses the chosen SSP from 2015 onward."))
@@ -224,7 +213,9 @@ def render_future_source(st, activate):
         st.write(m("f1_selected_base",lat=n(base.location.latitude,5),lon=n(base.location.longitude,5),height=n(base.location.elevation_m,2),hours=n(len(base.data),grouping=True)))
         st.caption(m("f1_epw_hash",hash=base.sha256))
         try:
-            request = SignalRequest(*base.identity["signal_site"], (r0, r1), (f0, f1), scenario=scenario)
+            if r0 is None or r1 is None:
+                raise ValueError(provider_text(st.session_state,"Enter the documented reference first and last years."))
+            request = SignalRequest(*base.identity["signal_site"], (int(r0), int(r1)), (f0, f1), scenario=scenario)
             if mode in (POINT_LABEL, POINT_GAP_LABEL):
                 point_reference_spec(base, request.reference_window)
             elif mode != "Same-chain multi-year background reference":
