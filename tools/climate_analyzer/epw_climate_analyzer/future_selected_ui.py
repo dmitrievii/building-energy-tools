@@ -8,6 +8,7 @@ from hashlib import sha256
 import csv
 import io
 import math
+import re
 
 from .engine.f1_base import admit_base, SURFACE, COLLOCATED, MK, BUCK, epw_reference
 from .engine.f1_sources import SignalRequest, admit_nex_packet, MAX_PACKET, SCENARIOS, SCENARIO_LABELS
@@ -28,6 +29,20 @@ def _epw_map_location(body):
     if not all(map(math.isfinite, (lat, lon, height))) or not -90 <= lat <= 90 or not -180 <= lon <= 180:
         raise ValueError("Invalid EPW geographical coordinates")
     return lat, lon, height
+
+
+def _representative_metadata(body):
+    """Recognize explicit typical-year descriptors, never infer from row years."""
+    if not body:
+        return False, None
+    header = b"\n".join(body.splitlines()[:8]).decode("utf-8-sig", errors="replace")
+    typical = bool(re.search(r"\b(?:TMY\w*|TRY|IWEC\w*|CWEC\w*|Meteonorm)\b", header, re.I))
+    periods = set()
+    for match in re.finditer(r"(?:reference|baseline|climatological|climate normal)\s+period\s*[:=]?\s*((?:19|20)\d{2})\s*[-–—/]\s*((?:19|20)\d{2})", header, re.I):
+        a, b = map(int, match.groups())
+        if 1950 <= a <= b <= 2025 and 10 <= b-a+1 <= 30:
+            periods.add((a,b))
+    return typical, next(iter(periods)) if typical and len(periods) == 1 else None
 
 
 def _session_bases(st):
@@ -73,6 +88,8 @@ def render_future_source(st, activate):
     choice = selection_column.selectbox(provider_text(st.session_state, "Selected annual base"), choices, format_func=label, key="ige_f1_base_choice")
     base, retained, errors = None, {}, []
     body = None
+    metadata_period = None
+    kind = None
     if choice in bases:
         base, retained = bases[choice]
         st.caption(provider_text(st.session_state,"The selected completed product supplies its own pressure and water conventions; its original EPW is retained unchanged."))
@@ -86,6 +103,20 @@ def render_future_source(st, activate):
             active = st.session_state.get("active_climate_file")
             if active is not None: body = active.payload
             else: st.info(provider_text(st.session_state,"Load / find an EPW first, upload one here, or complete a historical background / S1 point year."))
+        typical, metadata_period = _representative_metadata(body)
+        source_key = (choice, sha256(body).hexdigest() if body is not None else None)
+        if st.session_state.get("ige_f1_metadata_source") != source_key:
+            st.session_state["ige_f1_metadata_source"] = source_key
+            st.session_state.pop("ige_f1_calendar", None)
+            st.session_state.pop("ige_f1_period_evidence", None)
+            if metadata_period is not None:
+                st.session_state["ige_f1_ref_first"], st.session_state["ige_f1_ref_last"] = metadata_period
+                st.session_state["ige_f1_period_evidence"] = "Explicit EPW header reference period: %d–%d" % metadata_period
+            else:
+                st.session_state.pop("ige_f1_ref_first", None)
+                st.session_state.pop("ige_f1_ref_last", None)
+        if typical:
+            st.caption(provider_text(st.session_state, "Representative weather source recognized from EPW metadata."))
         kind = st.selectbox(provider_text(st.session_state, "Base chronology"), ["Representative / typical year", "Actual observed year"], key="ige_f1_calendar", format_func=lambda value: provider_text(st.session_state,value))
         curve = st.selectbox(provider_text(st.session_state, "Declared liquid-water convention"), [MK, BUCK], key="ige_f1_curve",format_func=lambda v:provider_text(st.session_state,v))
         pressure_kind = st.selectbox(provider_text(st.session_state, "Pressure interpretation"), [COLLOCATED, SURFACE], key="ige_f1_pressure",format_func=lambda v:provider_text(st.session_state,v))
@@ -150,7 +181,7 @@ def render_future_source(st, activate):
     f1 = int(c[3].number_input(provider_text(st.session_state, "Future last year"), 2015, 2100, 2059, key="ige_f1_future_last"))
     st.caption(provider_text(st.session_state,"Both climate windows require 10–30 complete years. If the reference extends beyond 2014, the model reference uses the chosen SSP from 2015 onward."))
     modes = ["Separate compatible reference EPW"]
-    if base is not None and base.calendar_kind == "REPRESENTATIVE_YEAR": modes.insert(0, "Selected representative base")
+    if (base is not None and base.calendar_kind == "REPRESENTATIVE_YEAR") or (base is None and body is not None and kind == "Representative / typical year"): modes.insert(0, "Selected representative base")
     if base is not None and base.identity["source_kind"] == "IGE_B0_BACKGROUND": modes.insert(0, "Same-chain multi-year background reference")
     if base is not None:
         try:
@@ -159,7 +190,7 @@ def render_future_source(st, activate):
             pass
         else:
             modes[0:0] = [POINT_GAP_LABEL, POINT_LABEL]
-    reference_base_key = (choice, base.sha256 if base is not None else None, tuple(modes))
+    reference_base_key = (choice, base.sha256 if base is not None else (sha256(body).hexdigest() if body is not None else None), tuple(modes))
     if st.session_state.get("ige_f1_reference_base_key") != reference_base_key:
         st.session_state.pop("ige_f1_reference_mode", None)
         st.session_state["ige_f1_reference_base_key"] = reference_base_key
@@ -172,6 +203,8 @@ def render_future_source(st, activate):
     elif mode != "Same-chain multi-year background reference":
         evidence = st.text_input(provider_text(st.session_state,"Evidence for the local reference period (provider, file documentation or source record)"), key="ige_f1_period_evidence")
         st.caption(provider_text(st.session_state,"TMY row-year labels do not establish its climatic reference period. An actual year outside the reference cannot be treated as its climate normal."))
+        if metadata_period is None and mode == "Selected representative base":
+            st.caption(provider_text(st.session_state,"Confirm the documented reference years above; typical-year row dates are not evidence."))
         if mode == "Separate compatible reference EPW":
             uploaded = st.file_uploader(provider_text(st.session_state,"Local reference EPW — same point, elevation and fixed UTC offset"), type=["epw"], key="ige_f1_reference_upload")
             if uploaded is not None and base is not None:
