@@ -42,6 +42,14 @@ class F1UITests(unittest.TestCase):
         app.radio(key="ige_climate_task__i18n_en").set_value("Future climate from selected base").run()
         self.clean(app);return app
 
+    def test_projection_window(self):
+        from epw_climate_analyzer.future_selected_ui import projection_window
+        self.assertEqual(projection_window(2050, 20), (2041, 2060))
+        self.assertEqual(projection_window(2050, 10), (2046, 2055))
+        self.assertEqual(projection_window(2050, 30), (2036, 2065))
+        self.assertEqual(projection_window(2100, 20), (2081, 2100))
+        self.assertEqual(projection_window(2015, 20), (2015, 2034))
+
     def test_empty_workspace_cannot_generate_arbitrary_future(self):
         with patch("epw_climate_analyzer.future_selected_ui.run_selected_future") as run:
             app=self.app()
@@ -55,6 +63,7 @@ class F1UITests(unittest.TestCase):
             self.assertFalse(app.button(key="ige_f1_build").disabled)
             self.assertEqual(app.selectbox(key="ige_f1_reference_mode").value,"Same-chain multi-year background reference")
             self.assertEqual(app.selectbox(key="ige_f1_base_choice").value,self.historical.report["engine_EPW_sha256"])
+            app.checkbox(key="ige_f1_custom_future").check().run()
             app.number_input(key="ige_f1_future_first").set_value(2050).run()
             app.number_input(key="ige_f1_future_last").set_value(2069).run()
             run.assert_not_called()
@@ -108,6 +117,8 @@ class F1UITests(unittest.TestCase):
             app=self.app(active=True)
             self.assertTrue(app.button(key="ige_f1_build").disabled)
             app.checkbox(key="ige_f1_source_assumptions").check().run()
+            app.number_input(key="ige_f1_ref_first").set_value(2002).run()
+            app.number_input(key="ige_f1_ref_last").set_value(2014).run()
             app.selectbox(key="ige_f1_reference_mode").set_value("Selected representative base").run()
             self.assertTrue(app.button(key="ige_f1_build").disabled)
             app.text_input(key="ige_f1_period_evidence").set_value("Synthetic 2002–2014 control").run()
