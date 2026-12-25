@@ -85,10 +85,10 @@ def recovery_summary():
     with _LOCK:
         return {"completed_probes":_COUNT,"last":_LAST}
 
-def recovery_probe(reason):
+def recovery_probe(reason, *, export_lock_held=False):
     """Measure gc and trimming separately. Never drop caches or session data."""
     global _LAST,_COUNT
-    if not m.EXPORT_LOCK.acquire(blocking=False):return {"status":"busy export","reason":reason}
+    if not export_lock_held and not m.EXPORT_LOCK.acquire(blocking=False):return {"status":"busy export","reason":reason}
     try:
         from .memory_lifecycle import memory_snapshot
         start=perf_counter()
@@ -110,4 +110,4 @@ def recovery_probe(reason):
     except Exception as exc:
         return {"status":"unavailable: "+type(exc).__name__,"reason":reason}
     finally:
-        m.EXPORT_LOCK.release()
+        if not export_lock_held:m.EXPORT_LOCK.release()
