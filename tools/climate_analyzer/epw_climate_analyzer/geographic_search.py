@@ -120,7 +120,7 @@ def search_places(query: str, *, path: str | Path = DEFAULT_PATH,
         SELECT p.*, a.name AS matched_name, a.language AS matched_language,
                h.rank, a.priority,
                ROW_NUMBER() OVER (PARTITION BY p.geonameid
-                 ORDER BY h.rank, a.priority, a.name, a.language, a.id) AS rn
+                 ORDER BY CASE WHEN a.name IN (p.name,p.ascii_name) THEN 0 ELSE 1 END, h.rank, a.priority, a.name, a.language, a.id) AS rn
         FROM hits h JOIN alias a ON a.id=h.id
         JOIN place p ON p.geonameid=a.geonameid
         WHERE (? IS NULL OR p.country_code=?)
@@ -129,7 +129,7 @@ def search_places(query: str, *, path: str | Path = DEFAULT_PATH,
              admin1_name,admin2_code,admin2_name,latitude,longitude,population,
              feature_code,matched_name,matched_language,rank
       FROM best WHERE rn=1
-      ORDER BY rank, CASE WHEN priority >= 4 THEN 1 ELSE 0 END,
+      ORDER BY CASE WHEN matched_name IN (name,ascii_name) THEN 0 ELSE 1 END, rank, CASE WHEN priority >= 4 THEN 1 ELSE 0 END,
                population DESC, priority, geonameid LIMIT ?
     """
     db = connect_index(path)
