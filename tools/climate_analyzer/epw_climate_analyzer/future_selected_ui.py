@@ -207,10 +207,11 @@ def render_future_source(st, activate):
     elif mode == POINT_LABEL:
         st.caption(provider_text(st.session_state,"Builds each requested year with the same four stations and background grid cell. Missing or incompatible years block the result; completed years can be reused on Retry."))
     elif mode != "Same-chain multi-year background reference":
-        evidence = st.text_input(provider_text(st.session_state,"Evidence for the local reference period (provider, file documentation or source record)"), key="ige_f1_period_evidence")
-        st.caption(provider_text(st.session_state,"TMY row-year labels do not establish its climatic reference period. An actual year outside the reference cannot be treated as its climate normal."))
-        if metadata_period is None and mode == "Selected representative base":
-            st.caption(provider_text(st.session_state,"Confirm the documented reference years above; typical-year row dates are not evidence."))
+        if r0 is not None and r1 is not None:
+            if mode == "Selected representative base" and metadata_period == (r0, r1):
+                evidence = st.session_state.get("ige_f1_period_evidence", "")
+            if not evidence:
+                evidence = f"User-declared local reference period: {r0}–{r1}; not independently verified"
         if mode == "Separate compatible reference EPW":
             uploaded = st.file_uploader(provider_text(st.session_state,"Local reference EPW — same point, elevation and fixed UTC offset"), type=["epw"], key="ige_f1_reference_upload")
             if uploaded is not None and base is not None:
