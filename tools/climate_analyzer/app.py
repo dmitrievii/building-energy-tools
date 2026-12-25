@@ -526,6 +526,13 @@ def _render_page_shell():
     :is(.st-key-climate_source_mode,[data-testid="stRadio"]:has(input[name="climate_source_mode"])) [role="radiogroup"] label p {
         font-size:clamp(16px,2.5vw,18px)!important;
     }
+    /* HF7: keep date fields compact without changing widget state. */
+    [data-testid="stMain"] [data-testid="stDateInput"] {
+        max-width:32rem;
+    }
+    [data-testid="stMain"] [data-testid="stDateInput"] > :not([data-testid="stWidgetLabel"]) {
+        max-width:16rem;
+    }
     /* R2.55 HF2: native widget labels can be wrappers rather than label tags.
        Keep additional widget children in the control column. */
     [data-testid="stMain"] :is([data-testid="stSelectbox"],[data-testid="stMultiSelect"],[data-testid="stNumberInput"],[data-testid="stSlider"],[data-testid="stTextInput"],[data-testid="stDateInput"],[data-testid="stTimeInput"]):has(> [data-testid="stWidgetLabel"]:not([style*="hidden"]):not([style*="none"])) {
