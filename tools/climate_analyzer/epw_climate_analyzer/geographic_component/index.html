@@ -38,6 +38,12 @@ main[data-compact=true] #results button strong{font-weight:var(--native-weight,4
 main[data-compact=true] #results button span{font-size:var(--label-size,14px);line-height:var(--label-line,1.4);margin-top:2px}
 main[data-compact=true] #results button:hover,main[data-compact=true] #results button:focus-visible,main[data-compact=true] #results button[aria-pressed=true]{background:var(--hover,color-mix(in srgb,var(--text,#262730) 9%,transparent))}
 main[data-compact=true] #status,main[data-compact=true] #attribution{font-size:var(--label-size,14px);line-height:var(--label-line,1.4)}
+main[data-compact=true]{display:grid;grid-template-columns:minmax(0,30fr) minmax(0,70fr);align-items:center;column-gap:.65rem;row-gap:3px}
+main[data-compact=true] #heading{grid-column:1;margin:0;min-height:0;overflow-wrap:anywhere}
+main[data-compact=true] #queryShell{grid-column:2;min-width:0}
+main[data-compact=true] :is(#results,#status,#attribution){grid-column:2;margin-top:0}
+main[data-compact=true] #status:empty,main[data-compact=true] #results:empty{display:none}
+@media(max-width:280px){main[data-compact=true]{display:block}main[data-compact=true] #heading{margin-bottom:4px}}
 </style></head>
 <body><main><label id="heading" for="query"></label><div id="queryShell"><input id="query" type="search" maxlength="256" autocomplete="off" aria-controls="results">
 <button id="compactClear" type="button" hidden aria-label="Clear">×</button></div>
@@ -130,7 +136,7 @@ function syncNativeStyle(){
     // React Aria and older BaseWeb use different wrappers. Resolve the
     // visible full-width painted control by geometry, not generated classes.
     const candidates=[...widget.querySelectorAll("div,button,[role=combobox]")].map(e=>({e,r:e.getBoundingClientRect(),s:win.getComputedStyle(e)}))
-      .filter(({r,s})=>r.width>=wr.width*.8&&r.height>=28&&r.height<=80&&r.top>=lr.bottom-2&&
+      .filter(({r,s})=>r.width>=wr.width*.55&&r.height>=28&&r.height<=80&&(r.top>=lr.bottom-2||r.left>=lr.right-2)&&
         (painted(s)||parseFloat(s.borderTopWidth)>0))
       .sort((a,b)=>a.r.top-b.r.top||Number(painted(b.s))-Number(painted(a.s))||b.r.width-a.r.width||b.r.height-a.r.height);
     const control=candidates[0];
