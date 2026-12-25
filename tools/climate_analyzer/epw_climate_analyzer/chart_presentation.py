@@ -751,14 +751,20 @@ def responsive_mobile_geometry(fig, settings, st):
                         trace.name = "<br>".join(textwrap.wrap(name,width=budget))
                     rows += str(trace.name or "").count("<br>")+1
                 bands.append((key, rows*(size+9)+18))
-            room = sum(h for _,h in bands)
+            # Keep a bounded legend band and an independent plot budget.
+            # Native vertical legend scrolling handles long lists. Horizontal
+            # legend auto-expansion can otherwise consume the entire plot.
             axis_room = 3*size+45
+            bands = [(key, min(h, 300)) for key,h in bands]
+            room = sum(h for _,h in bands)
+            top = max(int(layout.margin.t or 0), 160)
+            layout.margin.autoexpand = False
             layout.margin.b = room+axis_room
-            layout.height = max(int(old_height or 450), 420+room+axis_room)
+            layout.height = max(int(old_height or 450), top+420+room+axis_room)
             offset = room
             for key, h in bands:
                 legend = getattr(layout,key)
-                legend.update(orientation="h",xref="container",yref="container",
+                legend.update(orientation="v",xref="container",yref="container",
                               x=.02,xanchor="left",y=offset/layout.height,yanchor="top")
                 offset -= h
         # Move only a single continuous scale; multiple scales retain their
