@@ -2950,6 +2950,17 @@ def render_profile_controls(df,column,unit,title,scope,default="Monthly",*,refer
     aggregation=st.selectbox(display("Aggregation"),periods,key=key,
         format_func=lambda value:display(native_period_label(value,reference_policy)),
         disabled=len(periods)==1)
+    if reference_policy and df.attrs.get("r237_reference_resolution") in ("daily","monthly") and aggregation!="Native":
+        import plotly.graph_objects as go
+        from epw_climate_analyzer.measured_canonical import calendar_reference_aggregate
+        from epw_climate_analyzer.chart_theme import metric_band_colors
+        values=calendar_reference_aggregate(df,column,aggregation)
+        statistic=df.attrs["r237_reference_statistic"]
+        label={"mean":"Mean","min":"Minimum","max":"Maximum","sum":"Total"}[statistic]
+        fig=go.Figure(go.Scatter(x=values.index,y=values.values,mode="lines+markers",connectgaps=False,name=display(label),line=dict(color=metric_band_colors(column)[1])))
+        fig.update_layout(title=f"{title} · {display(aggregation)} · {display(label)}",yaxis_title=unit,xaxis=dict(type="date",tickformat="%Y" if aggregation=="Annual" else "%Y-%m"))
+        st.caption("Complete calendar periods only; missing periods are not reconstructed. Means are weighted by calendar days. Actual period chronology is retained.")
+        return fig
     representations=profile_representation_options(df,column,aggregation)
     if reference_policy:
         representations=tuple(x for x in representations if x not in ("Total","Circular mean"))
