@@ -8,6 +8,7 @@ import plotly.graph_objects as go
 
 from epw_climate_analyzer.interannual_presentation import (
     BACKGROUND_OPACITY,
+    chronological_year_colors,
     HIGHLIGHT_COLOR,
     HIGHLIGHT_WIDTH,
 )
@@ -124,10 +125,10 @@ class InterannualNoneNeutralStyleTests(unittest.TestCase):
 
         self.assertEqual(len(year_traces), 3)
         for trace in year_traces:
-            self.assertEqual(trace.line.color, NEUTRAL_YEAR_COLOR)
+            self.assertEqual(trace.line.color, chronological_year_colors([2020,2021,2022])[int(trace.legendgroup)])
             self.assertEqual(float(trace.line.width), NEUTRAL_YEAR_WIDTH)
             self.assertEqual(float(trace.opacity), BACKGROUND_OPACITY)
-            self.assertEqual(trace.marker.color, NEUTRAL_YEAR_COLOR)
+            self.assertEqual(trace.marker.color, chronological_year_colors([2020,2021,2022])[int(trace.legendgroup)])
             self.assertEqual(float(trace.marker.size), NEUTRAL_YEAR_MARKER_SIZE)
 
         envelope = next(trace for trace in fig.data if trace.legendgroup == "interannual-envelope")
@@ -146,7 +147,7 @@ class InterannualNoneNeutralStyleTests(unittest.TestCase):
             if str(trace.legendgroup).isdigit() and trace.legendgroup != "2021"
         ]
         for trace in backgrounds:
-            self.assertEqual(trace.line.color, NEUTRAL_YEAR_COLOR)
+            self.assertEqual(trace.line.color, chronological_year_colors([2020,2021,2022])[int(trace.legendgroup)])
             self.assertEqual(float(trace.line.width), NEUTRAL_YEAR_WIDTH)
             self.assertLessEqual(float(trace.opacity), BACKGROUND_OPACITY)
 
