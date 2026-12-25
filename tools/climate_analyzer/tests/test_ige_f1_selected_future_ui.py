@@ -82,6 +82,27 @@ class F1UITests(unittest.TestCase):
             self.assertTrue(any("Every year must pass" in err.value for err in app.error))
             self.assertEqual(len(app.download_button), 0)
 
+    def test_map_metadata_does_not_require_hourly_admission(self):
+        from epw_climate_analyzer.future_selected_ui import _epw_map_location
+        self.assertEqual(_epw_map_location(b"LOCATION,Test,,AT,TEST,123,47,15,1,350"), (47,15,350))
+        for invalid in (b"", b"OTHER", b"LOCATION,Test,,AT,TEST,123,nan,15,1,350",
+                        b"LOCATION,Test,,AT,TEST,123,91,15,1,350"):
+            with self.assertRaises((ValueError, IndexError)):
+                _epw_map_location(invalid)
+
+    def test_active_epw_map_precedes_physical_admission(self):
+        with patch("epw_climate_analyzer.climate_maps.render_source_map") as render:
+            app = self.app(active=True)
+            self.assertTrue(app.button(key="ige_f1_build").disabled)
+            render.assert_called()
+            key = render.call_args.kwargs["key"]
+            app.checkbox(key="ige_f1_source_assumptions").check().run()
+            self.clean(app)
+            self.assertEqual(render.call_args.kwargs["key"], key)
+            app.checkbox(key="ige_f1_source_assumptions").uncheck().run()
+            self.assertEqual(render.call_args.kwargs["key"], key)
+            self.assertTrue(app.button(key="ige_f1_build").disabled)
+
     def test_active_epw_requires_source_and_period_admission(self):
         with patch("epw_climate_analyzer.future_selected_ui.run_selected_future") as run:
             app=self.app(active=True)
