@@ -17,7 +17,13 @@ HIGHLIGHT_ATTR = "interannual_highlight_year"
 HIGHLIGHT_COLOR = "#dc2626"
 HIGHLIGHT_WIDTH = 4.0
 HIGHLIGHT_MARKER_SIZE = 7.0
-BACKGROUND_OPACITY = 0.32
+BACKGROUND_OPACITY = 1.0
+
+
+def chronological_year_colors(years):
+    years = sorted(set(int(y) for y in years))
+    return {year: "#{0:02x}{0:02x}{0:02x}".format(round(222-142*i/max(1,len(years)-1)))
+            for i,year in enumerate(years)}
 
 
 def highlight_year_from_frame(frame: Any) -> int | None:
@@ -40,7 +46,7 @@ def trace_real_year(trace: Any) -> int | None:
         pass
 
     name = str(getattr(trace, "name", "") or "")
-    matches = re.findall(r"(?<!\d)(?:19|20)\d{2}(?!\d)", name)
+    matches = re.findall(r"(?<!\d)(?:1[0-9]|20)\d{2}(?!\d)", name)
     if len(matches) == 1:
         return int(matches[0])
     return None
