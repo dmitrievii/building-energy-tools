@@ -179,7 +179,7 @@ def admission(field,frame,*,lazy=False,dataset=None):
     state=field.quantity in SCALAR_STATE or field.quantity.startswith("ground_temperature_")
     descriptive=not field.native_only and fixed and scalar and state and field.statistic in SCALAR_STATS
     periods=("Native","Daily","Weekly","Monthly","Seasonal","Annual") if descriptive else ("Native",)
-    if not field.native_only and scalar and field.statistic in ("mean","min","max","sum"):
+    if scalar and field.statistic in ("mean","min","max","sum"):
         if field.resolution=="monthly":periods=("Native","Annual")
         elif field.resolution=="daily":periods=("Native","Monthly","Annual")
     charts=chart_options(field)
