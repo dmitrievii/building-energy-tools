@@ -2986,7 +2986,7 @@ def render_profile_controls(df,column,unit,title,scope,default="Monthly",*,refer
                 st.caption("Directional observations: individual years are shown instead of an arithmetic mean.")
             for year in sorted(set(values.index.year)):
                 mask = values.index.year==year
-                fig.add_scatter(x=positions[mask],y=values.loc[mask].values,name=str(year),mode="lines+markers",connectgaps=False,line=dict(color=semantic_color_from_text(str(int(year))),width=1.15),marker=dict(size=3),opacity=.68)
+                fig.add_scatter(x=positions[mask],y=values.loc[mask].values,name=str(year),legendgroup=str(int(year)),mode="lines+markers",connectgaps=False,line=dict(color=semantic_color_from_text(str(int(year))),width=1.15),marker=dict(size=3),opacity=.68)
         fig.update_layout(title=f"{title} · {display('Mean') if basis==CALENDAR_PROFILE and df.attrs.get('r237_reference_statistic')!='direction' and 'direction' not in column else 'Interannual overlay'}",yaxis_title=unit,xaxis=dict(type="date",tickformat="%b" if native_reference=="monthly" else "%d %b",range=["2000-01-01","2000-12-31"]))
     else:
         fig=time_series_profile_chart(df,column,aggregation,f"{title} · {aggregation} · {representation}",unit,representation)
