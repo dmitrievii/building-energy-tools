@@ -95,6 +95,6 @@ def render_geographic_search(st, *, namespace: str, country_code: str | None = N
         commit_component_event(st.session_state,namespace=namespace,widget_key=widget_key,
                                allowed=allowed,generation=generation)
     component(query=state["query"],selected=state["selected"],items=choices,
-              namespace=namespace,generation=generation,ack=ack,labels=labels,locale=locale,
+              namespace=namespace,generation=generation,ack=ack,labels=labels,locale=locale,compact=True,city_search=True,
               key=widget_key,default=None,on_change=commit)
     return next((p for p in hits if p.geonameid==state["selected"]),None)
