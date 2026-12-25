@@ -179,6 +179,9 @@ def admission(field,frame,*,lazy=False,dataset=None):
     state=field.quantity in SCALAR_STATE or field.quantity.startswith("ground_temperature_")
     descriptive=not field.native_only and fixed and scalar and state and field.statistic in SCALAR_STATS
     periods=("Native","Daily","Weekly","Monthly","Seasonal","Annual") if descriptive else ("Native",)
+    if not field.native_only and scalar and field.statistic in ("mean","min","max","sum"):
+        if field.resolution=="monthly":periods=("Native","Annual")
+        elif field.resolution=="daily":periods=("Native","Monthly","Annual")
     charts=chart_options(field)
     def load_matrix():
         if not scalar:return None,None
@@ -348,3 +351,33 @@ def render_domain(st,dataset,page,fields,filter_frame,explorer,variables,render_
         science_receipt.caption(field.code+" | "+field.quantity+" | "+field.statistic+" | "+field.resolution+" | "+aliases.get(view,"unavailable"))
         canonical_receipt.caption(prefix+" | "+str(view)+" | "+field.resolution+" | record_statistics")
         # Browser checks use exactly the production canonical export popover.
+
+
+def calendar_reference_aggregate(frame,column,period):
+    """Aggregate complete calendar periods without reconstructing finer records."""
+    resolution=frame.attrs.get("r237_reference_resolution")
+    statistic=frame.attrs.get("r237_reference_statistic")
+    if resolution not in ("daily","monthly") or period not in ("Monthly","Annual") or (resolution=="monthly" and period=="Monthly"):
+        raise ValueError("Unsupported calendar aggregation")
+    if statistic not in ("mean","min","max","sum"):
+        raise ValueError("Unsupported source statistic")
+    idx=pd.DatetimeIndex(frame.index)
+    labels=idx.tz_localize(None) if idx.tz is not None else idx
+    native=labels.to_period("M" if resolution=="monthly" else "D")
+    if native.has_duplicates:raise ValueError("Duplicate native calendar periods")
+    values=pd.Series(pd.to_numeric(frame[column],errors="coerce").to_numpy(),index=native)
+    values=values.where(np.isfinite(values))
+    groups=native.asfreq("Y" if period=="Annual" else "M")
+    result={}
+    for group in groups.unique().sort_values():
+        expected=pd.period_range(group.start_time,group.end_time,freq=native.freq)
+        v=values.reindex(expected)
+        if v.isna().any():result[group.start_time]=np.nan
+        elif statistic=="mean":
+            weights=expected.days_in_month if resolution=="monthly" else np.ones(len(expected))
+            result[group.start_time]=float(np.average(v,weights=weights))
+        else:result[group.start_time]=float(getattr(v,statistic)())
+    out=pd.Series(result,dtype=float,name=column)
+    out.index=pd.DatetimeIndex(out.index)
+    if idx.tz is not None:out.index=out.index.tz_localize(idx.tz)
+    return out
