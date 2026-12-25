@@ -67,10 +67,17 @@ def render_future_source(st, activate):
     locale=get_locale(st.session_state)
     def n(value,decimals=0,grouping=False):return format_number(value,locale=locale,decimals=decimals,grouping=grouping)
     def m(key,**fields):return provider_message(st.session_state,key,**fields)
-    st.subheader(provider_text(st.session_state, "Future climate from a selected base"))
-    st.write(provider_text(st.session_state, "Choose a complete annual weather pattern and its local climate reference. NASA monthly climate changes are applied to that reference while retaining the selected pattern's event sequence."))
+    st.subheader(provider_text(st.session_state, "Future climate generation"))
     bases = _session_bases(st)
-    choices = list(bases)+["ACTIVE_EPW", "UPLOAD_EPW"]
+    active = st.session_state.get("active_climate_file")
+    choices = (["ACTIVE_EPW"] if active is not None else []) + ["UPLOAD_EPW"] + list(bases)
+    active_identity = sha256(active.payload).hexdigest() if active is not None else None
+    if st.session_state.get("ige_f1_active_identity") != active_identity:
+        st.session_state["ige_f1_active_identity"] = active_identity
+        st.session_state.pop("ige_f1_base_choice", None)
+        st.session_state["ige_f1_exchange"] = False
+    if st.session_state.get("ige_f1_base_choice") not in choices:
+        st.session_state.pop("ige_f1_base_choice", None)
     def label(key):
         if key == "ACTIVE_EPW": return provider_text(st.session_state,"Currently loaded / found EPW")
         if key == "UPLOAD_EPW": return provider_text(st.session_state,"Upload a base EPW")
@@ -79,7 +86,12 @@ def render_future_source(st, activate):
                 "IGE_H1_STATION_YEAR": "Observed station year"}.get(b.identity["source_kind"], "EPW base")
         return f"{b.request.label} · {b.request.year} · {provider_text(st.session_state,kind)}"
     map_column, selection_column = st.columns([2, 1])
-    choice = selection_column.selectbox(provider_text(st.session_state, "Selected annual base"), choices, format_func=label, key="ige_f1_base_choice")
+    exchange = selection_column.checkbox(provider_text(st.session_state,"Change EPW"), key="ige_f1_exchange") if active is not None else True
+    if exchange:
+        choice = selection_column.selectbox(provider_text(st.session_state, "Base climate"), choices, format_func=label, key="ige_f1_base_choice")
+    else:
+        choice = "ACTIVE_EPW"
+        selection_column.write(active.name)
     base, retained, errors = None, {}, []
     body = None
     metadata_period = None
@@ -96,7 +108,9 @@ def render_future_source(st, activate):
         else:
             active = st.session_state.get("active_climate_file")
             if active is not None: body = active.payload
-            else: st.info(provider_text(st.session_state,"Load / find an EPW first, upload one here, or complete a historical background / S1 point year."))
+
+        if body is None:
+            return
         metadata = resolve_reference_metadata(body)
         typical, metadata_period = metadata.representative, metadata.period
         if metadata.conflict:
@@ -160,8 +174,7 @@ def render_future_source(st, activate):
                 st.write(m("f1_lon",value=n(lon,5)))
                 st.write(m("f1_height",value=n(height,2)))
     else:
-        with map_column:
-            st.info(provider_text(st.session_state,"Choose an admitted annual base to display its location and sources on the map."))
+        return
     cols = st.columns(2)
     cols[0].selectbox(provider_text(st.session_state,"GCM / member"), ["CanESM5 / r1i1p1f1"], key="ige_f1_model")
     scenario = cols[1].selectbox(provider_text(st.session_state,"SSP scenario"), SCENARIOS, index=1, format_func=lambda v:provider_text(st.session_state,SCENARIO_LABELS[v]), key="ige_f1_ssp",
