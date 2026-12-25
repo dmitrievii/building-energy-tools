@@ -413,8 +413,17 @@ async function runViewportAudit(browser, name, viewport) {
   }
 
   const appHit = await waitForFrameContaining(page, 'Climate Analyzer', 60_000);
-  const appVisible = Boolean(appHit);
-  const appFrame = appHit?.frame || page.mainFrame();
+  // A visible shell is not evidence that the Streamlit session has initialized.
+  // Wait independently in each viewport; retain the exact build/colour gate.
+  let runtimeBuild = await readRuntimeMarker(page);
+  const runtimeDeadline = performance.now() + 60_000;
+  while (!runtimeMatchesExpected(runtimeBuild) && performance.now() < runtimeDeadline) {
+    await sleep(500);
+    runtimeBuild = await readRuntimeMarker(page);
+  }
+  const runtimeFrame = page.frames().find(frame => frame.url() === runtimeBuild.frame_url);
+  const appVisible = Boolean(appHit || runtimeFrame);
+  const appFrame = runtimeFrame || appHit?.frame || page.mainFrame();
   const appDetectedMs = appHit?.detected_ms ?? null;
   const initialLoadMs = Math.round(performance.now() - started);
 
@@ -424,7 +433,7 @@ async function runViewportAudit(browser, name, viewport) {
 
   const appText = await bodyText(appFrame);
   const pageText = await bodyText(page.mainFrame());
-  const runtimeBuild = await readRuntimeMarker(page);
+  runtimeBuild = await readRuntimeMarker(page);
   const title = await page.title().catch(() => '');
   const headings = await appFrame.locator('h1,h2,h3').allInnerTexts().catch(() => []);
   const frameUrls = page.frames().map((frame) => frame.url());
