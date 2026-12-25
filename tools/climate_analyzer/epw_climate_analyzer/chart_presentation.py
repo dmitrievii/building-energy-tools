@@ -71,7 +71,7 @@ KEY_BACKGROUND = "chart_presentation_background"
 KEY_EXPORT_SCALE = "chart_presentation_export_scale"
 KEY_CUSTOM_WIDTH = "chart_presentation_custom_width"
 KEY_CUSTOM_HEIGHT = "chart_presentation_custom_height"
-EXTRA_DEFAULTS = {"show_title": True, "show_legend": True, "show_grid": True,
+EXTRA_DEFAULTS = {"show_title": True, "show_legend": True, "legend_position": "Auto", "show_grid": True,
                   "line_scale": 1.0, "export_format": "PNG", "north_rotation": 0,
                   "axis_title": "", "axis_min": 0.0, "axis_max": 100.0,
                   "heatmap_mode":"Tiles","contour_interval":0.0,"contour_labels":True,
@@ -108,6 +108,7 @@ class ChartPresentationSettings:
     contour_contrast: str = "Auto"
     boundary_guides: bool = True
     height_percent: int = DEFAULT_HEIGHT_PERCENT
+    legend_position: str = "Auto"
 
     @property
     def transparent(self) -> bool:
@@ -177,7 +178,7 @@ def reset_appearance(state):
                       (KEY_HEIGHT,DEFAULT_HEIGHT_PERCENT),(KEY_FONT,DEFAULT_FONT_SIZE),(KEY_BACKGROUND,DEFAULT_BACKGROUND),
                       (KEY_CUSTOM_WIDTH,DEFAULT_CUSTOM_WIDTH),(KEY_CUSTOM_HEIGHT,DEFAULT_CUSTOM_HEIGHT)):
         state[key]=value
-    for name in ("show_title","show_legend","show_grid","line_scale","north_rotation","axis_title","axis_min","axis_max"):
+    for name in ("show_title","show_legend","legend_position","show_grid","line_scale","north_rotation","axis_title","axis_min","axis_max"):
         state[_key(name)]=EXTRA_DEFAULTS[name]
 
 def reset_underlay_position(state):
@@ -227,6 +228,35 @@ def _set_colorbar_font(colorbar: Any, size: int) -> None:
     _set_font_size(getattr(title, "font", None), size)
 
 
+def _apply_legend_position(fig, settings):
+    """Move a single active categorical legend without changing trace grouping."""
+    position = settings.legend_position
+    layout = fig.layout
+    if position == "Auto" or layout.showlegend is False:
+        return
+    active = {getattr(t, "legend", None) or "legend" for t in fig.data
+              if getattr(t, "showlegend", None) is not False
+              and getattr(t, "visible", None) is not False
+              and "showlegend" in getattr(t, "_valid_props", ())}
+    if len(active) != 1:
+        return
+    legend = getattr(layout, next(iter(active)))
+    positions = {
+        "Top": dict(orientation="h", x=.5, y=1.02, xanchor="center", yanchor="bottom"),
+        "Bottom": dict(orientation="h", x=.5, y=-.15, xanchor="center", yanchor="top"),
+        "Left": dict(orientation="v", x=-.02, y=1, xanchor="right", yanchor="top"),
+        "Right": dict(orientation="v", x=1.02, y=1, xanchor="left", yanchor="top"),
+        "Inside": dict(orientation="v", x=.98, y=.98, xanchor="right", yanchor="top"),
+    }
+    if position not in positions:
+        return
+    legend.update(xref="paper", yref="paper", **positions[position])
+    layout.margin.autoexpand = True
+    if position == "Top":
+        layout.title.automargin = True
+        layout.margin.t = max(layout.margin.t or 0, 3 * settings.font_size + 45)
+
+
 def _space_external_legends(fig: Any, settings: ChartPresentationSettings, size: int) -> None:
     """One external horizontal legend must not compete with a Cartesian title.
 
@@ -238,7 +268,7 @@ def _space_external_legends(fig: Any, settings: ChartPresentationSettings, size:
     props=getattr(layout,"_props",{}) or {}
     legends=[getattr(layout,k) for k in props if str(k).startswith("legend")
              and getattr(getattr(layout,k),"orientation",None)=="h"]
-    if layout.showlegend is not False and layout.title.text and "xaxis" in props and len(legends)==1:
+    if settings.legend_position == "Auto" and layout.showlegend is not False and layout.title.text and "xaxis" in props and len(legends)==1:
         legend=legends[0]
         if legend.yref!="container" and legend.y is not None and legend.y>=1:
             legend.y=-.15
@@ -646,6 +676,7 @@ def apply_chart_presentation(fig: Any, settings: ChartPresentationSettings) -> A
                 _set_font_size(axis.tickfont,size)
             if "size" in ((props.get("title") or {}).get("font") or {}):
                 _set_font_size(axis.title.font,size)
+    _apply_legend_position(fig, settings)
     _space_external_legends(fig, settings, size)
 
     def reflow_if_diurnal():
@@ -757,6 +788,17 @@ def render_presentation_sidebar(st: Any) -> None:
         )
         scalar(st,"checkbox",setting_text(st.session_state,"Show chart title"),key=_key("show_title"),default=True)
         scalar(st,"checkbox",setting_text(st.session_state,"Show legend"),key=_key("show_legend"),default=True)
+        legend_options = ("Auto", "Top", "Bottom", "Left", "Right", "Inside")
+        legend_labels = {
+            "de": ("Automatisch", "Oben", "Unten", "Links", "Rechts", "Im Diagramm"),
+            "ru": ("Автоматически", "Сверху", "Снизу", "Слева", "Справа", "Внутри графика"),
+            "es": ("Automático", "Arriba", "Abajo", "Izquierda", "Derecha", "Dentro del gráfico"),
+        }
+        localized_selectbox(st, state,
+            {"de":"Legendenposition","ru":"Положение легенды","es":"Posición de la leyenda"}.get(locale,"Legend position"),
+            legend_options, key=_key("legend_position"),
+            format_func=lambda value: dict(zip(legend_options, legend_labels.get(locale, legend_options)))[value],
+            disabled=not state.get(_key("show_legend"), True))
         scalar(st,"checkbox",setting_text(st.session_state,"Show grid"),key=_key("show_grid"),default=True)
         scalar(st,"slider",setting_text(st.session_state,"Line thickness multiplier"),0.5,3.0,step=0.25,key=_key("line_scale"),default=1.)
         scalar(st,"slider",setting_text(st.session_state,"Compass rotation [deg clockwise]"),-180,180,step=5,key=_key("north_rotation"),default=0,
@@ -892,6 +934,8 @@ def install_global_chart_presentation(st: Any | None = None) -> None:
         # continuous explorer charts without changing any source trace.
         from .dynamic_heatmap_legend import ensure_temporal_legend
         ensure_temporal_legend(fig)
+        _apply_legend_position(fig, settings)
+        _space_external_legends(fig, settings, max(8,min(26,int(settings.font_size))))
         kwargs["config"] = merge_plotly_config(kwargs.get("config"), settings)
         if settings.transparent:
             # Streamlit theme defaults must not substitute an opaque canvas.
