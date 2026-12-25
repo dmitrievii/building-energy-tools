@@ -720,6 +720,7 @@ def responsive_mobile_geometry(fig, settings, st):
     old_title = layout.title.to_plotly_json()
     old_margin = layout.margin.to_plotly_json()
     old_height = layout.height
+    old_axes = {}
     active = {getattr(t, "legend", None) or "legend" for t in fig.data
               if getattr(t, "showlegend", None) is not False
               and getattr(t, "visible", None) is not False
@@ -730,18 +731,44 @@ def responsive_mobile_geometry(fig, settings, st):
         if settings.legend_position == "Auto":
             _apply_legend_position(fig, effective)
             _space_bottom_legends(fig, effective, settings.font_size)
+        for key in active:
+            legend = getattr(layout, key)
+            if legend.title.text == "Series":
+                legend.title.text = ""
+        for key in list(getattr(layout, "_props", {}) or {}):
+            if not str(key).startswith("xaxis"):
+                continue
+            axis = getattr(layout, key)
+            if axis.tickmode == "array" and axis.ticktext is not None and axis.tickvals is not None:
+                labels, values = list(axis.ticktext), list(axis.tickvals)
+                if len(labels) != len(values) or not labels:
+                    continue
+                available = max(80, (width or 360) - 100)
+                label_width = max(len(str(label)) for label in labels) * settings.font_size * .65 + 8
+                capacity = max(2, int(available / max(1, label_width)))
+                stride = max(1, (len(labels) + capacity - 1) // capacity)
+                if stride > 1:
+                    old_axes[key] = axis.to_plotly_json()
+                    axis.ticktext = labels[::stride]
+                    axis.tickvals = values[::stride]
         if layout.title.text and "<" not in layout.title.text:
-            budget = max(12, int(((width or 320)-48)/((settings.font_size+3)*.75)))
+            budget = max(12, int(((width or 360)-24)/((settings.font_size+3)*.60)))
             layout.title.text = "<br>".join(textwrap.wrap(layout.title.text, width=budget))
             layout.title.automargin = True
-            layout.title.y = .97
+            layout.title.yref = "container"
+            layout.title.xref = "container"
+            layout.title.x = .02
+            layout.title.xanchor = "left"
+            layout.title.y = 1 - 32 / max(200, int(layout.height or 450))
             layout.title.yanchor = "top"
-            layout.margin.t = max(layout.margin.t or 0, 40 + (settings.font_size+10)*(layout.title.text.count("<br>")+1))
+            layout.margin.t = 40 + (settings.font_size+8)*(layout.title.text.count("<br>")+1)
         yield effective
     finally:
         layout.title = old_title
         layout.margin = old_margin
         layout.height = old_height
+        for key, value in old_axes.items():
+            layout[key] = value
         for key, value in old_legends.items():
             layout[key] = value
 
