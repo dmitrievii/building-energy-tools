@@ -526,6 +526,28 @@ def _render_page_shell():
     :is(.st-key-climate_source_mode,[data-testid="stRadio"]:has(input[name="climate_source_mode"])) [role="radiogroup"] label p {
         font-size:clamp(16px,2.5vw,18px)!important;
     }
+    /* R2.55: inline labels for ordinary main-area scalar controls.
+       Flex wrapping uses the actual widget width, including nested columns.
+       Preserve native widget identity, accessibility and collapsed labels. */
+    [data-testid="stMain"] :is([data-testid="stSelectbox"],[data-testid="stMultiSelect"],[data-testid="stNumberInput"],[data-testid="stSlider"],[data-testid="stTextInput"],[data-testid="stDateInput"],[data-testid="stTimeInput"]):has(> label[data-testid="stWidgetLabel"]:not([style*="hidden"]):not([style*="none"]) p):has(> :nth-child(2):last-child) {
+        display:flex;
+        flex-direction:row;
+        flex-wrap:wrap;
+        align-items:center;
+        column-gap:1rem;
+        row-gap:.25rem;
+    }
+    [data-testid="stMain"] :is([data-testid="stSelectbox"],[data-testid="stMultiSelect"],[data-testid="stNumberInput"],[data-testid="stSlider"],[data-testid="stTextInput"],[data-testid="stDateInput"],[data-testid="stTimeInput"]):has(> label[data-testid="stWidgetLabel"]:not([style*="hidden"]):not([style*="none"]) p):has(> :nth-child(2):last-child) > label[data-testid="stWidgetLabel"] {
+        flex:0 0 calc(30% - .5rem);
+        min-width:min(100%, 9rem);
+        margin:0;
+        overflow-wrap:anywhere;
+    }
+    [data-testid="stMain"] :is([data-testid="stSelectbox"],[data-testid="stMultiSelect"],[data-testid="stNumberInput"],[data-testid="stSlider"],[data-testid="stTextInput"],[data-testid="stDateInput"],[data-testid="stTimeInput"]):has(> label[data-testid="stWidgetLabel"]:not([style*="hidden"]):not([style*="none"]) p):has(> :nth-child(2):last-child) > :nth-child(2) {
+        flex:1 1 60%;
+        min-width:min(100%, 15rem);
+        max-width:100%;
+    }
     @media(max-width:640px) {
         [data-testid="stMainBlockContainer"] {padding-top:1.5rem;}
     }
