@@ -5,6 +5,9 @@ from .i18n import get_locale
 from .i18n.formatting import format_number
 
 from hashlib import sha256
+import csv
+import io
+import math
 
 from .engine.f1_base import admit_base, SURFACE, COLLOCATED, MK, BUCK, epw_reference
 from .engine.f1_sources import SignalRequest, admit_nex_packet, MAX_PACKET, SCENARIOS, SCENARIO_LABELS
@@ -14,6 +17,17 @@ from .future_point_reference import POINT_LABEL, POINT_MODE, POINT_GAP_LABEL, PO
 
 PRODUCT_KEY = "ige_f1_completed_product"
 REQUEST_KEY = "ige_f1_completed_identity"
+
+
+def _epw_map_location(body):
+    """Read geographical metadata only; never admit hourly physical data."""
+    row = next(csv.reader(io.StringIO(body.splitlines()[0].decode("utf-8-sig"))))
+    if len(row) < 10 or row[0] != "LOCATION":
+        raise ValueError("Invalid EPW LOCATION header")
+    lat, lon, height = (float(row[i]) for i in (6, 7, 9))
+    if not all(map(math.isfinite, (lat, lon, height))) or not -90 <= lat <= 90 or not -180 <= lon <= 180:
+        raise ValueError("Invalid EPW geographical coordinates")
+    return lat, lon, height
 
 
 def _session_bases(st):
@@ -102,6 +116,21 @@ def render_future_source(st, activate):
             if (signal_lat, signal_lon) != (base.location.latitude, base.location.longitude):
                 st.caption(m("f1_signal_point",lat=n(signal_lat,5),lon=n(signal_lon,5)))
             st.caption(provider_text(st.session_state,"The base fixes the location and elevation. Choose or generate another historical base to change them."))
+    elif body is not None:
+        location = None
+        with map_column:
+            try:
+                location = _epw_map_location(body)
+                lat, lon, height = location
+            except (ValueError, TypeError, IndexError, UnicodeError, csv.Error) as exc:
+                st.warning(str(exc))
+            else:
+                render_source_map(st, lat, lon, height, [], key="future_base_"+sha256(body).hexdigest()[:12])
+        if location is not None:
+            with selection_column:
+                st.write(m("f1_lat",value=n(lat,5)))
+                st.write(m("f1_lon",value=n(lon,5)))
+                st.write(m("f1_height",value=n(height,2)))
     else:
         with map_column:
             st.info(provider_text(st.session_state,"Choose an admitted annual base to display its location and sources on the map."))
