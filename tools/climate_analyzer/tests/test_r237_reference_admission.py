@@ -253,3 +253,15 @@ def test_hf8_monthly_annual_calendar_aggregation(year,statistic):
     assert result.iloc[0]==pytest.approx(expected)
     assert np.isnan(calendar_reference_aggregate(x.iloc[:-1],f.quantity,"Annual").iloc[0])
     pd.testing.assert_series_equal(x[f.quantity],values.rename(f.quantity))
+
+
+@pytest.mark.parametrize("statistic",["mean","min","max","sum"])
+def test_hf81_native_only_monthly_admission(statistic):
+    from dataclasses import replace
+    f=replace(field("monthly",stat=statistic),native_only=True)
+    assert admission(f,project(f)).periods==("Native","Annual")
+
+def test_hf81_unknown_statistic_remains_native():
+    from dataclasses import replace
+    f=replace(field("monthly"),native_only=True)
+    assert admission(f,project(f)).periods==("Native",)
