@@ -721,6 +721,7 @@ def responsive_mobile_geometry(fig, settings, st):
     old_margin = layout.margin.to_plotly_json()
     old_height = layout.height
     old_axes = {}
+    old_colorbars = []
     active = {getattr(t, "legend", None) or "legend" for t in fig.data
               if getattr(t, "showlegend", None) is not False
               and getattr(t, "visible", None) is not False
@@ -731,6 +732,26 @@ def responsive_mobile_geometry(fig, settings, st):
         if settings.legend_position == "Auto":
             _apply_legend_position(fig, effective)
             _space_bottom_legends(fig, effective, settings.font_size)
+        # Move only a single continuous scale; multiple scales retain their
+        # independent positions. Do not materialize implicit marker colorbars.
+        bars = []
+        for key, props in list((getattr(layout, "_props", {}) or {}).items()):
+            if str(key).startswith("coloraxis") and isinstance(props, Mapping) and props.get("showscale") is not False:
+                bars.append(getattr(layout, key).colorbar)
+        for trace in fig.data:
+            props = getattr(trace, "_props", {}) or {}
+            if props.get("showscale") is not False and not props.get("coloraxis") and "colorbar" in props:
+                bars.append(trace.colorbar)
+            marker = props.get("marker")
+            if isinstance(marker, Mapping) and "colorbar" in marker and not marker.get("coloraxis") and marker.get("showscale") is not False:
+                bars.append(trace.marker.colorbar)
+        if len(bars) == 1 and settings.legend_position == "Auto" and not active:
+            bar = bars[0]
+            old_colorbars.append((bar, bar.to_plotly_json()))
+            bar.update(orientation="h", x=.5, xanchor="center", y=-.30,
+                       yanchor="top", len=.85, lenmode="fraction", thickness=14,
+                       thicknessmode="pixels")
+            layout.margin.b = max(layout.margin.b or 0, 115)
         for key in active:
             legend = getattr(layout, key)
             if legend.title.text == "Series":
@@ -747,6 +768,16 @@ def responsive_mobile_geometry(fig, settings, st):
                 label_width = max(len(str(label)) for label in labels) * settings.font_size * .65 + 8
                 capacity = max(2, int(available / max(1, label_width)))
                 stride = max(1, (len(labels) + capacity - 1) // capacity)
+                # Calendar axes often alternate day numbers and month names.
+                # Prefer the month labels rather than sampling mixed tick roles.
+                months = [i for i, label in enumerate(labels) if str(label).strip() and not str(label).strip().isdigit()]
+                if len(labels) > capacity and len(months) >= 3 and len(months) < len(labels):
+                    old_axes[key] = axis.to_plotly_json()
+                    step = max(1, (len(months) + capacity - 1) // capacity)
+                    indices = months[::step]
+                    axis.ticktext = [labels[i] for i in indices]
+                    axis.tickvals = [values[i] for i in indices]
+                    continue
                 if stride > 1:
                     old_axes[key] = axis.to_plotly_json()
                     axis.ticktext = labels[::stride]
@@ -767,6 +798,11 @@ def responsive_mobile_geometry(fig, settings, st):
         layout.title = old_title
         layout.margin = old_margin
         layout.height = old_height
+        for bar, value in old_colorbars:
+            for key in list(bar.to_plotly_json()):
+                if key not in value:
+                    bar[key] = None
+            bar.update(value, overwrite=True)
         for key, value in old_axes.items():
             layout[key] = value
         for key, value in old_legends.items():
