@@ -31,6 +31,14 @@ def _epw_map_location(body):
     return lat, lon, height
 
 
+def projection_window(target, years):
+    """Inclusive projection window, shifted only at the source horizon."""
+    if not 2015 <= target <= 2100 or not 10 <= years <= 30:
+        raise ValueError("Invalid target year or averaging period")
+    first = max(2015, min(2101-years, target-(years-1)//2))
+    return first, first+years-1
+
+
 def _session_bases(st):
     """Keep original bases available after exploring their future product."""
     saved = dict(st.session_state.get("ige_f1_base_candidates", {}))
@@ -163,11 +171,20 @@ def render_future_source(st, activate):
         st.write(provider_text(st.session_state,"SSP1-2.6: sustainability with low emissions. SSP2-4.5: an intermediate pathway. SSP3-7.0: regional rivalry with high emissions. SSP5-8.5: fossil-fuel-intensive development with very high emissions. These are alternative conditional futures; none is assigned a probability here."))
         st.write(provider_text(st.session_state,"The number indicates approximate radiative forcing by 2100 relative to pre-industrial conditions. Local warming depends on model, location and period. SSP1-1.9 and other CMIP6 experiments are not part of the four-scenario NEX product used here."))
         st.caption(provider_text(st.session_state,"NASA source documentation: https://www.nasa.gov/ames/earth-science/nasa-earth-exchange-nex/gddp/downscaled-climate-projections-nex-gddp-cmip6/"))
-    c = st.columns(4)
+    c = st.columns(2)
     r0 = c[0].number_input(provider_text(st.session_state, "Reference first year"), 1950, 2025, None if choice not in bases else 2002, key="ige_f1_ref_first")
     r1 = c[1].number_input(provider_text(st.session_state, "Reference last year"), 1950, 2025, None if choice not in bases else 2014, key="ige_f1_ref_last")
-    f0 = int(c[2].number_input(provider_text(st.session_state, "Future first year"), 2015, 2100, 2040, key="ige_f1_future_first"))
-    f1 = int(c[3].number_input(provider_text(st.session_state, "Future last year"), 2015, 2100, 2059, key="ige_f1_future_last"))
+    custom = st.checkbox(provider_text(st.session_state, "Custom future projection period"), key="ige_f1_custom_future")
+    if custom:
+        c = st.columns(2)
+        f0 = int(c[0].number_input(provider_text(st.session_state, "Future first year"), 2015, 2100, 2041, key="ige_f1_future_first"))
+        f1 = int(c[1].number_input(provider_text(st.session_state, "Future last year"), 2015, 2100, 2060, key="ige_f1_future_last"))
+    else:
+        c = st.columns(2)
+        target = int(c[0].number_input(provider_text(st.session_state, "Future target year"), 2015, 2100, 2050, key="ige_f1_target_year"))
+        years = c[1].selectbox(provider_text(st.session_state, "Climate averaging period [years]"), [10, 20, 30], index=1, key="ige_f1_window_years")
+        f0, f1 = projection_window(target, years)
+        st.caption(provider_text(st.session_state, "Future projection period") + f": {f0}–{f1}")
     st.caption(provider_text(st.session_state,"Both climate windows require 10–30 complete years. If the reference extends beyond 2014, the model reference uses the chosen SSP from 2015 onward."))
     modes = ["Separate compatible reference EPW"]
     if (base is not None and base.calendar_kind == "REPRESENTATIVE_YEAR") or (base is None and body is not None and kind == "Representative / typical year"): modes.insert(0, "Selected representative base")
