@@ -393,11 +393,11 @@ def render(st,rows,prefix,*,archive_quality=False,availability=None,source_detai
         hide=True
         if outside:
             hide=st.checkbox(al[0],value=True,key=prefix+"_hide_outside")
-        a,b,c,d=st.columns(4)
-        a.button(l[8],key=prefix+"_all_vars",on_click=_set,args=(state,key,[r.code for r in eligible]))
-        b.button(l[9],key=prefix+"_clear_vars",on_click=_set,args=(state,key,[]))
-        c.button(l[10],key=prefix+"_all_qc",on_click=_set,args=(state,qkey,[r.quality for r in rows if r.code in selected and r.quality]),disabled=not any(r.code in selected and r.quality for r in rows))
-        d.button(l[11],key=prefix+"_clear_qc",on_click=_set,args=(state,qkey,[]),disabled=not state[qkey])
+        with st.container(horizontal=True, gap="small"):
+            st.button(l[8],key=prefix+"_all_vars",on_click=_set,args=(state,key,[r.code for r in eligible]))
+            st.button(l[9],key=prefix+"_clear_vars",on_click=_set,args=(state,key,[]))
+            st.button(l[10],key=prefix+"_all_qc",on_click=_set,args=(state,qkey,[r.quality for r in rows if r.code in selected and r.quality]),disabled=not any(r.code in selected and r.quality for r in rows))
+            st.button(l[11],key=prefix+"_clear_qc",on_click=_set,args=(state,qkey,[]),disabled=not state[qkey])
         search=st.text_input(l[6],key=prefix+"_var_search",placeholder=l[6]).strip().casefold()
         matches=[r for r in rows if (not hide or r.code not in outside) and (not search or search in " ".join((r.code,r.unit,name(r,locale),r.description,stat(r,locale))).casefold())]
         matches.sort(key=lambda r:(0 if search and r.code.casefold()==search else 1,))
