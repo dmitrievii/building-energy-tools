@@ -200,13 +200,20 @@ def render_future_source(st, activate):
     if st.session_state.get("ige_f1_reference_base_key") != reference_base_key:
         st.session_state.pop("ige_f1_reference_mode", None)
         st.session_state["ige_f1_reference_base_key"] = reference_base_key
-    mode = st.selectbox(provider_text(st.session_state, "Local climate reference"), modes, key="ige_f1_reference_mode", format_func=lambda value: provider_text(st.session_state,value))
+    if "Selected representative base" in modes:
+        mode = "Selected representative base"
+    elif body is None and base is None:
+        mode = None
+    elif "Same-chain multi-year background reference" in modes:
+        mode = "Same-chain multi-year background reference"
+    else:
+        mode = st.selectbox(provider_text(st.session_state, "Local climate reference"), modes, key="ige_f1_reference_mode", format_func=lambda value: provider_text(st.session_state,value))
     reference_base, evidence = None, ""
     if mode == POINT_GAP_LABEL:
         st.caption(provider_text(st.session_state,"Missing episodes of at most two consecutive hours may be reconstructed from the same station network, after accuracy and physical checks. Every estimated value is recorded in the download. Longer gaps, rejected quality flags and unsupported years still block export. Independent accuracy qualification remains incomplete."))
     elif mode == POINT_LABEL:
         st.caption(provider_text(st.session_state,"Builds each requested year with the same four stations and background grid cell. Missing or incompatible years block the result; completed years can be reused on Retry."))
-    elif mode != "Same-chain multi-year background reference":
+    elif mode is not None and mode != "Same-chain multi-year background reference":
         if r0 is not None and r1 is not None:
             if mode == "Selected representative base" and metadata_period == (r0, r1):
                 evidence = st.session_state.get("ige_f1_period_evidence", "")
@@ -219,7 +226,7 @@ def render_future_source(st, activate):
                     reference_base = admit_base(uploaded.getvalue(), calendar_kind="REPRESENTATIVE_YEAR",
                         pressure_contract=base.pressure_contract, water_curve=base.water_curve)
                 except (ValueError, TypeError, UnicodeError) as exc: errors.append(str(exc))
-    else:
+    elif mode == "Same-chain multi-year background reference":
         st.caption(provider_text(st.session_state,"Uses complete source years at this background cell and height. A missing year or a changed source geometry blocks the reference. Other points require fresh source acquisition; the old Graz reference is reused only for an exact matching request."))
     liquid_proxy = st.checkbox(provider_text(st.session_state,"Allow the model total-precipitation change to scale liquid rain if total precipitation is unavailable; do not infer snowfall or total precipitation"), key="ige_f1_liquid_proxy")
     source_mode = st.selectbox(provider_text(st.session_state, "NASA sources"), ["Acquire original data / reuse matching completed request", "Use a saved original NASA source packet"], key="ige_f1_nasa_source_mode", format_func=lambda value: provider_text(st.session_state,value))
