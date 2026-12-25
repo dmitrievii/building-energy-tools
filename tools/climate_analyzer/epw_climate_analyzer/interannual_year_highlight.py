@@ -38,6 +38,7 @@ from .interannual_presentation import (
     apply_interannual_year_highlight,
     highlight_year_from_frame,
     trace_real_year,
+    chronological_year_colors,
 )
 from .temporal_filtering import INTERANNUAL_OVERLAY, time_basis
 
@@ -51,7 +52,7 @@ _RENDER_WRAPPER_MARK = "_interannual_year_highlight_render_wrapper"
 # only colour accent in the interannual overlay; without a highlight all years
 # intentionally share this thin light-grey presentation.
 NEUTRAL_YEAR_COLOR = "#cbd5e1"
-NEUTRAL_YEAR_WIDTH = 1.0
+NEUTRAL_YEAR_WIDTH = 1.15
 NEUTRAL_YEAR_MARKER_SIZE = 4.0
 NEUTRAL_YEAR_FILL = "rgba(203,213,225,0.08)"
 
@@ -109,7 +110,7 @@ def _selected_highlight_year(
         format_func=lambda value: "None" if value is None else str(int(value)),
         help=(
             "Focus one real source year in the Interannual overlay. The selected year is drawn red, thicker, "
-            "fully opaque, and above the other yearly traces. Choose None to keep all years equally neutral."
+            "fully opaque, and above the other yearly traces. Choose None to keep all years in chronological greyscale."
         ),
     )
     return None if selected is None else int(selected)
@@ -205,20 +206,22 @@ def _render_generic_with_positioned_highlight(
 
 
 def _neutralize_interannual_year_traces(fig: Any) -> Any:
-    """Render every identifiable real-year trace as a thin light-grey baseline."""
-    for trace in tuple(getattr(fig, "data", ()) or ()):
+    """Render every identifiable real-year trace as a chronological greyscale baseline."""
+    traces = tuple(getattr(fig, "data", ()) or ())
+    colors = chronological_year_colors(y for t in traces if (y := trace_real_year(t)) is not None)
+    for trace in traces:
         if trace_real_year(trace) is None:
             continue
 
         line = getattr(trace, "line", None)
         if line is not None:
-            line.color = NEUTRAL_YEAR_COLOR
+            line.color = colors[trace_real_year(trace)]
             line.width = NEUTRAL_YEAR_WIDTH
 
         mode = str(getattr(trace, "mode", "") or "")
         marker = getattr(trace, "marker", None)
         if marker is not None and "markers" in mode:
-            marker.color = NEUTRAL_YEAR_COLOR
+            marker.color = colors[trace_real_year(trace)]
             marker.size = NEUTRAL_YEAR_MARKER_SIZE
 
         fill = str(getattr(trace, "fill", "") or "").lower()
