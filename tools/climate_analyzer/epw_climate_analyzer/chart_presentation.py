@@ -704,6 +704,49 @@ def apply_chart_presentation(fig: Any, settings: ChartPresentationSettings) -> A
 
 
 @contextmanager
+def responsive_mobile_geometry(fig, settings, st):
+    """Display-only adaptation; preserve the canonical report/export figure."""
+    headers = getattr(getattr(st, "context", None), "headers", {}) or {}
+    agent = str(headers.get("User-Agent", "")).lower()
+    mobile = str(headers.get("Sec-CH-UA-Mobile", "")) == "?1" or any(
+        token in agent for token in ("mobile", "iphone", "ipod"))
+    dims = settings.display_dimensions()
+    width = dims[0] if dims else fig.layout.width
+    narrow = (width is not None and width < 600) or (settings.is_auto and mobile)
+    if not narrow:
+        yield settings
+        return
+    layout = fig.layout
+    old_title = layout.title.to_plotly_json()
+    old_margin = layout.margin.to_plotly_json()
+    old_height = layout.height
+    active = {getattr(t, "legend", None) or "legend" for t in fig.data
+              if getattr(t, "showlegend", None) is not False
+              and getattr(t, "visible", None) is not False
+              and "showlegend" in getattr(t, "_valid_props", ())}
+    old_legends = {key: getattr(layout, key).to_plotly_json() for key in active}
+    effective = replace(settings, legend_position="Bottom") if settings.legend_position == "Auto" else settings
+    try:
+        if settings.legend_position == "Auto":
+            _apply_legend_position(fig, effective)
+            _space_bottom_legends(fig, effective, settings.font_size)
+        if layout.title.text and "<" not in layout.title.text:
+            budget = max(12, int(((width or 320)-48)/((settings.font_size+3)*.75)))
+            layout.title.text = "<br>".join(textwrap.wrap(layout.title.text, width=budget))
+            layout.title.automargin = True
+            layout.title.y = .97
+            layout.title.yanchor = "top"
+            layout.margin.t = max(layout.margin.t or 0, 40 + (settings.font_size+10)*(layout.title.text.count("<br>")+1))
+        yield effective
+    finally:
+        layout.title = old_title
+        layout.margin = old_margin
+        layout.height = old_height
+        for key, value in old_legends.items():
+            layout[key] = value
+
+
+@contextmanager
 def scaled_display_height(fig, settings):
     """Scale responsive Cartesian publication only; restore source geometry."""
     old=fig.layout.height
@@ -955,7 +998,7 @@ def install_global_chart_presentation(st: Any | None = None) -> None:
             st.caption({"de":"Keine zulässigen Konturen im gewählten Zeitraum; exakte Tageskacheln werden angezeigt.",
                         "es":"Sin contornos admisibles en este periodo; se muestran las celdas diarias exactas.",
                         "ru":"В выбранном периоде построение изолиний недоступно; показаны точные дневные ячейки."}.get(get_locale(st.session_state),"No eligible contours in the selected window; exact daily tiles are displayed."))
-        with scaled_display_height(displayed,settings), responsive_external_labels(displayed,settings,wrap_title=not settings.is_auto), compact_transport(displayed) as transport, publication(displayed):
+        with scaled_display_height(displayed,settings), responsive_mobile_geometry(displayed,settings,st) as display_settings, responsive_external_labels(displayed,display_settings,wrap_title=not settings.is_auto), compact_transport(displayed) as transport, publication(displayed):
             record_presentation(displayed,transport,local,source=fig if viewport is not None else None)
             result=original(displayed, *args, **kwargs)
         record("streamlit_enqueue",enqueue_started)
