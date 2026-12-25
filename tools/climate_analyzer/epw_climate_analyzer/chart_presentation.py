@@ -737,9 +737,18 @@ def responsive_mobile_geometry(fig, settings, st):
         # Stack dense categorical legends in separate container-coordinate bands.
         if settings.legend_position == "Auto" and layout.showlegend is not False and active and (len(active) > 1 or (old_margin.get("r") or 0) >= 180 or sum(1 for trace in fig.data if getattr(trace,"showlegend",None) is True) >= 10):
             layout.margin.r = 20
-            layout.margin.l = min(old_margin.get("l") or 65, 75)
             size = settings.font_size
-            budget = max(12, int(((width or 360)-65)/(size*.65)))
+            layout.margin.l = max(78, 4*size+24)
+            for axis_key in list(getattr(layout,"_props",{}) or {}):
+                if str(axis_key).startswith("yaxis"):
+                    axis = getattr(layout,axis_key)
+                    if axis.title.text and axis.side != "right":
+                        old_axes[axis_key] = axis.to_plotly_json()
+                        axis.title.standoff = 8
+                        axis.automargin = False
+                        axis.ticklabelposition = "outside"
+            # Container-referenced legend uses the full canvas, not plot width.
+            budget = max(12, int(((width or 393)-48)/(size*.55)))
             bands = []
             for key in sorted(active):
                 traces = [trace for trace in fig.data if (getattr(trace,"legend",None) or "legend")==key and getattr(trace,"showlegend",None) is not False and getattr(trace,"visible",None) is not False and "showlegend" in getattr(trace,"_valid_props",())]
@@ -765,7 +774,7 @@ def responsive_mobile_geometry(fig, settings, st):
             for key, h in bands:
                 legend = getattr(layout,key)
                 legend.update(orientation="v",xref="container",yref="container",
-                              x=.02,xanchor="left",y=offset/layout.height,yanchor="top")
+                              x=0,xanchor="left",y=offset/layout.height,yanchor="top")
                 offset -= h
         # Move only a single continuous scale; multiple scales retain their
         # independent positions. Do not materialize implicit marker colorbars.
