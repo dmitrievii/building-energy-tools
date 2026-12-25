@@ -722,6 +722,7 @@ def responsive_mobile_geometry(fig, settings, st):
     old_height = layout.height
     old_axes = {}
     old_colorbars = []
+    old_names = []
     active = {getattr(t, "legend", None) or "legend" for t in fig.data
               if getattr(t, "showlegend", None) is not False
               and getattr(t, "visible", None) is not False
@@ -732,6 +733,34 @@ def responsive_mobile_geometry(fig, settings, st):
         if settings.legend_position == "Auto":
             _apply_legend_position(fig, effective)
             _space_bottom_legends(fig, effective, settings.font_size)
+        # Large reserved side margins can consume the entire mobile canvas.
+        # Stack dense categorical legends in separate container-coordinate bands.
+        if settings.legend_position == "Auto" and layout.showlegend is not False and active and (len(active) > 1 or (old_margin.get("r") or 0) >= 180 or sum(1 for trace in fig.data if getattr(trace,"showlegend",None) is True) >= 10):
+            layout.margin.r = 20
+            layout.margin.l = min(old_margin.get("l") or 65, 75)
+            size = settings.font_size
+            budget = max(12, int(((width or 360)-65)/(size*.65)))
+            bands = []
+            for key in sorted(active):
+                traces = [trace for trace in fig.data if (getattr(trace,"legend",None) or "legend")==key and getattr(trace,"showlegend",None) is not False and getattr(trace,"visible",None) is not False and "showlegend" in getattr(trace,"_valid_props",())]
+                rows = 1
+                for trace in traces:
+                    name = trace.name
+                    if name and "<" not in name:
+                        old_names.append((trace,name))
+                        trace.name = "<br>".join(textwrap.wrap(name,width=budget))
+                    rows += str(trace.name or "").count("<br>")+1
+                bands.append((key, rows*(size+9)+18))
+            room = sum(h for _,h in bands)
+            axis_room = 3*size+45
+            layout.margin.b = room+axis_room
+            layout.height = max(int(old_height or 450), 420+room+axis_room)
+            offset = room
+            for key, h in bands:
+                legend = getattr(layout,key)
+                legend.update(orientation="h",xref="container",yref="container",
+                              x=.02,xanchor="left",y=offset/layout.height,yanchor="top")
+                offset -= h
         # Move only a single continuous scale; multiple scales retain their
         # independent positions. Do not materialize implicit marker colorbars.
         bars = []
@@ -798,6 +827,8 @@ def responsive_mobile_geometry(fig, settings, st):
         layout.title = old_title
         layout.margin = old_margin
         layout.height = old_height
+        for trace, name in old_names:
+            trace.name = name
         for bar, value in old_colorbars:
             for key in list(bar.to_plotly_json()):
                 if key not in value:
