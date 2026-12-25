@@ -526,27 +526,36 @@ def _render_page_shell():
     :is(.st-key-climate_source_mode,[data-testid="stRadio"]:has(input[name="climate_source_mode"])) [role="radiogroup"] label p {
         font-size:clamp(16px,2.5vw,18px)!important;
     }
-    /* R2.55: inline labels for ordinary main-area scalar controls.
-       Flex wrapping uses the actual widget width, including nested columns.
-       Preserve native widget identity, accessibility and collapsed labels. */
-    [data-testid="stMain"] :is([data-testid="stSelectbox"],[data-testid="stMultiSelect"],[data-testid="stNumberInput"],[data-testid="stSlider"],[data-testid="stTextInput"],[data-testid="stDateInput"],[data-testid="stTimeInput"]):has(> label[data-testid="stWidgetLabel"]:not([style*="hidden"]):not([style*="none"]) p):has(> :nth-child(2):last-child) {
-        display:flex;
-        flex-direction:row;
-        flex-wrap:wrap;
+    /* R2.55 HF2: native widget labels can be wrappers rather than label tags.
+       Keep additional widget children in the control column. */
+    [data-testid="stMain"] :is([data-testid="stSelectbox"],[data-testid="stMultiSelect"],[data-testid="stNumberInput"],[data-testid="stSlider"],[data-testid="stTextInput"],[data-testid="stDateInput"],[data-testid="stTimeInput"]):has(> [data-testid="stWidgetLabel"]:not([style*="hidden"]):not([style*="none"])) {
+        display:grid!important;
+        grid-template-columns:minmax(0,30fr) minmax(0,70fr);
         align-items:center;
-        column-gap:1rem;
+        column-gap:.65rem;
         row-gap:.25rem;
     }
-    [data-testid="stMain"] :is([data-testid="stSelectbox"],[data-testid="stMultiSelect"],[data-testid="stNumberInput"],[data-testid="stSlider"],[data-testid="stTextInput"],[data-testid="stDateInput"],[data-testid="stTimeInput"]):has(> label[data-testid="stWidgetLabel"]:not([style*="hidden"]):not([style*="none"]) p):has(> :nth-child(2):last-child) > label[data-testid="stWidgetLabel"] {
-        flex:0 0 calc(30% - .5rem);
-        min-width:min(100%, 9rem);
+    [data-testid="stMain"] :is([data-testid="stSelectbox"],[data-testid="stMultiSelect"],[data-testid="stNumberInput"],[data-testid="stSlider"],[data-testid="stTextInput"],[data-testid="stDateInput"],[data-testid="stTimeInput"]):has(> [data-testid="stWidgetLabel"]:not([style*="hidden"]):not([style*="none"])) > [data-testid="stWidgetLabel"] {
+        grid-column:1;
+        grid-row:1;
+        min-width:0;
         margin:0;
         overflow-wrap:anywhere;
     }
-    [data-testid="stMain"] :is([data-testid="stSelectbox"],[data-testid="stMultiSelect"],[data-testid="stNumberInput"],[data-testid="stSlider"],[data-testid="stTextInput"],[data-testid="stDateInput"],[data-testid="stTimeInput"]):has(> label[data-testid="stWidgetLabel"]:not([style*="hidden"]):not([style*="none"]) p):has(> :nth-child(2):last-child) > :nth-child(2) {
-        flex:1 1 60%;
-        min-width:min(100%, 15rem);
+    [data-testid="stMain"] :is([data-testid="stSelectbox"],[data-testid="stMultiSelect"],[data-testid="stNumberInput"],[data-testid="stSlider"],[data-testid="stTextInput"],[data-testid="stDateInput"],[data-testid="stTimeInput"]):has(> [data-testid="stWidgetLabel"]:not([style*="hidden"]):not([style*="none"])) > :not([data-testid="stWidgetLabel"]) {
+        grid-column:2;
+        min-width:0;
         max-width:100%;
+    }
+    [data-testid="stMain"] :is([data-testid="stSelectbox"],[data-testid="stMultiSelect"],[data-testid="stNumberInput"],[data-testid="stSlider"],[data-testid="stTextInput"],[data-testid="stDateInput"],[data-testid="stTimeInput"]):has(> [data-testid="stWidgetLabel"]:not([style*="hidden"]):not([style*="none"])) > [data-testid="stWidgetLabel"] p {
+        white-space:normal;
+    }
+    @media(max-width:360px) {
+        [data-testid="stMain"] :is([data-testid="stSelectbox"],[data-testid="stMultiSelect"],[data-testid="stNumberInput"],[data-testid="stSlider"],[data-testid="stTextInput"],[data-testid="stDateInput"],[data-testid="stTimeInput"]):has(> [data-testid="stWidgetLabel"]:not([style*="hidden"]):not([style*="none"])) {
+            display:flex!important;
+            flex-direction:column;
+            align-items:stretch;
+        }
     }
     @media(max-width:640px) {
         [data-testid="stMainBlockContainer"] {padding-top:1.5rem;}
