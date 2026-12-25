@@ -23,7 +23,7 @@ def test_hourly_dwd_reference_has_canonical_explorer_without_physical_hours():
 @pytest.mark.parametrize("res",["daily","monthly","annual"])
 def test_calendar_reference_no_hourly_reconstruction_or_unqualified_aggregation(res):
     f=field(res,stat="mean");x=project(f);p=admission(f,x)
-    assert p.periods==("Native",)
+    assert p.periods=={"daily":("Native","Monthly","Annual"),"monthly":("Native","Annual"),"annual":("Native",)}[res]
     assert ("Heat map" in p.charts)==(res!="annual")
     assert p.matrix is None
     assert p.heatmap_dimensions()==(() if res=="annual" else ("Year",))
@@ -237,3 +237,19 @@ def test_reference_heatmap_full_resolution_cell_conservation(years):
     np.testing.assert_allclose(np.asarray(fig.data[0].z,dtype=float),p.matrix.to_numpy(),equal_nan=True)
     assert np.isfinite(np.asarray(fig.data[0].z,dtype=float)).sum()==np.isfinite(v).sum()
     assert perf_counter()-start<15., "Server-side reference heatmap build exceeded 15 s"
+
+
+@pytest.mark.parametrize("year",[2020,2021])
+@pytest.mark.parametrize("statistic",["mean","min","max","sum"])
+def test_hf8_monthly_annual_calendar_aggregation(year,statistic):
+    from dataclasses import replace
+    from epw_climate_analyzer.measured_canonical import calendar_reference_aggregate
+    idx=pd.date_range(f"{year}-01-01",periods=12,freq="MS",tz="UTC")
+    values=pd.Series(np.arange(12,dtype=float),index=idx)
+    f=replace(field("monthly",stat=statistic),values=values)
+    x=project(f)
+    result=calendar_reference_aggregate(x,f.quantity,"Annual")
+    expected=np.average(values,weights=idx.days_in_month) if statistic=="mean" else getattr(values,statistic)()
+    assert result.iloc[0]==pytest.approx(expected)
+    assert np.isnan(calendar_reference_aggregate(x.iloc[:-1],f.quantity,"Annual").iloc[0])
+    pd.testing.assert_series_equal(x[f.quantity],values.rename(f.quantity))
