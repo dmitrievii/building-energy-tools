@@ -2713,17 +2713,18 @@ def sidebar_filters(df: pd.DataFrame) -> pd.DataFrame:
             ranged = filter_datetime_range(df, start=start_value, end=end_value)
 
     ranged_years = available_years(ranged) if not ranged.empty else []
-    if len(ranged_years) > 1 and not calendar_reference and not reference_resolution:
-        basis = localized_selectbox(panel,state,
-            filter_text(state,"basis"),
-            [CHRONOLOGICAL, CALENDAR_PROFILE, INTERANNUAL_OVERLAY],
-            format_func=lambda value:filter_option(state,value),
-            index=0,
-            key="global_time_basis",
-            help=filter_text(state,"basis_help"),
-        )
-    else:
-        basis = CHRONOLOGICAL
+    basis_options = [CHRONOLOGICAL]
+    if len(ranged_years) > 1 and reference_resolution in (None, "daily", "monthly"):
+        basis_options += [CALENDAR_PROFILE, INTERANNUAL_OVERLAY]
+    if state.get("global_time_basis") not in basis_options:
+        state["global_time_basis"] = CHRONOLOGICAL
+    basis = localized_selectbox(panel,state,
+        filter_text(state,"basis"), basis_options,
+        format_func=lambda value:filter_option(state,value),
+        index=0, key="global_time_basis",
+        disabled=len(basis_options)==1,
+        help=filter_text(state,"basis_help"),
+    )
     # Apply time-basis metadata only to the final filtered frame below.
 
     # Existing recurring month/hour controls are retained: they now refine the
@@ -2964,12 +2965,35 @@ def render_profile_controls(df,column,unit,title,scope,default="Monthly",*,refer
     elif representation=="Total":
         st.caption(ui_text("total_scope",solar_locale,"Sum of valid source interval quantities; calendar profiles average equivalent per-year totals. No missing values are synthesized."))
 
-    fig=time_series_profile_chart(df,column,aggregation,f"{title} · {aggregation} · {representation}",unit,representation)
+    native_reference = df.attrs.get("r237_reference_resolution")
+    basis = time_basis(df)
+    native_profile = (reference_policy and aggregation=="Native" and native_reference in ("daily","monthly") and basis!=CHRONOLOGICAL)
+    if native_profile:
+        import plotly.graph_objects as go
+        from epw_climate_analyzer.temporal_filtering import calendar_position
+        values = pd.to_numeric(df[column],errors="coerce").replace([float("inf"),-float("inf")],float("nan"))
+        positions = calendar_position(pd.DatetimeIndex(values.index))
+        positions = positions.to_period("M").to_timestamp() if native_reference=="monthly" else positions.normalize()
+        fig = go.Figure()
+        if basis == CALENDAR_PROFILE and df.attrs.get("r237_reference_statistic") != "direction" and "direction" not in column:
+            profile = values.groupby(positions).mean()
+            fig.add_scatter(x=profile.index,y=profile.values,name=display("Mean"),mode="lines+markers",connectgaps=False)
+            note = {"en":"Arithmetic mean of valid native observations at equivalent calendar positions; not a duration-weighted mean.","de":"Arithmetisches Mittel gültiger Beobachtungen gleicher Kalenderpositionen; nicht zeitgewichtet.","ru":"Среднее действительных исходных наблюдений по одинаковым календарным периодам; без взвешивания по длительности.","es":"Media aritmética de observaciones válidas en posiciones equivalentes del calendario; sin ponderación temporal."}
+            st.caption(note.get(locale,note["en"]))
+        else:
+            if basis == CALENDAR_PROFILE:
+                st.caption("Directional observations: individual years are shown instead of an arithmetic mean.")
+            for year in sorted(set(values.index.year)):
+                mask = values.index.year==year
+                fig.add_scatter(x=positions[mask],y=values.loc[mask].values,name=str(year),mode="lines+markers",connectgaps=False)
+        fig.update_layout(title=f"{title} · {display('Mean') if basis==CALENDAR_PROFILE and df.attrs.get('r237_reference_statistic')!='direction' and 'direction' not in column else 'Interannual overlay'}",yaxis_title=unit,xaxis=dict(type="date",tickformat="%b" if native_reference=="monthly" else "%d %b",range=["2000-01-01","2000-12-31"]))
+    else:
+        fig=time_series_profile_chart(df,column,aggregation,f"{title} · {aggregation} · {representation}",unit,representation)
     shown_representation="Calculated values" if calculated and representation=="Observed values" else representation
     if shown_representation!=representation:
         fig.update_layout(title=f"{title} · {aggregation} · {shown_representation}")
         fig.update_traces(name=shown_representation)
-    if locale!="en":
+    if locale!="en" and not native_profile:
         mark_explorer(fig,locale=locale,quantity=title.split(": ",1)[-1],chart_type="Time series / Profile",period=aggregation,representation=shown_representation)
     return fig
 
