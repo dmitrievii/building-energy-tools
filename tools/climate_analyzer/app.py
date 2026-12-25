@@ -2956,7 +2956,7 @@ def render_profile_controls(df,column,unit,title,scope,default="Monthly",*,refer
         from epw_climate_analyzer.chart_theme import metric_band_colors
         values=calendar_reference_aggregate(df,column,aggregation)
         statistic=df.attrs["r237_reference_statistic"]
-        label={"mean":"Mean","min":"Minimum","max":"Maximum","sum":"Total"}[statistic]
+        label={"mean":"Mean","provider_mean":"Mean","min":"Minimum","max":"Maximum","sum":"Total"}[statistic]
         fig=go.Figure(go.Scatter(x=values.index,y=values.values,mode="lines+markers",connectgaps=False,name=display(label),line=dict(color=metric_band_colors(column)[1])))
         fig.update_layout(title=f"{title} · {display(aggregation)} · {display(label)}",yaxis_title=unit,xaxis=dict(type="date",tickformat="%Y" if aggregation=="Annual" else "%Y-%m"))
         st.caption("Complete calendar periods only; missing periods are not reconstructed. Means are weighted by calendar days. Actual period chronology is retained.")
