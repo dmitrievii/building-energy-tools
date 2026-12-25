@@ -179,7 +179,7 @@ def admission(field,frame,*,lazy=False,dataset=None):
     state=field.quantity in SCALAR_STATE or field.quantity.startswith("ground_temperature_")
     descriptive=not field.native_only and fixed and scalar and state and field.statistic in SCALAR_STATS
     periods=("Native","Daily","Weekly","Monthly","Seasonal","Annual") if descriptive else ("Native",)
-    if scalar and field.statistic in ("mean","min","max","sum"):
+    if scalar and field.statistic in ("mean","provider_mean","min","max","sum"):
         if field.resolution=="monthly":periods=("Native","Annual")
         elif field.resolution=="daily":periods=("Native","Monthly","Annual")
     charts=chart_options(field)
@@ -359,7 +359,7 @@ def calendar_reference_aggregate(frame,column,period):
     statistic=frame.attrs.get("r237_reference_statistic")
     if resolution not in ("daily","monthly") or period not in ("Monthly","Annual") or (resolution=="monthly" and period=="Monthly"):
         raise ValueError("Unsupported calendar aggregation")
-    if statistic not in ("mean","min","max","sum"):
+    if statistic not in ("mean","provider_mean","min","max","sum"):
         raise ValueError("Unsupported source statistic")
     idx=pd.DatetimeIndex(frame.index)
     labels=idx.tz_localize(None) if idx.tz is not None else idx
@@ -373,7 +373,7 @@ def calendar_reference_aggregate(frame,column,period):
         expected=pd.period_range(group.start_time,group.end_time,freq=native.freq)
         v=values.reindex(expected)
         if v.isna().any():result[group.start_time]=np.nan
-        elif statistic=="mean":
+        elif statistic in ("mean","provider_mean"):
             weights=expected.days_in_month if resolution=="monthly" else np.ones(len(expected))
             result[group.start_time]=float(np.average(v,weights=weights))
         else:result[group.start_time]=float(getattr(v,statistic)())
