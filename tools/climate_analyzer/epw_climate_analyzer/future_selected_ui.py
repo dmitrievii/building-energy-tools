@@ -22,7 +22,7 @@ REQUEST_KEY = "ige_f1_completed_identity"
 
 def _epw_map_location(body):
     """Read geographical metadata only; never admit hourly physical data."""
-    row = next(csv.reader(io.StringIO(body.splitlines()[0].decode("utf-8-sig"))))
+    row = next(csv.reader(io.StringIO(body.partition(b"\n")[0].decode("utf-8-sig"))), [])
     if len(row) < 10 or row[0] != "LOCATION":
         raise ValueError("Invalid EPW LOCATION header")
     lat, lon, height = (float(row[i]) for i in (6, 7, 9))
@@ -70,7 +70,7 @@ def render_future_source(st, activate):
     st.subheader(provider_text(st.session_state, "Future climate generation"))
     bases = _session_bases(st)
     active = st.session_state.get("active_climate_file")
-    choices = (["ACTIVE_EPW"] if active is not None else []) + ["UPLOAD_EPW"] + list(bases)
+    choices = (["ACTIVE_EPW"] if active is not None else []) + list(bases) + ["UPLOAD_EPW"]
     active_identity = sha256(active.payload).hexdigest() if active is not None else None
     if st.session_state.get("ige_f1_active_identity") != active_identity:
         st.session_state["ige_f1_active_identity"] = active_identity
