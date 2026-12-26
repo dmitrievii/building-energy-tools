@@ -182,6 +182,13 @@ class F1UITests(unittest.TestCase):
             app.selectbox(key="ige_f1_nasa_source_mode").set_value("Use a saved original NASA source packet").run()
             self.assertTrue(app.button(key="ige_f1_build").disabled);run.assert_not_called()
             app.selectbox(key="ige_f1_nasa_source_mode").set_value("Acquire original data / reuse matching completed request").run()
+            request = self.future.report["future_request"]
+            app.checkbox(key="ige_f1_custom_future").check().run()
+            app.number_input(key="ige_f1_future_first").set_value(request["future_window"][0]).run()
+            app.number_input(key="ige_f1_future_last").set_value(request["future_window"][1]).run()
+            app.number_input(key="ige_f1_ref_first").set_value(request["reference_window"][0]).run()
+            app.number_input(key="ige_f1_ref_last").set_value(request["reference_window"][1]).run()
+            app.selectbox(key="ige_f1_ssp").set_value(request["scenario"]).run()
             app.button(key="ige_f1_build").click().run();self.clean(app)
             self.assertIsNone(run.call_args.kwargs["nex_packet"])
             app.button(key="ige_f1_build").click().run();self.clean(app)
