@@ -42,19 +42,28 @@ class F1UITests(unittest.TestCase):
         app.radio(key="ige_climate_task__i18n_en").set_value("Future climate from selected base").run()
         self.clean(app);return app
 
+    def test_projection_window(self):
+        from epw_climate_analyzer.future_selected_ui import projection_window
+        self.assertEqual(projection_window(2050, 20), (2041, 2060))
+        self.assertEqual(projection_window(2050, 10), (2046, 2055))
+        self.assertEqual(projection_window(2050, 30), (2036, 2065))
+        self.assertEqual(projection_window(2100, 20), (2081, 2100))
+        self.assertEqual(projection_window(2015, 20), (2015, 2034))
+
     def test_empty_workspace_cannot_generate_arbitrary_future(self):
         with patch("epw_climate_analyzer.future_selected_ui.run_selected_future") as run:
             app=self.app()
-            self.assertTrue(app.button(key="ige_f1_build").disabled)
-            self.assertEqual(len(app.selectbox(key="ige_f1_base_choice").options),2)
+            self.assertFalse(any(b.key == "ige_f1_build" for b in app.button))
+            self.assertEqual(len(app.selectbox(key="ige_f1_base_choice").options),1)
             app.run();run.assert_not_called()
 
     def test_completed_background_supplies_identity_without_fixed_city_choices(self):
         with patch("epw_climate_analyzer.future_selected_ui.run_selected_future") as run:
             app=self.app(historical=True)
             self.assertFalse(app.button(key="ige_f1_build").disabled)
-            self.assertEqual(app.selectbox(key="ige_f1_reference_mode").value,"Same-chain multi-year background reference")
+            self.assertFalse(any(s.key == "ige_f1_reference_mode" for s in app.selectbox))
             self.assertEqual(app.selectbox(key="ige_f1_base_choice").value,self.historical.report["engine_EPW_sha256"])
+            app.checkbox(key="ige_f1_custom_future").check().run()
             app.number_input(key="ige_f1_future_first").set_value(2050).run()
             app.number_input(key="ige_f1_future_last").set_value(2069).run()
             run.assert_not_called()
@@ -72,6 +81,7 @@ class F1UITests(unittest.TestCase):
         app.selectbox(key="ige_f1_reference_mode").set_value(POINT_LABEL).run()
         self.assertEqual(app.selectbox(key="ige_f1_reference_mode").value, POINT_LABEL)
         app.selectbox(key="ige_f1_reference_mode").set_value(POINT_GAP_LABEL).run()
+        app.checkbox(key="ige_f1_liquid_proxy").uncheck().run()
         self.assertTrue(app.button(key="ige_f1_build").disabled)
         app.checkbox(key="ige_f1_liquid_proxy").check().run()
         self.assertFalse(app.button(key="ige_f1_build").disabled)
@@ -82,14 +92,37 @@ class F1UITests(unittest.TestCase):
             self.assertTrue(any("Every year must pass" in err.value for err in app.error))
             self.assertEqual(len(app.download_button), 0)
 
+    def test_map_metadata_does_not_require_hourly_admission(self):
+        from epw_climate_analyzer.future_selected_ui import _epw_map_location
+        self.assertEqual(_epw_map_location(b"LOCATION,Test,,AT,TEST,123,47,15,1,350"), (47,15,350))
+        for invalid in (b"", b"OTHER", b"LOCATION,Test,,AT,TEST,123,nan,15,1,350",
+                        b"LOCATION,Test,,AT,TEST,123,91,15,1,350"):
+            with self.assertRaises((ValueError, IndexError)):
+                _epw_map_location(invalid)
+
+    def test_active_epw_map_precedes_physical_admission(self):
+        with patch("epw_climate_analyzer.climate_maps.render_source_map") as render:
+            app = self.app(active=True)
+            self.assertTrue(app.button(key="ige_f1_build").disabled)
+            render.assert_called()
+            key = render.call_args.kwargs["key"]
+            app.checkbox(key="ige_f1_source_assumptions").check().run()
+            self.clean(app)
+            self.assertEqual(render.call_args.kwargs["key"], key)
+            app.checkbox(key="ige_f1_source_assumptions").uncheck().run()
+            self.assertEqual(render.call_args.kwargs["key"], key)
+            self.assertTrue(app.button(key="ige_f1_build").disabled)
+
     def test_active_epw_requires_source_and_period_admission(self):
         with patch("epw_climate_analyzer.future_selected_ui.run_selected_future") as run:
             app=self.app(active=True)
             self.assertTrue(app.button(key="ige_f1_build").disabled)
             app.checkbox(key="ige_f1_source_assumptions").check().run()
-            app.selectbox(key="ige_f1_reference_mode").set_value("Selected representative base").run()
-            self.assertTrue(app.button(key="ige_f1_build").disabled)
-            app.text_input(key="ige_f1_period_evidence").set_value("Synthetic 2002–2014 control").run()
+            app.number_input(key="ige_f1_ref_first").set_value(2002).run()
+            app.number_input(key="ige_f1_ref_last").set_value(2014).run()
+            self.assertFalse(any(s.key == "ige_f1_reference_mode" for s in app.selectbox))
+            self.assertFalse(app.button(key="ige_f1_build").disabled)
+            self.assertFalse(any(t.key == "ige_f1_period_evidence" for t in app.text_input))
             app.checkbox(key="ige_f1_liquid_proxy").check().run()
             self.clean(app);self.assertFalse(app.button(key="ige_f1_build").disabled)
             run.assert_not_called()
@@ -99,7 +132,8 @@ class F1UITests(unittest.TestCase):
             app=self.app(active=True)
             app.checkbox(key="ige_f1_source_assumptions").check().run()
             app.selectbox(key="ige_f1_calendar").set_value("Actual observed year").run()
-            app.text_input(key="ige_f1_period_evidence").set_value("Evidence cannot turn 2023 into 2002–2014 climate").run()
+            app.number_input(key="ige_f1_ref_first").set_value(2002).run()
+            app.number_input(key="ige_f1_ref_last").set_value(2014).run()
             app.checkbox(key="ige_f1_liquid_proxy").check().run()
             self.assertTrue(app.button(key="ige_f1_build").disabled)
             self.assertNotIn("Same-chain multi-year background reference",app.selectbox(key="ige_f1_reference_mode").options)
@@ -148,6 +182,13 @@ class F1UITests(unittest.TestCase):
             app.selectbox(key="ige_f1_nasa_source_mode").set_value("Use a saved original NASA source packet").run()
             self.assertTrue(app.button(key="ige_f1_build").disabled);run.assert_not_called()
             app.selectbox(key="ige_f1_nasa_source_mode").set_value("Acquire original data / reuse matching completed request").run()
+            request = self.future.report["future_request"]
+            app.checkbox(key="ige_f1_custom_future").check().run()
+            app.number_input(key="ige_f1_future_first").set_value(request["future_window"][0]).run()
+            app.number_input(key="ige_f1_future_last").set_value(request["future_window"][1]).run()
+            app.number_input(key="ige_f1_ref_first").set_value(request["reference_window"][0]).run()
+            app.number_input(key="ige_f1_ref_last").set_value(request["reference_window"][1]).run()
+            app.selectbox(key="ige_f1_ssp").set_value(request["scenario"]).run()
             app.button(key="ige_f1_build").click().run();self.clean(app)
             self.assertIsNone(run.call_args.kwargs["nex_packet"])
             app.button(key="ige_f1_build").click().run();self.clean(app)
@@ -161,7 +202,7 @@ class F1UITests(unittest.TestCase):
         assert app.session_state["climate_source_mode"] == "Generate climate"
         app.radio(key="ige_climate_task__i18n_en").set_value("Future climate from selected base").run();self.clean(app)
         self.assertTrue(any("not admitted for F1" in w.value for w in app.warning))
-        self.assertTrue(app.button(key="ige_f1_build").disabled)
+        self.assertFalse(any(b.key == "ige_f1_build" for b in app.button))
 
 
 if __name__ == "__main__": unittest.main()
