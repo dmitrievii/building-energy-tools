@@ -158,7 +158,7 @@ async function choose(p,ns,l,q,id){
    try{
      const host=f.locator('main');
      if(await host.getAttribute('data-selected')===String(id)&&await host.getAttribute('data-query')===q&&(clicked||sent)){
-       if(ns==='onebuilding'||ns==='geosphere'||ns==='comparison')await f.locator('#results').waitFor({state:'hidden',timeout:5000});
+       if(await host.getAttribute('data-compact')==='true')await f.locator('#results').waitFor({state:'hidden',timeout:5000});
        else await f.locator(selector+'[aria-pressed="true"]').waitFor({timeout:5000});
        return f;
      }
@@ -171,7 +171,7 @@ async function choose(p,ns,l,q,id){
        await f.locator(selector).click({timeout:5000});clicked=true;
      }
      await f.locator('main[data-selected="'+id+'"]').waitFor({timeout:5000});
-     if(ns==='onebuilding'||ns==='geosphere'||ns==='comparison')await f.locator('#results').waitFor({state:'hidden',timeout:5000});
+     if(await host.getAttribute('data-compact')==='true')await f.locator('#results').waitFor({state:'hidden',timeout:5000});
      else await f.locator(selector+'[aria-pressed="true"]').waitFor({timeout:5000});
      return f;
    }catch(e){lastError=e;if(!/detached|Timeout|timeout/i.test(String(e)))throw e;}
