@@ -122,14 +122,14 @@ def render_engine_source(activate) -> None:
         from .future_selected_ui import render_future_source
         render_future_source(st, activate)
         return
-    method = localized_radio(st,st.session_state,provider_text(st.session_state, "Historical method"), ["Grid background", "Station / EPW interpolation"],
-                      horizontal=True, key="ige_historical_method", format_func=lambda value: provider_text(st.session_state,value))
+    st.subheader(provider_text(st.session_state, "Generate a climate year"))
+    method = st.selectbox(provider_text(st.session_state, "Historical method"), ["Grid background", "Station / EPW interpolation"],
+                      key="ige_s2_historical_method", format_func=lambda value: provider_text(st.session_state,value))
     if method == "Station / EPW interpolation":
         from .point_interpolation_ui import render_point_interpolation
         render_point_interpolation(st)
         return
-    st.subheader(provider_text(st.session_state, "Generate a climate year"))
-    st.write(provider_text(st.session_state, "Select a point to request a historical gridded background and check whether a complete EPW can be assembled."))
+
     st.info(provider_text(st.session_state, "Source: ERA5-derived grid data via Open-Meteo, with NASA POWER longwave radiation. This is not station interpolation or a measured station year. For observations, select GeoSphere Austria."))
     from .climate_maps import grid_markers
     previous = st.session_state.get(PRODUCT_KEY)
@@ -195,8 +195,7 @@ def render_engine_source(activate) -> None:
         if st.button(provider_text(st.session_state, "Explore this generated climate"), type="primary", key="ige_explore"):
             activate(product.dataset)
             st.rerun()
-    with st.expander(provider_text(st.session_state, "Station interpolation and future climate"), expanded=False):
-        st.write(provider_text(st.session_state,"Station / EPW interpolation is available under Historical method. To use an admitted annual base or uploaded EPW, select Future climate from selected base above. A declared local climate reference and model-source admission are required."))
+
 
 
 def render_engine_research_examples(activate) -> None:
