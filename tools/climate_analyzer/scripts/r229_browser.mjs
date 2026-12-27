@@ -2735,8 +2735,9 @@ try{
 
    await p.waitForFunction(()=>Math.abs(Number(document.querySelector('.st-key-ige_point_latitude input')?.value)-48.208)<.02&&Math.abs(Number(document.querySelector('.st-key-ige_point_longitude input')?.value)-16.373)<.02,{},{timeout:120000});
    await evidence(p,'generate-coordinates',width);
-   const method=p.getByText(cats.en['provider.interpolation'],{exact:true}).filter({visible:true});
+   const method=p.locator('.st-key-ige_s2_historical_method [role="combobox"]');
    await wait(p,method);await method.click();
+   await p.getByRole('option',{name:'Measured station interpolation',exact:true}).click();
    await choose(p,'point_historical','en','北京',1816670);
 
    await p.waitForFunction(()=>Math.abs(Number(document.querySelector('.st-key-ige_point_latitude input')?.value)-39.904)<.03&&Math.abs(Number(document.querySelector('.st-key-ige_point_longitude input')?.value)-116.407)<.03,{},{timeout:120000});
