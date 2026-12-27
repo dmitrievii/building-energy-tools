@@ -1573,10 +1573,10 @@ def render_geosphere_source() -> None:
         filtered = filter_measured_catalogue(measured,choice,selected_countries,selected_datasets)
         _mark("filters_ready")
         locale=get_locale(st.session_state)
-        with st.container(key="_r233_measured_admission"):
-            st.caption(public_message(st.session_state,"catalog_visible",visible=number(len(filtered),locale),total=number(len(measured),locale)))
         publish_geosphere_admission(st.session_state,tuple(filtered.loc[filtered["provider"]=="geosphere","station_id"].astype(str)))
         if filtered.empty:
+            with st.container(key="_r233_measured_admission"):
+                st.caption(public_message(st.session_state,"catalog_visible",visible=number(len(filtered),locale),total=number(len(measured),locale)))
             st.session_state.pop(MEASURED_SELECTION_KEY,None)
             st.session_state.pop("geosphere_selected_station_id",None)
             st.session_state.pop("_ige_r231_map_geosphere",None)
@@ -1666,18 +1666,12 @@ def render_geosphere_source() -> None:
 
     if _slots is None:
         left, right = st.columns([2, 1])
-        header=body=left
+        body=left.container()
+        header=left.container()
     else:
         right=_slots["right"]
         header,body=_slots["header"],_slots["body"]
     with header:
-        map_reset_col, map_note_col = st.columns([1, 3])
-        with map_reset_col:
-            if st.button(provider_text(st.session_state, "Reset map"), key="geosphere_reset_map"):
-                reset_navigation(st.session_state, namespace="geosphere", epoch_key="geosphere_map_view_epoch")
-                st.rerun()
-        with map_note_col:
-            st.caption(public_message(st.session_state,"catalog_map_note",zoom=str(int(st.session_state.get("geosphere_detail_zoom_threshold",9)))))
         with st.expander(provider_text(st.session_state, "Advanced map settings"), expanded=False):
             detail_zoom_threshold = st.slider(
                 provider_text(st.session_state, "Show individual stations from zoom level"),
@@ -1691,6 +1685,12 @@ def render_geosphere_source() -> None:
                 ),
             )
             st.session_state["geosphere_detail_zoom_threshold"] = detail_zoom_threshold
+
+        if st.button(provider_text(st.session_state, "Reset map"), key="geosphere_reset_map"):
+            reset_navigation(st.session_state, namespace="geosphere", epoch_key="geosphere_map_view_epoch")
+            st.rerun()
+        with st.container(key="_r233_measured_admission"):
+            st.caption(public_message(st.session_state,"catalog_visible",visible=number(len(filtered),locale),total=number(len(measured),locale)))
 
         marker_payload = integrated_marker_payload if integrated else station_marker_payload(map_groups)
         from epw_climate_analyzer.station_highlight import commit_station_map_click
@@ -2063,8 +2063,8 @@ def _r236_source_slots(active):
     host=st.container(key="_r236_measured_map")
     with host:
         left,right=st.columns([2,1])
-        header=left.container(key="_r236_map_header")
         body=left.container(key="_r236_map_body")
+        header=left.container(key="_r236_map_header")
     bottom=st.container(key="_r236_measured_bottom")
     return dict(top=top,right=right,header=header,body=body,bottom=bottom,rendered=False)
 
