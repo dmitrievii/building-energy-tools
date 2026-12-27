@@ -1672,7 +1672,8 @@ def render_geosphere_source() -> None:
         right=_slots["right"]
         header,body=_slots["header"],_slots["body"]
     with header:
-        with st.expander(provider_text(st.session_state, "Advanced map settings"), expanded=False):
+        settings_col,reset_col=st.columns([3,1],vertical_alignment="top")
+        with settings_col.expander(provider_text(st.session_state, "Advanced map settings"), expanded=False):
             detail_zoom_threshold = st.slider(
                 provider_text(st.session_state, "Show individual stations from zoom level"),
                 min_value=6,
@@ -1686,7 +1687,7 @@ def render_geosphere_source() -> None:
             )
             st.session_state["geosphere_detail_zoom_threshold"] = detail_zoom_threshold
 
-        if st.button(provider_text(st.session_state, "Reset map"), key="geosphere_reset_map"):
+        if reset_col.button(provider_text(st.session_state, "Reset map"), key="geosphere_reset_map"):
             reset_navigation(st.session_state, namespace="geosphere", epoch_key="geosphere_map_view_epoch")
             st.rerun()
         with st.container(key="_r233_measured_admission"):
@@ -2306,7 +2307,8 @@ def render_climate_catalogue_browser(catalog, *, namespace, on_download, action_
     left, right = st.columns([2, 1])
     with left:
         map_slot = st.container()
-        with st.expander(provider_text(st.session_state, "Advanced map settings"), expanded=False):
+        settings_col,reset_col=st.columns([3,1],vertical_alignment="top")
+        with settings_col.expander(provider_text(st.session_state, "Advanced map settings"), expanded=False):
             detail_zoom_threshold = st.slider(
                 provider_text(st.session_state, "Show individual stations from zoom level"),
                 min_value=5,
@@ -2331,7 +2333,7 @@ def render_climate_catalogue_browser(catalog, *, namespace, on_download, action_
             )
             state[limit_key] = selectable_limit
 
-        if st.button(provider_text(st.session_state, "Reset map view to filtered stations"),key=keys["reset"]):
+        if reset_col.button(provider_text(st.session_state, "Reset map view to filtered stations"),key=keys["reset"]):
             reset_navigation(state, namespace=namespace, epoch_key=map_view_epoch_key)
             st.rerun()
 
