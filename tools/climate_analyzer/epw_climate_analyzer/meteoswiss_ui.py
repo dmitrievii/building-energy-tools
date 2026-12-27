@@ -221,7 +221,8 @@ def render_controls(st,bundle,row,activate,*,widget_prefix=""):
     label,res_names=labels(st);state=st.session_state;key=widget_prefix+prefix(n.key,sid)
     if not resolutions:
         st.warning(label[13]);return
-    res=localized_selectbox(st,state,label[0],resolutions,key=key+"_resolution",
+    resolution_col,a,b=st.columns(3)
+    res=localized_selectbox(resolution_col,state,label[0],resolutions,key=key+"_resolution",
         index=resolutions.index("h") if "h" in resolutions else 0,format_func=res_names.get)
     variables=variables_for(bundle,windows,res)
     from .measured_service import qualification_receipts
@@ -234,7 +235,6 @@ def render_controls(st,bundle,row,activate,*,widget_prefix=""):
     default_start=max(low,(pd.Timestamp(high)-pd.DateOffset(years=30 if res=="y" else 1)).date())
     k=key+"_"+res
     from .measured_session import date_control
-    a,b=st.columns(2)
     first=date_control(a,state,label[1],default_start,min_value=low,max_value=high,key=k+"_from")
     last=date_control(b,state,label[2],high,min_value=low,max_value=high,key=k+"_through")
     from .measured_variable_table import render_request_table,swiss_rows
