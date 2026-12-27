@@ -171,12 +171,9 @@ def load_at(adapter,key,station_id,selected,first,last,*,quality_flags=()):
     return ds
 
 def render_at_details(st,row):
-    st.markdown("#### "+str(row["name"]))
-    with st.container(key="_r231_geosphere_station_receipt"):
-        st.caption("ID: "+str(row.station_id))
-    st.caption("AUT · GeoSphere Austria")
-    st.caption(f"{row.latitude:.5f}, {row.longitude:.5f}")
-    st.caption(", ".join(calendar_ui.label(st.session_state,r) for r in row.available_resolutions))
+    from .dwd_universal_ui import render_station_metadata_table
+    render_station_metadata_table(st,row,"AUT","GeoSphere Austria",extra=[
+        ("Available resolutions",", ".join(calendar_ui.label(st.session_state,r) for r in row.available_resolutions))])
 
 def render_at_controls(st,adapter,row,activate,*,widget_prefix=""):
     state=st.session_state;sid=str(row.station_id);keys=at_keys(adapter,sid)
