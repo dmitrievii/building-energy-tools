@@ -61,7 +61,7 @@ def render_point_interpolation(st, *, automatic=False, activate=None, shared_inp
             checked_points = {(r["latitude"], r["longitude"]) for r in checked}
             sources = checked + [r for r in sources if (r["latitude"], r["longitude"]) not in checked_points]
     if shared_inputs is None:
-        lat, lon, height, reference = render_point_picker(st, purpose="historical", sources=sources)
+        lat, lon, height, reference = render_point_picker(st, purpose="historical", sources=sources, interpolation=True)
         cols = st.columns(2)
         year = cols[0].number_input(provider_text(st.session_state, "Historical year"), 2002, 2025, 2023, step=1, key="ige_s2_year")
         offset = cols[1].selectbox(provider_text(st.session_state, "Standard UTC offset [hours]"), list(range(-12, 13)), index=13, key="ige_s2_offset")
@@ -99,7 +99,7 @@ def render_point_interpolation(st, *, automatic=False, activate=None, shared_inp
     if source.startswith("Upload") and not ready:
         st.caption(provider_text(st.session_state,"To enable Build, supply a site elevation, at least four donor EPWs and confirmation that they represent the same actual year."))
     st.caption(provider_text(st.session_state,"Station locations and terrain height load automatically. Build requests the weather and checks donor-year completeness. Independent local accuracy and production readiness are not qualified."))
-    if st.button(provider_text(st.session_state, "Generate climate year" if shared_inputs is not None else "Check donors and interpolate year"), type="primary", key="ige_s1_build", disabled=not ready):
+    if st.button(provider_text(st.session_state, "Generate climate year"), type="primary", key="ige_s1_build", disabled=not ready):
         st.session_state.pop(ERROR_KEY, None); st.session_state.pop(ERROR_REQUEST_KEY, None)
         try:
             with st.status(provider_text(st.session_state,"Checking donor years and applying height corrections"), expanded=True) as status:
