@@ -46,8 +46,8 @@ class S1UITests(unittest.TestCase):
         app = AppTest.from_file(APP, default_timeout=60).run()
         app.radio(key="climate_source_mode__i18n_en").set_value("Generate climate").run()
         assert app.session_state["climate_source_mode"] == "Generate climate"
-        app.radio(key="ige_historical_method__i18n_en").set_value("Station / EPW interpolation").run()
-        assert app.session_state["ige_historical_method"] == "Station / EPW interpolation"
+        app.selectbox(key="ige_s2_historical_method").set_value("Measured station interpolation").run()
+        assert app.session_state["ige_s2_historical_method"] == "Measured station interpolation"
         self.clean(app)
         return app
 
@@ -56,7 +56,7 @@ class S1UITests(unittest.TestCase):
         app.number_input(key=picker.LONGITUDE).set_value(self.request.longitude).run()
         app.number_input(key=picker.HEIGHT).set_value(400.).run()
         app.session_state[picker.HEIGHT_REFERENCE] = self.request.elevation_reference
-        app.text_input(key="ige_s1_label").set_value(self.request.label).run()
+        app.text_input(key="ige_s2_label").set_value(self.request.label).run()
         self.clean(app)
         return app
 
@@ -69,7 +69,7 @@ class S1UITests(unittest.TestCase):
             self.assertEqual(len(self.map.call_args.kwargs["sources"]), 1)
             self.assertEqual(self.map.call_args.kwargs["sources"][0]["station_id"], "TEST")
             self.assertTrue({"ige_s1_phase", "ige_s1_height_proxy", "ige_s1_background"}.isdisjoint({x.key for x in app.checkbox}))
-            self.assertEqual(self.map.call_args.kwargs["purpose"], "interpolation")
+            self.assertEqual(self.map.call_args.kwargs["purpose"], "historical")
             self.assertTrue(any("used in temperature" in e.value for e in app.info))
             app.run(); run.assert_not_called()
             self.locations.assert_called_once()
@@ -136,8 +136,8 @@ class S1UITests(unittest.TestCase):
                                (picker.HEIGHT, product.request.elevation_m)):
                 app.number_input(key=key).set_value(value).run()
             app.session_state[picker.HEIGHT_REFERENCE] = product.request.elevation_reference
-            app.number_input(key="ige_s1_year").set_value(2021).run()
-            app.text_input(key="ige_s1_label").set_value(product.request.label).run()
+            app.number_input(key="ige_s2_year").set_value(2021).run()
+            app.text_input(key="ige_s2_label").set_value(product.request.label).run()
             app.button(key="ige_s1_build").click().run();self.clean(app)
             self.assertEqual(run.call_args.args[0], product.request)
             self.assertIn("ige_s1_download_epw", [d.key for d in app.download_button])
@@ -182,7 +182,7 @@ class S1UITests(unittest.TestCase):
             app.button(key="ige_s1_build").click().run(); self.clean(app)
         previous = app.session_state[PRODUCT_KEY]
         with patch("epw_climate_analyzer.point_interpolation_ui.run_point_product", side_effect=TimeoutError("source timeout")) as run:
-            app.number_input(key="ige_s1_year").set_value(2024).run()
+            app.number_input(key="ige_s2_year").set_value(2024).run()
             run.assert_not_called()
             self.assertTrue(any("previous completed point" in e.value for e in app.warning))
             app.button(key="ige_s1_build").click().run()
@@ -194,7 +194,7 @@ class S1UITests(unittest.TestCase):
     def test_upload_mode_needs_four_files_and_actual_year_confirmation(self):
         with patch("epw_climate_analyzer.point_interpolation_ui.run_point_product") as run:
             app = self.ready(self.app())
-            app.selectbox(key="ige_s1_source").set_value("Upload synchronous actual-year EPWs").run()
+            app.selectbox(key="ige_s2_historical_method").set_value("EPW interpolation").run()
             self.clean(app)
             self.assertTrue(app.button(key="ige_s1_build").disabled)
             app.checkbox(key="ige_s1_actual_year").check().run()
