@@ -2730,7 +2730,7 @@ try{
     assert.equal((await fileReceipt(p,'station_climate_choice_file').innerText()).trim(),selectedStation);await evidence(p,'onebuilding-'+l,width);
    }
    await mode(p,'generate','en');
-   f=await choose(p,'point_background','en','Wien',2761369);
+   f=await choose(p,'point_historical','en','Wien',2761369);
    await wait(p,p.getByRole('button',{name:cats.en['geographic.apply_coordinates'],exact:true}));
    await p.getByRole('button',{name:cats.en['geographic.apply_coordinates'],exact:true}).click();
    await p.waitForFunction(()=>Math.abs(Number(document.querySelector('.st-key-ige_point_latitude input')?.value)-48.208)<.02&&Math.abs(Number(document.querySelector('.st-key-ige_point_longitude input')?.value)-16.373)<.02,{},{timeout:120000});
