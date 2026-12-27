@@ -18,7 +18,7 @@ PROGRESS={
 }
 CALLBACKS={
     "epw_climate_analyzer/future_selected_ui.py":("99ca653fd2b3cb524e1a3bb56b7e391969b81e5c","display"),
-    "epw_climate_analyzer/point_interpolation_ui.py":("500786dc067be8ee28e3781540801483d62a9cc6","display"),
+    "epw_climate_analyzer/point_interpolation_ui.py":("6c2b32e470b6f24c51a3f336f12c125f745f95fb","display"),
     "epw_climate_analyzer/engine_ui.py":("fc5f8b342a7a062ac4a29a2ab3dee6560c5f847b","display_message"),
 }
 FIGURE={
