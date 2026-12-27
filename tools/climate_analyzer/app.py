@@ -2302,30 +2302,33 @@ def render_climate_catalogue_browser(catalog, *, namespace, on_download, action_
         reset_navigation(state, namespace=namespace, epoch_key=map_view_epoch_key)
         st.rerun()
 
-    with st.expander(provider_text(st.session_state, "Advanced map settings"), expanded=False):
-        detail_zoom_threshold = st.slider(
-            provider_text(st.session_state, "Show individual stations from zoom level"),
-            min_value=5,
-            max_value=12,
-            value=int(state.get(zoom_key, 8)),
-            key=keys["zoom_widget"],
-            help=(
-                m("catalog_zoom_help")
-            ),
-        )
-        state[zoom_key] = detail_zoom_threshold
-        selectable_limit = st.slider(
-            m("catalog_max_groups"),
-            min_value=1000,
-            max_value=100000,
-            value=int(state.get(limit_key, 50000)),
-            key=keys["limit_widget"],
-            step=5000,
-            help=(
-                m("catalog_max_help")
-            ),
-        )
-        state[limit_key] = selectable_limit
+    left, right = st.columns([2, 1])
+    with left:
+        map_slot = st.container()
+        with st.expander(provider_text(st.session_state, "Advanced map settings"), expanded=False):
+            detail_zoom_threshold = st.slider(
+                provider_text(st.session_state, "Show individual stations from zoom level"),
+                min_value=5,
+                max_value=12,
+                value=int(state.get(zoom_key, 8)),
+                key=keys["zoom_widget"],
+                help=(
+                    m("catalog_zoom_help")
+                ),
+            )
+            state[zoom_key] = detail_zoom_threshold
+            selectable_limit = st.slider(
+                m("catalog_max_groups"),
+                min_value=1000,
+                max_value=100000,
+                value=int(state.get(limit_key, 50000)),
+                key=keys["limit_widget"],
+                step=5000,
+                help=(
+                    m("catalog_max_help")
+                ),
+            )
+            state[limit_key] = selectable_limit
 
     station_groups_for_map = station_groups_all
     if len(station_groups_for_map) > int(state.get(limit_key, 50000)):
@@ -2334,8 +2337,7 @@ def render_climate_catalogue_browser(catalog, *, namespace, on_download, action_
         )
         station_groups_for_map = station_groups_for_map.head(0)
 
-    left, right = st.columns([2, 1])
-    with left:
+    with map_slot:
         marker_payload = _cached_station_marker_payload(map_cache_key, station_groups_for_map) if not station_groups_for_map.empty else []
         from epw_climate_analyzer.station_highlight import commit_station_map_click
         map_view_epoch = int(state.get(map_view_epoch_key,0))
