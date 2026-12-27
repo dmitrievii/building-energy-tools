@@ -136,11 +136,11 @@ def render_engine_source(activate) -> None:
     from .location_picker import LATITUDE, LONGITUDE
     same_point = isinstance(previous, EngineProduct) and previous.report.get("source_geometry", {}).get("requested_point") == [st.session_state.get(LATITUDE), st.session_state.get(LONGITUDE)]
     sources = grid_markers(previous.report) if same_point and previous.report.get("calendar_mode") == "historical" else []
-    lat, lon, height, height_reference = render_point_picker(st, sources=sources)
+    lat, lon, height, height_reference = render_point_picker(st, purpose="historical", sources=sources)
     left, right = st.columns(2)
-    year = left.number_input(provider_text(st.session_state, "Historical year"), 2002, 2025, 2023, step=1, key="ige_year")
-    offset = right.selectbox(provider_text(st.session_state, "Standard UTC offset [hours]"), list(range(-12, 13)), index=13, key="ige_offset")
-    label = st.text_input(provider_text(st.session_state, "Location label"), "Selected point", max_chars=120, key="ige_point_label")
+    year = left.number_input(provider_text(st.session_state, "Historical year"), 2002, 2025, 2023, step=1, key="ige_s2_year")
+    offset = right.selectbox(provider_text(st.session_state, "Standard UTC offset [hours]"), list(range(-12, 13)), index=13, key="ige_s2_offset")
+    label = st.text_input(provider_text(st.session_state, "Location label"), "Selected point", max_chars=120, key="ige_s2_label")
     st.caption(provider_text(st.session_state,"Historical year selects a real calendar year of ERA5 reanalysis delivered by Open-Meteo. ERA5 is a gridded reconstruction combining observations and a weather model, not a station measurement. NASA POWER supplies hourly downwelling longwave radiation. The EPW uses the returned ERA5 grid point and height."))
     st.caption(provider_text(st.session_state,"2002–2025 is the current source-request window, not a guarantee of a complete year at every point. The fixed standard UTC offset has no daylight-saving changes; only whole-hour offsets are supported. Missing required weather data block export."))
     height_ready = height is None or bool(height_reference)
