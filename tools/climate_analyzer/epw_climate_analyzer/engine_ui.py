@@ -122,25 +122,25 @@ def render_engine_source(activate) -> None:
         from .future_selected_ui import render_future_source
         render_future_source(st, activate)
         return
-    method = localized_radio(st,st.session_state,provider_text(st.session_state, "Historical method"), ["Grid background", "Station / EPW interpolation"],
-                      horizontal=True, key="ige_historical_method", format_func=lambda value: provider_text(st.session_state,value))
-    if method == "Station / EPW interpolation":
-        from .point_interpolation_ui import render_point_interpolation
-        render_point_interpolation(st)
-        return
     st.subheader(provider_text(st.session_state, "Generate a climate year"))
-    st.write(provider_text(st.session_state, "Select a point to request a historical gridded background and check whether a complete EPW can be assembled."))
-    st.info(provider_text(st.session_state, "Source: ERA5-derived grid data via Open-Meteo, with NASA POWER longwave radiation. This is not station interpolation or a measured station year. For observations, select GeoSphere Austria."))
+    method = st.selectbox(provider_text(st.session_state, "Historical method"), ["Automatic", "Grid background", "Measured station interpolation", "EPW interpolation"],
+                      key="ige_s2_historical_method", format_func=lambda value: provider_text(st.session_state,value))
     from .climate_maps import grid_markers
     previous = st.session_state.get(PRODUCT_KEY)
     from .location_picker import LATITUDE, LONGITUDE
     same_point = isinstance(previous, EngineProduct) and previous.report.get("source_geometry", {}).get("requested_point") == [st.session_state.get(LATITUDE), st.session_state.get(LONGITUDE)]
     sources = grid_markers(previous.report) if same_point and previous.report.get("calendar_mode") == "historical" else []
-    lat, lon, height, height_reference = render_point_picker(st, sources=sources)
+    if method != "Grid background":
+        from .point_interpolation_ui import render_point_interpolation
+        render_point_interpolation(st, automatic=method == "Automatic", activate=activate,
+                                   source_override="Upload synchronous actual-year EPWs" if method == "EPW interpolation" else "GeoSphere Austria — real station years")
+        return
+    lat, lon, height, height_reference = render_point_picker(st, purpose="historical", sources=sources)
     left, right = st.columns(2)
-    year = left.number_input(provider_text(st.session_state, "Historical year"), 2002, 2025, 2023, step=1, key="ige_year")
-    offset = right.selectbox(provider_text(st.session_state, "Standard UTC offset [hours]"), list(range(-12, 13)), index=13, key="ige_offset")
-    label = st.text_input(provider_text(st.session_state, "Location label"), "Selected point", max_chars=120, key="ige_point_label")
+    year = left.number_input(provider_text(st.session_state, "Historical year"), 2002, 2025, 2023, step=1, key="ige_s2_year")
+    offset = right.selectbox(provider_text(st.session_state, "Standard UTC offset [hours]"), list(range(-12, 13)), index=13, key="ige_s2_offset")
+    label = st.text_input(provider_text(st.session_state, "Location label"), "Selected point", max_chars=120, key="ige_s2_label")
+    st.info(provider_text(st.session_state, "Grid background is a gridded reconstruction, not station interpolation."))
     st.caption(provider_text(st.session_state,"Historical year selects a real calendar year of ERA5 reanalysis delivered by Open-Meteo. ERA5 is a gridded reconstruction combining observations and a weather model, not a station measurement. NASA POWER supplies hourly downwelling longwave radiation. The EPW uses the returned ERA5 grid point and height."))
     st.caption(provider_text(st.session_state,"2002–2025 is the current source-request window, not a guarantee of a complete year at every point. The fixed standard UTC offset has no daylight-saving changes; only whole-hour offsets are supported. Missing required weather data block export."))
     height_ready = height is None or bool(height_reference)
@@ -152,7 +152,7 @@ def render_engine_source(activate) -> None:
     except ValueError as exc:
         st.warning(str(exc))
     st.caption(provider_text(st.session_state,"Build sends the selected coordinates and year to Open-Meteo and NASA POWER. Site elevation is retained locally in the request record."))
-    if st.button(provider_text(st.session_state, "Check data and build EPW"), type="primary", key="ige_build_background", disabled=request is None):
+    if st.button(provider_text(st.session_state, "Generate climate year"), type="primary", key="ige_build_background", disabled=request is None):
         st.session_state.pop(ERROR_KEY, None)
         st.session_state.pop(ERROR_REQUEST_KEY, None)
         try:
@@ -195,8 +195,7 @@ def render_engine_source(activate) -> None:
         if st.button(provider_text(st.session_state, "Explore this generated climate"), type="primary", key="ige_explore"):
             activate(product.dataset)
             st.rerun()
-    with st.expander(provider_text(st.session_state, "Station interpolation and future climate"), expanded=False):
-        st.write(provider_text(st.session_state,"Station / EPW interpolation is available under Historical method. To use an admitted annual base or uploaded EPW, select Future climate from selected base above. A declared local climate reference and model-source admission are required."))
+
 
 
 def render_engine_research_examples(activate) -> None:
