@@ -21,17 +21,17 @@ ERROR_KEY = "ige_s1_error"
 ERROR_REQUEST_KEY = "ige_s1_failed_identity"
 
 
-def render_point_interpolation(st):
+def render_point_interpolation(st, *, automatic=False, activate=None, shared_inputs=None, source_override=None):
     locale=get_locale(st.session_state)
     def n(value,decimals=0,grouping=False):return format_number(value,locale=locale,decimals=decimals,grouping=grouping)
     def m(key,**fields):return provider_message(st.session_state,key,**fields)
-    st.subheader(provider_text(st.session_state, "Interpolate a climate year to a point"))
-    st.write(provider_text(st.session_state,"Select a point and its elevation. Four nearest complete eligible donor years provide temperature, pressure and moisture, with the frozen P8.2F height equations."))
-    source = st.selectbox(provider_text(st.session_state, "Interpolation inputs"), ["GeoSphere Austria — real station years", "Upload synchronous actual-year EPWs"], key="ige_s1_source", format_func=lambda value: provider_text(st.session_state,value))
+    if shared_inputs is None:
+        st.write(provider_text(st.session_state,"Select a point and its elevation. Four nearest complete eligible donor years provide temperature, pressure and moisture, with the frozen P8.2F height equations."))
+    source = source_override or ("GeoSphere Austria — real station years" if automatic else None) or st.selectbox(provider_text(st.session_state, "Interpolation inputs"), ["GeoSphere Austria — real station years", "Upload synchronous actual-year EPWs"], key="ige_s1_source", format_func=lambda value: provider_text(st.session_state,value))
     from .climate_maps import donor_markers, epw_markers, station_location_markers
     preview_uploads = st.file_uploader(provider_text(st.session_state, "Donor EPWs — same actual year and fixed UTC offset"), type=["epw"], accept_multiple_files=True, key="ige_s1_epws") if source.startswith("Upload") else []
     entries = [(file.name, file.getvalue()) for file in (preview_uploads or [])]
-    if source.startswith("GeoSphere"):
+    if source.startswith("GeoSphere") and shared_inputs is None:
         # Try once on entry. Rerenders and map edits must not repeatedly call a
         # failing provider. Successful metadata are cached across sessions.
         if "ige_s1_map_stations" not in st.session_state:
@@ -54,17 +54,20 @@ def render_point_interpolation(st):
         if ((prior.request.latitude, prior.request.longitude) == (st.session_state.get(LATITUDE), st.session_state.get(LONGITUDE))
                 and prior.request.elevation_m == st.session_state.get(HEIGHT)
                 and prior.request.elevation_reference == st.session_state.get(HEIGHT_REFERENCE)
-                and prior.request.utc_offset_minutes == 60*st.session_state.get("ige_s1_offset", 1)
-                and previous_identity.get("source") == source and prior.request.year == st.session_state.get("ige_s1_year", 2023)
+                and prior.request.utc_offset_minutes == 60*st.session_state.get("ige_s2_offset", 1)
+                and previous_identity.get("source") == source and prior.request.year == st.session_state.get("ige_s2_year", 2023)
                 and previous_identity.get("epws", []) == [sha256(body).hexdigest() for _, body in entries]):
             checked = donor_markers(prior.report["donor_admission"])
             checked_points = {(r["latitude"], r["longitude"]) for r in checked}
             sources = checked + [r for r in sources if (r["latitude"], r["longitude"]) not in checked_points]
-    lat, lon, height, reference = render_point_picker(st, purpose="interpolation", sources=sources)
-    cols = st.columns(2)
-    year = cols[0].number_input(provider_text(st.session_state, "Source year"), 1901, 2025, 2023, step=1, key="ige_s1_year")
-    offset = cols[1].selectbox(provider_text(st.session_state, "Standard UTC offset [hours]"), list(range(-12, 13)), index=13, key="ige_s1_offset")
-    label = st.text_input(provider_text(st.session_state, "Point label"), "Selected point", max_chars=120, key="ige_s1_label")
+    if shared_inputs is None:
+        lat, lon, height, reference = render_point_picker(st, purpose="historical", sources=sources)
+        cols = st.columns(2)
+        year = cols[0].number_input(provider_text(st.session_state, "Historical year"), 2002, 2025, 2023, step=1, key="ige_s2_year")
+        offset = cols[1].selectbox(provider_text(st.session_state, "Standard UTC offset [hours]"), list(range(-12, 13)), index=13, key="ige_s2_offset")
+        label = st.text_input(provider_text(st.session_state, "Location label"), "Selected point", max_chars=120, key="ige_s2_label")
+    else:
+        lat, lon, height, reference, year, offset, label = shared_inputs
     uploads, confirmed = [], False
     if source.startswith("Upload"):
         uploads = preview_uploads or []
@@ -78,7 +81,7 @@ def render_point_interpolation(st):
         st.write(provider_text(st.session_state,"For a complete mixed-source research EPW, wind, radiation, cloud and liquid rain retain the ERA5-derived / NASA POWER background geometry and hourly pattern; they are not station-interpolated or height-corrected."))
         if source.startswith("GeoSphere"):
             st.write(provider_text(st.session_state,"The map shows station locations by default; completeness is checked on Build. Search checks up to 20 nearest single-site stations within 100 km and 1500 m height difference, stopping after four complete admitted donors. Values and QC use H1. DE/CH station-service adapters remain separate work."))
-    background = not core_only
+    background = automatic or not core_only
     request = None
     try:
         request = PointRequest(lat, lon, height, reference, int(year), int(offset)*60, label,
@@ -91,12 +94,12 @@ def render_point_interpolation(st):
     epws = [(file.name, file.getvalue()) for file in uploads]
     identity = {"request": request.to_dict() if request else None, "source": source,
                 "epws": [sha256(body).hexdigest() for name, body in epws], "actual_year_confirmed": confirmed,
-                "include_background": background}
+                "include_background": background, "automatic": automatic}
     ready = request is not None and (not source.startswith("Upload") or (len(epws) >= 4 and confirmed))
     if source.startswith("Upload") and not ready:
         st.caption(provider_text(st.session_state,"To enable Build, supply a site elevation, at least four donor EPWs and confirmation that they represent the same actual year."))
     st.caption(provider_text(st.session_state,"Station locations and terrain height load automatically. Build requests the weather and checks donor-year completeness. Independent local accuracy and production readiness are not qualified."))
-    if st.button(provider_text(st.session_state, "Check donors and interpolate year"), type="primary", key="ige_s1_build", disabled=not ready):
+    if st.button(provider_text(st.session_state, "Generate climate year" if shared_inputs is not None else "Check donors and interpolate year"), type="primary", key="ige_s1_build", disabled=not ready):
         st.session_state.pop(ERROR_KEY, None); st.session_state.pop(ERROR_REQUEST_KEY, None)
         try:
             with st.status(provider_text(st.session_state,"Checking donor years and applying height corrections"), expanded=True) as status:
@@ -106,6 +109,12 @@ def render_point_interpolation(st):
                     status.update(label=display); detail.write(display)
                 product = run_point_product(request, mode="EPW" if source.startswith("Upload") else "GEOSPHERE",
                     epws=epws, actual_year_confirmed=confirmed, include_background=background, progress=progress)
+                if automatic and product.report.get("EPW_status") == "BLOCKED_INCOMPLETE_THERMODYNAMIC_POINT_YEAR":
+                    from .engine_application import run_historical_product
+                    fallback = run_historical_product(request.background_request(), use_saved_pilot=False, progress=progress)
+                    st.session_state["ige_s2_grid_fallback"] = (identity, fallback, product)
+                else:
+                    st.session_state.pop("ige_s2_grid_fallback", None)
                 status.update(label=provider_text(st.session_state,"Point-year calculation and source report completed"), state="complete", expanded=False)
             st.session_state[PRODUCT_KEY] = product
             st.session_state[REQUEST_KEY] = identity
@@ -116,6 +125,14 @@ def render_point_interpolation(st):
     if st.session_state.get(ERROR_KEY):
         current_error = st.session_state.get(ERROR_REQUEST_KEY) == identity
         st.error(m("request_failed",request=provider_text(st.session_state,"Current request" if current_error else "Previous request"),reason=st.session_state[ERROR_KEY]))
+    fallback = st.session_state.get("ige_s2_grid_fallback")
+    if automatic and fallback and fallback[0] == identity:
+        from .engine_ui import _downloads
+        st.warning("Automatic method: insufficient admitted station donors. Grid background used instead.")
+        _downloads(st, fallback[1])
+        if activate is not None and st.button("Explore this generated climate", key="ige_s2_fallback_explore"):
+            activate(fallback[1].dataset)
+            st.rerun()
     product = st.session_state.get(PRODUCT_KEY)
     if not isinstance(product, PointProduct): return
     current = st.session_state.get(REQUEST_KEY) == identity
