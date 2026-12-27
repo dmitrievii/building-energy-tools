@@ -2731,14 +2731,14 @@ try{
    }
    await mode(p,'generate','en');
    f=await choose(p,'point_background','en','Wien',2761369);
-   await wait(p,p.getByRole('button',{name:cats.en['geographic.apply_coordinates'],exact:true}));
-   await p.getByRole('button',{name:cats.en['geographic.apply_coordinates'],exact:true}).click();
+
+
    await p.waitForFunction(()=>Math.abs(Number(document.querySelector('.st-key-ige_point_latitude input')?.value)-48.208)<.02&&Math.abs(Number(document.querySelector('.st-key-ige_point_longitude input')?.value)-16.373)<.02,{},{timeout:120000});
    await evidence(p,'generate-coordinates',width);
    const method=p.getByText(cats.en['provider.interpolation'],{exact:true}).filter({visible:true});
    await wait(p,method);await method.click();
    await choose(p,'point_interpolation','en','北京',1816670);
-   await p.getByRole('button',{name:cats.en['geographic.apply_coordinates'],exact:true}).click();
+
    await p.waitForFunction(()=>Math.abs(Number(document.querySelector('.st-key-ige_point_latitude input')?.value)-39.904)<.03&&Math.abs(Number(document.querySelector('.st-key-ige_point_longitude input')?.value)-116.407)<.03,{},{timeout:120000});
    await evidence(p,'interpolation-coordinates',width);
    await mode(p,'find','en');
