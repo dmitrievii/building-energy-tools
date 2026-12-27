@@ -15,6 +15,6 @@ class ProviderLocale(unittest.TestCase):
     def test_options_are_display_only(self):
         from pathlib import Path
         root=Path(__file__).resolve().parents[1]/"epw_climate_analyzer"
-        for name,key in (("engine_ui.py","ige_climate_task"),("engine_ui.py","ige_historical_method"),("future_selected_ui.py","ige_f1_calendar"),("future_selected_ui.py","ige_f1_nasa_source_mode"),("point_interpolation_ui.py","ige_s1_source")):
+        for name,key in (("engine_ui.py","ige_climate_task"),("engine_ui.py","ige_s2_historical_method"),("future_selected_ui.py","ige_f1_calendar"),("future_selected_ui.py","ige_f1_nasa_source_mode"),("point_interpolation_ui.py","ige_s1_source")):
             s=(root/name).read_text(encoding="utf-8")
             self.assertIn('key="'+key+'", format_func=lambda value: provider_text(st.session_state,value)',s)
