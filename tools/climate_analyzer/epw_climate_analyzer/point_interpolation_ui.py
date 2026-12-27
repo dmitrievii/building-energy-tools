@@ -21,16 +21,16 @@ ERROR_KEY = "ige_s1_error"
 ERROR_REQUEST_KEY = "ige_s1_failed_identity"
 
 
-def render_point_interpolation(st, *, automatic=False, activate=None, shared_inputs=None):
+def render_point_interpolation(st, *, automatic=False, activate=None, shared_inputs=None, source_override=None):
     locale=get_locale(st.session_state)
     def n(value,decimals=0,grouping=False):return format_number(value,locale=locale,decimals=decimals,grouping=grouping)
     def m(key,**fields):return provider_message(st.session_state,key,**fields)
     st.write(provider_text(st.session_state,"Select a point and its elevation. Four nearest complete eligible donor years provide temperature, pressure and moisture, with the frozen P8.2F height equations."))
-    source = "GeoSphere Austria — real station years" if automatic else st.selectbox(provider_text(st.session_state, "Interpolation inputs"), ["GeoSphere Austria — real station years", "Upload synchronous actual-year EPWs"], key="ige_s1_source", format_func=lambda value: provider_text(st.session_state,value))
+    source = source_override or ("GeoSphere Austria — real station years" if automatic else None) or st.selectbox(provider_text(st.session_state, "Interpolation inputs"), ["GeoSphere Austria — real station years", "Upload synchronous actual-year EPWs"], key="ige_s1_source", format_func=lambda value: provider_text(st.session_state,value))
     from .climate_maps import donor_markers, epw_markers, station_location_markers
     preview_uploads = st.file_uploader(provider_text(st.session_state, "Donor EPWs — same actual year and fixed UTC offset"), type=["epw"], accept_multiple_files=True, key="ige_s1_epws") if source.startswith("Upload") else []
     entries = [(file.name, file.getvalue()) for file in (preview_uploads or [])]
-    if source.startswith("GeoSphere"):
+    if source.startswith("GeoSphere") and shared_inputs is None:
         # Try once on entry. Rerenders and map edits must not repeatedly call a
         # failing provider. Successful metadata are cached across sessions.
         if "ige_s1_map_stations" not in st.session_state:
@@ -93,7 +93,7 @@ def render_point_interpolation(st, *, automatic=False, activate=None, shared_inp
     epws = [(file.name, file.getvalue()) for file in uploads]
     identity = {"request": request.to_dict() if request else None, "source": source,
                 "epws": [sha256(body).hexdigest() for name, body in epws], "actual_year_confirmed": confirmed,
-                "include_background": background}
+                "include_background": background, "automatic": automatic}
     ready = request is not None and (not source.startswith("Upload") or (len(epws) >= 4 and confirmed))
     if source.startswith("Upload") and not ready:
         st.caption(provider_text(st.session_state,"To enable Build, supply a site elevation, at least four donor EPWs and confirmation that they represent the same actual year."))
