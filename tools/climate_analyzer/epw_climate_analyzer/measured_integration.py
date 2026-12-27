@@ -179,7 +179,8 @@ def render_at_controls(st,adapter,row,activate,*,widget_prefix=""):
     state=st.session_state;sid=str(row.station_id);keys=at_keys(adapter,sid)
     label,_=swiss.labels(st)
     if not keys:st.warning(label[13]);return
-    key=localized_selectbox(st,state,label[0],keys,key=widget_prefix+"r235_at_"+sid+"_resolution",
+    resolution_col,a,b=st.columns(3)
+    key=localized_selectbox(resolution_col,state,label[0],keys,key=widget_prefix+"r235_at_"+sid+"_resolution",
         index=next((i for i,k in enumerate(keys) if k.resolution==Resolution.HOURLY),0),
         format_func=lambda k:calendar_ui.label(state,k.resolution.value))
     from .measured_service import qualification_receipts
@@ -205,7 +206,6 @@ def render_at_controls(st,adapter,row,activate,*,widget_prefix=""):
         default_start=max(low,(pd.Timestamp(high)-pd.DateOffset(years=1)).date())
     prefix=widget_prefix+"r235_at_"+sid+"_"+key.collection
     from .measured_session import date_control
-    a,b=st.columns(2)
     first=date_control(a,state,label[1],default_start,min_value=low,max_value=high,key=prefix+"_from")
     last=date_control(b,state,label[2],default_end,min_value=low,max_value=high,key=prefix+"_through")
     from .measured_variable_table import render_request_table,at_rows
