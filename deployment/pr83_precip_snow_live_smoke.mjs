@@ -118,8 +118,10 @@ async function selectStationByName(page,frame,stationName,stationId){
   assert.ok(clicked,'Provider station was not explicitly selected');
   await identity.waitFor({state:'visible',timeout:60000});
   assert.equal((await identity.innerText()).trim(),expected);
-  await frame.locator('.st-key-_r231_geosphere_station_receipt').getByText('ID: '+stationId,{exact:true}).waitFor({state:'visible',timeout:60000});
-  await frame.getByRole('heading',{name:stationName,exact:true}).filter({visible:true}).first().waitFor({state:'visible',timeout:60000});
+  // Station identity is asserted above against the exact provider ID.
+  // The compact metadata table replaces the former ID caption and name heading.
+  const receipt=frame.locator('.st-key-_r231_geosphere_station_receipt').filter({visible:true});
+  await receipt.locator('[data-testid="stDataFrame"]').waitFor({state:'visible',timeout:60000});
   await chooseNative(frame,'r235_at_'+stationId+'_resolution','10 min');
   // The exact station + collection-qualified table key proves resource
   // selection without requiring a technical caption in the public UI.
