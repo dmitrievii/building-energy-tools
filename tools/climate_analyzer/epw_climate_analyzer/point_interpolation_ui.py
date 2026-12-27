@@ -25,7 +25,6 @@ def render_point_interpolation(st):
     locale=get_locale(st.session_state)
     def n(value,decimals=0,grouping=False):return format_number(value,locale=locale,decimals=decimals,grouping=grouping)
     def m(key,**fields):return provider_message(st.session_state,key,**fields)
-    st.subheader(provider_text(st.session_state, "Interpolate a climate year to a point"))
     st.write(provider_text(st.session_state,"Select a point and its elevation. Four nearest complete eligible donor years provide temperature, pressure and moisture, with the frozen P8.2F height equations."))
     source = st.selectbox(provider_text(st.session_state, "Interpolation inputs"), ["GeoSphere Austria — real station years", "Upload synchronous actual-year EPWs"], key="ige_s1_source", format_func=lambda value: provider_text(st.session_state,value))
     from .climate_maps import donor_markers, epw_markers, station_location_markers
@@ -54,17 +53,17 @@ def render_point_interpolation(st):
         if ((prior.request.latitude, prior.request.longitude) == (st.session_state.get(LATITUDE), st.session_state.get(LONGITUDE))
                 and prior.request.elevation_m == st.session_state.get(HEIGHT)
                 and prior.request.elevation_reference == st.session_state.get(HEIGHT_REFERENCE)
-                and prior.request.utc_offset_minutes == 60*st.session_state.get("ige_s1_offset", 1)
-                and previous_identity.get("source") == source and prior.request.year == st.session_state.get("ige_s1_year", 2023)
+                and prior.request.utc_offset_minutes == 60*st.session_state.get("ige_s2_offset", 1)
+                and previous_identity.get("source") == source and prior.request.year == st.session_state.get("ige_s2_year", 2023)
                 and previous_identity.get("epws", []) == [sha256(body).hexdigest() for _, body in entries]):
             checked = donor_markers(prior.report["donor_admission"])
             checked_points = {(r["latitude"], r["longitude"]) for r in checked}
             sources = checked + [r for r in sources if (r["latitude"], r["longitude"]) not in checked_points]
-    lat, lon, height, reference = render_point_picker(st, purpose="interpolation", sources=sources)
+    lat, lon, height, reference = render_point_picker(st, purpose="historical", sources=sources)
     cols = st.columns(2)
-    year = cols[0].number_input(provider_text(st.session_state, "Source year"), 1901, 2025, 2023, step=1, key="ige_s1_year")
-    offset = cols[1].selectbox(provider_text(st.session_state, "Standard UTC offset [hours]"), list(range(-12, 13)), index=13, key="ige_s1_offset")
-    label = st.text_input(provider_text(st.session_state, "Point label"), "Selected point", max_chars=120, key="ige_s1_label")
+    year = cols[0].number_input(provider_text(st.session_state, "Historical year"), 2002, 2025, 2023, step=1, key="ige_s2_year")
+    offset = cols[1].selectbox(provider_text(st.session_state, "Standard UTC offset [hours]"), list(range(-12, 13)), index=13, key="ige_s2_offset")
+    label = st.text_input(provider_text(st.session_state, "Location label"), "Selected point", max_chars=120, key="ige_s2_label")
     uploads, confirmed = [], False
     if source.startswith("Upload"):
         uploads = preview_uploads or []
