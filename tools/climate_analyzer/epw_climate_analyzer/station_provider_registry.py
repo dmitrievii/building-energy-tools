@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from typing import Protocol, Iterable
 import math
+from hashlib import sha256
 from .engine.point_interpolation import PointRequest, PointDonor, distance_km, qualify_donor
 
 @dataclass(frozen=True)
@@ -47,13 +48,19 @@ def discover_candidates(request, providers):
 def acquire_candidates(request, candidates, census):
     """Bound acquisition; deduplicate admitted physical sites, not failed attempts."""
     donors, packets, seen = [], {}, set()
+    admitted_sites = []
     for _, row, provider in candidates[:20]:
-        if row.physical_id in seen:
+        if row.physical_id in seen or any(distance_km(row.latitude, row.longitude, lat, lon) < 0.25 and abs(row.elevation_m-z) < 30 for lat, lon, z in admitted_sites):
+            census.append((row.provider, row.station_id, 'POTENTIAL_DUPLICATE_PHYSICAL_SITE'))
             continue
         try:
             donor, packet = provider.acquire(row,request)
             if not isinstance(packet,bytes) or not packet:
                 raise ValueError("ORIGINAL_SOURCE_PACKET_REQUIRED")
+            if donor.source_sha256 != sha256(packet).hexdigest():
+                raise ValueError("SOURCE_PACKET_HASH_MISMATCH")
+            if distance_km(row.latitude, row.longitude, donor.location.latitude, donor.location.longitude) > 0.01 or abs(row.elevation_m-donor.location.elevation_m) > 1:
+                raise ValueError("DONOR_METADATA_IDENTITY_MISMATCH")
             admission = qualify_donor(request,donor)
         except Exception as exc:
             census.append((row.provider,row.station_id,"ACQUISITION_FAILED",str(exc)))
@@ -65,6 +72,7 @@ def acquire_candidates(request, candidates, census):
         packets[key] = packet
         donors.append(donor)
         seen.add(row.physical_id)
+        admitted_sites.append((row.latitude, row.longitude, row.elevation_m))
         if len(donors) == 4:
             break
     return donors, packets, census
