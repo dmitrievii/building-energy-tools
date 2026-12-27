@@ -2263,10 +2263,10 @@ def render_climate_catalogue_browser(catalog, *, namespace, on_download, action_
         )
         filtered_catalog = catalog_filter(filtered_catalog, choice)
 
-    # Dedicated render receipt: actual admitted records, not manifest metadata.
-    with st.container(key=keys["admission"]):
-        st.caption(m("catalog_visible",visible=number(len(filtered_catalog),locale),total=number(len(catalog),locale)))
     if filtered_catalog.empty:
+        # Dedicated render receipt: actual admitted records, not manifest metadata.
+        with st.container(key=keys["admission"]):
+            st.caption(m("catalog_visible",visible=number(len(filtered_catalog),locale),total=number(len(catalog),locale)))
         clear_file_selection(state, file_key)
         state.pop(group_key,None)
         state.pop("_ige_r231_map_"+namespace,None)
@@ -2282,6 +2282,9 @@ def render_climate_catalogue_browser(catalog, *, namespace, on_download, action_
     else:
         station_groups_all = _cached_grouped_station_catalog(map_cache_key, filtered_catalog)
     if station_groups_all.empty:
+        # Dedicated render receipt: actual admitted records, not manifest metadata.
+        with st.container(key=keys["admission"]):
+            st.caption(m("catalog_visible",visible=number(len(filtered_catalog),locale),total=number(len(catalog),locale)))
         clear_file_selection(state, file_key)
         state.pop(group_key,None)
         state.pop("_ige_r231_map_"+namespace,None)
@@ -2297,10 +2300,6 @@ def render_climate_catalogue_browser(catalog, *, namespace, on_download, action_
         id_column="station_group_id", epoch_key=map_view_epoch_key, selection_key=group_key)
     if exact_file is not None:
         state[file_key] = exact_file
-
-    if st.button(provider_text(st.session_state, "Reset map view to filtered stations"),key=keys["reset"]):
-        reset_navigation(state, namespace=namespace, epoch_key=map_view_epoch_key)
-        st.rerun()
 
     left, right = st.columns([2, 1])
     with left:
@@ -2329,6 +2328,14 @@ def render_climate_catalogue_browser(catalog, *, namespace, on_download, action_
                 ),
             )
             state[limit_key] = selectable_limit
+
+        if st.button(provider_text(st.session_state, "Reset map view to filtered stations"),key=keys["reset"]):
+            reset_navigation(state, namespace=namespace, epoch_key=map_view_epoch_key)
+            st.rerun()
+
+        # Dedicated render receipt: actual admitted records, not manifest metadata.
+        with st.container(key=keys["admission"]):
+            st.caption(m("catalog_visible",visible=number(len(filtered_catalog),locale),total=number(len(catalog),locale)))
 
     station_groups_for_map = station_groups_all
     if len(station_groups_for_map) > int(state.get(limit_key, 50000)):
