@@ -61,7 +61,7 @@ const client=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
 input.disabled=true;
 function send(type,data={}){window.parent.postMessage({isStreamlitMessage:true,type,...data},"*");}
 let lastHeight=-1;
-function height(){const h=Math.ceil(args?.compact?main.getBoundingClientRect().height:document.documentElement.scrollHeight);if(h!==lastHeight){lastHeight=h;send("streamlit:setFrameHeight",{height:h});}}
+function height(){const h=Math.ceil(main.getBoundingClientRect().height);if(h!==lastHeight){lastHeight=h;send("streamlit:setFrameHeight",{height:h});}}
 // Style reads are scheduled outside the draft/input handler. No parent DOM
 // writes, no extra component values or network request for data. A bounded
 // startup retry handles delayed sibling layout; normal updates are event-driven.
@@ -106,7 +106,7 @@ function syncNativeStyle(){
     if(!doc||doc.location.origin!==location.origin)return;
     const win=doc.defaultView;
     const row=frame.closest('[data-testid="stHorizontalBlock"]');
-    if(!row){retryNativeStyle();return;}
+    if(!row){main.dataset.styleSource="theme";return;}
     // Observe the row even before the reference widget has a usable box.
     // The old implementation installed observers only after success, so a
     // delayed sibling could leave the iframe on theme fallback indefinitely.
