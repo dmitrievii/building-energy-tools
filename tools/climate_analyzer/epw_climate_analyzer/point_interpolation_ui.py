@@ -21,7 +21,7 @@ ERROR_KEY = "ige_s1_error"
 ERROR_REQUEST_KEY = "ige_s1_failed_identity"
 
 
-def render_point_interpolation(st, *, automatic=False, activate=None):
+def render_point_interpolation(st, *, automatic=False, activate=None, shared_inputs=None):
     locale=get_locale(st.session_state)
     def n(value,decimals=0,grouping=False):return format_number(value,locale=locale,decimals=decimals,grouping=grouping)
     def m(key,**fields):return provider_message(st.session_state,key,**fields)
@@ -59,11 +59,14 @@ def render_point_interpolation(st, *, automatic=False, activate=None):
             checked = donor_markers(prior.report["donor_admission"])
             checked_points = {(r["latitude"], r["longitude"]) for r in checked}
             sources = checked + [r for r in sources if (r["latitude"], r["longitude"]) not in checked_points]
-    lat, lon, height, reference = render_point_picker(st, purpose="historical", sources=sources)
-    cols = st.columns(2)
-    year = cols[0].number_input(provider_text(st.session_state, "Historical year"), 2002, 2025, 2023, step=1, key="ige_s2_year")
-    offset = cols[1].selectbox(provider_text(st.session_state, "Standard UTC offset [hours]"), list(range(-12, 13)), index=13, key="ige_s2_offset")
-    label = st.text_input(provider_text(st.session_state, "Location label"), "Selected point", max_chars=120, key="ige_s2_label")
+    if shared_inputs is None:
+        lat, lon, height, reference = render_point_picker(st, purpose="historical", sources=sources)
+        cols = st.columns(2)
+        year = cols[0].number_input(provider_text(st.session_state, "Historical year"), 2002, 2025, 2023, step=1, key="ige_s2_year")
+        offset = cols[1].selectbox(provider_text(st.session_state, "Standard UTC offset [hours]"), list(range(-12, 13)), index=13, key="ige_s2_offset")
+        label = st.text_input(provider_text(st.session_state, "Location label"), "Selected point", max_chars=120, key="ige_s2_label")
+    else:
+        lat, lon, height, reference, year, offset, label = shared_inputs
     uploads, confirmed = [], False
     if source.startswith("Upload"):
         uploads = preview_uploads or []
