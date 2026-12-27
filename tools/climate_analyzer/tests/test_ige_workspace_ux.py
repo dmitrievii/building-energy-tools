@@ -132,6 +132,7 @@ class DisplayTests(unittest.TestCase):
             app = AppTest.from_file(APP, default_timeout=60).run()
             app.radio(key="climate_source_mode__i18n_en").set_value("Generate climate").run()
             assert app.session_state["climate_source_mode"] == "Generate climate"
+            app.selectbox(key="ige_s2_historical_method").set_value("Grid background").run()
             self.assertNotIn(picker.HEIGHT_REFERENCE, [x.key for x in app.text_input])
             app.button(key="ige_build_background").click().run()
             app.button(key="ige_explore").click().run()
