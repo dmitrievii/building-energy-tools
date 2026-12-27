@@ -123,11 +123,11 @@ def render_engine_source(activate) -> None:
         render_future_source(st, activate)
         return
     st.subheader(provider_text(st.session_state, "Generate a climate year"))
-    method = st.selectbox(provider_text(st.session_state, "Historical method"), ["Grid background", "Station / EPW interpolation"],
+    method = st.selectbox(provider_text(st.session_state, "Historical method"), ["Automatic", "Grid background", "Station / EPW interpolation"],
                       key="ige_s2_historical_method", format_func=lambda value: provider_text(st.session_state,value))
-    if method == "Station / EPW interpolation":
+    if method in ("Automatic", "Station / EPW interpolation"):
         from .point_interpolation_ui import render_point_interpolation
-        render_point_interpolation(st)
+        render_point_interpolation(st, automatic=method == "Automatic", activate=activate)
         return
 
     st.info(provider_text(st.session_state, "Source: ERA5-derived grid data via Open-Meteo, with NASA POWER longwave radiation. This is not station interpolation or a measured station year. For observations, select GeoSphere Austria."))
