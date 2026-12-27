@@ -383,28 +383,19 @@ def render(st,rows,prefix,*,archive_quality=False,availability=None,source_detai
     state[qkey]=[q for q in state.get(qkey,()) if q in valid_groups]
     with st.container(key=key+"__i18n_"+locale):
         al=AVAIL_TEXT.get(locale,AVAIL_TEXT["en"])
-        # Optional details are accessible without inserting qualification
-        # prose into every normal request or variable row.
-        with st.popover(DETAILS.get(locale,DETAILS["en"])):
-            for detail in source_details:st.caption(detail)
-            st.caption(l[16])
-            if archive_quality:st.caption(l[17])
-            if availability is not None:st.caption(al[1])
         hide=True
         if outside:
             hide=st.checkbox(al[0],value=True,key=prefix+"_hide_outside")
-        with st.container(horizontal=True, gap="small"):
-            st.button(l[8],key=prefix+"_all_vars",on_click=_set,args=(state,key,[r.code for r in eligible]))
-            st.button(l[9],key=prefix+"_clear_vars",on_click=_set,args=(state,key,[]))
-            st.button(l[10],key=prefix+"_all_qc",on_click=_set,args=(state,qkey,[r.quality for r in rows if r.code in selected and r.quality]),disabled=not any(r.code in selected and r.quality for r in rows))
-            st.button(l[11],key=prefix+"_clear_qc",on_click=_set,args=(state,qkey,[]),disabled=not state[qkey])
-        search=st.text_input(l[6],key=prefix+"_var_search",placeholder=l[6]).strip().casefold()
+        search_col,all_col,clear_col=st.columns([4,1,1],vertical_alignment="bottom")
+        search=search_col.text_input(l[6],key=prefix+"_var_search",placeholder=l[6],label_visibility="collapsed").strip().casefold()
+        all_col.button(l[8],key=prefix+"_all_vars",on_click=_set,args=(state,key,[r.code for r in eligible]))
+        clear_col.button(l[9],key=prefix+"_clear_vars",on_click=_set,args=(state,key,[]))
         matches=[r for r in rows if (not hide or r.code not in outside) and (not search or search in " ".join((r.code,r.unit,name(r,locale),r.description,stat(r,locale))).casefold())]
         matches.sort(key=lambda r:(0 if search and r.code.casefold()==search else 1,))
         pages=max(1,(len(matches)+PAGE_SIZE-1)//PAGE_SIZE)
         pgkey=prefix+"_var_page"
         if not 1<=state.get(pgkey,1)<=pages:state[pgkey]=1
-        page=st.number_input(l[7],min_value=1,max_value=pages,step=1,key=pgkey,disabled=pages==1)
+        page=int(state.get(pgkey,1)) if pages>1 else 1
         st.html(TABLE_STYLE)
         with st.container(key=prefix+"_r237_responsive_grid"):
             widths=[.8,3.8,1.65,1.0,2.1,1.35]
@@ -429,6 +420,19 @@ def render(st,rows,prefix,*,archive_quality=False,availability=None,source_detai
                         _checkbox(f,state,qkey,r.quality,prefix+"_q_"+token,
                                   disabled=r.code not in selected,help=r.quality_label or r.quality)
                     else:f.caption("—",help=l[14])
+        if pages>1:
+            st.number_input(l[7],min_value=1,max_value=pages,step=1,key=pgkey)
+        with st.expander(DETAILS.get(locale,DETAILS["en"]),expanded=False):
+            for detail in source_details:st.caption(detail)
+            st.caption(l[16])
+            if archive_quality:st.caption(l[17])
+            if availability is not None:st.caption(al[1])
+            if any(r.code in selected and r.quality for r in rows) or state[qkey]:
+                with st.container(horizontal=True,gap="small"):
+                    if any(r.code in selected and r.quality for r in rows):
+                        st.button(l[10],key=prefix+"_all_qc",on_click=_set,args=(state,qkey,[r.quality for r in rows if r.code in selected and r.quality]))
+                    if state[qkey]:
+                        st.button(l[11],key=prefix+"_clear_qc",on_click=_set,args=(state,qkey,[]))
         selected,flags=admitted(eligible,state[key],state[qkey])
         st.caption(f"{l[12]}: {len(selected)} / {len(rows)} · {l[13]}: {len(flags)}")
         if any(os.environ.get(k) for k in ("IGE_R235HF1_BROWSER","IGE_R235_BROWSER_COUNTRY","IGE_R235A_BROWSER","IGE_R235C_BROWSER","IGE_R233C3_BROWSER","IGE_R235Q_CLOUD_BROWSER")):
