@@ -68,12 +68,28 @@ def _keys(adapter,station_id):
                  and any(s.key.native_id==station_id for s in adapter.stations(key)))
 
 def render_details(st,station_id,station_row):
-    st.markdown("#### "+str(station_row["name"]))
+    render_station_metadata_table(st,station_row,"DEU","Deutscher Wetterdienst (DWD)",station_id=station_id)
+
+
+def render_station_metadata_table(st,row,country,provider,*,station_id=None,extra=()):
+    from .i18n.provider import provider_text
+    from .i18n.extended_surface import table_display
+    def value(key):
+        v=row.get(key)
+        return "—" if v is None or pd.isna(v) or str(v).strip()=="" else str(v)
+    def numeric(key,fmt,suffix=""):
+        v=row.get(key)
+        return "—" if v is None or pd.isna(v) else format(float(v),fmt)+suffix
+    fields=[
+        ("Name",value("name")),("Station ID",str(station_id) if station_id is not None else value("station_id")),
+        ("Country",country),("Provider",provider),("Latitude",numeric("latitude",".5f")),
+        ("Longitude",numeric("longitude",".5f")),("Elevation",numeric("elevation_m",".0f"," m")),
+        ("Valid from",value("valid_from")),("Valid to",value("valid_to")),
+    ]+list(extra)
+    st.markdown(provider_text(st.session_state,"#### Selected station"))
     with st.container(key="_r231_geosphere_station_receipt"):
-        st.caption("ID: "+station_id)
-    st.caption("DEU · Deutscher Wetterdienst (DWD)")
-    st.caption(f'{station_row["latitude"]:.5f}, {station_row["longitude"]:.5f}')
-    st.caption(str(station_row["valid_from"])+" … "+str(station_row["valid_to"]))
+        st.dataframe(table_display(st.session_state,pd.DataFrame(fields,columns=["Field","Value"]),
+            label_columns=("Field",)),hide_index=True,use_container_width=True)
 
 def _resolve_dates(key,first,last):
     if last<first:
