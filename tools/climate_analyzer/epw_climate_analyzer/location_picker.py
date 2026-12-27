@@ -150,7 +150,7 @@ def resolve_point_elevation(state: MutableMapping) -> None:
         state["ige_point_elevation_lookup"] = {"point": point, "error": str(exc)}
 
 
-def render_point_picker(st, *, purpose: str = "background", sources: tuple | list = ()) -> tuple[float, float, float | None, str]:
+def render_point_picker(st, *, purpose: str = "background", sources: tuple | list = (), interpolation: bool = False) -> tuple[float, float, float | None, str]:
     initialize_point(st.session_state)
     from .unified_climate_search import render_unified_search
     from .i18n.locale import get_locale
@@ -186,7 +186,7 @@ def render_point_picker(st, *, purpose: str = "background", sources: tuple | lis
             st.caption(provider_text(st.session_state, "Automatic elevation is unavailable. Enter the height manually; no height has been assumed."))
         st.button(provider_text(st.session_state, "Restore automatic elevation"), key="ige_point_auto_elevation",
                   on_click=lambda: reset_elevation(st.session_state))
-        if purpose == "interpolation":
+        if interpolation or purpose == "interpolation":
             st.info(provider_text(st.session_state,"This elevation is used in temperature, moisture and pressure corrections. Terrain-model and sensor-height differences remain uncertain; local inversions are not resolved."))
         else:
             st.info(provider_text(st.session_state,"Site elevation is recorded with the request. This background route does not apply a local height correction; the EPW keeps the source grid location and height."))
