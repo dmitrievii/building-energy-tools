@@ -109,13 +109,16 @@ def render_point_interpolation(st, *, automatic=False, activate=None, shared_inp
                     status.update(label=display); detail.write(display)
                 product = run_point_product(request, mode="EPW" if source.startswith("Upload") else "GEOSPHERE",
                     epws=epws, actual_year_confirmed=confirmed, include_background=background, progress=progress)
+                fallback = None
                 if automatic and product.report.get("EPW_status") == "BLOCKED_INCOMPLETE_THERMODYNAMIC_POINT_YEAR":
                     from .engine_application import run_historical_product
                     fallback = run_historical_product(request.background_request(), use_saved_pilot=False, progress=progress)
-                    st.session_state["ige_s2_grid_fallback"] = (identity, fallback, product)
-                else:
-                    st.session_state.pop("ige_s2_grid_fallback", None)
                 status.update(label=provider_text(st.session_state,"Point-year calculation and source report completed"), state="complete", expanded=False)
+            # Publish only after all requested generation steps succeed.
+            if fallback is not None:
+                st.session_state["ige_s2_grid_fallback"] = (identity, fallback, product)
+            else:
+                st.session_state.pop("ige_s2_grid_fallback", None)
             st.session_state[PRODUCT_KEY] = product
             st.session_state[REQUEST_KEY] = identity
             st.rerun()
@@ -127,10 +130,12 @@ def render_point_interpolation(st, *, automatic=False, activate=None, shared_inp
         st.error(m("request_failed",request=provider_text(st.session_state,"Current request" if current_error else "Previous request"),reason=st.session_state[ERROR_KEY]))
     fallback = st.session_state.get("ige_s2_grid_fallback")
     if automatic and fallback and fallback[0] == identity:
-        from .engine_ui import _downloads
+        from .engine_ui import _downloads, PRODUCT_KEY as ENGINE_PRODUCT_KEY, REQUEST_KEY as ENGINE_REQUEST_KEY
         st.warning("Automatic method: insufficient admitted station donors. Grid background used instead.")
         _downloads(st, fallback[1])
         if activate is not None and st.button("Explore this generated climate", key="ige_s2_fallback_explore"):
+            st.session_state[ENGINE_PRODUCT_KEY] = fallback[1]
+            st.session_state[ENGINE_REQUEST_KEY] = fallback[2].request.background_request().to_dict()
             activate(fallback[1].dataset)
             st.rerun()
     product = st.session_state.get(PRODUCT_KEY)
