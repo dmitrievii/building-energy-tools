@@ -122,6 +122,37 @@ def download(url):
     raise RuntimeError("F1_SOURCE_UNAVAILABLE "+url+" "+str(errors))
 
 
+def pooled_download(pool, url):
+    """Thread-safe connection pool, bounded original response bytes."""
+    import urllib3
+    errors = []
+    for attempt in range(3):
+        response = None
+        try:
+            response = pool.request("GET", url, preload_content=False, retries=False,
+                redirect=False, timeout=urllib3.Timeout(connect=15, read=45),
+                headers={"User-Agent": "IGE-F1-source-admission"})
+            if response.status in (408, 429, 500, 502, 503, 504):
+                errors.append(f"HTTP {response.status}")
+            elif response.status != 200:
+                raise RuntimeError(f"F1_SOURCE_UNAVAILABLE HTTP {response.status} {url}")
+            else:
+                body = response.read(2*1024**2+1, decode_content=True)
+                if not body or len(body) > 2*1024**2:
+                    raise ValueError("F1_SOURCE_RESPONSE_SIZE_OR_STATUS")
+                return body
+        except (urllib3.exceptions.HTTPError, OSError) as exc:
+            errors.append(str(exc))
+        finally:
+            if response is not None:
+                if not response.isclosed():
+                    response.close()
+                response.release_conn()
+        if attempt < 2:
+            time.sleep(2**(attempt+1)+random.uniform(0, 1))
+    raise RuntimeError("F1_SOURCE_UNAVAILABLE "+url+" "+repr(errors))
+
+
 def _noleap_serial(year, month=1, day=1):
     return 365*year+sum((31,28,31,30,31,30,31,31,30,31,30,31)[:month-1])+day-1
 
@@ -182,7 +213,14 @@ def acquire_nex(request, *, checkpoint=None, progress=lambda message: None, fetc
     from ..geosphere_station_year import _zip
     if cache is None and (fetch is None or checkpoint is not None):
         cache = OriginalSourceCache(checkpoint, entry_limit=2*1024**2)
-    fetch = fetch or download
+    if fetch is None:
+        import urllib3
+        pool = urllib3.PoolManager(num_pools=1, maxsize=4, block=True)
+        try:
+            return acquire_nex(request, checkpoint=checkpoint, progress=progress,
+                               fetch=lambda url: pooled_download(pool, url), cache=cache)
+        finally:
+            pool.clear()
     def response(url, validate):
         saved = cache.get(url) if cache is not None else None
         if saved is not None:
