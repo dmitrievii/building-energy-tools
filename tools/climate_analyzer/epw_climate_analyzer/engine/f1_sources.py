@@ -15,6 +15,7 @@ import json
 import math
 from pathlib import Path
 import re
+import random
 import time
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -114,10 +115,10 @@ def download(url):
             if exc.code not in (408, 429, 500, 502, 503, 504):
                 raise
             errors.append(type(exc).__name__+": "+str(exc))
-            if attempt < 2: time.sleep(1+attempt)
+            if attempt < 2: time.sleep(2**(attempt+1)+random.uniform(0, 1))
         except (URLError, TimeoutError, ConnectionError, OSError) as exc:
             errors.append(type(exc).__name__+": "+str(exc))
-            if attempt < 2: time.sleep(1+attempt)
+            if attempt < 2: time.sleep(2**(attempt+1)+random.uniform(0, 1))
     raise RuntimeError("F1_SOURCE_UNAVAILABLE "+url+" "+str(errors))
 
 
@@ -220,16 +221,28 @@ def acquire_nex(request, *, checkpoint=None, progress=lambda message: None, fetc
         _, _, metadata = decode_point(body, var, year, request)
         return name, body, {"file": name, "url": url, "scenario": scenario, "year": year, "variable": var,
             "sha256": sha256(body).hexdigest(), "bytes": len(body), "kind": "subset", **metadata, **info}
+    failures = {}
+    completed = 0
     with ThreadPoolExecutor(max_workers=4) as pool:
-        futures = [pool.submit(worker, job) for job in request.jobs]
-        try:
-            for i, future in enumerate(as_completed(futures), 1):
-                name, body, receipt = future.result(); files[name] = body; receipts.append(receipt)
-                if sum(len(b) for b in files.values()) > MAX_PACKET: raise ValueError("F1_NEX_PACKET_BUDGET")
-                progress(f"NASA point source {i}/{len(futures)}: {name}")
-        except Exception:
-            for future in futures: future.cancel()
-            raise
+        futures = {pool.submit(worker, job): job for job in request.jobs}
+        for future in as_completed(futures):
+            job = futures[future]
+            try:
+                name, body, receipt = future.result()
+            except (RuntimeError, HTTPError, URLError, TimeoutError, OSError) as exc:
+                failures[job] = str(exc)
+                progress(f"NASA source deferred: {job}; remaining sources continue")
+                continue
+            files[name] = body
+            receipts.append(receipt)
+            completed += 1
+            if sum(len(b) for b in files.values()) > MAX_PACKET:
+                raise ValueError("F1_NEX_PACKET_BUDGET")
+            progress(f"NASA point source {completed}/{len(futures)}: {name}")
+    if failures:
+        raise RuntimeError(f"F1_SOURCE_UNAVAILABLE: {len(failures)} missing subsets; "
+                           f"{completed} completed; Retry reuses admitted cache entries. "
+                           + repr(failures))
     files["manifest.json"] = json_bytes({"schema": SCHEMA, "request": request.to_dict(),
         "receipts": sorted(receipts, key=lambda row: row["file"]), "captured_at_utc": datetime.now(timezone.utc).isoformat()})
     return _zip(files)
