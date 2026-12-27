@@ -191,6 +191,18 @@ class S1UITests(unittest.TestCase):
             self.assertEqual(len(app.download_button), 3)
             self.assertTrue(any("source timeout" in e.value for e in app.error))
 
+    def test_epw_upload_preflight(self):
+        from epw_climate_analyzer.point_interpolation_ui import epw_upload_ready
+        from epw_climate_analyzer.point_interpolation import MAX_EPW_BYTES
+        files = [(f"{i}.epw", bytes([i])) for i in range(1, 5)]
+        self.assertTrue(epw_upload_ready(files, True))
+        self.assertFalse(epw_upload_ready(files, False))
+        self.assertFalse(epw_upload_ready(files[:3], True))
+        self.assertFalse(epw_upload_ready([("copy.epw", b"x")]*4, True))
+        self.assertFalse(epw_upload_ready(files+[("empty.epw", b"")], True))
+        self.assertFalse(epw_upload_ready(files+[("large.epw", b"x"*(MAX_EPW_BYTES+1))], True))
+        self.assertFalse(epw_upload_ready(files*6, True))
+
     def test_upload_mode_needs_four_files_and_actual_year_confirmation(self):
         with patch("epw_climate_analyzer.point_interpolation_ui.run_point_product") as run:
             app = self.ready(self.app())

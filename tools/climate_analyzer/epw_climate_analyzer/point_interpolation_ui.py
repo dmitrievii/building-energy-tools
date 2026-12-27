@@ -12,13 +12,21 @@ import pandas as pd
 
 from .engine.point_interpolation import PointRequest, T, P, RH
 from .location_picker import render_point_picker
-from .point_interpolation import PointProduct, run_point_product
+from .point_interpolation import PointProduct, run_point_product, MAX_EPW_BYTES, MAX_INPUT_BYTES
 from .station_coverage import coverage_messages
 
 PRODUCT_KEY = "ige_s1_point_product"
 REQUEST_KEY = "ige_s1_completed_identity"
 ERROR_KEY = "ige_s1_error"
 ERROR_REQUEST_KEY = "ige_s1_failed_identity"
+
+
+def epw_upload_ready(entries, confirmed):
+    """Cheap preflight only; full chronology and physical admission stay in the service."""
+    return (confirmed is True and 4 <= len(entries) <= 20
+            and all(0 < len(body) <= MAX_EPW_BYTES for _, body in entries)
+            and sum(len(body) for _, body in entries) <= MAX_INPUT_BYTES
+            and len({sha256(body).digest() for _, body in entries}) >= 4)
 
 
 def render_point_interpolation(st, *, automatic=False, activate=None, shared_inputs=None, source_override=None):
@@ -91,11 +99,11 @@ def render_point_interpolation(st, *, automatic=False, activate=None, shared_inp
             st.caption(provider_text(st.session_state,"A site elevation is required to enable interpolation; automatic lookup or manual entry supplies it."))
         else:
             st.warning(m("point_invalid",reason=exc))
-    epws = [(file.name, file.getvalue()) for file in uploads]
+    epws = entries if source.startswith("Upload") else []
     identity = {"request": request.to_dict() if request else None, "source": source,
                 "epws": [sha256(body).hexdigest() for name, body in epws], "actual_year_confirmed": confirmed,
                 "include_background": background, "automatic": automatic}
-    ready = request is not None and (not source.startswith("Upload") or (len(epws) >= 4 and confirmed))
+    ready = request is not None and (not source.startswith("Upload") or epw_upload_ready(epws, confirmed))
     if source.startswith("Upload") and not ready:
         st.caption(provider_text(st.session_state,"To enable Build, supply a site elevation, at least four donor EPWs and confirmation that they represent the same actual year."))
     st.caption(provider_text(st.session_state,"Station locations and terrain height load automatically. Build requests the weather and checks donor-year completeness. Independent local accuracy and production readiness are not qualified."))
