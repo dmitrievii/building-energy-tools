@@ -208,17 +208,12 @@ def prefix(network,station):
     return f"r233c3_{network}_{station}"
 
 def render_details(st,bundle,row):
-    n=NETWORKS[bundle["network"]];sid=str(row.station_id)
+    from .dwd_universal_ui import render_station_metadata_table
+    n=NETWORKS[bundle["network"]]
     label,res_names=labels(st)
-    st.markdown("#### "+str(row["name"]))
-    with st.container(key="_r231_geosphere_station_receipt"):
-        st.caption("ID: "+sid)
-    with st.container(key="_r233c3_station_identity"):
-        st.caption(n.dataset_key+":"+sid)
-    st.caption("CHE · MeteoSwiss — "+n.label)
-    st.caption(f"{row.latitude:.5f}, {row.longitude:.5f}")
-    st.caption(label[15]+": "+", ".join(res_names[r] for r in row.native_resolutions))
-    st.caption(n.series_kind+" · "+n.calendar)
+    render_station_metadata_table(st,row,"CHE","MeteoSwiss — "+n.label,extra=[
+        (label[15],", ".join(res_names[r] for r in row.native_resolutions)),
+        ("Dataset",n.series_kind+" · "+n.calendar)])
 
 def render_controls(st,bundle,row,activate,*,widget_prefix=""):
     n=NETWORKS[bundle["network"]];sid=str(row.station_id)
