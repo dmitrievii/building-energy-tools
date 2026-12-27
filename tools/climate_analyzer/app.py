@@ -2336,9 +2336,6 @@ def render_climate_catalogue_browser(catalog, *, namespace, on_download, action_
 
     left, right = st.columns([2, 1])
     with left:
-        st.caption(
-            m("catalog_map_note",zoom=str(int(state.get(zoom_key,8))))
-        )
         marker_payload = _cached_station_marker_payload(map_cache_key, station_groups_for_map) if not station_groups_for_map.empty else []
         from epw_climate_analyzer.station_highlight import commit_station_map_click
         map_view_epoch = int(state.get(map_view_epoch_key,0))
