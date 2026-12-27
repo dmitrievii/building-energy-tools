@@ -46,7 +46,7 @@ class F1UITests(unittest.TestCase):
         with patch("epw_climate_analyzer.future_selected_ui.run_selected_future") as run:
             app=self.app()
             self.assertTrue(app.button(key="ige_f1_build").disabled)
-            self.assertEqual(len(app.selectbox(key="ige_f1_base_choice").options),2)
+            self.assertEqual(len(app.selectbox(key="ige_f1_base_choice").options),1)
             app.run();run.assert_not_called()
 
     def test_completed_background_supplies_identity_without_fixed_city_choices(self):
@@ -55,8 +55,7 @@ class F1UITests(unittest.TestCase):
             self.assertFalse(app.button(key="ige_f1_build").disabled)
             self.assertEqual(app.selectbox(key="ige_f1_reference_mode").value,"Same-chain multi-year background reference")
             self.assertEqual(app.selectbox(key="ige_f1_base_choice").value,self.historical.report["engine_EPW_sha256"])
-            app.number_input(key="ige_f1_future_first").set_value(2050).run()
-            app.number_input(key="ige_f1_future_last").set_value(2069).run()
+            app.number_input(key="ige_f22_target_year").set_value(2060).run()
             run.assert_not_called()
 
     def test_real_station_point_offers_automatic_reference_without_manual_epw(self):
