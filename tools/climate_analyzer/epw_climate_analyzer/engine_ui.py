@@ -130,6 +130,14 @@ def render_engine_source(activate) -> None:
     from .location_picker import LATITUDE, LONGITUDE
     same_point = isinstance(previous, EngineProduct) and previous.report.get("source_geometry", {}).get("requested_point") == [st.session_state.get(LATITUDE), st.session_state.get(LONGITUDE)]
     sources = grid_markers(previous.report) if same_point and previous.report.get("calendar_mode") == "historical" else []
+    if method != "Grid background":
+        from .point_interpolation_ui import PRODUCT_KEY as POINT_PRODUCT_KEY
+        from .climate_maps import donor_markers
+        prior_point = st.session_state.get(POINT_PRODUCT_KEY)
+        sources = []
+        if prior_point is not None and (prior_point.request.latitude, prior_point.request.longitude) == (
+                st.session_state.get(LATITUDE), st.session_state.get(LONGITUDE)):
+            sources = donor_markers(prior_point.report.get("donor_admission", []))
     lat, lon, height, height_reference = render_point_picker(st, purpose="historical", sources=sources)
     left, right = st.columns(2)
     year = left.number_input(provider_text(st.session_state, "Historical year"), 2002, 2025, 2023, step=1, key="ige_s2_year")
@@ -152,7 +160,7 @@ def render_engine_source(activate) -> None:
     except ValueError as exc:
         st.warning(str(exc))
     st.caption(provider_text(st.session_state,"Build sends the selected coordinates and year to Open-Meteo and NASA POWER. Site elevation is retained locally in the request record."))
-    if st.button(provider_text(st.session_state, "Check data and build EPW"), type="primary", key="ige_build_background", disabled=request is None):
+    if st.button(provider_text(st.session_state, "Generate climate year"), type="primary", key="ige_build_background", disabled=request is None):
         st.session_state.pop(ERROR_KEY, None)
         st.session_state.pop(ERROR_REQUEST_KEY, None)
         try:
