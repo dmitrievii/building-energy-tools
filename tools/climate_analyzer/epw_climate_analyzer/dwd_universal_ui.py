@@ -168,7 +168,8 @@ def render_controls(st,adapter,station_id,activate,*,widget_prefix=""):
     if not keys:
         st.warning("No DWD collection available.")
         return
-    key=localized_selectbox(st,state,labels[0],keys,key=widget_prefix+"r234d_"+station_id+"_resolution",
+    resolution_col,a,b=st.columns(3)
+    key=localized_selectbox(resolution_col,state,labels[0],keys,key=widget_prefix+"r234d_"+station_id+"_resolution",
         index=keys.index(COLLECTIONS[1]) if COLLECTIONS[1] in keys else 0,format_func=names.get)
     station=StationKey(key,station_id)
     coverage=adapter.coverage(station)
@@ -178,7 +179,6 @@ def render_controls(st,adapter,station_id,activate,*,widget_prefix=""):
     default_start=max(low,(pd.Timestamp(high)-pd.DateOffset(years=30 if key.resolution==Resolution.ANNUAL else 1)).date())
     prefix=widget_prefix+"r234d_"+station_id+"_"+key.collection
     from .measured_session import date_control
-    a,b=st.columns(2)
     first=date_control(a,state,labels[1],default_start,min_value=low,max_value=high,key=prefix+"_from")
     last=date_control(b,state,labels[2],high,min_value=low,max_value=high,key=prefix+"_through")
     try:
@@ -186,7 +186,6 @@ def render_controls(st,adapter,station_id,activate,*,widget_prefix=""):
     except ValueError as exc:
         st.error(str(exc))
         return
-    st.caption(start.date().isoformat()+" → "+(stop-pd.Timedelta(days=1)).date().isoformat())
     variables={v.native_id:v for v in adapter.variables(station)}
     from .measured_variable_table import render_request_table,dwd_rows
     from .measured_parameter_order import dwd_availability
