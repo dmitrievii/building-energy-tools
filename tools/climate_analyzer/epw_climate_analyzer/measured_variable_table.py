@@ -327,9 +327,9 @@ TABLE_STYLE = """
 }
 [class*="st-key-"][class*="_r237_responsive_grid"] [data-testid="stHorizontalBlock"] {
     display: grid !important;
-    grid-template-columns: minmax(0,.8fr) minmax(0,3.8fr) minmax(0,1.65fr)
-                           minmax(0,1fr) minmax(0,2.1fr) minmax(0,1.35fr);
-    gap: 1rem; width: 100%; min-width: 880px; align-items: center;
+    grid-template-columns: minmax(0,.55fr) minmax(0,5.1fr) minmax(0,2fr)
+                           minmax(0,.55fr) minmax(0,1.55fr) minmax(0,.85fr);
+    gap: .55rem; width: 100%; min-width: 820px; align-items: center;
 }
 [class*="st-key-"][class*="_r237_responsive_grid"] [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
     width: auto !important; min-width: 0 !important; max-width: none !important;
@@ -337,6 +337,12 @@ TABLE_STYLE = """
 }
 [class*="st-key-"][class*="_r237_responsive_grid"] [data-testid="stMarkdownContainer"] {
     overflow-wrap: anywhere;
+}
+[class*="st-key-"][class*="_r237_responsive_grid"] [data-testid="stMarkdownContainer"] p {
+    font-size: .9rem; line-height: 1.35; margin-bottom: 0;
+}
+[class*="st-key-"][class*="_r237_responsive_grid"] [data-testid="stVerticalBlock"] {
+    gap: .35rem;
 }
 </style>
 """
@@ -398,7 +404,7 @@ def render(st,rows,prefix,*,archive_quality=False,availability=None,source_detai
         page=int(state.get(pgkey,1)) if pages>1 else 1
         st.html(TABLE_STYLE)
         with st.container(key=prefix+"_r237_responsive_grid"):
-            widths=[.8,3.8,1.65,1.0,2.1,1.35]
+            widths=[.55,5.1,2.0,.55,1.55,.85]
             for i,(area,heading) in enumerate(zip(st.columns(widths),l[:6])):
                 area.markdown("**"+heading+"**",help=l[16] if i==5 else al[1] if i==1 and availability is not None else None)
             for r in matches[(page-1)*PAGE_SIZE:page*PAGE_SIZE]:
