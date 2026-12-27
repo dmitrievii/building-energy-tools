@@ -71,7 +71,7 @@ def test_daily_product_native_and_chart_contract(p):
             assert cov["numeric"]==0 and cov["native_text"]==2
         else:
             assert policy.heatmap_dimensions()==("Year",)
-            assert "Histogram" in policy.charts and policy.periods==("Native",)
+            assert "Histogram" in policy.charts and policy.periods==(("Native","Monthly","Annual") if f.statistic in ("mean","provider_mean","min","max","sum") and "direction" not in f.quantity else ("Native",))
             assert f.values.iloc[1]==pytest.approx(2*spec.factor)
         with pytest.raises(ValueError):science.exact_hourly(f)
         assert len(normalized_export(x,f))>0

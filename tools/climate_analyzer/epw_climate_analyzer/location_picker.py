@@ -152,13 +152,22 @@ def resolve_point_elevation(state: MutableMapping) -> None:
 
 def render_point_picker(st, *, purpose: str = "background", sources: tuple | list = ()) -> tuple[float, float, float | None, str]:
     initialize_point(st.session_state)
-    from .geographic_ui import render_geographic_search
-    geographic_target = render_geographic_search(st, namespace=f"point_{purpose}")
-    from .geographic_provider_ui import msg
-    if geographic_target is not None:
-        if st.button(msg(st,"apply_coordinates"),key=f"ige_geographic_apply_{purpose}"):
-            apply_geographic_point(st.session_state,geographic_target)
-        st.caption(msg(st,"apply_note"))
+    from .unified_climate_search import render_unified_search
+    from .i18n.locale import get_locale
+    from .i18n.translator import tr
+    state = st.session_state
+    target = render_unified_search(st.container(), state, None,
+        namespace=f"point_{purpose}", heading=tr("geographic.heading", locale=get_locale(state)),
+        point_only=True)
+    revision_key = f"_ige_point_applied_search_{purpose}"
+    if target and target["kind"] == "place":
+        token = (target["id"], target.get("revision"))
+        if state.get(revision_key) != token:
+            state[LATITUDE], state[LONGITUDE] = _coordinates(target["latitude"], target["longitude"])
+            coordinates_edited(state)
+            state[revision_key] = token
+    else:
+        state.pop(revision_key, None)
     resolve_point_elevation(st.session_state)
     left, right = st.columns([2, 1])
     # Render the widgets before the component, so map callbacks can update their

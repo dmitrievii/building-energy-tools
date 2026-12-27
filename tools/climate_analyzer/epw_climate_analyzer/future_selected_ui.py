@@ -47,7 +47,10 @@ def render_future_source(st, activate):
     st.subheader(provider_text(st.session_state, "Future climate from a selected base"))
     st.write(provider_text(st.session_state, "Choose a complete annual weather pattern and its local climate reference. NASA monthly climate changes are applied to that reference while retaining the selected pattern's event sequence."))
     bases = _session_bases(st)
-    choices = list(bases)+["ACTIVE_EPW", "UPLOAD_EPW"]
+    active = st.session_state.get("active_climate_file")
+    choices = (["ACTIVE_EPW"] if active is not None else []) + list(bases) + ["UPLOAD_EPW"]
+    if st.session_state.get("ige_f1_base_choice") not in choices:
+        st.session_state.pop("ige_f1_base_choice", None)
     def label(key):
         if key == "ACTIVE_EPW": return provider_text(st.session_state,"Currently loaded / found EPW")
         if key == "UPLOAD_EPW": return provider_text(st.session_state,"Upload a base EPW")
@@ -114,11 +117,13 @@ def render_future_source(st, activate):
         st.write(provider_text(st.session_state,"SSP1-2.6: sustainability with low emissions. SSP2-4.5: an intermediate pathway. SSP3-7.0: regional rivalry with high emissions. SSP5-8.5: fossil-fuel-intensive development with very high emissions. These are alternative conditional futures; none is assigned a probability here."))
         st.write(provider_text(st.session_state,"The number indicates approximate radiative forcing by 2100 relative to pre-industrial conditions. Local warming depends on model, location and period. SSP1-1.9 and other CMIP6 experiments are not part of the four-scenario NEX product used here."))
         st.caption(provider_text(st.session_state,"NASA source documentation: https://www.nasa.gov/ames/earth-science/nasa-earth-exchange-nex/gddp/downscaled-climate-projections-nex-gddp-cmip6/"))
-    c = st.columns(4)
+    target = int(st.number_input(provider_text(st.session_state, "Target year"), 2024, 2091, 2050, key="ige_f22_target_year"))
+    advanced = st.expander(provider_text(st.session_state, "Advanced settings"), expanded=False)
+    c = advanced.columns(2)
     r0 = int(c[0].number_input(provider_text(st.session_state, "Reference first year"), 1950, 2025, 2002, key="ige_f1_ref_first"))
     r1 = int(c[1].number_input(provider_text(st.session_state, "Reference last year"), 1950, 2025, 2014, key="ige_f1_ref_last"))
-    f0 = int(c[2].number_input(provider_text(st.session_state, "Future first year"), 2015, 2100, 2040, key="ige_f1_future_first"))
-    f1 = int(c[3].number_input(provider_text(st.session_state, "Future last year"), 2015, 2100, 2059, key="ige_f1_future_last"))
+    f0, f1 = target - 10, target + 9
+    st.caption(f"Climate window: {f0}–{f1}")
     st.caption(provider_text(st.session_state,"Both climate windows require 10–30 complete years. If the reference extends beyond 2014, the model reference uses the chosen SSP from 2015 onward."))
     modes = ["Separate compatible reference EPW"]
     if base is not None and base.calendar_kind == "REPRESENTATIVE_YEAR": modes.insert(0, "Selected representative base")
@@ -134,7 +139,7 @@ def render_future_source(st, activate):
     if st.session_state.get("ige_f1_reference_base_key") != reference_base_key:
         st.session_state.pop("ige_f1_reference_mode", None)
         st.session_state["ige_f1_reference_base_key"] = reference_base_key
-    mode = st.selectbox(provider_text(st.session_state, "Local climate reference"), modes, key="ige_f1_reference_mode", format_func=lambda value: provider_text(st.session_state,value))
+    mode = advanced.selectbox(provider_text(st.session_state, "Local climate reference"), modes, key="ige_f1_reference_mode", format_func=lambda value: provider_text(st.session_state,value))
     reference_base, evidence = None, ""
     if mode == POINT_GAP_LABEL:
         st.caption(provider_text(st.session_state,"Missing episodes of at most two consecutive hours may be reconstructed from the same station network, after accuracy and physical checks. Every estimated value is recorded in the download. Longer gaps, rejected quality flags and unsupported years still block export. Independent accuracy qualification remains incomplete."))
@@ -153,7 +158,7 @@ def render_future_source(st, activate):
     else:
         st.caption(provider_text(st.session_state,"Uses complete source years at this background cell and height. A missing year or a changed source geometry blocks the reference. Other points require fresh source acquisition; the old Graz reference is reused only for an exact matching request."))
     liquid_proxy = st.checkbox(provider_text(st.session_state,"Allow the model total-precipitation change to scale liquid rain if total precipitation is unavailable; do not infer snowfall or total precipitation"), key="ige_f1_liquid_proxy")
-    source_mode = st.selectbox(provider_text(st.session_state, "NASA sources"), ["Acquire original data / reuse matching completed request", "Use a saved original NASA source packet"], key="ige_f1_nasa_source_mode", format_func=lambda value: provider_text(st.session_state,value))
+    source_mode = advanced.selectbox(provider_text(st.session_state, "NASA sources"), ["Acquire original data / reuse matching completed request", "Use a saved original NASA source packet"], key="ige_f1_nasa_source_mode", format_func=lambda value: provider_text(st.session_state,value))
     source_upload = st.file_uploader(provider_text(st.session_state, "Original F1 NASA source ZIP"), type=["zip"], key="ige_f1_nasa_upload") if source_mode.startswith("Use") else None
     nex_packet = source_upload.getvalue() if source_upload is not None else None
     nex_sha = sha256(nex_packet).hexdigest() if nex_packet is not None else None

@@ -26,7 +26,11 @@ def test_all_registered_swiss_native_source_chart_contracts(network,code,spec):
         assert f.values.iloc[0]==-2*spec.scale
     assert a.field_group(f) in science.pages(fields)
     x=project(f);policy=admission(f,x)
-    assert policy.periods==("Native",) and policy.matrix is None
+    expected = ("Native",)
+    if f.statistic in ("mean","provider_mean","min","max","sum") and "direction" not in f.quantity:
+        if f.resolution=="monthly": expected=("Native","Annual")
+        elif f.resolution=="daily": expected=("Native","Monthly","Annual")
+    assert policy.periods==expected and policy.matrix is None
     if spec.statistic=="categorical":
         assert f.values.iloc[0]=="01"
         assert policy.charts==("Category time series","Category frequency")

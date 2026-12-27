@@ -158,7 +158,7 @@ async function choose(p,ns,l,q,id){
    try{
      const host=f.locator('main');
      if(await host.getAttribute('data-selected')===String(id)&&await host.getAttribute('data-query')===q&&(clicked||sent)){
-       if(ns==='onebuilding'||ns==='geosphere'||ns==='comparison')await f.locator('#results').waitFor({state:'hidden',timeout:5000});
+       if(await host.getAttribute('data-compact')==='true')await f.locator('#results').waitFor({state:'hidden',timeout:5000});
        else await f.locator(selector+'[aria-pressed="true"]').waitFor({timeout:5000});
        return f;
      }
@@ -171,7 +171,7 @@ async function choose(p,ns,l,q,id){
        await f.locator(selector).click({timeout:5000});clicked=true;
      }
      await f.locator('main[data-selected="'+id+'"]').waitFor({timeout:5000});
-     if(ns==='onebuilding'||ns==='geosphere'||ns==='comparison')await f.locator('#results').waitFor({state:'hidden',timeout:5000});
+     if(await host.getAttribute('data-compact')==='true')await f.locator('#results').waitFor({state:'hidden',timeout:5000});
      else await f.locator(selector+'[aria-pressed="true"]').waitFor({timeout:5000});
      return f;
    }catch(e){lastError=e;if(!/detached|Timeout|timeout/i.test(String(e)))throw e;}
@@ -2731,14 +2731,14 @@ try{
    }
    await mode(p,'generate','en');
    f=await choose(p,'point_background','en','Wien',2761369);
-   await wait(p,p.getByRole('button',{name:cats.en['geographic.apply_coordinates'],exact:true}));
-   await p.getByRole('button',{name:cats.en['geographic.apply_coordinates'],exact:true}).click();
+
+
    await p.waitForFunction(()=>Math.abs(Number(document.querySelector('.st-key-ige_point_latitude input')?.value)-48.208)<.02&&Math.abs(Number(document.querySelector('.st-key-ige_point_longitude input')?.value)-16.373)<.02,{},{timeout:120000});
    await evidence(p,'generate-coordinates',width);
    const method=p.getByText(cats.en['provider.interpolation'],{exact:true}).filter({visible:true});
    await wait(p,method);await method.click();
    await choose(p,'point_interpolation','en','北京',1816670);
-   await p.getByRole('button',{name:cats.en['geographic.apply_coordinates'],exact:true}).click();
+
    await p.waitForFunction(()=>Math.abs(Number(document.querySelector('.st-key-ige_point_latitude input')?.value)-39.904)<.03&&Math.abs(Number(document.querySelector('.st-key-ige_point_longitude input')?.value)-116.407)<.03,{},{timeout:120000});
    await evidence(p,'interpolation-coordinates',width);
    await mode(p,'find','en');
