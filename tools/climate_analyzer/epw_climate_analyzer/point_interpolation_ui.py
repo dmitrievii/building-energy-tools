@@ -131,9 +131,9 @@ def render_point_interpolation(st, *, automatic=False, activate=None, shared_inp
     fallback = st.session_state.get("ige_s2_grid_fallback")
     if automatic and fallback and fallback[0] == identity:
         from .engine_ui import _downloads, PRODUCT_KEY as ENGINE_PRODUCT_KEY, REQUEST_KEY as ENGINE_REQUEST_KEY
-        st.warning("Automatic method: insufficient admitted station donors. Grid background used instead.")
+        st.warning(provider_text(st.session_state, "Automatic method: insufficient admitted station donors. Grid background used instead."))
         _downloads(st, fallback[1])
-        if activate is not None and st.button("Explore this generated climate", key="ige_s2_fallback_explore"):
+        if activate is not None and st.button(provider_text(st.session_state, "Explore this generated climate"), key="ige_s2_fallback_explore"):
             st.session_state[ENGINE_PRODUCT_KEY] = fallback[1]
             st.session_state[ENGINE_REQUEST_KEY] = fallback[2].request.background_request().to_dict()
             activate(fallback[1].dataset)
