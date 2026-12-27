@@ -65,7 +65,7 @@ def test_native_product_chart_and_coverage(key,p):
         assert f.values.iloc[0]==2 and pd.isna(f.values.iloc[1])
         x=project(f);policy=admission(f,x)
         assert "Histogram" in policy.charts and "Duration curve" in policy.charts
-        assert policy.periods==("Native",)
+        assert policy.periods==(("Native","Annual") if res=="monthly" and f.statistic in ("mean","provider_mean","min","max","sum") and "direction" not in f.quantity else ("Native",))
         assert ("Heat map" in policy.charts)==(res=="monthly")
         if res=="monthly":
             assert policy.heatmap_dimensions()==("Year",)
