@@ -95,7 +95,6 @@ def render_future_source(st, activate):
         markers += donor_markers(provenance.get("donor_admission", []))
         signal_lat, signal_lon = base.identity["signal_site"]
         with map_column:
-            st.caption(provider_text(st.session_state,"Same map and source colours as historical climate. The marker follows the selected annual base."))
             render_source_map(st, signal_lat, signal_lon, base.location.elevation_m,
                               markers, key="future_base_"+base.sha256[:12])
         with selection_column:
