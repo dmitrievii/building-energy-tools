@@ -191,9 +191,10 @@ def render_point_picker(st, *, purpose: str = "background", sources: tuple | lis
         else:
             st.info(provider_text(st.session_state,"Site elevation is recorded with the request. This background route does not apply a local height correction; the EPW keeps the source grid location and height."))
     with left:
-        st.caption(provider_text(st.session_state,"Click the map or edit coordinates to choose a point. Violet markers show selected sources; grey markers show other candidates. Moving the point refreshes terrain elevation, without requesting weather."))
+        map_slot = st.container()
         if st.button(provider_text(st.session_state, "Reset map"), key="ige_point_reset_map"):
             st.session_state[EPOCH] += 1
+    with map_slot:
         if not sources and purpose == "background":
             render_location_map(st.session_state)
         else:
