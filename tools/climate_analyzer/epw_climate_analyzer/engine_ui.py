@@ -123,7 +123,7 @@ def render_engine_source(activate) -> None:
         render_future_source(st, activate)
         return
     st.subheader(provider_text(st.session_state, "Generate a climate year"))
-    method = st.selectbox(provider_text(st.session_state, "Historical method"), ["Automatic", "Grid background", "Station / EPW interpolation"],
+    method = st.selectbox(provider_text(st.session_state, "Historical method"), ["Automatic", "Grid background", "Measured station interpolation", "EPW interpolation"],
                       key="ige_s2_historical_method", format_func=lambda value: provider_text(st.session_state,value))
     from .climate_maps import grid_markers
     previous = st.session_state.get(PRODUCT_KEY)
@@ -135,10 +135,11 @@ def render_engine_source(activate) -> None:
     year = left.number_input(provider_text(st.session_state, "Historical year"), 2002, 2025, 2023, step=1, key="ige_s2_year")
     offset = right.selectbox(provider_text(st.session_state, "Standard UTC offset [hours]"), list(range(-12, 13)), index=13, key="ige_s2_offset")
     label = st.text_input(provider_text(st.session_state, "Location label"), "Selected point", max_chars=120, key="ige_s2_label")
-    if method in ("Automatic", "Station / EPW interpolation"):
+    if method != "Grid background":
         from .point_interpolation_ui import render_point_interpolation
         render_point_interpolation(st, automatic=method == "Automatic", activate=activate,
-                                   shared_inputs=(lat, lon, height, height_reference, year, offset, label))
+                                   shared_inputs=(lat, lon, height, height_reference, year, offset, label),
+                                   source_override="Upload synchronous actual-year EPWs" if method == "EPW interpolation" else "GeoSphere Austria — real station years")
         return
     st.caption(provider_text(st.session_state,"Historical year selects a real calendar year of ERA5 reanalysis delivered by Open-Meteo. ERA5 is a gridded reconstruction combining observations and a weather model, not a station measurement. NASA POWER supplies hourly downwelling longwave radiation. The EPW uses the returned ERA5 grid point and height."))
     st.caption(provider_text(st.session_state,"2002–2025 is the current source-request window, not a guarantee of a complete year at every point. The fixed standard UTC offset has no daylight-saving changes; only whole-hour offsets are supported. Missing required weather data block export."))
