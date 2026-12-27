@@ -55,12 +55,12 @@ CURRENT_REVIEWED_BLOBS = {
     # unmarked-frame behavior is unchanged; offline replay remains mandatory.
     "tools/climate_analyzer/epw_climate_analyzer/quality_policy.py": "6c260cf9b73e5e7f7b56433fe6fbd57777142000",
     # HF5B/C: exact test-only migration to locale-specific widget IDs.
-    "tools/climate_analyzer/tests/test_ige_location_workspace.py": "93692063e873ab27c9794de49b5a786dc60ad864",
-    "tools/climate_analyzer/tests/test_ige_s1_point_ui.py": "f4a3c7896ebd5697f759a807d93059098dcdbf52",
+    "tools/climate_analyzer/tests/test_ige_location_workspace.py": "f503c016d37a27aa2c837b37b6be299a9456e5a4",
+    "tools/climate_analyzer/tests/test_ige_s1_point_ui.py": "960cc66e6abc65ae7b07de0ad01a03ce425427ca",
     "tools/climate_analyzer/epw_climate_analyzer/climate_maps.py": "e5d94089b9a749f12a60cabf1d1afe7777b556a1",
     "tools/climate_analyzer/epw_climate_analyzer/future_selected_ui.py": "99ca653fd2b3cb524e1a3bb56b7e391969b81e5c",
-    "tools/climate_analyzer/epw_climate_analyzer/location_picker.py": "10f96717e0ea437ceb7420340c09cccc49063eaf",
-    "tools/climate_analyzer/epw_climate_analyzer/point_interpolation_ui.py": "ffc701efaec5dea5a612b84ae7344ede774f12a8",
+    "tools/climate_analyzer/epw_climate_analyzer/location_picker.py": "82eab2124d1d14f0805bfbbe0aae6225fbb82079",
+    "tools/climate_analyzer/epw_climate_analyzer/point_interpolation_ui.py": "56ef2edac52c815b7b2af66b52a1a0143c7b9048",
     "tools/climate_analyzer/epw_climate_analyzer/psychrometric_distribution.py": "81c39270a1e5088a17c91a787ff7a70a1b010cd5",
 }
 
