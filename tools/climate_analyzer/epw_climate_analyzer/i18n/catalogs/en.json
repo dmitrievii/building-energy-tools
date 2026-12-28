@@ -3871,5 +3871,12 @@
   "bioclimatic.ui.excluded": "Excluded [h]",
   "bioclimatic.ui.mode": "Applicability mode",
   "bioclimatic.ui.independent": "Independent",
-  "bioclimatic.ui.residual": "Residual after alternative strategies"
+  "bioclimatic.ui.residual": "Residual after alternative strategies",
+  "provider.network_intro": "GeoSphere Austria, DWD and MeteoSwiss are checked automatically, across borders. Only complete synchronized, quality-admitted station years within 100 km and 1500 m are eligible. No EPW upload or automatic grid fallback.",
+  "provider.network_discovery": "Station network discovery",
+  "provider.network_names": "GeoSphere Austria · DWD · MeteoSwiss",
+  "provider.network_try_year": "Try another source year. Grid background remains available as a separate method.",
+  "provider.network_source_report": "The report includes complete per-variable hour counts. For station inputs the ZIP also contains the source admission and exact missing-hour ranges for every checked station.",
+  "provider.network_build_help": "Build checks station locations, original weather data and annual completeness. Independent local accuracy and production readiness are not qualified.",
+  "provider.measured_interpolation": "Measured station interpolation"
 }

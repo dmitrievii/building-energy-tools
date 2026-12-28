@@ -21295,5 +21295,40 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
+  },
+  "provider.network_intro": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.network_discovery": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.network_names": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.network_try_year": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.network_source_report": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.network_build_help": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.measured_interpolation": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
   }
 }

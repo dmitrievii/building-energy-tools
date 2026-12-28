@@ -134,9 +134,10 @@ def render_engine_source(activate) -> None:
     same_point = isinstance(previous, EngineProduct) and previous.report.get("source_geometry", {}).get("requested_point") == [st.session_state.get(LATITUDE), st.session_state.get(LONGITUDE)]
     sources = grid_markers(previous.report) if same_point and previous.report.get("calendar_mode") == "historical" else []
     if method != "Grid background":
+        from .cross_provider_stations import SOURCE_LABEL as network_source_label
         from .point_interpolation_ui import render_point_interpolation
         render_point_interpolation(st, automatic=False, activate=activate,
-                                   source_override="GeoSphere Austria — real station years")
+                                   source_override=network_source_label)
         return
     lat, lon, height, height_reference = render_point_picker(st, purpose="historical", sources=sources)
     left, right = st.columns(2)

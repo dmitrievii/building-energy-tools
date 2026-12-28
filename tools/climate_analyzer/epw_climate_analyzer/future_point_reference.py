@@ -11,6 +11,7 @@ from .engine.source_cache import OriginalSourceCache
 from .geosphere_station_year import _zip
 from .point_interpolation import run_point_product
 from .station_gap_recovery import GAP_POLICY, MAX_GAP_HOURS
+from .cross_provider_stations import MODE, DWD_KIND
 
 SCHEMA = "IGE_F1_LOCAL_POINT_REFERENCE_v1"
 POINT_MODE = "POINT_REFERENCE"
@@ -47,8 +48,11 @@ def point_reference_spec(base, window):
         raise ValueError("F1_POINT_REFERENCE_BASE_GEOMETRY_OR_CLOCK_MISMATCH")
     donors = _donors(p["donor_admission"])
     if (len(donors) != 4 or len({d["station_id"] for d in donors}) != 4
-            or any(d["source_kind"] != STATION_KIND for d in donors)):
+            or any(d["source_kind"] not in (STATION_KIND, DWD_KIND) for d in donors)):
         raise ValueError("F1_POINT_REFERENCE_REQUIRES_FOUR_REAL_GEOSPHERE_DONORS")
+    if any((d["source_kind"] == DWD_KIND and not d["station_id"].startswith("dwd:")) or
+           (":" in d["station_id"] and d["source_kind"] == STATION_KIND and not d["station_id"].startswith("geosphere:")) for d in donors):
+        raise ValueError("F1_POINT_REFERENCE_PROVIDER_IDENTITY_MISMATCH")
     return request, {"base_sha256": base.sha256, "point_request": request.to_dict(),
                      "donors": donors, "field_sources": p["field_sources"],
                      "background_geometry": {key: p["background_geometry"][key] for key in BACKGROUND_FIELDS}}
@@ -87,6 +91,9 @@ def point_reference(base, window, *, packet=None, expected_sha256=None, progress
     from .future_selected import base_from_point
 
     original, spec = point_reference_spec(base, window)
+    cross_provider = any(d["station_id"].startswith(("geosphere:", "dwd:")) for d in spec["donors"])
+    if cross_provider and recover_gaps:
+        raise ValueError("F1_CROSS_PROVIDER_REFERENCE_GAP_RECOVERY_NOT_ADMITTED")
     gap_policy = GAP_POLICY if recover_gaps else None
     options = {"recover_reference_gaps": True} if recover_gaps else {}
     years = range(window[0], window[1] + 1)
@@ -122,7 +129,7 @@ def point_reference(base, window, *, packet=None, expected_sha256=None, progress
                 include_background=True, background_packet=background, background_sha256=sha256(background).hexdigest(), **options)
         else:
             product = run_point_product(req, required_station_ids=tuple(d["station_id"] for d in spec["donors"]),
-                                        include_background=True, progress=progress, **options)
+                                        include_background=True, progress=progress, **({"mode": MODE} if cross_provider else {}), **options)
         _admit_year(product, req, spec)
         stations, background = product.files["inputs.zip"], product.files["background.sources.zip"]
         annual = base_from_point(product)

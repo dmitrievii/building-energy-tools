@@ -8,7 +8,6 @@ from dataclasses import replace
 from hashlib import sha256
 import gzip
 import io
-import json
 import zipfile
 
 import numpy as np
@@ -88,7 +87,7 @@ def _dwd_donor(request, station_id, packet, files):
             (T, "°C", "TT_10", "air_temperature_2m"), (P, "Pa", "PP_10", "absolute_station_pressure"),
             (RH, "%", "RF_10", "relative_humidity"))}
     r = StationYearRequest(station_id, request.year, request.utc_offset_minutes,
-                           str(row["name"]).replace(",", ";")[:120])
+                           str(row["name"]).replace(",", ";").replace("\n", " ").replace("\r", " ")[:120])
     metadata = {"source_packet_sha256": sha256(packet).hexdigest(),
                 "archive_urls": [a.url for a in selected],
                 "catalogue_sha256": sha256(files["dwd.catalog.txt"]).hexdigest(),
@@ -137,7 +136,7 @@ def _candidate(request, provider, sid, name, lat, lon, height, reason=None):
     if d > 100:
         return None
     identity = provider+":"+str(sid)
-    if request.excluded_station_id in (identity, str(sid)):
+    if request.excluded_station_id == identity or (provider == "geosphere" and request.excluded_station_id == str(sid)):
         reason = "TARGET_STATION_EXCLUDED"
     if height is None or not np.isfinite(height) or abs(height-request.elevation_m)>1500:
         reason = "METADATA_HEIGHT_UNAVAILABLE_OR_OUTSIDE_OPERATIONAL_DIFFERENCE"
@@ -189,11 +188,15 @@ def _discover(request, files, errors):
         # original 10-min data can contain uncorrected errors. Never equate
         # archive age or numeric bounds with a reviewed observation.
         n = NETWORKS["smn"]
+        receipts = {}
         def fetch(url):
             body = network_fetch(n,url)
-            files["ch.metadata_"+str(sum(k.startswith("ch.metadata_") for k in files))+".bin"] = body
+            name = "ch.metadata_"+str(len(receipts))+".bin"
+            files[name] = body
+            receipts[name] = {"url":url,"sha256":sha256(body).hexdigest()}
             return body
         frames, _ = collection_metadata(n,fetch=fetch)
+        files["ch.metadata_receipts.json"] = json_bytes(receipts)
         for row in frames["normalized_stations"].itertuples():
             v = _candidate(request,n.dataset_key,row.station_id,row.name,row.latitude,row.longitude,row.elevation_m,
                            "METEOSWISS_NATIVE_SAMPLE_QC_NOT_ESTABLISHED")
@@ -212,15 +215,18 @@ def acquire(request, progress, required_station_ids=()):
                 (not required_station_ids or v["station_id"] in required_station_ids)]
     donors, entries = [], []
     archives = _dwd_catalogue(files)[1] if any(v["station_id"].startswith("dwd:") for v in eligible) else ()
-    for v in eligible[:20]:
+    for number, v in enumerate(eligible[:20], 1):
         identity = v["station_id"]
         provider, sid = identity.split(":",1)
-        progress(f"Checking {identity}: {v['name']}")
+        progress(f"Checking donor {identity.replace(chr(58), chr(47))}: {v['name']} ({number}/20)")
         try:
             if provider == "geosphere":
                 r = StationYearRequest(sid,request.year,request.utc_offset_minutes,
                     v["name"].replace(",",";").replace("\n"," ").replace("\r"," ")[:120])
-                product = run_station_year(r,original_metadata_body=files["geo.catalog.json"])
+                def station_progress(event):
+                    if event.get("event") in ("batch_start","batch_complete","retry","split"):
+                        progress(f"{v['name']}: source {event['event']} · batch {event.get('batch_number', '?')}/{event.get('total_batches', '?')}")
+                product = run_station_year(r,original_metadata_body=files["geo.catalog.json"],progress=station_progress)
                 packet = product.files["sources.zip"]
                 donor = replace(donor_from_station_year(product),station_id=identity)
             elif provider == "dwd":
@@ -237,7 +243,9 @@ def acquire(request, progress, required_station_ids=()):
         files[name] = packet
         entries.append({"file":name,"station_id":identity})
         donors.append(donor)
-        if sum(qualify_donor(request,d)["eligible"] for d in donors)>=4:
+        admitted = sum(qualify_donor(request,d)["eligible"] for d in donors)
+        progress(f"{v['name']}: {admitted}/4 complete core donor years admitted after {number} checks")
+        if admitted>=4:
             break
     if required_station_ids:
         for sid in required_station_ids:
@@ -245,8 +253,10 @@ def acquire(request, progress, required_station_ids=()):
                 census.append({"station_id":sid,"reason":"FIXED_NETWORK_STATION_NOT_ACQUIRED"})
     extra = {"candidate_metadata_exclusions":census,"provider_discovery_errors":errors,
              "provider_discovery_scope":["geosphere","dwd","meteoswiss:smn"],
-             "candidate_metadata_count":len(candidates),"search_exhaustive_beyond_nearest_twenty_eligible_metadata_sites":False,
+             "candidate_metadata_count":len(candidates),"candidate_metadata_census":candidates,"search_exhaustive_beyond_nearest_twenty_eligible_metadata_sites":False,
              "swiss_admission":"BLOCKED_UNTIL_NATIVE_SAMPLE_QC_CONTRACT_QUALIFIED",
              "national_boundary_filter":False}
     files["search_census.json"] = json_bytes(extra)
+    if sum(map(len,files.values()))>MAX_BYTES:
+        raise ValueError("S1_ORIGINAL_SOURCE_COLLECTION_LIMIT")
     return donors,_source_inputs(request,MODE,entries,files),extra
