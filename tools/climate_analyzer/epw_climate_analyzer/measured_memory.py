@@ -71,6 +71,15 @@ def require(extra,stage,*,state=None,recover=False):
         gc.collect()
         memory._trim_allocator()
         reading=memory.container_memory()
+        if not _fits(extra,reading):
+            # Server-owned recomputable caches may retain catalogue and map
+            # objects after selection. Evict only these registered caches;
+            # session-owned active datasets and saved work remain untouched.
+            from .byte_cache import clear_recomputable_caches
+            clear_recomputable_caches()
+            gc.collect()
+            memory._trim_allocator()
+            reading=memory.container_memory()
     if not _fits(extra,reading):
         budget=FALLBACK_WORKING_BYTES if reading is None else max(0,reading[1]-reading[0]-_reserve(reading[1]))
         LOG.warning("R244A admission refused stage=%s estimated=%s available=%s reading=%s",stage,extra,budget,reading)
