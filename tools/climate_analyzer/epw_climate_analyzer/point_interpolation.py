@@ -30,6 +30,7 @@ from . import geosphere as geo
 from .geosphere_station_year import (RESOURCE, StationYearProduct, _zip, read_sources,
     run_station_year)
 from .station_coverage import station_core_coverage
+from . import cross_provider_stations as networks
 
 MAX_INPUT_BYTES = 128*1024*1024
 MAX_EPW_BYTES = 12*1024*1024
@@ -134,7 +135,7 @@ def _read_input_packet(body, expected_sha256):
         if "manifest.json" not in names: raise ValueError("S1_INPUT_MANIFEST_MISSING")
         manifest = json.loads(archive.read("manifest.json"))
         if manifest.get("schema") != "IGE_S1_ORIGINAL_INPUTS_v1": raise ValueError("S1_INPUT_SCHEMA")
-        if manifest.get("mode") not in ("GEOSPHERE", "EPW"): raise ValueError("S1_INPUT_MODE_NOT_ADMITTED")
+        if manifest.get("mode") not in ("GEOSPHERE", "EPW", networks.MODE): raise ValueError("S1_INPUT_MODE_NOT_ADMITTED")
         members = manifest["members"]
         if set(names) != set(members) | {"manifest.json"}: raise ValueError("S1_INPUT_PACKET_MEMBER_MISMATCH")
         files = {name: archive.read(name) for name in members}
@@ -162,6 +163,8 @@ def _replay_donors(request, body, digest):
                 raise ValueError("S1_REPLAY_STATION_YEAR_OR_OFFSET_MISMATCH")
             product = run_station_year(station_request, source_packet=raw, expected_sha256=sha256(raw).hexdigest())
             donors.append(donor_from_station_year(product))
+        elif mode == networks.MODE:
+            donors.append(networks.replay_donor(request, entry, files))
         elif mode == "EPW":
             donors.append(donor_from_epw(raw, request, actual_year_confirmed=entry["actual_year_confirmed"]))
         else:
@@ -324,7 +327,7 @@ def run_point_product(request: PointRequest, *, mode="GEOSPHERE", epws=(), actua
     if len(epws) > 20 or sum(len(body) for name, body in epws) > MAX_INPUT_BYTES:
         raise ValueError("S1_INPUT_LIMIT")
     replay = input_packet is not None
-    if required_station_ids and (replay or mode != "GEOSPHERE" or len(required_station_ids) != 4
+    if required_station_ids and (replay or mode not in ("GEOSPHERE", networks.MODE) or len(required_station_ids) != 4
             or len(set(required_station_ids)) != 4):
         raise ValueError("S1_FIXED_DONORS_REQUIRE_FOUR_DISTINCT_LIVE_STATIONS")
     extra = {}
@@ -335,6 +338,8 @@ def run_point_product(request: PointRequest, *, mode="GEOSPHERE", epws=(), actua
         if "search_census.json" in input_files: extra = json.loads(input_files["search_census.json"])
     elif mode == "GEOSPHERE":
         donors, input_packet, extra = _acquire_stations(request, progress, required_station_ids)
+    elif mode == networks.MODE:
+        donors, input_packet, extra = networks.acquire(request, progress, required_station_ids)
     elif mode == "EPW":
         donors, entries, raw_files = [], [], {}
         for i, (name, body) in enumerate(epws):
@@ -375,7 +380,7 @@ def run_point_product(request: PointRequest, *, mode="GEOSPHERE", epws=(), actua
         if donor.source_admission:
             row = station_core_coverage(donor.source_admission)
             admission = next(d for d in report["donor_admission"] if d["station_id"] == donor.station_id)
-            row.update(donor_admitted=admission["eligible"], selected=admission["selected"])
+            row.update(station_id=donor.station_id, donor_admitted=admission["eligible"], selected=admission["selected"])
             coverage.append(row)
             name = f"source_admission_{i:02d}.json"
             gaps = f"source_missing_hours_{i:02d}.csv.gz"

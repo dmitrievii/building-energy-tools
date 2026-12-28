@@ -3871,5 +3871,12 @@
   "bioclimatic.ui.excluded": "Excluido [h]",
   "bioclimatic.ui.mode": "Modo de aplicabilidad",
   "bioclimatic.ui.independent": "Independiente",
-  "bioclimatic.ui.residual": "Residual tras estrategias alternativas"
+  "bioclimatic.ui.residual": "Residual tras estrategias alternativas",
+  "provider.network_intro": "GeoSphere Austria, DWD y MeteoSwiss se verifican automáticamente sin límites nacionales. Solo se admiten años completos y sincronizados con control de calidad dentro de 100 km y 1500 m de diferencia de altura. Sin carga EPW ni cambio automático a la rejilla.",
+  "provider.network_discovery": "Búsqueda de redes de estaciones",
+  "provider.network_names": "GeoSphere Austria · DWD · MeteoSwiss",
+  "provider.network_try_year": "Pruebe otro año de origen. El fondo de rejilla sigue disponible como método independiente.",
+  "provider.network_source_report": "El informe incluye recuentos completos de horas por variable. El ZIP también contiene la admisión de fuentes y los intervalos exactos de horas faltantes de cada estación comprobada.",
+  "provider.network_build_help": "La generación verifica las ubicaciones, los datos meteorológicos originales y la cobertura anual. La precisión local y la preparación para producción no están calificadas de forma independiente.",
+  "provider.measured_interpolation": "Interpolación de estaciones medidas"
 }

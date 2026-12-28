@@ -3,6 +3,13 @@ import re
 from .locale import get_locale
 from .translator import tr
 _MESSAGES = {
+    "GeoSphere Austria, DWD and MeteoSwiss are checked automatically, across borders. Only complete synchronized, quality-admitted station years within 100 km and 1500 m are eligible. No EPW upload or automatic grid fallback.": "provider.network_intro",
+    "Station network discovery": "provider.network_discovery",
+    "GeoSphere Austria · DWD · MeteoSwiss": "provider.network_names",
+    "Try another source year. Grid background remains available as a separate method.": "provider.network_try_year",
+    "The report includes complete per-variable hour counts. For station inputs the ZIP also contains the source admission and exact missing-hour ranges for every checked station.": "provider.network_source_report",
+    "Build checks station locations, original weather data and annual completeness. Independent local accuracy and production readiness are not qualified.": "provider.network_build_help",
+    "Measured station interpolation": "provider.measured_interpolation",
     "Climate task": "provider.task",
     "Historical climate": "provider.historical",
     "Future climate from selected base": "provider.future",

@@ -60,19 +60,18 @@ class S1UITests(unittest.TestCase):
         self.clean(app)
         return app
 
-    def test_default_station_locations_and_enabled_build_without_method_checkboxes(self):
+    def test_deferred_network_discovery_and_enabled_build_without_method_checkboxes(self):
         with patch("epw_climate_analyzer.point_interpolation_ui.run_point_product") as run:
             app = self.app()
             self.assertTrue(app.button(key="ige_s1_build").disabled)
             self.ready(app)
             self.assertFalse(app.button(key="ige_s1_build").disabled)
-            self.assertEqual(len(self.map.call_args.kwargs["sources"]), 1)
-            self.assertEqual(self.map.call_args.kwargs["sources"][0]["station_id"], "TEST")
+            self.assertEqual(self.map.call_args.kwargs["sources"], [])
             self.assertTrue({"ige_s1_phase", "ige_s1_height_proxy", "ige_s1_background"}.isdisjoint({x.key for x in app.checkbox}))
             self.assertEqual(self.map.call_args.kwargs["purpose"], "historical")
             self.assertTrue(any("used in temperature" in e.value for e in app.info))
             app.run(); run.assert_not_called()
-            self.locations.assert_called_once()
+            self.locations.assert_not_called()
 
     def test_point_move_clears_height_and_requires_a_new_reference(self):
         with patch("epw_climate_analyzer.point_interpolation_ui.run_point_product") as run:
@@ -90,6 +89,7 @@ class S1UITests(unittest.TestCase):
             app.button(key="ige_s1_build").click().run(); self.clean(app)
             self.assertEqual(run.call_count, 1)
             self.assertEqual(run.call_args.args[0], self.request)
+            self.assertEqual(run.call_args.kwargs["mode"],"MEASURED_NETWORKS")
             self.assertFalse(run.call_args.kwargs["include_background"])
             self.assertEqual(len(app.download_button), 3)
             monthly = app.dataframe[0].value
@@ -156,15 +156,18 @@ class S1UITests(unittest.TestCase):
             self.assertTrue(all(d.proto.url for d in app.download_button))
             self.assertTrue(any("gridded background" in e.value for e in app.caption))
 
-    def test_station_map_failure_can_retry_and_does_not_disable_a_valid_weather_request(self):
-        self.locations.side_effect = [TimeoutError("metadata timeout"), self.locations.return_value]
-        app = self.ready(self.app())
-        self.assertFalse(app.button(key="ige_s1_build").disabled)
-        self.assertEqual(self.locations.call_count, 1)
-        app.button(key="ige_s1_retry_stations").click().run()
-        self.assertEqual(self.locations.call_count, 2)
-        self.assertEqual(len(self.map.call_args.kwargs["sources"]), 1)
-        self.assertNotIn("ige_s1_retry_stations", [b.key for b in app.button])
+    def test_provider_discovery_failure_keeps_report_and_no_grid_fallback(self):
+        product = replace(self.blocked, report={**self.blocked.report,
+            "source_mode":"MEASURED_NETWORKS", "provider_discovery_errors":{"dwd":"metadata timeout"},
+            "provider_discovery_scope":["geosphere","dwd","meteoswiss:smn"]})
+        with patch("epw_climate_analyzer.point_interpolation_ui.run_point_product", return_value=product) as run:
+            app = self.ready(self.app())
+            app.button(key="ige_s1_build").click().run();self.clean(app)
+            self.assertTrue(any("metadata timeout" in w.value for w in app.warning))
+            self.assertNotIn("ige_s1_download_epw", [d.key for d in app.download_button])
+            self.assertFalse(app.button(key="ige_s1_build").disabled)
+            app.button(key="ige_s1_build").click().run();self.clean(app)
+            self.assertEqual(run.call_count, 2)
 
     def test_changed_elevation_cannot_show_old_donors_as_current_admitted_sources(self):
         with patch("epw_climate_analyzer.point_interpolation_ui.run_point_product", return_value=self.complete) as run:
@@ -203,14 +206,14 @@ class S1UITests(unittest.TestCase):
         self.assertFalse(epw_upload_ready(files+[("large.epw", b"x"*(MAX_EPW_BYTES+1))], True))
         self.assertFalse(epw_upload_ready(files*6, True))
 
-    def test_upload_mode_needs_four_files_and_actual_year_confirmation(self):
+    def test_public_measured_mode_requires_no_donor_epw_upload(self):
         with patch("epw_climate_analyzer.point_interpolation_ui.run_point_product") as run:
             app = self.ready(self.app())
-            app.selectbox(key="ige_s2_historical_method").set_value("EPW interpolation").run()
-            self.clean(app)
-            self.assertTrue(app.button(key="ige_s1_build").disabled)
-            app.checkbox(key="ige_s1_actual_year").check().run()
-            self.assertTrue(app.button(key="ige_s1_build").disabled)
+            self.assertEqual(app.selectbox(key="ige_s2_historical_method").options,
+                             ["Grid background", "Measured station interpolation"])
+            self.assertFalse(app.button(key="ige_s1_build").disabled)
+            self.assertNotIn("ige_s1_actual_year", [x.key for x in app.checkbox])
+            self.assertNotIn("ige_s1_epws", [x.key for x in app.get("file_uploader")])
             run.assert_not_called()
 
 

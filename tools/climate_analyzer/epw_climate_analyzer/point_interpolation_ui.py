@@ -14,6 +14,7 @@ from .engine.point_interpolation import PointRequest, T, P, RH
 from .location_picker import render_point_picker
 from .point_interpolation import PointProduct, run_point_product, MAX_EPW_BYTES, MAX_INPUT_BYTES
 from .station_coverage import coverage_messages
+from .cross_provider_stations import MODE, SOURCE_LABEL
 
 PRODUCT_KEY = "ige_s1_point_product"
 REQUEST_KEY = "ige_s1_completed_identity"
@@ -54,7 +55,7 @@ def render_point_interpolation(st, *, automatic=False, activate=None, shared_inp
             st.warning(provider_text(st.session_state,"Station locations could not be loaded. You can retry; donor-year checks remain available."))
             st.button(provider_text(st.session_state, "Retry station locations"), key="ige_s1_retry_stations",
                       on_click=lambda: st.session_state.pop("ige_s1_map_stations", None))
-    sources = epw_markers(entries) if source.startswith("Upload") else st.session_state.get("ige_s1_map_stations", [])
+    sources = epw_markers(entries) if source.startswith("Upload") else (st.session_state.get("ige_s1_map_stations", []) if source.startswith("GeoSphere") else [])
     prior = st.session_state.get(PRODUCT_KEY)
     if isinstance(prior, PointProduct):
         from .location_picker import LATITUDE, LONGITUDE, HEIGHT, HEIGHT_REFERENCE
@@ -89,6 +90,8 @@ def render_point_interpolation(st, *, automatic=False, activate=None, shared_inp
         st.write(provider_text(st.session_state,"For a complete mixed-source research EPW, wind, radiation, cloud and liquid rain retain the ERA5-derived / NASA POWER background geometry and hourly pattern; they are not station-interpolated or height-corrected."))
         if source.startswith("GeoSphere"):
             st.write(provider_text(st.session_state,"The map shows station locations by default; completeness is checked on Build. Search checks up to 20 nearest single-site stations within 100 km and 1500 m height difference, stopping after four complete admitted donors. Values and QC use H1. DE/CH station-service adapters remain separate work."))
+        if source == SOURCE_LABEL:
+            st.write(provider_text(st.session_state, "GeoSphere Austria, DWD and MeteoSwiss are checked automatically, across borders. Only complete synchronized, quality-admitted station years within 100 km and 1500 m are eligible. No EPW upload or automatic grid fallback."))
     background = automatic or not core_only
     request = None
     try:
@@ -106,7 +109,7 @@ def render_point_interpolation(st, *, automatic=False, activate=None, shared_inp
     ready = request is not None and (not source.startswith("Upload") or epw_upload_ready(epws, confirmed))
     if source.startswith("Upload") and not ready:
         st.caption(provider_text(st.session_state,"To enable Build, supply a site elevation, at least four donor EPWs and confirmation that they represent the same actual year."))
-    st.caption(provider_text(st.session_state,"Station locations and terrain height load automatically. Build requests the weather and checks donor-year completeness. Independent local accuracy and production readiness are not qualified."))
+    st.caption(provider_text(st.session_state,"Build checks station locations, original weather data and annual completeness. Independent local accuracy and production readiness are not qualified." if source == SOURCE_LABEL else "Station locations and terrain height load automatically. Build requests the weather and checks donor-year completeness. Independent local accuracy and production readiness are not qualified."))
     if st.button(provider_text(st.session_state, "Generate climate year"), type="primary", key="ige_s1_build", disabled=not ready):
         st.session_state.pop(ERROR_KEY, None); st.session_state.pop(ERROR_REQUEST_KEY, None)
         try:
@@ -115,7 +118,7 @@ def render_point_interpolation(st, *, automatic=False, activate=None, shared_inp
                 def progress(message):
                     display=provider_progress(st.session_state,str(message))
                     status.update(label=display); detail.write(display)
-                product = run_point_product(request, mode="EPW" if source.startswith("Upload") else "GEOSPHERE",
+                product = run_point_product(request, mode=MODE if source == SOURCE_LABEL else ("EPW" if source.startswith("Upload") else "GEOSPHERE"),
                     epws=epws, actual_year_confirmed=confirmed, include_background=background, progress=progress)
                 fallback = None
                 if automatic and product.report.get("EPW_status") == "BLOCKED_INCOMPLETE_THERMODYNAMIC_POINT_YEAR":
@@ -169,16 +172,21 @@ def render_point_interpolation(st, *, automatic=False, activate=None, shared_inp
     else:
         admitted = sum(bool(row["eligible"]) for row in report["donor_admission"])
         st.warning(m("point_donor_failure",admitted=admitted,total=len(report["donor_admission"])))
-        st.caption(provider_text(st.session_state,"Try another source year or upload synchronous donor EPWs. Grid background remains available as a separate method."))
+        st.caption(provider_text(st.session_state,"Try another source year. Grid background remains available as a separate method." if source == SOURCE_LABEL else "Try another source year or upload synchronous donor EPWs. Grid background remains available as a separate method."))
         with st.expander(provider_text(st.session_state, "Why this donor set was not admitted")):
             st.write(report["global_blockers"])
+    if report.get("source_mode") == MODE:
+        with st.expander(provider_text(st.session_state,"Station network discovery")):
+            st.caption(provider_text(st.session_state,"GeoSphere Austria · DWD · MeteoSwiss"))
+            if report.get("provider_discovery_errors"): st.warning(report["provider_discovery_errors"])
+            if report.get("candidate_metadata_exclusions"): st.dataframe(pd.DataFrame(report["candidate_metadata_exclusions"]), hide_index=True, width="stretch")
     rows = report["donor_admission"]
     if rows:
         table = pd.DataFrame(rows)
         st.dataframe(table[["station_id", "distance_km", "temperature_elevation_m", "pressure_elevation_m", "eligible", "selected", "reasons"]].rename(
             columns={k:provider_text(st.session_state,v) for k,v in {"station_id":"Donor","distance_km":"Distance [km]","temperature_elevation_m":"T/RH altitude [m]","pressure_elevation_m":"Pressure altitude [m]","eligible":"Admitted","selected":"Selected","reasons":"Admission failures"}.items()}),
                      hide_index=True, width="stretch")
-        st.caption(provider_text(st.session_state,"The report includes complete per-variable hour counts. For station inputs the ZIP also contains the H1 source admission and exact missing-hour ranges for every checked station."))
+        st.caption(provider_text(st.session_state,"The report includes complete per-variable hour counts. For station inputs the ZIP also contains the source admission and exact missing-hour ranges for every checked station."))
     coverage = report.get("station_core_coverage", [])
     if coverage:
         st.subheader(provider_text(st.session_state, "Station-year coverage"))
