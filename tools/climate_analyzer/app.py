@@ -7171,7 +7171,7 @@ def render_generated_climate_analysis(dataset) -> None:
     elif page in {"Humidity and Psychrometrics", "Psychrometrics"}:
         st.caption(f"RH, guide curves, distribution bins and contour masks use {full.attrs['ige_display_water_curve']}. "
                    "Point humidity ratios keep their hourly pressure. Guides and RH-bin coordinates use the year's median pressure; the contour's physical envelope uses the lowest source pressure so valid hourly states are retained. Wet-bulb estimates and wet-bulb guides are unavailable for this source contract.")
-        render_humidity(data, pressure_pa=active_pressure)
+        render_humidity(data, pressure_pa=active_pressure, full_df=full, cyclic=False)
     elif page == "Solar and Radiation":
         render_solar(data)
     elif page == "Shading analysis":
