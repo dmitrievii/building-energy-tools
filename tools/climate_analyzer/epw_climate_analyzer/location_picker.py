@@ -94,7 +94,10 @@ def render_location_map(state: MutableMapping, *, height: int = 620, purpose: st
     height_label = (provider_message(state, "map_height_unspecified") if supplied_height is None else
                     provider_message(state, "map_height_applied" if purpose == "interpolation" else "map_height_not_applied",
                                      height=f"{supplied_height:g}"))
-    folium.Marker([lat, lon], tooltip=provider_message(state, "map_selected_point",
+    # Inline vector pin: independent of Leaflet image URLs and initial asset loading.
+    pin = folium.DivIcon(icon_size=(30, 42), icon_anchor=(15, 41),
+        class_name="ige-selected-point-pin", html='<svg xmlns="http://www.w3.org/2000/svg" width="30" height="42" viewBox="0 0 30 42"><path d="M15 1C7 1 1 7 1 15c0 10 14 26 14 26s14-16 14-26C29 7 23 1 15 1Z" fill="#2563eb" stroke="white" stroke-width="2"/><circle cx="15" cy="15" r="5" fill="white"/></svg>')
+    folium.Marker([lat, lon], icon=pin, tooltip=provider_message(state, "map_selected_point",
                   lat=f"{lat:.5f}", lon=f"{lon:.5f}", height=height_label)).add_to(fmap)
     if sources:
         cluster = MarkerCluster(name=provider_message(state, "map_sources"), disableClusteringAtZoom=8, showCoverageOnHover=False).add_to(fmap)
