@@ -27,8 +27,35 @@ def prepare_engine_display_frame(dataset, *, include_solar=False):
     sat = data["saturation_vapor_pressure_pa"]
     ws = EPSILON*sat/(data[P]-sat)
     data["degree_of_saturation"] = data["humidity_ratio_kg_kg"]/ws
+    # Thermodynamic liquid-water wet bulb: adiabatic saturation balance.
+    # Preserve the admitted vapour state and hourly pressure, including below zero.
+    from .engine.thermodynamics import saturation_water_pa
+    from .engine.f1_base import BUCK, water_es
+    t = data[T].to_numpy(dtype=float)
+    p = data[P].to_numpy(dtype=float)
+    w = data["humidity_ratio_kg_kg"].to_numpy(dtype=float)
+    def saturation(x):
+        if curve == "PROVIDER_MAGNUS_WATER":
+            return 610.94 * np.exp(17.625*x/(243.04+x))
+        if phase == BUCK:
+            return water_es(x, BUCK)
+        return saturation_water_pa(x)
+    def residual(x):
+        es = saturation(x)
+        ws = EPSILON*es/(p-es)
+        return 1.006*x + ws*(2501+1.86*x) - (ws-w)*4.186*x - (1.006*t+w*(2501+1.86*t))
+    lo = np.minimum(t, -100.)
+    hi = t.copy()
+    valid = (residual(lo) <= 1e-8) & (residual(hi) >= -1e-8) & (saturation(hi)<p)
+    for _ in range(48):
+        mid = (lo+hi)/2
+        below = residual(mid)<0
+        lo = np.where(below,mid,lo)
+        hi = np.where(below,hi,mid)
+    data["wet_bulb_temperature_c"] = np.where(valid,(lo+hi)/2,np.nan)
+    data.attrs["ige_wet_bulb_definition"] = "Liquid-water adiabatic saturation; supercooled liquid below zero; hourly pressure"
     # Missing optional fields remain missing. No ice-RH conversion or invented
-    # wet bulb, illuminance, snow depth, visibility, opaque cloud, etc.
+    # illuminance, snow depth, visibility, opaque cloud, etc.
     from .epw_parser import EPW_COLUMNS
     for column in (*EPW_COLUMNS, "wet_bulb_temperature_c"):
         if column not in data:
