@@ -87,7 +87,12 @@ def render_station_metadata_table(st,row,country,provider,*,station_id=None,extr
         ("Valid from",value("valid_from")),("Valid to",value("valid_to")),
     ]+list(extra)
     st.markdown(provider_text(st.session_state,"#### Selected station"))
-    with st.container(key="_r231_geosphere_station_receipt"):
+    from .measured_service import qualification_receipts
+    import os
+    if qualification_receipts() or os.environ.get("IGE_R232_SEARCH_QUALIFICATION")=="1":
+        with st.container(key="_r231_geosphere_station_receipt"):
+            st.caption("ID: " + (str(station_id) if station_id is not None else value("station_id")))
+    with st.container(key="_r231_geosphere_station_metadata"):
         st.dataframe(table_display(st.session_state,pd.DataFrame(fields,columns=["Field","Value"]),
             label_columns=("Field",)),hide_index=True,use_container_width=True)
 
