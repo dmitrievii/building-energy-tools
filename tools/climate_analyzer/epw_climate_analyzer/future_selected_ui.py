@@ -224,12 +224,11 @@ def render_future_source(st, activate):
     st.divider()
     if st.session_state.get(REQUEST_KEY) != identity: st.warning(provider_text(st.session_state,"The downloads belong to the previous completed base and climate request."))
     st.success(m("f1_hours",hours=n(len(product.dataset.data),grouping=True)))
-    _scope(st, product); _downloads(st, product)
-    st.caption(m("f1_zip_hash",hash=sha256(product.archive).hexdigest()))
-    st.download_button(provider_text(st.session_state, "Download all hourly adjustments"), product.files["adjustment_ledger.csv.gz"],
-        file_name=product.download_stem+"_adjustments.csv.gz", key="ige_f1_ledger")
-    with st.expander(provider_text(st.session_state, "Source contracts and qualification")):
-        st.json({key: product.report[key] for key in ("quality", "base", "future_request", "limitations")})
+    st.write(product.dataset.display_name)
+    st.caption(provider_text(st.session_state,"Research future climate: independent local accuracy and production readiness are not qualified. NASA hurs is diagnostic; cloud cover, wind direction and event timing are inherited."))
     if st.button(provider_text(st.session_state, "Explore this future climate"), type="primary", key="ige_f1_explore"):
         st.session_state["ige_engine_completed_product"] = product
         activate(product.dataset); st.rerun()
+    _downloads(st, product)
+    st.download_button(provider_text(st.session_state, "Download all hourly adjustments"), product.files["adjustment_ledger.csv.gz"],
+        file_name=product.download_stem+"_adjustments.csv.gz", key="ige_f1_ledger")
