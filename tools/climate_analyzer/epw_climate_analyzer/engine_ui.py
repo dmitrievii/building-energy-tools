@@ -123,7 +123,10 @@ def render_engine_source(activate) -> None:
         render_future_source(st, activate)
         return
     st.subheader(provider_text(st.session_state, "Generate a climate year"))
-    method = st.selectbox(provider_text(st.session_state, "Historical method"), ["Automatic", "Grid background", "Measured station interpolation", "EPW interpolation"],
+    methods = ["Grid background", "Measured station interpolation"]
+    if st.session_state.get("ige_s2_historical_method") not in methods:
+        st.session_state.pop("ige_s2_historical_method", None)
+    method = st.selectbox(provider_text(st.session_state, "Historical method"), methods,
                       key="ige_s2_historical_method", format_func=lambda value: provider_text(st.session_state,value))
     from .climate_maps import grid_markers
     previous = st.session_state.get(PRODUCT_KEY)
@@ -132,8 +135,8 @@ def render_engine_source(activate) -> None:
     sources = grid_markers(previous.report) if same_point and previous.report.get("calendar_mode") == "historical" else []
     if method != "Grid background":
         from .point_interpolation_ui import render_point_interpolation
-        render_point_interpolation(st, automatic=method == "Automatic", activate=activate,
-                                   source_override="Upload synchronous actual-year EPWs" if method == "EPW interpolation" else "GeoSphere Austria — real station years")
+        render_point_interpolation(st, automatic=False, activate=activate,
+                                   source_override="GeoSphere Austria — real station years")
         return
     lat, lon, height, height_reference = render_point_picker(st, purpose="historical", sources=sources)
     left, right = st.columns(2)
