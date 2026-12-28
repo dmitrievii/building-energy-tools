@@ -4350,9 +4350,23 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
         from epw_climate_analyzer.sensitivity_ui import available
         if available(df,["surface"]):chart_options.append("Surface moisture sensitivity")
     if psych_page:
-        chart_options = ["Psychrometric chart", "Psychrometric scatter relationships"]
-        if full_df is not None and interval_count_metrics:
-            chart_options.insert(1, "Climate-conditioned strategy fields")
+        # Admit by physical operands, never by provider or generated/EPW identity.
+        def has_joint_state(frame, columns):
+            if frame is None or not all(c in frame for c in columns):
+                return False
+            values = frame[list(columns)].apply(pd.to_numeric, errors="coerce")
+            return bool(np.isfinite(values.to_numpy(dtype=float)).all(axis=1).any())
+        core = ("dry_bulb_temperature_c", "humidity_ratio_g_kg", "moist_air_enthalpy_kj_kg")
+        chart_options = []
+        if has_joint_state(df, core) and np.isfinite(pressure_pa) and pressure_pa > 0:
+            chart_options.extend(["Psychrometric chart", "Psychrometric scatter relationships"])
+            if interval_count_metrics and has_joint_state(full_df, core):
+                chart_options.insert(1, "Climate-conditioned strategy fields")
+        if not chart_options:
+            st.info("Psychrometric analysis requires coincident dry-bulb temperature, humidity ratio, enthalpy and valid pressure.")
+            return
+        if st.session_state.get("r250_psych_analysis") not in chart_options:
+            st.session_state.pop("r250_psych_analysis", None)
         chart_group = st.selectbox(tr("explorer.chart_type",locale=locale), chart_options, key="r250_psych_analysis", format_func=lambda v: analysis_label(v,locale))
     else:
         chart_options = [v for v in chart_options if v not in {"Psychrometric chart","Psychrometric scatter relationships"}]
@@ -7187,7 +7201,7 @@ def render_generated_climate_analysis(dataset) -> None:
     elif page == "Time Series and Overlay":
         render_time_series_overlay(data)
     elif page == "Natural Ventilation":
-        render_natural_ventilation(data, pressure_pa=active_pressure)
+        render_natural_ventilation(data, pressure_pa=active_pressure, reference_df=full)
     elif page == "HVAC and Passive Design":
         render_hvac_passive(data)
     else:
