@@ -3,6 +3,7 @@ from dataclasses import replace
 from hashlib import sha256
 import io
 import zipfile
+import unittest
 
 import pandas as pd
 
@@ -31,7 +32,7 @@ def raw_fixture(req, *, bad_qc=False, missing=False):
     return {"dwd.catalog.txt":meta, "dwd.index.html":index}, net._zip({"archive_00.zip":raw.getvalue()})
 
 
-def test_dwd_leap_year_endpoint_pressure_and_replay():
+def check_dwd_leap_year_endpoint_pressure_and_replay():
     req = request()
     files, body = raw_fixture(req)
     donor = net._dwd_donor(req,"00001",body,files)
@@ -49,7 +50,7 @@ def test_dwd_leap_year_endpoint_pressure_and_replay():
     assert replayed[0].source_sha256 == donor.source_sha256
 
 
-def test_dwd_bad_qc_and_missing_endpoint_refuse_annual_admission():
+def check_dwd_bad_qc_and_missing_endpoint_refuse_annual_admission():
     req = request()
     for options in ({"bad_qc":True},{"missing":True}):
         files, body = raw_fixture(req,**options)
@@ -58,7 +59,7 @@ def test_dwd_bad_qc_and_missing_endpoint_refuse_annual_admission():
         assert any("DWD_CORE_NOT_ADMITTED" in reason for reason in donor.blockers)
 
 
-def test_discovery_uses_cross_border_distance_and_qualified_ids():
+def check_discovery_uses_cross_border_distance_and_qualified_ids():
     req = request()
     candidates = [net._candidate(req,p,"00001",p,48.01,12.01,500)
                   for p in ("geosphere","dwd","meteoswiss:smn")]
@@ -70,7 +71,7 @@ def test_discovery_uses_cross_border_distance_and_qualified_ids():
     assert net._candidate(excluded,"geosphere","00001","other",48.01,12.01,500)["reason"] is None
 
 
-def test_packet_rejects_wrong_hash_and_identity():
+def check_packet_rejects_wrong_hash_and_identity():
     req = request()
     files, body = raw_fixture(req)
     files["station_00.sources.zip"] = body
@@ -84,7 +85,7 @@ def test_packet_rejects_wrong_hash_and_identity():
             raise AssertionError("incorrect source identity admitted")
 
 
-def test_mixed_networks_use_shared_equations_and_no_grid_fallback():
+def check_mixed_networks_use_shared_equations_and_no_grid_fallback():
     from epw_climate_analyzer.engine.point_interpolation import interpolate_point
     req = request()
     files, body = raw_fixture(req)
@@ -106,8 +107,7 @@ def test_mixed_networks_use_shared_equations_and_no_grid_fallback():
     assert result.hourly[P].sub(95000).abs().max() < 1e-8
 
 
-def test_catalogue_provider_failure_does_not_hide_other_networks():
-    from types import SimpleNamespace
+def check_catalogue_provider_failure_does_not_hide_other_networks():
     from unittest.mock import patch
     from epw_climate_analyzer import meteoswiss_networks as swiss
     req = request()
@@ -126,3 +126,18 @@ def test_catalogue_provider_failure_does_not_hide_other_networks():
     assert errors["geosphere"]=="provider offline"
     assert by_id["dwd:00001"]["reason"] is None
     assert by_id["meteoswiss:smn:TST"]["reason"]=="METEOSWISS_NATIVE_SAMPLE_QC_NOT_ESTABLISHED"
+
+
+class CrossProviderTests(unittest.TestCase):
+    def test_dwd_leap_year_endpoint_pressure_and_replay(self):
+        check_dwd_leap_year_endpoint_pressure_and_replay()
+    def test_dwd_bad_qc_and_missing_endpoint_refuse_annual_admission(self):
+        check_dwd_bad_qc_and_missing_endpoint_refuse_annual_admission()
+    def test_discovery_uses_cross_border_distance_and_qualified_ids(self):
+        check_discovery_uses_cross_border_distance_and_qualified_ids()
+    def test_packet_rejects_wrong_hash_and_identity(self):
+        check_packet_rejects_wrong_hash_and_identity()
+    def test_mixed_networks_use_shared_equations_and_no_grid_fallback(self):
+        check_mixed_networks_use_shared_equations_and_no_grid_fallback()
+    def test_catalogue_provider_failure_does_not_hide_other_networks(self):
+        check_catalogue_provider_failure_does_not_hide_other_networks()

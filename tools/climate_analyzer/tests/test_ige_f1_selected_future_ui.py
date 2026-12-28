@@ -53,31 +53,28 @@ class F1UITests(unittest.TestCase):
         with patch("epw_climate_analyzer.future_selected_ui.run_selected_future") as run:
             app=self.app(historical=True)
             self.assertFalse(app.button(key="ige_f1_build").disabled)
-            self.assertEqual(app.selectbox(key="ige_f1_reference_mode").value,"Same-chain multi-year background reference")
+            self.assertNotIn("ige_f1_reference_mode",[x.key for x in app.selectbox])
             self.assertEqual(app.selectbox(key="ige_f1_base_choice").value,self.historical.report["engine_EPW_sha256"])
             app.number_input(key="ige_f22_target_year").set_value(2060).run()
             run.assert_not_called()
 
     def test_real_station_point_offers_automatic_reference_without_manual_epw(self):
         from test_ige_f1_point_reference import retained_point
-        from epw_climate_analyzer.future_point_reference import POINT_LABEL, POINT_GAP_LABEL, POINT_GAP_MODE
+        from epw_climate_analyzer.future_point_reference import POINT_MODE
         app = self.app()
         point = retained_point()
         app.session_state["ige_s1_point_product"] = point
         app.run(); self.clean(app)
         app.selectbox(key="ige_f1_base_choice").set_value(point.report["EPW_sha256"]).run()
-        self.assertIn(POINT_LABEL, app.selectbox(key="ige_f1_reference_mode").options)
-        self.assertEqual(app.selectbox(key="ige_f1_reference_mode").value, POINT_GAP_LABEL)
-        app.selectbox(key="ige_f1_reference_mode").set_value(POINT_LABEL).run()
-        self.assertEqual(app.selectbox(key="ige_f1_reference_mode").value, POINT_LABEL)
-        app.selectbox(key="ige_f1_reference_mode").set_value(POINT_GAP_LABEL).run()
+        self.assertNotIn("ige_f1_reference_mode",[x.key for x in app.selectbox])
+        self.assertNotIn("ige_f1_period_evidence",[x.key for x in app.text_input])
         self.assertTrue(app.button(key="ige_f1_build").disabled)
         app.checkbox(key="ige_f1_liquid_proxy").check().run()
         self.assertFalse(app.button(key="ige_f1_build").disabled)
         with patch("epw_climate_analyzer.future_selected_ui.run_selected_future",
                    side_effect=ValueError("F1_POINT_REFERENCE_YEAR_BLOCKED 2002: incomplete donor")) as run:
             app.button(key="ige_f1_build").click().run(); self.clean(app)
-            self.assertEqual(run.call_args.kwargs["reference_mode"], POINT_GAP_MODE)
+            self.assertEqual(run.call_args.kwargs["reference_mode"], POINT_MODE)
             self.assertTrue(any("Every year must pass" in err.value for err in app.error))
             self.assertEqual(len(app.download_button), 0)
 
@@ -86,11 +83,10 @@ class F1UITests(unittest.TestCase):
             app=self.app(active=True)
             self.assertTrue(app.button(key="ige_f1_build").disabled)
             app.checkbox(key="ige_f1_source_assumptions").check().run()
-            app.selectbox(key="ige_f1_reference_mode").set_value("Selected representative base").run()
             self.assertTrue(app.button(key="ige_f1_build").disabled)
-            app.text_input(key="ige_f1_period_evidence").set_value("Synthetic 2002–2014 control").run()
             app.checkbox(key="ige_f1_liquid_proxy").check().run()
-            self.clean(app);self.assertFalse(app.button(key="ige_f1_build").disabled)
+            self.clean(app);self.assertTrue(app.button(key="ige_f1_build").disabled)
+            self.assertNotIn("ige_f1_period_evidence",[x.key for x in app.text_input])
             run.assert_not_called()
 
     def test_actual_year_needs_separate_reference_without_auto_relabelling(self):
@@ -98,10 +94,10 @@ class F1UITests(unittest.TestCase):
             app=self.app(active=True)
             app.checkbox(key="ige_f1_source_assumptions").check().run()
             app.selectbox(key="ige_f1_calendar").set_value("Actual observed year").run()
-            app.text_input(key="ige_f1_period_evidence").set_value("Evidence cannot turn 2023 into 2002–2014 climate").run()
             app.checkbox(key="ige_f1_liquid_proxy").check().run()
             self.assertTrue(app.button(key="ige_f1_build").disabled)
-            self.assertNotIn("Same-chain multi-year background reference",app.selectbox(key="ige_f1_reference_mode").options)
+            self.assertNotIn("ige_f1_reference_mode",[x.key for x in app.selectbox])
+            self.assertNotIn("ige_f1_period_evidence",[x.key for x in app.text_input])
             run.assert_not_called()
 
     def test_build_has_downloads_and_edits_or_failure_preserve_previous_product(self):
@@ -109,6 +105,7 @@ class F1UITests(unittest.TestCase):
         with patch("epw_climate_analyzer.future_selected_ui.run_selected_future",return_value=self.future) as run:
             app.button(key="ige_f1_build").click().run();self.clean(app)
             run.assert_called_once();self.assertEqual(run.call_args.args[0].sha256,self.historical.report["engine_EPW_sha256"])
+            self.assertEqual(run.call_args.kwargs["reference_mode"],"BACKGROUND_REFERENCE")
         previous=app.session_state[PRODUCT_KEY]
         self.assertEqual(len(app.download_button),5)
         self.assertTrue(all(d.proto.url for d in app.download_button))
