@@ -62,7 +62,7 @@ CURRENT_REVIEWED_BLOBS = {
     "tools/climate_analyzer/tests/test_ige_s1_point_ui.py": "19207e830330b32e206f9a0c47de6725aa746f97",
     "tools/climate_analyzer/epw_climate_analyzer/climate_maps.py": "e5d94089b9a749f12a60cabf1d1afe7777b556a1",
     "tools/climate_analyzer/epw_climate_analyzer/future_selected_ui.py": "2c8852d4682784c853790643fac004db3db56909",
-    "tools/climate_analyzer/epw_climate_analyzer/location_picker.py": "82eab2124d1d14f0805bfbbe0aae6225fbb82079",
+    "tools/climate_analyzer/epw_climate_analyzer/location_picker.py": "8f126b58e837d1e94ab54f4d29ef29a69262e894",
     "tools/climate_analyzer/epw_climate_analyzer/point_interpolation_ui.py": "71005e844c03c435995b5614339a72ef27b0c009",
     "tools/climate_analyzer/epw_climate_analyzer/psychrometric_distribution.py": "81c39270a1e5088a17c91a787ff7a70a1b010cd5",
 }
