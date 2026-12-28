@@ -101,6 +101,17 @@ def subset_url(request, path, year, variable):
         "time_end": f"{year}-12-31T23:59:59Z", "accept": "netcdf3", "addLatLon": "true"})
 
 
+def grid_cache_url(request, path, year, variable):
+    """Canonical nearest-cell cache identity; preserve ambiguous boundary requests."""
+    lat, lon = request.latitude, (request.longitude + 180) % 360 - 180
+    if abs(lat*4-round(lat*4)) < 1e-5 or abs(lon*4-round(lon*4)) < 1e-5:
+        return subset_url(request, path, year, variable)
+    from dataclasses import replace
+    center = replace(request, latitude=math.floor(lat*4)/4+.125,
+                     longitude=math.floor(lon*4)/4+.125)
+    return subset_url(center, path, year, variable)
+
+
 def download(url):
     errors = []
     for attempt in range(3):
@@ -182,8 +193,9 @@ def acquire_nex(request, *, checkpoint=None, progress=lambda message: None, fetc
     if cache is None and (fetch is None or checkpoint is not None):
         cache = OriginalSourceCache(checkpoint, entry_limit=2*1024**2)
     fetch = fetch or download
-    def response(url, validate):
-        saved = cache.get(url) if cache is not None else None
+    def response(url, validate, cache_key=None):
+        cache_key = cache_key or url
+        saved = cache.get(cache_key) if cache is not None else None
         if saved is not None:
             body, info = saved
             try:
@@ -195,9 +207,9 @@ def acquire_nex(request, *, checkpoint=None, progress=lambda message: None, fetc
         if not body or len(body) > 2*1024**2:
             raise ValueError("F1_SOURCE_RESPONSE_SIZE_OR_STATUS")
         validate(body)
-        info = {"retrieved_at_utc": datetime.now(timezone.utc).isoformat()}
+        info = {"retrieved_at_utc": datetime.now(timezone.utc).isoformat(), "acquisition_url": url}
         if cache is not None:
-            cache.put(url, body, info)
+            cache.put(cache_key, body, info)
         return body, info
     pairs = sorted({(scenario, var) for scenario, year, var in request.jobs})
     files, catalogs, receipts = {}, {}, []
@@ -216,7 +228,8 @@ def acquire_nex(request, *, checkpoint=None, progress=lambda message: None, fetc
         path = catalog_path(catalogs[scenario, var], request, scenario, year, var)
         url = subset_url(request, path, year, var)
         name = f"{scenario}_{year}_{var}.nc"
-        body, info = response(url, lambda raw: decode_point(raw, var, year, request))
+        body, info = response(url, lambda raw: decode_point(raw, var, year, request),
+                              cache_key=grid_cache_url(request, path, year, var))
         _, _, metadata = decode_point(body, var, year, request)
         return name, body, {"file": name, "url": url, "scenario": scenario, "year": year, "variable": var,
             "sha256": sha256(body).hexdigest(), "bytes": len(body), "kind": "subset", **metadata, **info}
