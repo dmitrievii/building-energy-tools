@@ -213,16 +213,24 @@ def acquire_nex(request, *, checkpoint=None, progress=lambda message: None, fetc
         return body, info
     pairs = sorted({(scenario, var) for scenario, year, var in request.jobs})
     files, catalogs, receipts = {}, {}, []
-    for scenario, var in pairs:
-        progress(f"NASA source catalogue: {scenario} / {var}")
+    def catalog_worker(pair):
+        scenario, var = pair
         url = catalog_url(request, scenario, var)
         def validate_catalog(body):
             for s, year, v in request.jobs:
-                if (s, v) == (scenario, var): catalog_path(body, request, s, year, v)
+                if (s, v) == (scenario, var):
+                    catalog_path(body, request, s, year, v)
         body, info = response(url, validate_catalog)
         name = f"catalog_{scenario}_{var}.xml"
-        files[name] = body; catalogs[scenario, var] = body
-        receipts.append({"file": name, "url": url, "sha256": sha256(body).hexdigest(), "bytes": len(body), "kind": "catalog", **info})
+        return pair, name, body, {"file": name, "url": url, "sha256": sha256(body).hexdigest(),
+            "bytes": len(body), "kind": "catalog", **info}
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for i, future in enumerate(as_completed([pool.submit(catalog_worker, pair) for pair in pairs]), 1):
+            pair, name, body, receipt = future.result()
+            files[name] = body
+            catalogs[pair] = body
+            receipts.append(receipt)
+            progress(f"NASA source catalogue {i}/{len(pairs)}: {pair[0]} / {pair[1]}")
     def worker(job):
         scenario, year, var = job
         path = catalog_path(catalogs[scenario, var], request, scenario, year, var)
@@ -233,13 +241,16 @@ def acquire_nex(request, *, checkpoint=None, progress=lambda message: None, fetc
         _, _, metadata = decode_point(body, var, year, request)
         return name, body, {"file": name, "url": url, "scenario": scenario, "year": year, "variable": var,
             "sha256": sha256(body).hexdigest(), "bytes": len(body), "kind": "subset", **metadata, **info}
+    started = time.monotonic()
     with ThreadPoolExecutor(max_workers=4) as pool:
         futures = [pool.submit(worker, job) for job in request.jobs]
         try:
             for i, future in enumerate(as_completed(futures), 1):
                 name, body, receipt = future.result(); files[name] = body; receipts.append(receipt)
                 if sum(len(b) for b in files.values()) > MAX_PACKET: raise ValueError("F1_NEX_PACKET_BUDGET")
-                progress(f"NASA point source {i}/{len(futures)}: {name}")
+                elapsed = time.monotonic() - started
+                remaining = elapsed * (len(futures)-i)/i
+                progress(f"NASA point source {i}/{len(futures)}: {name} | elapsed {elapsed:.0f}s | estimated remaining {remaining:.0f}s")
         except Exception:
             for future in futures: future.cancel()
             raise
