@@ -1753,6 +1753,9 @@ def render_geosphere_source() -> None:
                 with st.container(key="_r235_station_identity"):
                     st.caption(selected_group_id)
             if selected_provider=="geosphere":
+                if qualification_receipts():
+                    with st.container(key="_r231_geosphere_station_receipt"):
+                        st.caption("ID: " + str(selected_id))
                 integration.render_at_details(st,row)
             elif selected_provider=="dwd":
                 dwd.render_details(st,selected_id,row)
