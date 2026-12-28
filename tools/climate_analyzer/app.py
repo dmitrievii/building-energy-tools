@@ -4368,7 +4368,7 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
         if _reference_explorer(reference,chart_group,df):return
         render_generic_variable_page(
             df,
-            ["Relative humidity", "Humidity ratio", "Dew-point temperature", "Moist-air enthalpy", "Specific volume", "Moist-air density"],
+            ["Relative humidity", "Humidity ratio", "Dew-point temperature", "Moist-air enthalpy", "Specific volume", "Moist-air density"] + (["Wet-bulb temperature"] if "wet_bulb_temperature_c" in df and df["wet_bulb_temperature_c"].notna().any() else []),
             "Humidity ratio",
             "Humidity",
             None,
@@ -7170,7 +7170,7 @@ def render_generated_climate_analysis(dataset) -> None:
         render_temperature(data, ground_source_label="Calculated from the generated air-temperature pattern")
     elif page in {"Humidity and Psychrometrics", "Psychrometrics"}:
         st.caption(f"RH, guide curves, distribution bins and contour masks use {full.attrs['ige_display_water_curve']}. "
-                   "Point humidity ratios keep their hourly pressure. Guides and RH-bin coordinates use the year's median pressure; the contour's physical envelope uses the lowest source pressure so valid hourly states are retained. Wet-bulb estimates and wet-bulb guides are unavailable for this source contract.")
+                   "Point humidity ratios keep their hourly pressure. Guides and RH-bin coordinates use the year's median pressure; the contour's physical envelope uses the lowest source pressure so valid hourly states are retained. Wet-bulb estimates use liquid-water adiabatic saturation at hourly pressure; wet-bulb guide curves remain unavailable.")
         render_humidity(data, pressure_pa=active_pressure, full_df=full, cyclic=False)
     elif page == "Solar and Radiation":
         render_solar(data)
