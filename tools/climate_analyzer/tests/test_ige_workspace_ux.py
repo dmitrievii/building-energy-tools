@@ -101,7 +101,25 @@ class DisplayTests(unittest.TestCase):
         for column in original:
             np.testing.assert_array_equal(display[column], original[column])
         self.assertEqual(display.attrs["ige_display_water_curve"], "PROVIDER_MAGNUS_WATER")
-        self.assertTrue(display.wet_bulb_temperature_c.isna().all())
+        # HF3.1: liquid-water adiabatic saturation at each original pressure.
+        tw = display.wet_bulb_temperature_c.to_numpy(dtype=float)
+        t = original.dry_bulb_temperature_c.to_numpy(dtype=float)
+        p = original.atmospheric_station_pressure_pa.to_numpy(dtype=float)
+        rh = original.relative_humidity_pct.to_numpy(dtype=float)
+        from epw_climate_analyzer.engine.thermodynamics import EPSILON
+        es = 610.94 * np.exp(17.625*t/(243.04+t))
+        e = rh*es/100
+        w = EPSILON*e/(p-e)
+        esw = 610.94 * np.exp(17.625*tw/(243.04+tw))
+        ws = EPSILON*esw/(p-esw)
+        self.assertTrue(np.isfinite(tw).all())
+        self.assertTrue(np.all(tw <= t + 1e-8))
+        np.testing.assert_allclose(
+            1.006*tw + ws*(2501+1.86*tw) - (ws-w)*4.186*tw,
+            1.006*t + w*(2501+1.86*t), rtol=0, atol=1e-7)
+        saturated = rh == 100
+        np.testing.assert_allclose(tw[saturated], t[saturated], rtol=0, atol=1e-8)
+        self.assertIn("hourly pressure", display.attrs["ige_wet_bulb_definition"])
         self.assertTrue(display.snow_depth_cm.isna().all())
         self.assertEqual(sha256(self.historical.files["climate.epw"]).hexdigest(),
                          "acf8e7d82be69de5fa19f76c599143559d477aa01cdb7c56414fc23c93796635")
