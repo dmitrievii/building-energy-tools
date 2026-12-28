@@ -4368,7 +4368,7 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
         if _reference_explorer(reference,chart_group,df):return
         render_generic_variable_page(
             df,
-            ["Relative humidity", "Humidity ratio", "Dew-point temperature", "Moist-air enthalpy", "Specific volume", "Moist-air density"] + (["Wet-bulb temperature"] if "wet_bulb_temperature_c" in df and df["wet_bulb_temperature_c"].notna().any() else []),
+            ["Relative humidity", "Humidity ratio", "Dew-point temperature", "Moist-air enthalpy", "Specific volume", "Moist-air density"],
             "Humidity ratio",
             "Humidity",
             None,
