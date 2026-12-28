@@ -4350,6 +4350,7 @@ def render_humidity(df: pd.DataFrame, pressure_pa: float, *, interval_count_metr
         from epw_climate_analyzer.sensitivity_ui import available
         if available(df,["surface"]):chart_options.append("Surface moisture sensitivity")
     if psych_page:
+        import numpy as np
         # Admit by physical operands, never by provider or generated/EPW identity.
         def has_joint_state(frame, columns):
             if frame is None or not all(c in frame for c in columns):
