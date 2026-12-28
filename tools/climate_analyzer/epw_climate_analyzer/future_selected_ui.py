@@ -124,38 +124,26 @@ def render_future_source(st, activate):
     f0, f1 = target - 10, target + 9
     st.caption(f"Climate window: {f0}–{f1}")
     st.caption(provider_text(st.session_state,"Both climate windows require 10–30 complete years. If the reference extends beyond 2014, the model reference uses the chosen SSP from 2015 onward."))
-    modes = ["Separate compatible reference EPW"]
-    if base is not None and base.calendar_kind == "REPRESENTATIVE_YEAR": modes.insert(0, "Selected representative base")
-    if base is not None and base.identity["source_kind"] == "IGE_B0_BACKGROUND": modes.insert(0, "Same-chain multi-year background reference")
-    if base is not None:
-        try:
-            point_reference_spec(base, (2002, 2014))
-        except (ValueError, KeyError, TypeError):
-            pass
-        else:
-            modes[0:0] = [POINT_GAP_LABEL, POINT_LABEL]
-    reference_base_key = (choice, base.sha256 if base is not None else None, tuple(modes))
-    if st.session_state.get("ige_f1_reference_base_key") != reference_base_key:
-        st.session_state.pop("ige_f1_reference_mode", None)
-        st.session_state["ige_f1_reference_base_key"] = reference_base_key
-    mode = advanced.selectbox(provider_text(st.session_state, "Local climate reference"), modes, key="ige_f1_reference_mode", format_func=lambda value: provider_text(st.session_state,value))
+    # Public morphing uses only the selected base and automatically admitted
+    # source references. An undocumented EPW period is not a climate normal.
+    mode = "UNADMITTED"
     reference_base, evidence = None, ""
-    if mode == POINT_GAP_LABEL:
-        st.caption(provider_text(st.session_state,"Missing episodes of at most two consecutive hours may be reconstructed from the same station network, after accuracy and physical checks. Every estimated value is recorded in the download. Longer gaps, rejected quality flags and unsupported years still block export. Independent accuracy qualification remains incomplete."))
-    elif mode == POINT_LABEL:
-        st.caption(provider_text(st.session_state,"Builds each requested year with the same four stations and background grid cell. Missing or incompatible years block the result; completed years can be reused on Retry."))
-    elif mode != "Same-chain multi-year background reference":
-        evidence = st.text_input(provider_text(st.session_state,"Evidence for the local reference period (provider, file documentation or source record)"), key="ige_f1_period_evidence")
-        st.caption(provider_text(st.session_state,"TMY row-year labels do not establish its climatic reference period. An actual year outside the reference cannot be treated as its climate normal."))
-        if mode == "Separate compatible reference EPW":
-            uploaded = st.file_uploader(provider_text(st.session_state,"Local reference EPW — same point, elevation and fixed UTC offset"), type=["epw"], key="ige_f1_reference_upload")
-            if uploaded is not None and base is not None:
-                try:
-                    reference_base = admit_base(uploaded.getvalue(), calendar_kind="REPRESENTATIVE_YEAR",
-                        pressure_contract=base.pressure_contract, water_curve=base.water_curve)
-                except (ValueError, TypeError, UnicodeError) as exc: errors.append(str(exc))
-    else:
-        st.caption(provider_text(st.session_state,"Uses complete source years at this background cell and height. A missing year or a changed source geometry blocks the reference. Other points require fresh source acquisition; the old Graz reference is reused only for an exact matching request."))
+    if base is not None:
+        if base.identity["source_kind"] == "IGE_B0_BACKGROUND":
+            mode = "Same-chain multi-year background reference"
+        else:
+            try:
+                point_reference_spec(base, (r0, r1))
+            except (ValueError, KeyError, TypeError):
+                if base.calendar_kind == "REPRESENTATIVE_YEAR":
+                    provenance = base.identity.get("source_provenance", {})
+                    if provenance.get("reference_window") == [r0, r1] and provenance.get("period_evidence"):
+                        evidence = str(provenance["period_evidence"])
+                        mode = "Selected representative base"
+            else:
+                mode = POINT_LABEL
+        if mode == "UNADMITTED":
+            errors.append(provider_text(st.session_state,"A compatible local reference EPW is required."))
     liquid_proxy = st.checkbox(provider_text(st.session_state,"Allow the model total-precipitation change to scale liquid rain if total precipitation is unavailable; do not infer snowfall or total precipitation"), key="ige_f1_liquid_proxy")
     source_mode = advanced.selectbox(provider_text(st.session_state, "NASA sources"), ["Acquire original data / reuse matching completed request", "Use a saved original NASA source packet"], key="ige_f1_nasa_source_mode", format_func=lambda value: provider_text(st.session_state,value))
     source_upload = st.file_uploader(provider_text(st.session_state, "Original F1 NASA source ZIP"), type=["zip"], key="ige_f1_nasa_upload") if source_mode.startswith("Use") else None
