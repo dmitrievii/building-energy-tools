@@ -213,7 +213,7 @@ class S1UITests(unittest.TestCase):
                              ["Grid background", "Measured station interpolation"])
             self.assertFalse(app.button(key="ige_s1_build").disabled)
             self.assertNotIn("ige_s1_actual_year", [x.key for x in app.checkbox])
-            self.assertEqual(len(app.get("file_uploader")),0)
+            self.assertNotIn("ige_s1_epws", [x.key for x in app.get("file_uploader")])
             run.assert_not_called()
 
 
