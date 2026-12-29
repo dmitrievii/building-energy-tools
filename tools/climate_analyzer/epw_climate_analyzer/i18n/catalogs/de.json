@@ -3020,7 +3020,7 @@
   "provider.f1_packet_required": "Laden Sie das NASA-Originalpaket für genau diesen Punkt, dieses Modell, Szenario und diese Zeiträume hoch.",
   "provider.f1_packet_budget": "Das NASA-Paket überschreitet das Quellenlimit von 120 MiB.",
   "provider.f1_precip_missing": "Für dieses Basis-/Referenzpaar ist der Gesamtniederschlag nicht verfügbar; erlauben Sie ausdrücklich die Regen-Näherung oder liefern Sie eine Referenz mit bekanntem Gesamtniederschlag.",
-  "provider.f1_build_help": "Beim Erstellen werden NASA-Quellen für genau diese Anfrage abgerufen. Vollständige Antworten bleiben 24 Stunden auf dieser App-Instanz gespeichert, sodass ein erneuter Versuch nach einer Zeitüberschreitung fortgesetzt werden kann. Passende Originalpakete können wiederverwendet werden; andere Punkte, Szenarien und Zeiträume benötigen eigene Quellen. Allein der NASA-Abruf kann etwa 15 Minuten dauern; eine neue Stationsreferenz erfordert zusätzliche Downloads. Das ZIP enthält alle Originaldaten zur Wiederverwendung.",
+  "provider.f1_build_help": "Bei vollständiger Abdeckung verwendet die Generierung geprüfte lokale Klimakacheln, sonst originale NASA-Punktdaten. Wiederholungen können abgeschlossene Antworten 24 Stunden auf dieser App-Instanz nutzen. Die lokale historische Referenz kann weitere Downloads benötigen. Der Export enthält das gewählte Quellenpaket.",
   "provider.f1_checking": "Gewählte Basis und lokale Referenz prüfen",
   "provider.f1_verified": "Vollständiges Zukunftsjahr und Exporte geprüft",
   "provider.f1_old_downloads": "Die Downloads gehören zur vorherigen abgeschlossenen Basis- und Klimaanfrage.",

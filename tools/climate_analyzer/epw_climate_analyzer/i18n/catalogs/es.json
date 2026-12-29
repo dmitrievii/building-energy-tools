@@ -3020,7 +3020,7 @@
   "provider.f1_packet_required": "Cargue el paquete NASA original para este punto, modelo, escenario y periodos exactos.",
   "provider.f1_packet_budget": "El paquete NASA supera el límite de fuentes de 120 MiB.",
   "provider.f1_precip_missing": "La precipitación total no está disponible para este par base/referencia; permita explícitamente la aproximación de lluvia líquida o suministre una referencia con precipitación total conocida.",
-  "provider.f1_build_help": "La generación adquiere las fuentes NASA de esta solicitud exacta. Las respuestas completadas se guardan 24 horas en esta instancia para reanudar tras un tiempo de espera agotado. Los paquetes originales coincidentes se reutilizan; otros puntos, escenarios y periodos requieren fuentes propias. Solo la adquisición NASA puede tardar unos 15 minutos; una nueva referencia de estación requiere descargas adicionales. El ZIP conserva los datos originales para reutilizarlos.",
+  "provider.f1_build_help": "Si hay cobertura completa, se usan teselas climáticas locales verificadas; en caso contrario se adquieren los datos puntuales originales de NASA. Los reintentos pueden reutilizar respuestas completadas durante 24 horas en esta instancia. La referencia histórica local puede requerir descargas adicionales. La exportación conserva el paquete de fuentes seleccionado.",
   "provider.f1_checking": "Comprobando la base seleccionada y la referencia local",
   "provider.f1_verified": "Año futuro completo y exportaciones verificados",
   "provider.f1_old_downloads": "Las descargas corresponden a la solicitud anterior completada de base y clima.",

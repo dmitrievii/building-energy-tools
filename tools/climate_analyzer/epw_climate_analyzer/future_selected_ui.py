@@ -8,6 +8,7 @@ from hashlib import sha256
 
 from .engine.f26_epw_reference import inspect_reference
 from .engine.f1_base import admit_base, admit_uploaded_epw, COLLOCATED, BUCK, epw_reference
+from .engine import f26_production as f26b
 from .engine.f1_sources import SignalRequest, admit_nex_packet, MAX_PACKET, SCENARIOS, SCENARIO_LABELS
 from .engine_application import EngineProduct
 from .future_selected import base_from_engine, base_from_point, run_selected_future
@@ -221,9 +222,11 @@ def render_future_source(st, activate):
         st.session_state.pop("ige_f1_error", None)
         try:
             previous = st.session_state.get(PRODUCT_KEY)
+            tile_packet = None
             if nex_packet is None and isinstance(previous, EngineProduct) and previous.report["future_request"] == request.to_dict():
-                nex_packet = previous.files["source_packets/NASA_NEX_original.sources.zip"]
-                nex_sha = sha256(nex_packet).hexdigest()
+                nex_packet = previous.files.get("source_packets/"+f26b.ORIGINAL_SOURCE)
+                tile_packet = previous.files.get("source_packets/"+f26b.TILE_SOURCE)
+                nex_sha = sha256(nex_packet).hexdigest() if nex_packet is not None else None
             with st.status(provider_text(st.session_state,"Checking the selected base and local reference"), expanded=True) as status:
                 def progress(message):
                     display=provider_progress(st.session_state,str(message))
@@ -233,6 +236,7 @@ def render_future_source(st, activate):
                         "Same-chain multi-year background reference": "BACKGROUND_REFERENCE", POINT_LABEL: POINT_MODE, POINT_GAP_LABEL: POINT_GAP_MODE}[mode],
                     period_evidence=evidence, reference_base=reference_base,
                     nex_packet=nex_packet, nex_packet_sha256=nex_sha,
+                    tile_packet=tile_packet, tile_packet_sha256=sha256(tile_packet).hexdigest() if tile_packet is not None else None,
                     allow_liquid_precipitation_proxy=liquid_proxy, retained_sources=retained, progress=progress)
                 status.update(label=provider_text(st.session_state,"Full future year and exports verified"), state="complete", expanded=False)
             st.session_state[PRODUCT_KEY] = completed; st.session_state[REQUEST_KEY] = identity

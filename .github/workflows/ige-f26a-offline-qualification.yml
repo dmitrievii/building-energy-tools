@@ -8,6 +8,9 @@ on:
       - 'tools/climate_analyzer/epw_climate_analyzer/engine/f26*.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/engine/f1*.py'
       - 'tools/climate_analyzer/scripts/ige_f26a_database.py'
+      - 'tools/climate_analyzer/scripts/ige_f26b_database.py'
+      - 'tools/climate_analyzer/tests/test_ige_f26b_production.py'
+      - 'research/ige_cmip6/f26b/**'
       - 'tools/climate_analyzer/tests/test_ige_f26a_database.py'
       - 'tools/climate_analyzer/tests/test_ige_f26_hf1.py'
       - 'tools/climate_analyzer/tests/test_ige_f1_selected_future_ui.py'
@@ -21,6 +24,9 @@ on:
       - 'tools/climate_analyzer/epw_climate_analyzer/engine/f26*.py'
       - 'tools/climate_analyzer/epw_climate_analyzer/engine/f1*.py'
       - 'tools/climate_analyzer/scripts/ige_f26a_database.py'
+      - 'tools/climate_analyzer/scripts/ige_f26b_database.py'
+      - 'tools/climate_analyzer/tests/test_ige_f26b_production.py'
+      - 'research/ige_cmip6/f26b/**'
       - 'tools/climate_analyzer/tests/test_ige_f26a_database.py'
       - 'tools/climate_analyzer/tests/test_ige_f26_hf1.py'
       - 'tools/climate_analyzer/tests/test_ige_f1_selected_future_ui.py'
@@ -55,6 +61,8 @@ jobs:
         run: PYTHONPATH=.:tests:../../research/ige_cmip6 python -m unittest test_ige_f1_selected_future_ui.F1UITests.test_f26_documented_graz_period_and_real_rain_admission test_ige_f1_selected_future_ui.F1UITests.test_f26_automatic_reference_build_uses_documented_period -v
       - name: Exact uploaded Graz application and offline packet replay
         run: PYTHONPATH=.:tests:../../research/ige_cmip6 python -m unittest test_ige_f1_selected_future.F1MathTests.test_hf2_exact_graz_application_and_offline_replay_with_synthetic_signal -v
+      - name: F2.6B actual production routing, coverage, portable replay and latency
+        run: PYTHONPATH=.:tests:../../research/ige_cmip6 python -m unittest test_ige_f26b_production -v
       - name: Retained Graz application replay and local latency benchmark
         run: python scripts/ige_f26a_database.py benchmark --real-replay --output f26a-evidence/report.json
       - uses: actions/upload-artifact@v4

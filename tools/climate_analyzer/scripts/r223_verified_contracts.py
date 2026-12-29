@@ -11,13 +11,13 @@ PROGRESS={
     "epw_climate_analyzer/i18n/provider.py":"9ff6b227853635622b4b036b9bf1f307df4a16e8",
     "tests/test_i18n_fq8.py":"8e87bda77a8eceba65adb2a8ee7735a6c5818499",
     "epw_climate_analyzer/point_interpolation.py":"de6f7225666a09ba8da90b25491785e75fcecd76",
-    "epw_climate_analyzer/future_selected.py":"21496c14505f53fec6a59a3df945fb738dc60f7e",
+    "epw_climate_analyzer/future_selected.py":"0637401098af10787350a9fa94d44cbbc6614041",
     "epw_climate_analyzer/future_point_reference.py":"9dfc067bda48fc14a0232d965e13d2f3f844588e",
     "epw_climate_analyzer/engine/f1_sources.py":"0fd165ed4877e418dd9254506820723f870efafe",
     "epw_climate_analyzer/engine_application.py":"cdabdb1d59622e6113d6780890de29f4a56a22de",
 }
 CALLBACKS={
-    "epw_climate_analyzer/future_selected_ui.py":("6054ad6d0b9ffbf96ae10f6e0581d7e95bbfed95","display"),
+    "epw_climate_analyzer/future_selected_ui.py":("e61b07df487ec505c356e5f3643dbb8f4c1bba79","display"),
     "epw_climate_analyzer/point_interpolation_ui.py":("71005e844c03c435995b5614339a72ef27b0c009","display"),
     "epw_climate_analyzer/engine_ui.py":("80d561a3694b02b3514267faf8d5830997ad93d4","display_message"),
 }

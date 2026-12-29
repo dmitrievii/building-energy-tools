@@ -3020,7 +3020,7 @@
   "provider.f1_packet_required": "Upload the original NASA packet for this exact point, model, scenario and periods.",
   "provider.f1_packet_budget": "NASA packet exceeds the 120 MiB source budget.",
   "provider.f1_precip_missing": "Total precipitation is unavailable for this base/reference pair; explicitly allow the liquid-rain proxy or supply a reference with known total precipitation.",
-  "provider.f1_build_help": "Build acquires the NASA sources for this exact request. Completed responses are saved for 24 hours on this app instance, so Retry can resume after a timeout. Matching retained original packets can be reused; other points, scenarios and periods require their own sources. NASA acquisition alone can take about 15 minutes; a new station reference requires additional downloads. The ZIP retains all original data for reuse.",
+  "provider.f1_build_help": "Build uses verified local climate tiles when complete coverage exists; otherwise it acquires the original NASA point subsets. Retry can reuse completed responses for 24 hours on this app instance. A local historical reference may still need downloads. The export retains the chosen source packet.",
   "provider.f1_checking": "Checking the selected base and local reference",
   "provider.f1_verified": "Full future year and exports verified",
   "provider.f1_old_downloads": "The downloads belong to the previous completed base and climate request.",

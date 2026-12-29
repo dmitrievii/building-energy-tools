@@ -20,6 +20,7 @@ from .engine.f1_base import (BaseYear, admit_base, climatology, epw_reference, S
     COLLOCATED, MK, BUCK, PROVIDER_ROUNDING)
 from .engine.f1_sources import SignalRequest, acquire_nex, admit_nex_packet, matching_saved_nex_packet
 from .engine.source_cache import OriginalSourceCache
+from .engine import f26_production as f26b
 from .engine.historical import (json_bytes, read_source_bundle, assemble_historical,
     source_plan, fetch_original, make_source_bundle)
 from .engine.model_sources import bounded_zip, REFERENCE_PACKET_SHA
@@ -146,7 +147,7 @@ def matching_saved_background_reference(base, window):
 
 def run_selected_future(base: BaseYear, request: SignalRequest, *, reference_mode,
         period_evidence="", reference_base=None, reference_packet=None, reference_packet_sha256=None,
-        nex_packet=None, nex_packet_sha256=None, allow_liquid_precipitation_proxy=False,
+        nex_packet=None, nex_packet_sha256=None, tile_packet=None, tile_packet_sha256=None, allow_liquid_precipitation_proxy=False,
         retained_sources=None, progress=lambda message: None):
     """The only network-bearing F1 application call; publish atomically on success."""
     started = time.monotonic(); sources = dict(retained_sources or {})
@@ -190,17 +191,31 @@ def run_selected_future(base: BaseYear, request: SignalRequest, *, reference_mod
             packet=reference_packet, expected_sha256=reference_packet_sha256, progress=progress,
             **({"recover_gaps": True} if reference_mode == POINT_GAP_MODE else {}))
         sources["local_reference.sources.zip"] = packet
-    if nex_packet is None:
-        nex_packet = matching_saved_nex_packet(request)
-        if nex_packet is not None:
-            progress("Reusing the retained original NASA packet: exact point, model, scenario and climate periods match")
+    if nex_packet is not None and tile_packet is not None:
+        raise ValueError("F26B_MULTIPLE_NASA_SOURCE_PACKETS")
+    if nex_packet is None and tile_packet is None:
+        try:
+            tile_packet = f26b.acquire_local(request)
+        except f26b.CoverageMissing as exc:
+            progress("Local climate database has no complete coverage; using original NASA acquisition: "+str(exc))
         else:
-            progress("Acquiring original NASA point subsets; completed responses are kept for Retry")
-            nex_packet = acquire_nex(request, progress=progress)
-        nex_packet_sha256 = sha256(nex_packet).hexdigest()
-    progress("Verifying every NASA source day, unit, grid cell and model operator")
-    signals, nex_evidence = admit_nex_packet(nex_packet, nex_packet_sha256, request)
-    sources["NASA_NEX_original.sources.zip"] = nex_packet
+            tile_packet_sha256 = sha256(tile_packet).hexdigest()
+    if tile_packet is not None:
+        progress("Reading verified local climate tiles; no NASA HTTP requests")
+        signals, nex_evidence = f26b.admit_point_packet(tile_packet, tile_packet_sha256, request)
+        sources[f26b.TILE_SOURCE] = tile_packet
+    else:
+        if nex_packet is None:
+            nex_packet = matching_saved_nex_packet(request)
+            if nex_packet is not None:
+                progress("Reusing the retained original NASA packet: exact point, model, scenario and climate periods match")
+            else:
+                progress("Acquiring original NASA point subsets; completed responses are kept for Retry")
+                nex_packet = acquire_nex(request, progress=progress)
+            nex_packet_sha256 = sha256(nex_packet).hexdigest()
+        progress("Verifying every NASA source day, unit, grid cell and model operator")
+        signals, nex_evidence = admit_nex_packet(nex_packet, nex_packet_sha256, request)
+        sources[f26b.ORIGINAL_SOURCE] = nex_packet
     if reference_mode == "BACKGROUND_REFERENCE":
         if reference_packet is None:
             reference_packet = matching_saved_background_reference(base, request.reference_window)
@@ -226,6 +241,8 @@ def run_selected_future(base: BaseYear, request: SignalRequest, *, reference_mod
         extra_notes += ("Zero precipitation duration assumed hourly; source amounts and original EPW unchanged; duration not verified.",)
     if assumptions or rain_admission:
         extra_notes += ("If total precipitation is unknown, the model total-precipitation ratio scales liquid rain only; snow and total precipitation are not inferred.",)
+    if tile_packet is not None:
+        extra_notes += ("NASA signals from verified F2.6B local tiles; lossless point operands and source hashes retained in the export.",)
     dataset = CanonicalClimateDataset("ige-f1-"+base.sha256[:16]+"-"+request.scenario+"-"+str(request.future_window),
         f"{base.request.label} · {request.model} {request.scenario} {request.future_window[0]}–{request.future_window[1]}",
         frame, base.location, ClimateTemporalMetadata(60, "climatology", str(base.request.standard_timezone),
@@ -265,6 +282,9 @@ def run_selected_future(base: BaseYear, request: SignalRequest, *, reference_mod
         report["scientific_assumptions"] = assumptions
         report["quality"]["precipitation_contract"] = result.diagnostics["precipitation_contract"]
         report["limitations"].extend(extra_notes)
+    if tile_packet is not None:
+        report["quality"]["NASA_source_route"] = "F26B_LOSSLESS_LOCAL_TILE_PACKET"
+        report["limitations"].append("Local tile export contains lossless daily point operands and original source hashes, not the original global NetCDF bytes; retain original inputs in the offline database archive.")
     sources["base_admission.json"] = json_bytes(base.identity)
     sources["selected_base_hourly.csv.gz"] = gzip.compress(base.data.to_csv(
         index_label="interval_start_utc", float_format="%.17g").encode(), mtime=0)
@@ -321,15 +341,19 @@ def replay_selected_future(archive, expected_sha256, *, progress=lambda message:
         read_hourly("reference_hourly.csv.gz"), "local_reference.hourly.rain") if manifest["reference_mode"] == "SEPARATE_REFERENCE_EPW" else None
     values = manifest["request"]
     request = SignalRequest(**{**values, "reference_window": tuple(values["reference_window"]), "future_window": tuple(values["future_window"])})
-    nex = sources["NASA_NEX_original.sources.zip"]
+    nex = sources.get(f26b.ORIGINAL_SOURCE)
+    tile = sources.get(f26b.TILE_SOURCE)
+    if (nex is None) == (tile is None):
+        raise ValueError("F26B_REPLAY_EXACTLY_ONE_NASA_SOURCE_PACKET_REQUIRED")
     local = sources.get("local_reference.sources.zip")
     if manifest["reference_mode"] in POINT_MODES and local is None:
         raise ValueError("F1_POINT_REFERENCE_OFFLINE_PACKET_REQUIRED")
-    reserved = {"base_admission.json", "reference_admission.json", "reference_hourly.csv.gz", "selected_base_hourly.csv.gz", "selected_base.epw", "local_reference.epw", "NASA_NEX_original.sources.zip", "local_reference.sources.zip"}
+    reserved = {"base_admission.json", "reference_admission.json", "reference_hourly.csv.gz", "selected_base_hourly.csv.gz", "selected_base.epw", "local_reference.epw", "NASA_NEX_original.sources.zip", f26b.TILE_SOURCE, "local_reference.sources.zip"}
     return run_selected_future(base, request, reference_mode=manifest["reference_mode"],
         period_evidence=manifest["period_evidence"], reference_base=ref,
         reference_packet=local, reference_packet_sha256=sha256(local).hexdigest() if local is not None else None,
-        nex_packet=nex, nex_packet_sha256=sha256(nex).hexdigest(),
+        nex_packet=nex, nex_packet_sha256=sha256(nex).hexdigest() if nex is not None else None,
+        tile_packet=tile, tile_packet_sha256=sha256(tile).hexdigest() if tile is not None else None,
         allow_liquid_precipitation_proxy=manifest["allow_liquid_precipitation_proxy"],
         retained_sources={name: body for name,body in sources.items() if name not in reserved}, progress=progress)
 
