@@ -253,8 +253,16 @@ def run_selected_future(base: BaseYear, request: SignalRequest, *, reference_mod
             "Solar components scale together; target-site solar geometry and independent DNI/DHI accuracy unqualified.",
             "Single GCM/member, declared local reference; no station-accuracy, ensemble-uncertainty or production qualification."]}
     if assumptions or rain_admission:
-        report["quality"]["scientific_assumptions"] = assumptions
-        report["quality"]["rain_period_admission"] = rain_admission
+        # Keep the common Data Quality table scalar-valued; the fully
+        # structured, replayable evidence remains in the report and base.
+        for key in ("humidity", "pressure", "precipitation"):
+            if key in assumptions:
+                report["quality"][key+"_assumption"] = assumptions[key]
+        if rain_admission:
+            report["quality"]["rain_period_admission"] = (
+                f"{rain_admission['kind']}; {rain_admission['positive_zero_period_rows']} positive zero-duration rows")
+            report["rain_period_admission"] = rain_admission
+        report["scientific_assumptions"] = assumptions
         report["quality"]["precipitation_contract"] = result.diagnostics["precipitation_contract"]
         report["limitations"].extend(extra_notes)
     sources["base_admission.json"] = json_bytes(base.identity)

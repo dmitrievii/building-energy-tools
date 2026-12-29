@@ -11,6 +11,7 @@ on:
       - 'tools/climate_analyzer/tests/test_ige_f26a_database.py'
       - 'tools/climate_analyzer/tests/test_ige_f26_hf1.py'
       - 'tools/climate_analyzer/tests/test_ige_f1_selected_future_ui.py'
+      - 'tools/climate_analyzer/tests/test_ige_f1_selected_future.py'
       - 'tools/climate_analyzer/tests/fixtures/f26_hf1/**'
       - 'tools/climate_analyzer/epw_climate_analyzer/future_selected*.py'
   push:
@@ -23,6 +24,7 @@ on:
       - 'tools/climate_analyzer/tests/test_ige_f26a_database.py'
       - 'tools/climate_analyzer/tests/test_ige_f26_hf1.py'
       - 'tools/climate_analyzer/tests/test_ige_f1_selected_future_ui.py'
+      - 'tools/climate_analyzer/tests/test_ige_f1_selected_future.py'
       - 'tools/climate_analyzer/tests/fixtures/f26_hf1/**'
       - 'tools/climate_analyzer/epw_climate_analyzer/future_selected*.py'
 
@@ -51,6 +53,8 @@ jobs:
         run: python -m unittest discover -s tests -p test_ige_f26_hf1.py -v
       - name: Public future climate workflow without confirmations
         run: PYTHONPATH=.:tests:../../research/ige_cmip6 python -m unittest test_ige_f1_selected_future_ui.F1UITests.test_f26_documented_graz_period_and_real_rain_admission test_ige_f1_selected_future_ui.F1UITests.test_f26_automatic_reference_build_uses_documented_period -v
+      - name: Exact uploaded Graz application and offline packet replay
+        run: PYTHONPATH=.:tests:../../research/ige_cmip6 python -m unittest test_ige_f1_selected_future.F1MathTests.test_hf2_exact_graz_application_and_offline_replay_with_synthetic_signal -v
       - name: Retained Graz application replay and local latency benchmark
         run: python scripts/ige_f26a_database.py benchmark --real-replay --output f26a-evidence/report.json
       - uses: actions/upload-artifact@v4

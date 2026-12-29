@@ -135,6 +135,36 @@ class F1MathTests(unittest.TestCase):
         self.assertAlmostEqual(row["pattern_to_reference_rebase_K"], -3., places=10)
 
 
+
+    def test_hf2_exact_graz_application_and_offline_replay_with_synthetic_signal(self):
+        from test_ige_f26_hf1 import original, synthetic_hourly_sidecar
+        from epw_climate_analyzer.engine.f1_base import admit_uploaded_epw
+        from epw_climate_analyzer.future_selected import replay_selected_future
+        req_sig=signals(delta=1.,humidity_ratio=1.)
+        for row in req_sig.values():
+            row.update(dtr_ratio=1.,rsds_ratio=1.,rlds_ratio=1.,sfcWind_ratio=1.)
+        # Only the NASA admission boundary is mocked; all actual application,
+        # morph, EPW readback, provenance and archive replay code runs.
+        packet=b"SYNTHETIC CONTROL - not NASA source evidence"
+        digest=sha256(packet).hexdigest()
+        ev={"source_packet_sha256":digest,"grid":[46.875,15.375],"kind":"SYNTHETIC_CONTROL"}
+        for rain in (None,synthetic_hourly_sidecar()):
+            with self.subTest(optional_rain=rain is not None):
+                base=admit_uploaded_epw(original(),calendar_kind="REPRESENTATIVE_YEAR",rain_sidecar=rain)
+                req=SignalRequest(*base.identity["signal_site"],(2004,2018),(2040,2059))
+                retained={"selected_base.hourly.rain":rain} if rain is not None else {}
+                with patch("epw_climate_analyzer.future_selected.admit_nex_packet",return_value=(req_sig,ev)):
+                    product=run_selected_future(base,req,reference_mode="REPRESENTATIVE_BASE",
+                        period_evidence=base.identity["source_provenance"]["period_evidence"],nex_packet=packet,
+                        nex_packet_sha256=digest,allow_liquid_precipitation_proxy=True,retained_sources=retained)
+                    rebuilt=replay_selected_future(product.archive,sha256(product.archive).hexdigest())
+                self.assertEqual(product.files["source_packets/selected_base.epw"],original())
+                self.assertEqual(rebuilt.files["climate.epw"],product.files["climate.epw"])
+                self.assertEqual(rebuilt.report["base"],base.identity)
+                self.assertTrue(all(isinstance(v,str) for v in product.report["quality"].values()))
+                self.assertEqual(product.report["rain_period_admission"]["positive_zero_period_rows"],265)
+                self.assertEqual("source_packets/selected_base.hourly.rain" in product.files,rain is not None)
+
 class F1AdmissionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls): cls.b = synthetic_base()
@@ -287,3 +317,4 @@ class F1OriginalSourceTests(unittest.TestCase):
 
 
 if __name__ == "__main__": unittest.main()
+
