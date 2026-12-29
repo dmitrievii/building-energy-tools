@@ -13,6 +13,7 @@ from hashlib import sha256
 import io
 import json
 import math
+import os
 from pathlib import Path
 import re
 import time
@@ -198,12 +199,18 @@ def acquire_nex(request, *, checkpoint=None, progress=lambda message: None, fetc
     Cached bytes still pass the same catalogue and daily-source admission.
     """
     from ..geosphere_station_year import _zip
+    catalog_cache = cache
     if cache is None and (fetch is None or checkpoint is not None):
-        cache = OriginalSourceCache(checkpoint, entry_limit=2*1024**2)
+        directory = Path(checkpoint or os.environ.get('IGE_NASA_CACHE_DIR') or (Path.home()/'.cache'/'ige-nasa-v2'))
+        cache = OriginalSourceCache(directory/'annual', entry_limit=2*1024**2,
+            max_age=365*86400, max_disk_bytes=1024**3)
+        catalog_cache = OriginalSourceCache(directory/'catalog', entry_limit=2*1024**2,
+            max_age=86400, max_disk_bytes=32*1024**2)
     fetch = fetch or download
-    def response(url, validate, cache_key=None):
+    def response(url, validate, cache_key=None, *, catalogue=False):
+        store = catalog_cache if catalogue else cache
         cache_key = cache_key or url
-        saved = cache.get(cache_key) if cache is not None else None
+        saved = store.get(cache_key) if store is not None else None
         if saved is not None:
             body, info = saved
             try:
@@ -216,8 +223,8 @@ def acquire_nex(request, *, checkpoint=None, progress=lambda message: None, fetc
             raise ValueError("F1_SOURCE_RESPONSE_SIZE_OR_STATUS")
         validate(body)
         info = {"retrieved_at_utc": datetime.now(timezone.utc).isoformat(), "acquisition_url": url}
-        if cache is not None:
-            cache.put(cache_key, body, info)
+        if store is not None:
+            store.put(cache_key, body, info)
         return body, info
     pairs = sorted({(scenario, var) for scenario, year, var in request.jobs})
     files, catalogs, receipts = {}, {}, []
@@ -228,7 +235,7 @@ def acquire_nex(request, *, checkpoint=None, progress=lambda message: None, fetc
             for s, year, v in request.jobs:
                 if (s, v) == (scenario, var):
                     catalog_path(body, request, s, year, v)
-        body, info = response(url, validate_catalog)
+        body, info = response(url, validate_catalog, catalogue=True)
         name = f"catalog_{scenario}_{var}.xml"
         return pair, name, body, {"file": name, "url": url, "sha256": sha256(body).hexdigest(),
             "bytes": len(body), "kind": "catalog", **info}
