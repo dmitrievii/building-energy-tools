@@ -207,7 +207,7 @@ class Contracts:
             "runtime":("3c5a021a154786ad2813b3108de9b2248eb8d0cc",{
                 "historical_message":("prefix_state","historical."),
                 "diagnostics_text":("prefix_state","diagnostics.")}),
-            "provider":("e7ed20f7fa100ad5bb0213927b0d64dfc81aa80b",{
+            "provider":("9ff6b227853635622b4b036b9bf1f307df4a16e8",{
                 "provider_message":("prefix_state","provider.")}),
         }.get(module.rsplit(".",1)[-1])
         if reviewed and name in reviewed[1]:
