@@ -2556,7 +2556,7 @@
   "provider.separate_epw": "Separate kompatible Referenz-EPW",
   "provider.same_chain": "Mehrjährige Hintergrundreferenz derselben Datenkette",
   "provider.nasa_sources": "NASA-Quellen",
-  "provider.acquire": "Originaldaten abrufen / passende abgeschlossene Anfrage wiederverwenden",
+  "provider.acquire": "Lokale Kacheln bei Abdeckung / andernfalls Originaldaten abrufen",
   "provider.saved_packet": "Gespeichertes originales NASA-Quellenpaket verwenden",
   "provider.nasa_zip": "Originales F1-NASA-Quellen-ZIP",
   "provider.retry_future": "Zukunftsklima aus dieser Basis erneut versuchen",
@@ -3888,5 +3888,9 @@
   "provider.f26_humidity": "EPW-Feuchte verwendet relative Feuchte über flüssigem Wasser (Murphy–Koop); der ursprüngliche Taupunkt bleibt erhalten.",
   "provider.f26_pressure": "Der EPW-Druck wird unverändert als mit Temperatur und Feuchte kollokierter Näherungswert verwendet; die Sensorhöhe ist unbestätigt.",
   "provider.f26_rain_convention": "Positive Niederschlagsmengen mit Dauer null werden als stündlich angenommen, ohne die Quellmengen zu ändern.",
-  "provider.f26_rain_limit": "Änderungen des modellierten Gesamtniederschlags skalieren nur den Flüssigniederschlag, wenn der Gesamtniederschlag fehlt; Schneefall und Gesamtniederschlag bleiben unbekannt."
+  "provider.f26_rain_limit": "Änderungen des modellierten Gesamtniederschlags skalieren nur den Flüssigniederschlag, wenn der Gesamtniederschlag fehlt; Schneefall und Gesamtniederschlag bleiben unbekannt.",
+  "provider.f26b_coverage": "Lokale NASA-Datenbank: vollständige Indexabdeckung ({years} Jahreskacheln).",
+  "provider.f26b_missing": "Keine vollständige lokale NASA-Abdeckung; Originaldatenabruf kann langsam sein.",
+  "provider.f26b_database_error": "Lokale Datenbank nicht zulässig: {reason}",
+  "provider.f26b_reading": "Geprüfte lokale Klimakacheln werden gelesen; keine NASA-HTTP-Anfragen"
 }

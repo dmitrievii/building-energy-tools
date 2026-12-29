@@ -2556,7 +2556,7 @@
   "provider.separate_epw": "Separate compatible reference EPW",
   "provider.same_chain": "Same-chain multi-year background reference",
   "provider.nasa_sources": "NASA sources",
-  "provider.acquire": "Acquire original data / reuse matching completed request",
+  "provider.acquire": "Use local tiles when covered / acquire original data otherwise",
   "provider.saved_packet": "Use a saved original NASA source packet",
   "provider.nasa_zip": "Original F1 NASA source ZIP",
   "provider.retry_future": "Retry future climate from this base",
@@ -3888,5 +3888,9 @@
   "provider.f26_humidity": "EPW humidity uses RH over liquid water (Murphy–Koop); source dew point is retained.",
   "provider.f26_pressure": "EPW pressure is used unchanged as a collocated proxy; sensor height is unconfirmed.",
   "provider.f26_rain_convention": "Positive precipitation depth with zero duration is assumed hourly without changing any source amounts.",
-  "provider.f26_rain_limit": "Model total-precipitation changes scale liquid rain only if total precipitation is unavailable; snowfall and total precipitation remain unknown."
+  "provider.f26_rain_limit": "Model total-precipitation changes scale liquid rain only if total precipitation is unavailable; snowfall and total precipitation remain unknown.",
+  "provider.f26b_coverage": "Local NASA database: complete index coverage ({years} annual tiles).",
+  "provider.f26b_missing": "No complete local NASA coverage for this request; original source acquisition may be slow.",
+  "provider.f26b_database_error": "Local database cannot be admitted: {reason}",
+  "provider.f26b_reading": "Reading verified local climate tiles; no NASA HTTP requests"
 }

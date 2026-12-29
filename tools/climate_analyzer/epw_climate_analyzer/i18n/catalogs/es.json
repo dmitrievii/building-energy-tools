@@ -2556,7 +2556,7 @@
   "provider.separate_epw": "EPW de referencia compatible separado",
   "provider.same_chain": "Referencia de fondo plurianual de la misma cadena",
   "provider.nasa_sources": "Fuentes NASA",
-  "provider.acquire": "Adquirir datos originales / reutilizar solicitud completada coincidente",
+  "provider.acquire": "Usar teselas locales si hay cobertura / adquirir datos originales si no",
   "provider.saved_packet": "Usar un paquete original de NASA guardado",
   "provider.nasa_zip": "ZIP de fuentes originales F1 NASA",
   "provider.retry_future": "Reintentar clima futuro desde esta base",
@@ -3888,5 +3888,9 @@
   "provider.f26_humidity": "La humedad EPW usa HR sobre agua líquida (Murphy–Koop); se conserva el punto de rocío original.",
   "provider.f26_pressure": "La presión EPW se usa sin cambios como aproximación en el nivel de temperatura y humedad; la altura del sensor no está confirmada.",
   "provider.f26_rain_convention": "La precipitación positiva con duración cero se supone horaria sin alterar las cantidades originales.",
-  "provider.f26_rain_limit": "Si falta la precipitación total, los cambios de precipitación total del modelo escalan solo la lluvia líquida; la nieve y la precipitación total siguen siendo desconocidas."
+  "provider.f26_rain_limit": "Si falta la precipitación total, los cambios de precipitación total del modelo escalan solo la lluvia líquida; la nieve y la precipitación total siguen siendo desconocidas.",
+  "provider.f26b_coverage": "Base NASA local: cobertura completa del índice ({years} teselas anuales).",
+  "provider.f26b_missing": "Sin cobertura local NASA completa para esta solicitud; la adquisición original puede ser lenta.",
+  "provider.f26b_database_error": "No se puede admitir la base local: {reason}",
+  "provider.f26b_reading": "Lectura de teselas climáticas locales verificadas; sin peticiones HTTP a NASA"
 }

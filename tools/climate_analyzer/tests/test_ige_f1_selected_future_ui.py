@@ -55,6 +55,7 @@ class F1UITests(unittest.TestCase):
             self.assertFalse(app.button(key="ige_f1_build").disabled)
             self.assertNotIn("ige_f1_reference_mode",[x.key for x in app.selectbox])
             self.assertEqual(app.selectbox(key="ige_f1_base_choice").value,self.historical.report["engine_EPW_sha256"])
+            self.assertTrue(any("complete index coverage (33 annual tiles)" in x.value for x in app.caption))
             app.number_input(key="ige_f22_target_year").set_value(2060).run()
             run.assert_not_called()
 

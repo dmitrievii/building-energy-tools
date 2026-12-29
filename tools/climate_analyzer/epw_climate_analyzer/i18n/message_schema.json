@@ -21340,5 +21340,9 @@
   "provider.f26_humidity": {"kind": "text", "fields": {}, "status": "draft_review"},
   "provider.f26_pressure": {"kind": "text", "fields": {}, "status": "draft_review"},
   "provider.f26_rain_convention": {"kind": "text", "fields": {}, "status": "draft_review"},
-  "provider.f26_rain_limit": {"kind": "text", "fields": {}, "status": "draft_review"}
+  "provider.f26_rain_limit": {"kind": "text", "fields": {}, "status": "draft_review"},
+  "provider.f26b_coverage": {"kind": "text", "fields": {"years": "text"}, "status": "draft_review"},
+  "provider.f26b_missing": {"kind": "text", "fields": {}, "status": "draft_review"},
+  "provider.f26b_database_error": {"kind": "text", "fields": {"reason": "text"}, "status": "draft_review"},
+  "provider.f26b_reading": {"kind": "text", "fields": {}, "status": "draft_review"}
 }

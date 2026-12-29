@@ -308,6 +308,8 @@ _MESSAGES.update({
     "EPW pressure is used unchanged as a collocated proxy; sensor height is unconfirmed.": "provider.f26_pressure",
     "Positive precipitation depth with zero duration is assumed hourly without changing any source amounts.": "provider.f26_rain_convention",
     "Model total-precipitation changes scale liquid rain only if total precipitation is unavailable; snowfall and total precipitation remain unknown.": "provider.f26_rain_limit",
+    "No complete local NASA coverage for this request; original source acquisition may be slow.": "provider.f26b_missing",
+    "Reading verified local climate tiles; no NASA HTTP requests": "provider.f26b_reading",
 })
 
 def provider_message(state, key, **values):

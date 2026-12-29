@@ -58,7 +58,7 @@ jobs:
       - name: EPW source chronology and reference binding
         run: python -m unittest discover -s tests -p test_ige_f26_hf1.py -v
       - name: Public future climate workflow without confirmations
-        run: PYTHONPATH=.:tests:../../research/ige_cmip6 python -m unittest test_ige_f1_selected_future_ui.F1UITests.test_f26_documented_graz_period_and_real_rain_admission test_ige_f1_selected_future_ui.F1UITests.test_f26_automatic_reference_build_uses_documented_period -v
+        run: PYTHONPATH=.:tests:../../research/ige_cmip6 python -m unittest test_ige_f1_selected_future_ui.F1UITests.test_completed_background_supplies_identity_without_fixed_city_choices test_ige_f1_selected_future_ui.F1UITests.test_f26_documented_graz_period_and_real_rain_admission test_ige_f1_selected_future_ui.F1UITests.test_f26_automatic_reference_build_uses_documented_period -v
       - name: Exact uploaded Graz application and offline packet replay
         run: PYTHONPATH=.:tests:../../research/ige_cmip6 python -m unittest test_ige_f1_selected_future.F1MathTests.test_hf2_exact_graz_application_and_offline_replay_with_synthetic_signal -v
       - name: F2.6B actual production routing, coverage, portable replay and latency

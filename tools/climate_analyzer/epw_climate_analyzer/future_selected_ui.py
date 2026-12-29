@@ -209,6 +209,14 @@ def render_future_source(st, activate):
                 else:
                     try: admit_nex_packet(nex_packet, nex_sha, request)
                     except Exception as exc: errors.append(m("f1_packet_error",reason=exc))
+            if not errors and not source_mode.startswith("Use"):
+                try:
+                    coverage = f26b.coverage_info(request)
+                    st.caption(m("f26b_coverage",years=coverage["annual_tiles"]))
+                except f26b.CoverageMissing:
+                    st.caption(provider_text(st.session_state, "No complete local NASA coverage for this request; original source acquisition may be slow."))
+                except (ValueError, OSError, TypeError, KeyError) as exc:
+                    st.warning(m("f26b_database_error",reason=exc))
             identity = {"base": base.identity, "request": request.to_dict(), "reference_mode": mode,
                 "reference_sha256": reference_base.sha256 if reference_base is not None else None, "period_evidence": evidence,
                 "liquid_proxy": liquid_proxy, "NASA_source_mode": source_mode, "NASA_upload_sha256": nex_sha}

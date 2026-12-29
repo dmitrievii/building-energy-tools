@@ -41,6 +41,7 @@ class F26B(unittest.TestCase):
         with p.configured_database() as (root,pin):
             r=p.select_receipts(root,pin,REQUEST)
             self.assertEqual(len(r),33)
+            self.assertEqual(p.coverage_info(REQUEST)["annual_tiles"],33)
             self.assertEqual(p.select_receipts(root,pin,replace(REQUEST,latitude=47.15)),r)
             for req in (replace(REQUEST,latitude=46.9806),replace(REQUEST,latitude=47.0),
                 replace(REQUEST,scenario="ssp585"),replace(REQUEST,future_window=(2041,2060))):
@@ -73,6 +74,29 @@ class F26B(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"NETCDF_HASH"):
                 p.build_global_year(root/"tiles",root,manifest,"historical",2002,side=1,
                     latitude=[47.125],longitude=[15.375])
+
+    def test_uncovered_application_fallback_and_corruption_fail_closed(self):
+        from test_ige_f26_hf1 import original
+        from test_ige_f1_selected_future import signals
+        from epw_climate_analyzer.engine.f1_base import admit_uploaded_epw
+        from epw_climate_analyzer.future_selected import run_selected_future
+        base=admit_uploaded_epw(original(),calendar_kind="REPRESENTATIVE_YEAR")
+        req= db.SignalRequest(*base.identity["signal_site"],(2004,2018),(2040,2059))
+        sig=signals(delta=1.,humidity_ratio=1.)
+        for row in sig.values():row.update(dtr_ratio=1.,rsds_ratio=1.,rlds_ratio=1.,sfcWind_ratio=1.)
+        dummy=b"SYNTHETIC FALLBACK CONTROL"
+        ev={"source_packet_sha256":sha256(dummy).hexdigest(),"grid":[46.875,15.375],"kind":"SYNTHETIC_CONTROL"}
+        kwargs=dict(reference_mode="REPRESENTATIVE_BASE",period_evidence=base.identity["source_provenance"]["period_evidence"],
+                    allow_liquid_precipitation_proxy=True)
+        with patch("epw_climate_analyzer.future_selected.acquire_nex",return_value=dummy) as acquire, patch("epw_climate_analyzer.future_selected.admit_nex_packet",return_value=(sig,ev)):
+            result=run_selected_future(base,req,**kwargs)
+            acquire.assert_called_once()
+            self.assertIn("source_packets/"+p.ORIGINAL_SOURCE,result.files)
+            self.assertNotIn("source_packets/"+p.TILE_SOURCE,result.files)
+            acquire.reset_mock()
+            with patch.object(p,"acquire_local",side_effect=ValueError("F26B_CORRUPT_TEST")):
+                with self.assertRaisesRegex(ValueError,"F26B_CORRUPT_TEST"):run_selected_future(base,req,**kwargs)
+            acquire.assert_not_called()
 
     def test_real_application_default_route_and_replay(self):
         from epw_climate_analyzer.engine_application import run_historical_product,pilot_historical_request

@@ -185,6 +185,8 @@ def admit_point_packet(packet, expected, request):
                 raise ValueError("F26B_PACKET_LINEAGE")
             (Path(tmp)/r["file"]).write_bytes(files[r["file"]])
         signals,proof=db.query(tmp,receipts,request)
+    if "source_packet_sha256" in proof:
+        proof["original_NCSS_packet_sha256"] = proof["source_packet_sha256"]
     proof.update(source_packet_sha256=expected,source_kind=PACKET,
         catalog_sha256=m["catalog_sha256"],parent_annual_tile_sha256=[r["parent"]["sha256"] for r in rows],
         original_netcdf_bytes_included=False, reference_daily_rows=365*(request.reference_window[1]-request.reference_window[0]+1),
@@ -219,6 +221,13 @@ def configured_database():
                 raise ValueError("F26B_SEED_MEMBER")
             (Path(tmp)/name).write_bytes(body)
         yield Path(tmp),pin
+
+
+def coverage_info(request):
+    """Metadata-only preflight; actual payload hashes are rechecked on Build."""
+    with configured_database() as (root,pin):
+        rows=select_receipts(root,pin,request)
+    return {"annual_tiles":len(rows),"grid":list(db.request_grid(request)),"catalog_sha256":pin}
 
 
 def acquire_local(request):

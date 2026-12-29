@@ -7,7 +7,8 @@ scenario, reference period, grid cell or year is substituted. A missing year,
 uncovered point or nearest-cell tie uses the existing original NASA acquisition
 route (visible progress diagnostic); corrupt or conflicting configured data
 fails closed. Local historical reference acquisition is separate. HF2 EPW,
-precipitation, humidity and pressure admission is unchanged.
+precipitation, humidity and pressure admission is unchanged. The UI reports
+index coverage before Build; payload hashes are rechecked on generation.
 
 ## Deployment and coverage
 
