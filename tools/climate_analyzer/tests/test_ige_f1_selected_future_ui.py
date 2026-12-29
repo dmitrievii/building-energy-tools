@@ -100,6 +100,33 @@ class F1UITests(unittest.TestCase):
             self.assertNotIn("ige_f1_period_evidence",[x.key for x in app.text_input])
             run.assert_not_called()
 
+    def test_f26_documented_graz_period_and_real_rain_blocker(self):
+        from test_ige_f26_hf1 import original
+        self.epw=original()
+        app=self.app(active=True)
+        self.assertTrue(any("2004–2018" in x.value for x in app.caption))
+        self.assertTrue(app.button(key="ige_f1_build").disabled)
+        app.checkbox(key="ige_f1_source_assumptions").check().run()
+        app.checkbox(key="ige_f1_liquid_proxy").check().run()
+        self.clean(app)
+        self.assertTrue(any("265 positive rain rows" in x.value for x in app.warning))
+        self.assertTrue(app.button(key="ige_f1_build").disabled)
+
+    def test_f26_automatic_reference_build_uses_documented_period(self):
+        from test_ige_f26_hf1 import variant
+        # Synthetic control: the verified test period is not a correction of
+        # the original source or a claim that its ambiguous rain is hourly.
+        self.epw=variant(lambda rows:[r.__setitem__(34,"1") for r in rows[8:]])
+        with patch("epw_climate_analyzer.future_selected_ui.run_selected_future",return_value=self.future) as run:
+            app=self.app(active=True)
+            app.checkbox(key="ige_f1_source_assumptions").check().run()
+            app.checkbox(key="ige_f1_liquid_proxy").check().run()
+            self.clean(app)
+            self.assertFalse(app.button(key="ige_f1_build").disabled)
+            app.button(key="ige_f1_build").click().run();self.clean(app)
+            self.assertEqual(run.call_args.args[1].reference_window,(2004,2018))
+            self.assertEqual(run.call_args.kwargs["reference_mode"],"REPRESENTATIVE_BASE")
+
     def test_build_has_downloads_and_edits_or_failure_preserve_previous_product(self):
         app=self.app(historical=True)
         with patch("epw_climate_analyzer.future_selected_ui.run_selected_future",return_value=self.future) as run:
@@ -161,3 +188,4 @@ class F1UITests(unittest.TestCase):
 
 
 if __name__ == "__main__": unittest.main()
+

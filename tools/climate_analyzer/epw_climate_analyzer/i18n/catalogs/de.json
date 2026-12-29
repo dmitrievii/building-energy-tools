@@ -3878,5 +3878,8 @@
   "provider.network_try_year": "Wählen Sie ein anderes Jahr. Der Rasterhintergrund bleibt als separate Methode verfügbar.",
   "provider.network_source_report": "Der Bericht enthält vollständige Stundenanzahlen je Variable. Die ZIP-Datei enthält auch die Quellenprüfung und genaue Fehlstundenbereiche jeder geprüften Station.",
   "provider.network_build_help": "Die Generierung prüft Stationsstandorte, Originalwetterdaten und die Jahresvollständigkeit. Lokale Genauigkeit und Produktionsreife sind nicht unabhängig qualifiziert.",
-  "provider.measured_interpolation": "Interpolation gemessener Stationsdaten"
+  "provider.measured_interpolation": "Interpolation gemessener Stationsdaten",
+  "provider.f26_confirm_assumptions": "Bestätigen Sie die Annahmen zu Wasser und Druck in den erweiterten Einstellungen.",
+  "provider.f26_rain_sidecar": "Originale stündliche RAIN-Datei (ein Wert in m/h pro Zeile)",
+  "provider.f26_reference_bound": "Dokumentierter EPW-Referenzzeitraum: {first}–{last} (automatisch an CMIP6 gebunden)."
 }

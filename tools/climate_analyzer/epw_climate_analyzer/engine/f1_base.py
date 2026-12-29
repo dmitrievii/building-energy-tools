@@ -11,6 +11,8 @@ from hashlib import sha256
 import io
 import re
 
+from .f26_epw_reference import inspect_reference
+
 import numpy as np
 import pandas as pd
 
@@ -83,7 +85,7 @@ class BaseYear:
 
 def admit_base(epw, *, calendar_kind, pressure_contract, water_curve,
                vapour_authority="RH", source_kind="UPLOADED_EPW", signal_site=None,
-               extras=None, provenance=None, rounding_policy=None):
+               extras=None, provenance=None, rounding_policy=None, rain_sidecar=None):
     if len(epw) > MAX_EPW: raise ValueError("F1_BASE_EPW_SIZE_LIMIT")
     if pressure_contract not in (SURFACE, COLLOCATED) or water_curve not in (MK, BUCK) or vapour_authority not in ("RH", "DEW_POINT"):
         raise ValueError("F1_EXPLICIT_PRESSURE_AND_WATER_CONTRACT_REQUIRED")
@@ -102,6 +104,8 @@ def admit_base(epw, *, calendar_kind, pressure_contract, water_curve,
         raise ValueError("F1_TMY_IS_NOT_AN_ACTUAL_OBSERVED_YEAR")
     if len(header[0]) < 10 or header[7][1:3] != ["1", "1"] or len(records) not in (8760, 8784) or any(len(r) != 35 for r in records):
         raise ValueError("F1_COMPLETE_SINGLE_HOURLY_EPW_YEAR_REQUIRED")
+    if calendar_kind == "ACTUAL_YEAR" and source_kind == "UPLOADED_EPW" and inspect_reference(epw).get("representative"):
+        raise ValueError("F1_TMY_IS_NOT_AN_ACTUAL_OBSERVED_YEAR")
     lat, lon, offset, height = map(float, header[0][6:10])
     if not np.isfinite([lat, lon, offset, height]).all() or not -500 <= height <= 9000 or offset != int(offset):
         raise ValueError("F1_EPW_FINITE_HEIGHT_AND_WHOLE_HOUR_STANDARD_OFFSET_REQUIRED")
@@ -109,12 +113,55 @@ def admit_base(epw, *, calendar_kind, pressure_contract, water_curve,
     label = re.sub(r"[,\r\n\x00]", " ", header[0][1]).strip()[:100] or "Selected base"
     request = HistoricalRequest(lat, lon, year, int(offset)*60, label)
     if len(request.local_starts) != len(records): raise ValueError("F1_LEAP_CALENDAR_MISMATCH")
-    for row, stamp in zip(records, request.local_starts):
-        values = list(map(int, row[:5]))
-        if values[1:] != [stamp.month, stamp.day, stamp.hour+1, 60] or (calendar_kind == "ACTUAL_YEAR" and values[0] != year):
-            raise ValueError("F1_MISSING_REORDERED_DUPLICATE_OR_WRONG_EPW_HOUR")
-        if float(row[33]) > 0 and float(row[34]) != 1:
-            raise ValueError("F1_LIQUID_RAIN_REQUIRES_ONE_HOUR_ACCUMULATION_PERIOD")
+    # Uniform minute 0 is an alternate label for a complete hourly EPW;
+    # the authoritative interval is month/day/hour 1–24, never shifted.
+    try:
+        minute = int(records[0][4])
+    except ValueError as exc:
+        raise ValueError("F1_MISSING_REORDERED_DUPLICATE_OR_WRONG_EPW_HOUR line=9 invalid minute") from exc
+    if minute not in (0, 60):
+        raise ValueError(f"F1_MISSING_REORDERED_DUPLICATE_OR_WRONG_EPW_HOUR line=9 minute={minute}; expected 0 or 60")
+    for number, (row, stamp) in enumerate(zip(records, request.local_starts), 9):
+        expected = [stamp.month, stamp.day, stamp.hour+1, minute]
+        try:
+            values = list(map(int, row[:5]))
+        except ValueError as exc:
+            raise ValueError(f"F1_MISSING_REORDERED_DUPLICATE_OR_WRONG_EPW_HOUR line={number} invalid date field") from exc
+        if values[1:] != expected or (calendar_kind == "ACTUAL_YEAR" and values[0] != year):
+            raise ValueError(f"F1_MISSING_REORDERED_DUPLICATE_OR_WRONG_EPW_HOUR line={number} actual={values} expected_month_day_hour_minute={expected}")
+    pattern = inspect_reference(epw) if source_kind == "UPLOADED_EPW" else {}
+    if pattern.get("representative") and calendar_kind != "REPRESENTATIVE_YEAR":
+        raise ValueError("F1_TMY_IS_NOT_AN_ACTUAL_OBSERVED_YEAR")
+    provenance = dict(provenance or {})
+    if pattern.get("reference_window"):
+        if provenance.get("reference_window", pattern["reference_window"]) != pattern["reference_window"]:
+            raise ValueError("F26_EPW_CONFLICTING_REFERENCE_METADATA")
+        provenance.update({k:v for k,v in pattern.items() if k != "representative"})
+    rain = np.array([float(r[33]) for r in records])
+    accumulation = np.array([float(r[34]) for r in records])
+    bad_rain = (rain > 0) & (accumulation != 1)
+    rain_proof = None
+    if bad_rain.any():
+        line = int(np.flatnonzero(bad_rain)[0])+9
+        if (rain_sidecar is None or not np.all(accumulation[bad_rain] == 0)
+                or source_kind != "UPLOADED_EPW" or calendar_kind != "REPRESENTATIVE_YEAR"):
+            raise ValueError(f"F1_LIQUID_RAIN_REQUIRES_ONE_HOUR_ACCUMULATION_PERIOD line={line}; {int(bad_rain.sum())} positive rain rows lack a verified one-hour accumulation period. Supply matching original hourly RAIN data in Advanced settings.")
+        # Original hourly sidecar in m/h, one numeric record per hour. This
+        # only corroborates the existing amounts; no filling or rescaling.
+        if len(rain_sidecar) > 2*1024**2:
+            raise ValueError("F26_RAIN_SIDECAR_SIZE")
+        try:
+            hourly = np.array([float(x.strip()) for x in rain_sidecar.decode("utf-8-sig").splitlines()])
+        except (ValueError, UnicodeError) as exc:
+            raise ValueError("F26_RAIN_SIDECAR_EXPECTS_ONE_NUMERIC_M_PER_HOUR_PER_LINE") from exc
+        if (hourly.shape != rain.shape or not np.isfinite(hourly).all() or np.any(hourly < 0)
+                or not np.allclose(hourly*1000, rain, rtol=0, atol=1e-8)):
+            raise ValueError("F26_RAIN_SIDECAR_HOURLY_CENSUS_OR_AMOUNTS_MISMATCH")
+        rain_proof = {"kind": "USER_PROVIDED_MATCHING_HOURLY_RAIN_M_PER_HOUR",
+            "sha256": sha256(rain_sidecar).hexdigest(), "positive_zero_period_rows": int(bad_rain.sum()),
+            "independent_source_accuracy_verified": False}
+    elif rain_sidecar is not None:
+        raise ValueError("F26_RAIN_SIDECAR_NOT_REQUIRED")
     f = pd.DataFrame({k: [float(r[col]) for r in records] for k, (col, _, _) in EPW_FIELDS.items()}, index=request.utc_starts)
     for key, (low, high) in EPW_BOUNDS.items():
         v = f[key].to_numpy(float)
@@ -147,6 +194,10 @@ def admit_base(epw, *, calendar_kind, pressure_contract, water_curve,
         "pattern_year": year, "original_source_years": sorted({int(r[0]) for r in records}),
         "pressure_contract": pressure_contract, "water_curve": water_curve,
         "vapour_authority": vapour_authority, "source_provenance": provenance or {}}
+    if minute == 0:
+        identity["EPW_clock_admission"] = "UNIFORM_MINUTE_ZERO_HOUR_1_TO_24_NO_SHIFT"
+    if rain_proof is not None:
+        identity["rain_period_admission"] = rain_proof
     if rounding_policy is not None:
         if (rounding_policy != PROVIDER_ROUNDING or source_kind not in ("IGE_B0_BACKGROUND", "IGE_B0_REFERENCE")
                 or vapour_authority != "DEW_POINT" or water_curve != MK):
@@ -191,6 +242,9 @@ def climatology(bases):
 
 def epw_reference(base, reference, window, evidence):
     if not evidence.strip(): raise ValueError("F1_REFERENCE_PERIOD_REQUIRES_SOURCE_EVIDENCE")
+    documented = reference.identity.get("source_provenance", {}).get("reference_window")
+    if documented is not None and list(window) != list(documented):
+        raise ValueError("F26_EPW_REFERENCE_WINDOW_MUST_MATCH_DOCUMENTED_PERIOD")
     if reference.calendar_kind != "REPRESENTATIVE_YEAR":
         raise ValueError("F1_LOCAL_REFERENCE_MUST_REPRESENT_DECLARED_CLIMATE_PERIOD")
     a, b = base.location, reference.location
@@ -203,3 +257,4 @@ def epw_reference(base, reference, window, evidence):
         "period_evidence": evidence, "reference_base": reference.identity, "reference_EPW_sha256": reference.sha256,
         "reference_sampling_uncertainty_qualified": False,
         "period_is_user_declared_not_verified_from_TMY_row_years": True}
+

@@ -151,6 +151,10 @@ def run_selected_future(base: BaseYear, request: SignalRequest, *, reference_mod
     """The only network-bearing F1 application call; publish atomically on success."""
     started = time.monotonic(); sources = dict(retained_sources or {})
     sources["selected_base.epw"] = base.epw
+    if base.identity.get("rain_period_admission"):
+        companion = sources.get("selected_base.hourly.rain")
+        if companion is None or sha256(companion).hexdigest() != base.identity["rain_period_admission"]["sha256"]:
+            raise ValueError("F26_MATCHING_ORIGINAL_RAIN_SIDECAR_REQUIRED")
     if list(base.identity["signal_site"]) != [request.latitude, request.longitude]:
         raise ValueError("F1_SELECTED_SITE_AND_MODEL_REQUEST_MISMATCH")
     if reference_mode == "REPRESENTATIVE_BASE":
@@ -284,7 +288,8 @@ def replay_selected_future(archive, expected_sha256, *, progress=lambda message:
             water_curve=metadata["water_curve"], vapour_authority=metadata["vapour_authority"],
             source_kind=metadata["source_kind"], signal_site=metadata["signal_site"],
             rounding_policy=metadata.get("source_rounding_admission", {}).get("policy"),
-            extras=extra, provenance=metadata["source_provenance"])
+            extras=extra, provenance=metadata["source_provenance"],
+            rain_sidecar=(sources.get("selected_base.hourly.rain") if metadata.get("rain_period_admission") else None))
         if b.identity != metadata: raise ValueError("F1_REPLAY_BASE_IDENTITY_CHANGED")
         return b
     base = restore(sources["selected_base.epw"], info, extras)
@@ -318,3 +323,4 @@ if __name__ == "__main__":
     (args.out/"ui_report.json").write_bytes(product.files["ui_report.json"])
     print(json.dumps({"rows": len(product.dataset.data), "EPW_sha256": sha256(product.files["climate.epw"]).hexdigest(),
         "production_ready": False}, indent=2))
+

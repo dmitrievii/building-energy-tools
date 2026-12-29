@@ -298,6 +298,11 @@ _MESSAGES.update({
     "Coverage blockers": "provider.point_coverage_blockers"
 })
 
+_MESSAGES.update({
+    "Confirm the source water and pressure assumptions in Advanced settings.": "provider.f26_confirm_assumptions",
+    "Original hourly RAIN file (one value in m/h per line)": "provider.f26_rain_sidecar",
+})
+
 def provider_message(state, key, **values):
     return tr("provider."+key,locale=get_locale(state),**{k:str(v) for k,v in values.items()})
 
@@ -346,3 +351,4 @@ def source_map_text(state, item):
     if key == "map_grid_detail":
         label = provider_message(state, "map_grid_label")
     return label, provider_message(state, key, **fields)
+

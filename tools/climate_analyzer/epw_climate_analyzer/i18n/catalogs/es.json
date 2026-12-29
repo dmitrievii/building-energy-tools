@@ -3878,5 +3878,8 @@
   "provider.network_try_year": "Pruebe otro año de origen. El fondo de rejilla sigue disponible como método independiente.",
   "provider.network_source_report": "El informe incluye recuentos completos de horas por variable. El ZIP también contiene la admisión de fuentes y los intervalos exactos de horas faltantes de cada estación comprobada.",
   "provider.network_build_help": "La generación verifica las ubicaciones, los datos meteorológicos originales y la cobertura anual. La precisión local y la preparación para producción no están calificadas de forma independiente.",
-  "provider.measured_interpolation": "Interpolación de estaciones medidas"
+  "provider.measured_interpolation": "Interpolación de estaciones medidas",
+  "provider.f26_confirm_assumptions": "Confirme los supuestos de agua y presión de la fuente en la configuración avanzada.",
+  "provider.f26_rain_sidecar": "Archivo RAIN horario original (un valor en m/h por línea)",
+  "provider.f26_reference_bound": "Periodo de referencia EPW documentado: {first}–{last} (vinculado automáticamente a CMIP6)."
 }

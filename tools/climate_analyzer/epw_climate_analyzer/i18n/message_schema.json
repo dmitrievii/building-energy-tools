@@ -21330,5 +21330,8 @@
     "kind": "text",
     "fields": {},
     "status": "draft_review"
-  }
+  },
+  "provider.f26_confirm_assumptions": {"kind": "text", "fields": {}, "status": "draft_review"},
+  "provider.f26_rain_sidecar": {"kind": "text", "fields": {}, "status": "draft_review"},
+  "provider.f26_reference_bound": {"kind": "text", "fields": {"first": "text", "last": "text"}, "status": "draft_review"}
 }

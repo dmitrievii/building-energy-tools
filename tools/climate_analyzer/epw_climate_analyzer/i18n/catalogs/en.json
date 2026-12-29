@@ -3878,5 +3878,8 @@
   "provider.network_try_year": "Try another source year. Grid background remains available as a separate method.",
   "provider.network_source_report": "The report includes complete per-variable hour counts. For station inputs the ZIP also contains the source admission and exact missing-hour ranges for every checked station.",
   "provider.network_build_help": "Build checks station locations, original weather data and annual completeness. Independent local accuracy and production readiness are not qualified.",
-  "provider.measured_interpolation": "Measured station interpolation"
+  "provider.measured_interpolation": "Measured station interpolation",
+  "provider.f26_confirm_assumptions": "Confirm the source water and pressure assumptions in Advanced settings.",
+  "provider.f26_rain_sidecar": "Original hourly RAIN file (one value in m/h per line)",
+  "provider.f26_reference_bound": "Documented EPW reference period: {first}–{last} (automatically bound to CMIP6)."
 }
