@@ -140,6 +140,8 @@ def render_engine_source(activate) -> None:
                                    source_override=network_source_label)
         return
     lat, lon, height, height_reference = render_point_picker(st, purpose="historical", sources=sources)
+    st.info(provider_text(st.session_state, "Grid background is not station interpolation."))
+    st.caption(provider_text(st.session_state, "Grid resolution is not a guarantee of local accuracy."))
     left, right = st.columns(2)
     year = left.number_input(provider_text(st.session_state, "Historical year"), 2002, 2025, 2023, step=1, key="ige_s2_year")
     offset = right.selectbox(provider_text(st.session_state, "Standard UTC offset [hours]"), list(range(-12, 13)), index=13, key="ige_s2_offset")
