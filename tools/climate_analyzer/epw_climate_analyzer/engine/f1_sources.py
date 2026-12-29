@@ -137,7 +137,15 @@ def _noleap_serial(year, month=1, day=1):
 
 
 def decode_point(raw, variable, year, request):
+    return decode_point_window(raw, variable, year, year, request)
+
+
+def decode_point_window(raw, variable, year, last_year, request):
+    """Strict NCSS admission for a contiguous span; annual replay uses the same checks."""
     from scipy.io import netcdf_file
+    if not 1950 <= year <= last_year <= 2100 or last_year-year+1 > 30:
+        raise ValueError("F1_NASA_POINT_WINDOW_NOT_ADMITTED")
+    days = 365 * (last_year-year+1)
     if not raw.startswith((b"CDF\x01", b"CDF\x02")): raise ValueError("F1_NASA_POINT_NOT_NETCDF3")
     with netcdf_file(io.BytesIO(raw), mmap=False) as dataset:
         if _text(dataset._attributes.get("featureType", "")) != "timeSeries":
@@ -145,7 +153,7 @@ def decode_point(raw, variable, year, request):
         required = {variable, "time", "latitude", "longitude", "stationIndex"}
         if not required <= set(dataset.variables): raise ValueError("F1_NCSS_POINT_VARIABLES_MISSING")
         f, t = dataset.variables[variable], dataset.variables["time"]
-        if f.dimensions != ("obs",) or t.dimensions != ("obs",) or f.shape != (365,) or t.shape != (365,):
+        if f.dimensions != ("obs",) or t.dimensions != ("obs",) or f.shape != (days,) or t.shape != (days,):
             raise ValueError("F1_NASA_POINT_DIMENSIONS_OR_DAILY_CENSUS")
         units = _text(f._attributes.get("units", ""))
         accepted = {SPECS[variable][0]}
@@ -157,7 +165,7 @@ def decode_point(raw, variable, year, request):
         if not match: raise ValueError("F1_CF_TIME_UNITS_NOT_ADMITTED")
         origin = tuple(map(int, match.groups()))
         axis = np.asarray(t[:], float).copy()
-        expected = np.arange(365)+_noleap_serial(year)-_noleap_serial(*origin)+.5
+        expected = np.arange(days)+_noleap_serial(year)-_noleap_serial(*origin)+.5
         if not np.allclose(axis, expected, rtol=0, atol=1e-8):
             raise ValueError("F1_MISSING_DUPLICATE_REORDERED_OR_WRONG_CF_DAY")
         latitude = np.asarray(dataset.variables["latitude"][:], float).reshape(-1)
@@ -177,7 +185,7 @@ def decode_point(raw, variable, year, request):
     if (not np.isfinite(values).all() or np.any(values < SPECS[variable][1]) or np.any(values > SPECS[variable][2])
             or (variable == "huss" and np.any(values >= 1))):
         raise ValueError("F1_NASA_NONFINITE_OR_PHYSICAL_DOMAIN_"+variable)
-    months = np.repeat(np.arange(1,13), (31,28,31,30,31,30,31,31,30,31,30,31))
+    months = np.tile(np.repeat(np.arange(1,13), (31,28,31,30,31,30,31,31,30,31,30,31)), last_year-year+1)
     return values, months, {"grid": [lat, lon], "calendar": "noleap", "unit": units,
         "state_labels": "12:00 UTC nominal daily labels", "native_time_bounds_in_subset": False,
         "NCSS_stationAltitude_zero_is_not_orography": True}

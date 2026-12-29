@@ -1,0 +1,51 @@
+name: IGE F2.5A NASA Aggregate Transport Qualification
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ige-f25a-transport-qualification.yml'
+      - 'tools/climate_analyzer/scripts/ige_f25a_transport_benchmark.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/engine/f1_sources.py'
+
+permissions:
+  contents: read
+
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        city: [Graz, Dubai, Singapore, Helsinki, 'Cape Town']
+    defaults:
+      run:
+        working-directory: tools/climate_analyzer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - name: Run offline qualification gates
+        run: python -m unittest discover -s tests -p test_ige_f25a_transport_benchmark.py -v
+      - name: Run uncached live benchmark
+        env:
+          CITY: ${{ matrix.city }}
+        run: |
+          python scripts/ige_f25a_transport_benchmark.py --city "$CITY" --output transport-evidence
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          r = json.load(open('transport-evidence/report.json'))
+          print(f"## {r['city']}: {r['status']}")
+          print(f"HTTP attempts: {r['attempt_counts']}")
+          print("Execution success is not scientific transport admission. Only QUALIFIED_FOR_TESTED_REQUEST is a positive qualification result.")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: transport-evidence-${{ matrix.city }}
+          path: tools/climate_analyzer/transport-evidence/
