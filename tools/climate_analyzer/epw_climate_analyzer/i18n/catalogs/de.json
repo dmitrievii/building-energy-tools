@@ -3881,5 +3881,12 @@
   "provider.measured_interpolation": "Interpolation gemessener Stationsdaten",
   "provider.f26_confirm_assumptions": "Bestätigen Sie die Annahmen zu Wasser und Druck in den erweiterten Einstellungen.",
   "provider.f26_rain_sidecar": "Originale stündliche RAIN-Datei (ein Wert in m/h pro Zeile)",
-  "provider.f26_reference_bound": "Dokumentierter EPW-Referenzzeitraum: {first}–{last} (automatisch an CMIP6 gebunden)."
+  "provider.f26_reference_bound": "Dokumentierter EPW-Referenzzeitraum: {first}–{last} (automatisch an CMIP6 gebunden).",
+  "provider.f26_rain_optional": "Optionale stündliche RAIN-Prüfung (ein Wert in m/h pro Zeile)",
+  "provider.f26_rain_help": "Nur optionale Prüfung; die Original-EPW bleibt unverändert.",
+  "provider.f26_quality": "Datenqualität",
+  "provider.f26_humidity": "EPW-Feuchte verwendet relative Feuchte über flüssigem Wasser (Murphy–Koop); der ursprüngliche Taupunkt bleibt erhalten.",
+  "provider.f26_pressure": "Der EPW-Druck wird unverändert als mit Temperatur und Feuchte kollokierter Näherungswert verwendet; die Sensorhöhe ist unbestätigt.",
+  "provider.f26_rain_convention": "Positive Niederschlagsmengen mit Dauer null werden als stündlich angenommen, ohne die Quellmengen zu ändern.",
+  "provider.f26_rain_limit": "Änderungen des modellierten Gesamtniederschlags skalieren nur den Flüssigniederschlag, wenn der Gesamtniederschlag fehlt; Schneefall und Gesamtniederschlag bleiben unbekannt."
 }

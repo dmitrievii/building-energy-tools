@@ -151,7 +151,7 @@ def run_selected_future(base: BaseYear, request: SignalRequest, *, reference_mod
     """The only network-bearing F1 application call; publish atomically on success."""
     started = time.monotonic(); sources = dict(retained_sources or {})
     sources["selected_base.epw"] = base.epw
-    if base.identity.get("rain_period_admission"):
+    if base.identity.get("rain_period_admission", {}).get("kind") == "USER_PROVIDED_MATCHING_HOURLY_RAIN_M_PER_HOUR":
         companion = sources.get("selected_base.hourly.rain")
         if companion is None or sha256(companion).hexdigest() != base.identity["rain_period_admission"]["sha256"]:
             raise ValueError("F26_MATCHING_ORIGINAL_RAIN_SIDECAR_REQUIRED")
@@ -162,6 +162,10 @@ def run_selected_future(base: BaseYear, request: SignalRequest, *, reference_mod
     elif reference_mode == "SEPARATE_REFERENCE_EPW":
         if reference_base is None: raise ValueError("F1_COMPATIBLE_LOCAL_REFERENCE_EPW_REQUIRED")
         ref, ref_evidence = epw_reference(base, reference_base, request.reference_window, period_evidence)
+        if reference_base.identity.get("rain_period_admission", {}).get("kind") == "USER_PROVIDED_MATCHING_HOURLY_RAIN_M_PER_HOUR":
+            companion = sources.get("local_reference.hourly.rain")
+            if companion is None or sha256(companion).hexdigest() != reference_base.identity["rain_period_admission"]["sha256"]:
+                raise ValueError("F26_MATCHING_REFERENCE_RAIN_SIDECAR_REQUIRED")
         sources["local_reference.epw"] = reference_base.epw
         sources["reference_admission.json"] = json_bytes(reference_base.identity)
         sources["reference_hourly.csv.gz"] = gzip.compress(reference_base.data.to_csv(
@@ -215,13 +219,20 @@ def run_selected_future(base: BaseYear, request: SignalRequest, *, reference_mod
         "ige_RH_phase": base.water_curve, "ige_f1_pressure_contract": base.pressure_contract,
         "ige_future_request": request.to_dict(), "ige_UI_humidity_phase_adapter_required": True,
         "ige_state_sample_offset_minutes_from_row_start": 60})
+    assumptions = base.identity.get("source_provenance", {}).get("scientific_assumptions", {})
+    rain_admission = base.identity.get("rain_period_admission")
+    extra_notes = tuple(assumptions[k] for k in ("humidity", "pressure", "precipitation") if k in assumptions)
+    if rain_admission and rain_admission["kind"] == "ASSUMED_HOURLY_ACCUMULATION_FOR_ZERO_DURATION":
+        extra_notes += ("Zero precipitation duration assumed hourly; source amounts and original EPW unchanged; duration not verified.",)
+    if assumptions or rain_admission:
+        extra_notes += ("If total precipitation is unknown, the model total-precipitation ratio scales liquid rain only; snow and total precipitation are not inferred.",)
     dataset = CanonicalClimateDataset("ige-f1-"+base.sha256[:16]+"-"+request.scenario+"-"+str(request.future_window),
         f"{base.request.label} · {request.model} {request.scenario} {request.future_window[0]}–{request.future_window[1]}",
         frame, base.location, ClimateTemporalMetadata(60, "climatology", str(base.request.standard_timezone),
             "interval_start", base.source_years, base.request.year),
         ClimateProvenance("IGE / NASA NEX-GDDP-CMIP6", CONTRACT, "IGE F1", "selected-base future research year",
             notes=("Pattern chronology is not a future-date forecast or an independently selected TMY.",
-                "See explicit reference period, source cells, pressure and water-curve assumptions in ui_report.json.")))
+                "See explicit reference period, source cells, pressure and water-curve assumptions in ui_report.json.") + extra_notes))
     analysis = prepare_engine_analysis_frame(dataset)
     report = {"schema": CONTRACT, "product_kind": "F1_SELECTED_BASE_FUTURE", "calendar_mode": "climatology",
         "rows": len(frame), "pattern_year": base.request.year, "original_source_years": list(base.source_years),
@@ -241,6 +252,11 @@ def run_selected_future(base: BaseYear, request: SignalRequest, *, reference_mod
             "Wind direction, clouds, event timing and precipitation phase are inherited; no new weather events.",
             "Solar components scale together; target-site solar geometry and independent DNI/DHI accuracy unqualified.",
             "Single GCM/member, declared local reference; no station-accuracy, ensemble-uncertainty or production qualification."]}
+    if assumptions or rain_admission:
+        report["quality"]["scientific_assumptions"] = assumptions
+        report["quality"]["rain_period_admission"] = rain_admission
+        report["quality"]["precipitation_contract"] = result.diagnostics["precipitation_contract"]
+        report["limitations"].extend(extra_notes)
     sources["base_admission.json"] = json_bytes(base.identity)
     sources["selected_base_hourly.csv.gz"] = gzip.compress(base.data.to_csv(
         index_label="interval_start_utc", float_format="%.17g").encode(), mtime=0)
@@ -283,18 +299,18 @@ def replay_selected_future(archive, expected_sha256, *, progress=lambda message:
         f.index = pd.to_datetime(f.index, utc=True)
         return f
     extras = read_hourly("selected_base_hourly.csv.gz")
-    def restore(epw, metadata, extra=None):
+    def restore(epw, metadata, extra=None, rain_name="selected_base.hourly.rain"):
         b = admit_base(epw, calendar_kind=metadata["calendar_kind"], pressure_contract=metadata["pressure_contract"],
             water_curve=metadata["water_curve"], vapour_authority=metadata["vapour_authority"],
             source_kind=metadata["source_kind"], signal_site=metadata["signal_site"],
             rounding_policy=metadata.get("source_rounding_admission", {}).get("policy"),
             extras=extra, provenance=metadata["source_provenance"],
-            rain_sidecar=(sources.get("selected_base.hourly.rain") if metadata.get("rain_period_admission") else None))
+            rain_sidecar=(sources.get(rain_name) if metadata.get("rain_period_admission", {}).get("kind") == "USER_PROVIDED_MATCHING_HOURLY_RAIN_M_PER_HOUR" else None))
         if b.identity != metadata: raise ValueError("F1_REPLAY_BASE_IDENTITY_CHANGED")
         return b
     base = restore(sources["selected_base.epw"], info, extras)
     ref = restore(sources["local_reference.epw"], json.loads(sources["reference_admission.json"]),
-        read_hourly("reference_hourly.csv.gz")) if manifest["reference_mode"] == "SEPARATE_REFERENCE_EPW" else None
+        read_hourly("reference_hourly.csv.gz"), "local_reference.hourly.rain") if manifest["reference_mode"] == "SEPARATE_REFERENCE_EPW" else None
     values = manifest["request"]
     request = SignalRequest(**{**values, "reference_window": tuple(values["reference_window"]), "future_window": tuple(values["future_window"])})
     nex = sources["NASA_NEX_original.sources.zip"]

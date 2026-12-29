@@ -3881,5 +3881,12 @@
   "provider.measured_interpolation": "Interpolación de estaciones medidas",
   "provider.f26_confirm_assumptions": "Confirme los supuestos de agua y presión de la fuente en la configuración avanzada.",
   "provider.f26_rain_sidecar": "Archivo RAIN horario original (un valor en m/h por línea)",
-  "provider.f26_reference_bound": "Periodo de referencia EPW documentado: {first}–{last} (vinculado automáticamente a CMIP6)."
+  "provider.f26_reference_bound": "Periodo de referencia EPW documentado: {first}–{last} (vinculado automáticamente a CMIP6).",
+  "provider.f26_rain_optional": "Verificación RAIN horaria opcional (un valor en m/h por línea)",
+  "provider.f26_rain_help": "Solo verificación opcional; el EPW original no se modifica.",
+  "provider.f26_quality": "Calidad de datos",
+  "provider.f26_humidity": "La humedad EPW usa HR sobre agua líquida (Murphy–Koop); se conserva el punto de rocío original.",
+  "provider.f26_pressure": "La presión EPW se usa sin cambios como aproximación en el nivel de temperatura y humedad; la altura del sensor no está confirmada.",
+  "provider.f26_rain_convention": "La precipitación positiva con duración cero se supone horaria sin alterar las cantidades originales.",
+  "provider.f26_rain_limit": "Si falta la precipitación total, los cambios de precipitación total del modelo escalan solo la lluvia líquida; la nieve y la precipitación total siguen siendo desconocidas."
 }

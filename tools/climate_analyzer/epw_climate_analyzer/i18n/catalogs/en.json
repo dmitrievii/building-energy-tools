@@ -3881,5 +3881,12 @@
   "provider.measured_interpolation": "Measured station interpolation",
   "provider.f26_confirm_assumptions": "Confirm the source water and pressure assumptions in Advanced settings.",
   "provider.f26_rain_sidecar": "Original hourly RAIN file (one value in m/h per line)",
-  "provider.f26_reference_bound": "Documented EPW reference period: {first}–{last} (automatically bound to CMIP6)."
+  "provider.f26_reference_bound": "Documented EPW reference period: {first}–{last} (automatically bound to CMIP6).",
+  "provider.f26_rain_optional": "Optional hourly RAIN verification (one value in m/h per line)",
+  "provider.f26_rain_help": "Optional verification only; the original EPW remains unchanged.",
+  "provider.f26_quality": "Data Quality",
+  "provider.f26_humidity": "EPW humidity uses RH over liquid water (Murphy–Koop); source dew point is retained.",
+  "provider.f26_pressure": "EPW pressure is used unchanged as a collocated proxy; sensor height is unconfirmed.",
+  "provider.f26_rain_convention": "Positive precipitation depth with zero duration is assumed hourly without changing any source amounts.",
+  "provider.f26_rain_limit": "Model total-precipitation changes scale liquid rain only if total precipitation is unavailable; snowfall and total precipitation remain unknown."
 }

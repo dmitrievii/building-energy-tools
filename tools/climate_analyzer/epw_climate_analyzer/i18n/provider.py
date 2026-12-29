@@ -301,6 +301,13 @@ _MESSAGES.update({
 _MESSAGES.update({
     "Confirm the source water and pressure assumptions in Advanced settings.": "provider.f26_confirm_assumptions",
     "Original hourly RAIN file (one value in m/h per line)": "provider.f26_rain_sidecar",
+    "Optional hourly RAIN verification (one value in m/h per line)": "provider.f26_rain_optional",
+    "Optional verification only; the original EPW remains unchanged.": "provider.f26_rain_help",
+    "Data Quality": "provider.f26_quality",
+    "EPW humidity uses RH over liquid water (Murphy–Koop); source dew point is retained.": "provider.f26_humidity",
+    "EPW pressure is used unchanged as a collocated proxy; sensor height is unconfirmed.": "provider.f26_pressure",
+    "Positive precipitation depth with zero duration is assumed hourly without changing any source amounts.": "provider.f26_rain_convention",
+    "Model total-precipitation changes scale liquid rain only if total precipitation is unavailable; snowfall and total precipitation remain unknown.": "provider.f26_rain_limit",
 })
 
 def provider_message(state, key, **values):

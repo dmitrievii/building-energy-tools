@@ -3,11 +3,12 @@ from hashlib import sha256
 import csv
 import gzip
 import io
+import math
 from pathlib import Path
 import unittest
 
 import numpy as np
-from epw_climate_analyzer.engine.f1_base import admit_base, epw_reference, MK, COLLOCATED
+from epw_climate_analyzer.engine.f1_base import admit_base, admit_uploaded_epw, epw_reference, MK, COLLOCATED
 from epw_climate_analyzer.engine.f26_epw_reference import inspect_reference
 from epw_climate_analyzer.engine.f1_sources import SignalRequest
 
@@ -43,8 +44,14 @@ class F26HF1(unittest.TestCase):
         self.assertEqual(len(r)-8,8760)
         self.assertEqual({x[4] for x in r[8:]},{"0"})
         self.assertEqual(sum(float(x[33])>0 and float(x[34])==0 for x in r[8:]),265)
-        with self.assertRaisesRegex(ValueError,"F1_LIQUID_RAIN_REQUIRES_ONE_HOUR_ACCUMULATION_PERIOD line=226; 265"):
-            admit(raw)
+        base=admit_uploaded_epw(raw,calendar_kind="REPRESENTATIVE_YEAR")
+        self.assertEqual(base.epw,raw)
+        self.assertEqual(base.identity["rain_period_admission"]["source_annual_liquid_mm"],989.3)
+        self.assertEqual(base.identity["rain_period_admission"]["positive_zero_period_rows"],265)
+        self.assertEqual(base.identity["rain_period_admission"]["source_monthly_liquid_mm"],
+                         [math.fsum(float(x[33]) for x in r[8:] if int(x[1])==m) for m in range(1,13)])
+        np.testing.assert_array_equal(base.data["liquid_precipitation_depth_mm"],[float(x[33]) for x in r[8:]])
+        np.testing.assert_array_equal(base.vapour_state()[1],base.data["atmospheric_station_pressure_pa"])
         with self.assertRaisesRegex(ValueError,"TMY_IS_NOT"):
             admit(raw,calendar_kind="ACTUAL_YEAR")
 
@@ -95,5 +102,42 @@ class F26HF1(unittest.TestCase):
         # Physical checks remain active after a matching rain companion.
         with self.assertRaisesRegex(ValueError,"F1_BASE_MISSING_OR_OUT_OF_RANGE"):
             admit(variant(lambda r:r[8].__setitem__(6,"99.9")),rain_sidecar=synthetic_hourly_sidecar())
+
+    def test_hf2_full_morph_original_with_synthetic_climate_change(self):
+        from epw_climate_analyzer.engine.f1 import morph_selected
+        from epw_climate_analyzer.engine.future import P, PR
+        base=admit_uploaded_epw(original(),calendar_kind="REPRESENTATIVE_YEAR")
+        ref,e=epw_reference(base,base,(2004,2018),base.identity["source_provenance"]["period_evidence"])
+        req=SignalRequest(*base.identity["signal_site"],(2004,2018),(2040,2059))
+        # Deliberately synthetic: the retained NASA packet is for a different point/period.
+        sig={m: {"midrange_delta_K":1., "dtr_ratio":1., "huss_ratio":1.,
+            "historical_midrange_sorted_c":[-3.,0.,3.], "future_midrange_sorted_c":[-2.,1.,4.],
+            "rsds_ratio":1., "rlds_ratio":1., "sfcWind_ratio":1., "pr_ratio":1.1,
+            "NASA_hurs_delta_pp_DIAGNOSTIC_NOT_ENFORCED":0.} for m in range(1,13)}
+        kwargs=dict(reference_evidence=e,nex_evidence={"source_packet_sha256":"0"*64,"grid":[46.875,15.375],"kind":"SYNTHETIC_CONTROL"})
+        with self.assertRaisesRegex(ValueError,"LIQUID_RAIN_PROXY_REQUIRED"):
+            morph_selected(base,ref,sig,req,**kwargs)
+        out,epw,ledger,screen=morph_selected(base,ref,sig,req,allow_liquid_precipitation_proxy=True,**kwargs)
+        rain="liquid_precipitation_depth_mm"
+        self.assertEqual(len(out.data),8760)
+        self.assertEqual(screen["F1_monthly_EPW_readback"],"PASS")
+        self.assertEqual(screen["hard_failure_count"],0)
+        self.assertNotIn(PR,out.data)
+        self.assertFalse(out.diagnostics["total_precipitation_available"])
+        self.assertEqual(base.epw,original())
+        np.testing.assert_array_equal(out.data[P],base.data[P])
+        for m in range(1,13):
+            ix=base.request.local_starts.month==m
+            self.assertAlmostEqual(out.data.loc[ix,rain].sum(),base.data.loc[ix,rain].sum()*1.1,places=9)
+        self.assertAlmostEqual(out.data[rain].sum(),1088.23,places=9)
+
+    def test_hf2_bad_depth_and_duration_remain_rejected(self):
+        for col,value in ((33,"-1"),(33,"999"),(33,"nan"),(34,"nan"),(34,"-1"),(34,"99"),(34,"2")):
+            with self.subTest(col=col,value=value),self.assertRaises(ValueError):
+                admit(variant(lambda r:r[225].__setitem__(col,value)))
+        with self.assertRaisesRegex(ValueError,"ONE_HOUR_ACCUMULATION"):
+            admit(original(),source_kind="IGE_H1_STATION_YEAR")
+        b=admit(original(),rain_sidecar=synthetic_hourly_sidecar())
+        self.assertEqual(b.identity["rain_period_admission"]["kind"],"USER_PROVIDED_MATCHING_HOURLY_RAIN_M_PER_HOUR")
 
 if __name__=="__main__":unittest.main()

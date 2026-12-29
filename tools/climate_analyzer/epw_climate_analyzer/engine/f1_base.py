@@ -9,6 +9,7 @@ from dataclasses import asdict, dataclass
 import csv
 from hashlib import sha256
 import io
+import math
 import re
 
 from .f26_epw_reference import inspect_reference
@@ -139,13 +140,21 @@ def admit_base(epw, *, calendar_kind, pressure_contract, water_curve,
         provenance.update({k:v for k,v in pattern.items() if k != "representative"})
     rain = np.array([float(r[33]) for r in records])
     accumulation = np.array([float(r[34]) for r in records])
-    bad_rain = (rain > 0) & (accumulation != 1)
+    if not np.isfinite(rain).all() or np.any(rain < 0):
+        raise ValueError("F1_BASE_MISSING_OR_OUT_OF_RANGE_liquid_precipitation_depth_mm")
+    if not np.isfinite(accumulation).all() or np.any(accumulation < 0):
+        raise ValueError("F1_INVALID_LIQUID_RAIN_ACCUMULATION_PERIOD")
+    zero_duration = (rain > 0) & (accumulation == 0)
+    invalid = (rain > 0) & (accumulation != 1) & ~zero_duration
+    if source_kind != "UPLOADED_EPW":
+        invalid |= zero_duration
+    if invalid.any():
+        line = int(np.flatnonzero(invalid)[0])+9
+        raise ValueError(f"F1_LIQUID_RAIN_REQUIRES_ONE_HOUR_ACCUMULATION_PERIOD line={line}; unsupported positive rain accumulation duration")
     rain_proof = None
-    if bad_rain.any():
-        line = int(np.flatnonzero(bad_rain)[0])+9
-        if (rain_sidecar is None or not np.all(accumulation[bad_rain] == 0)
-                or source_kind != "UPLOADED_EPW" or calendar_kind != "REPRESENTATIVE_YEAR"):
-            raise ValueError(f"F1_LIQUID_RAIN_REQUIRES_ONE_HOUR_ACCUMULATION_PERIOD line={line}; {int(bad_rain.sum())} positive rain rows lack a verified one-hour accumulation period. Supply matching original hourly RAIN data in Advanced settings.")
+    if rain_sidecar is not None:
+        if source_kind != "UPLOADED_EPW":
+            raise ValueError("F26_RAIN_SIDECAR_NOT_REQUIRED")
         # Original hourly sidecar in m/h, one numeric record per hour. This
         # only corroborates the existing amounts; no filling or rescaling.
         if len(rain_sidecar) > 2*1024**2:
@@ -158,10 +167,16 @@ def admit_base(epw, *, calendar_kind, pressure_contract, water_curve,
                 or not np.allclose(hourly*1000, rain, rtol=0, atol=1e-8)):
             raise ValueError("F26_RAIN_SIDECAR_HOURLY_CENSUS_OR_AMOUNTS_MISMATCH")
         rain_proof = {"kind": "USER_PROVIDED_MATCHING_HOURLY_RAIN_M_PER_HOUR",
-            "sha256": sha256(rain_sidecar).hexdigest(), "positive_zero_period_rows": int(bad_rain.sum()),
+            "sha256": sha256(rain_sidecar).hexdigest(), "positive_zero_period_rows": int(zero_duration.sum()),
             "independent_source_accuracy_verified": False}
-    elif rain_sidecar is not None:
-        raise ValueError("F26_RAIN_SIDECAR_NOT_REQUIRED")
+    elif zero_duration.any():
+        rain_proof = {"kind": "ASSUMED_HOURLY_ACCUMULATION_FOR_ZERO_DURATION",
+            "positive_zero_period_rows": int(zero_duration.sum()),
+            "source_duration_verified": False, "original_EPW_modified": False,
+            "independent_source_accuracy_verified": False,
+            "source_monthly_liquid_mm": [math.fsum(rain[request.local_starts.month == m]) for m in range(1,13)],
+            "source_annual_liquid_mm": math.fsum(rain)}
+
     f = pd.DataFrame({k: [float(r[col]) for r in records] for k, (col, _, _) in EPW_FIELDS.items()}, index=request.utc_starts)
     for key, (low, high) in EPW_BOUNDS.items():
         v = f[key].to_numpy(float)
@@ -223,6 +238,16 @@ def admit_base(epw, *, calendar_kind, pressure_contract, water_curve,
     base.vapour_state()
     return base
 
+
+def admit_uploaded_epw(epw, *, calendar_kind, rain_sidecar=None):
+    """Automatic external EPW convention; no measurement height is inferred."""
+    return admit_base(epw, calendar_kind=calendar_kind, pressure_contract=COLLOCATED,
+        water_curve=MK, vapour_authority="RH", rain_sidecar=rain_sidecar,
+        provenance={"scientific_assumptions": {
+            "humidity": "RH over liquid water (Murphy-Koop); q derived from source T, RH and pressure; original rounded dew point retained",
+            "pressure": "Published EPW pressure used unchanged as collocated proxy; sensor height unconfirmed; no 0-to-2 m correction",
+            "precipitation": "Positive depth with zero duration assumed to be the existing hourly depth; no redistribution or rescaling; optional hourly RAIN verifies amounts only",
+            "independent_source_accuracy_verified": False}})
 
 def climatology(bases):
     """Equal-hour noleap estimator; all original leap-day rows remain in packets."""

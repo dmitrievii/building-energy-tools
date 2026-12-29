@@ -7,7 +7,7 @@ from .i18n.formatting import format_number
 from hashlib import sha256
 
 from .engine.f26_epw_reference import inspect_reference
-from .engine.f1_base import admit_base, SURFACE, COLLOCATED, MK, BUCK, epw_reference
+from .engine.f1_base import admit_base, admit_uploaded_epw, COLLOCATED, BUCK, epw_reference
 from .engine.f1_sources import SignalRequest, admit_nex_packet, MAX_PACKET, SCENARIOS, SCENARIO_LABELS
 from .engine_application import EngineProduct
 from .future_selected import base_from_engine, base_from_point, run_selected_future
@@ -91,38 +91,32 @@ def render_future_source(st, activate):
             advanced.caption(provider_text(st.session_state, kind))
         else:
             kind = advanced.selectbox(provider_text(st.session_state, "Base chronology"), ["Representative / typical year", "Actual observed year"], key="ige_f1_calendar", format_func=lambda value: provider_text(st.session_state,value))
-        curve = advanced.selectbox(provider_text(st.session_state, "Declared liquid-water convention"), [MK, BUCK], key="ige_f1_curve",format_func=lambda v:provider_text(st.session_state,v))
-        pressure_kind = advanced.selectbox(provider_text(st.session_state, "Pressure interpretation"), [COLLOCATED, SURFACE], key="ige_f1_pressure",format_func=lambda v:provider_text(st.session_state,v))
-        confirmed = advanced.checkbox(provider_text(st.session_state,"Accept the stated water convention and pressure interpretation as source assumptions; source sensor heights may be unconfirmed"), key="ige_f1_source_assumptions")
-        advanced.caption(provider_text(st.session_state,"For uploaded EPWs, q is derived from the declared water RH, T and pressure. Rounded source dew point is retained in the ledger. A surface proxy receives the conditional 0-to-2m adapter once; collocated pressure receives none."))
         if body is not None:
-            if not confirmed:
-                errors.append(provider_text(st.session_state,"Confirm the source water and pressure assumptions in Advanced settings."))
-            elif not errors:
+            sidecar = advanced.file_uploader(provider_text(st.session_state, "Optional hourly RAIN verification (one value in m/h per line)"), type=["rain","txt"], key="ige_f26_hourly_rain_"+sha256(body).hexdigest()[:16], help=provider_text(st.session_state, "Optional verification only; the original EPW remains unchanged."))
+            if not errors:
                 try:
-                    base = admit_base(body, calendar_kind="REPRESENTATIVE_YEAR" if kind.startswith("Representative") else "ACTUAL_YEAR",
-                        pressure_contract=pressure_kind, water_curve=curve)
+                    raw = sidecar.getvalue() if sidecar is not None else None
+                    base = admit_uploaded_epw(body, calendar_kind="REPRESENTATIVE_YEAR" if kind.startswith("Representative") else "ACTUAL_YEAR", rain_sidecar=raw)
+                    if raw is not None:
+                        retained["selected_base.hourly.rain"] = raw
                 except (ValueError, TypeError, UnicodeError) as exc:
-                    if "F1_LIQUID_RAIN_REQUIRES_ONE_HOUR_ACCUMULATION_PERIOD" in str(exc):
-                        sidecar = advanced.file_uploader(provider_text(st.session_state,"Original hourly RAIN file (one value in m/h per line)"), type=["rain","txt"], key="ige_f26_hourly_rain")
-                        if sidecar is None:
-                            errors.append(str(exc))
-                        else:
-                            try:
-                                raw = sidecar.getvalue()
-                                base = admit_base(body, calendar_kind="REPRESENTATIVE_YEAR" if kind.startswith("Representative") else "ACTUAL_YEAR",
-                                    pressure_contract=pressure_kind, water_curve=curve, rain_sidecar=raw)
-                                retained["selected_base.hourly.rain"] = raw
-                            except (ValueError, TypeError, UnicodeError) as rain_exc:
-                                errors.append(str(rain_exc))
-                    else:
-                        errors.append(str(exc))
+                    errors.append(str(exc))
     from .climate_maps import render_source_map, grid_markers, donor_markers
     if base is not None:
         rounding = base.identity.get("source_rounding_admission")
         if rounding:
             st.warning(m("f1_rounding",hours=rounding["hours"]))
         provenance = base.identity.get("source_provenance", {})
+        assumptions = provenance.get("scientific_assumptions")
+        if assumptions:
+            with st.expander(provider_text(st.session_state, "Data Quality")):
+                st.caption(provider_text(st.session_state, "EPW humidity uses RH over liquid water (Murphy–Koop); source dew point is retained."))
+                st.caption(provider_text(st.session_state, "EPW pressure is used unchanged as a collocated proxy; sensor height is unconfirmed."))
+                st.caption(provider_text(st.session_state, "Positive precipitation depth with zero duration is assumed hourly without changing any source amounts."))
+                rain = base.identity.get("rain_period_admission")
+                if rain:
+                    st.json(rain)
+                st.caption(provider_text(st.session_state, "Model total-precipitation changes scale liquid rain only if total precipitation is unavailable; snowfall and total precipitation remain unknown."))
         markers = grid_markers({"source_geometry": provenance.get("geometry", {})})
         markers += donor_markers(provenance.get("donor_admission", []))
         signal_lat, signal_lon = base.identity["signal_site"]
@@ -186,7 +180,9 @@ def render_future_source(st, activate):
                 mode = POINT_LABEL
         if mode == "UNADMITTED":
             errors.append(provider_text(st.session_state,"A compatible local reference EPW is required."))
-    liquid_proxy = advanced.checkbox(provider_text(st.session_state,"Allow the model total-precipitation change to scale liquid rain if total precipitation is unavailable; do not infer snowfall or total precipitation"), key="ige_f1_liquid_proxy")
+    # Automatic public workflow; the core still requires explicit policy and uses
+    # actual total precipitation whenever both sources provide it.
+    liquid_proxy = True
     source_mode = advanced.selectbox(provider_text(st.session_state, "NASA sources"), ["Acquire original data / reuse matching completed request", "Use a saved original NASA source packet"], key="ige_f1_nasa_source_mode", format_func=lambda value: provider_text(st.session_state,value))
     source_upload = st.file_uploader(provider_text(st.session_state, "Original F1 NASA source ZIP"), type=["zip"], key="ige_f1_nasa_upload") if source_mode.startswith("Use") else None
     nex_packet = source_upload.getvalue() if source_upload is not None else None
@@ -212,8 +208,6 @@ def render_future_source(st, activate):
                 else:
                     try: admit_nex_packet(nex_packet, nex_sha, request)
                     except Exception as exc: errors.append(m("f1_packet_error",reason=exc))
-            if not liquid_proxy and ("total_precipitation_depth_mm" not in base.data or mode != "Same-chain multi-year background reference"):
-                errors.append(provider_text(st.session_state,"Total precipitation is unavailable for this base/reference pair; explicitly allow the liquid-rain proxy or supply a reference with known total precipitation."))
             identity = {"base": base.identity, "request": request.to_dict(), "reference_mode": mode,
                 "reference_sha256": reference_base.sha256 if reference_base is not None else None, "period_evidence": evidence,
                 "liquid_proxy": liquid_proxy, "NASA_source_mode": source_mode, "NASA_upload_sha256": nex_sha}
