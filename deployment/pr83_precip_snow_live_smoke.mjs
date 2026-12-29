@@ -120,7 +120,7 @@ async function selectStationByName(page,frame,stationName,stationId){
   assert.equal((await identity.innerText()).trim(),expected);
   // Station identity is asserted above against the exact provider ID.
   // The compact metadata table replaces the former ID caption and name heading.
-  const receipt=frame.locator('.st-key-_r231_geosphere_station_receipt').filter({visible:true});
+  const receipt=frame.locator('.st-key-_r231_geosphere_station_metadata').filter({visible:true});
   await receipt.locator('[data-testid="stDataFrame"]').waitFor({state:'visible',timeout:60000});
   await chooseNative(frame,'r235_at_'+stationId+'_resolution','10 min');
   // The exact station + collection-qualified table key proves resource
@@ -423,7 +423,9 @@ try {
   }else{
     // Public deployment does not expose qualification-only receipts.
     // Keep the actual native-control and exact CSV checks on that surface.
-    frame=await widgetFrame(page,'.st-key-climate_source_mode__i18n_en');
+    frame=await widgetFrame(page,navSelector,120000);
+    await clickGroupedNavigation(frame,'Start — Climate source');
+    frame=await widgetFrame(page,'.st-key-climate_source_mode__i18n_en',120000);
   await frame.locator('.st-key-climate_source_mode__i18n_en').getByText('Measured climate',{exact:true}).click();
   frame=await widgetFrame(page,' .st-key-_r233_measured_countries__i18n_en'.trim());
   const station = await selectStationByName(page, frame, fixture.station_name, stationId); frame = station.frame; report.checks.station = station.metadata;
