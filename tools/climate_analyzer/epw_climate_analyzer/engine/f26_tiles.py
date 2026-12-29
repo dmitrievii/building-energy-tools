@@ -1,6 +1,6 @@
 """Experimental offline tile operators; not an admitted production source.
 
-Keep daily temperature midranges and monthly sums for other variables.
+Keep daily temperature midranges and all daily reduction operands.
 No quantisation, interpolation or substitution of source models.
 """
 from __future__ import annotations
@@ -48,3 +48,4 @@ def period_signals(reference_tiles, future_tiles, i, j):
     h = pd.concat([point_frame(t,i,j) for t in reference_tiles], ignore_index=True)
     f = pd.concat([point_frame(t,i,j) for t in future_tiles], ignore_index=True)
     return monthly_nex_signals(h,f)
+
