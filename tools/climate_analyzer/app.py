@@ -1749,9 +1749,9 @@ def render_geosphere_source() -> None:
                 return
         with right:
             from epw_climate_analyzer.measured_service import qualification_receipts
-            if qualification_receipts():
-                with st.container(key="_r235_station_identity"):
-                    st.caption(selected_group_id)
+            # Public provider identity is also the station selection receipt.
+            with st.container(key="_r235_station_identity"):
+                st.caption(selected_group_id)
             if selected_provider=="geosphere":
                 integration.render_at_details(st,row)
             elif selected_provider=="dwd":
