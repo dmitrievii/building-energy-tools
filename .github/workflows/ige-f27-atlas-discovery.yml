@@ -1,0 +1,31 @@
+name: IGE F2.7 official Atlas source discovery
+on:
+  push:
+    paths:
+      - '.github/workflows/ige-f27-atlas-discovery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Inspect official catalogue and process schema
+        env:
+          CDS_API_TOKEN: ${{ secrets.CDS_API_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os, json, urllib.request, urllib.error
+          root="https://cds.climate.copernicus.eu/api"
+          dataset="multi-origin-c3s-atlas"
+          token=os.environ["CDS_API_TOKEN"]
+          for path in ("/catalogue/v1/collections/"+dataset, "/retrieve/v1/processes/"+dataset, "/catalogue/v1/collections/"+dataset+"/constraints", "/catalogue/v1/collections/"+dataset+"/form"):
+              try:
+                  req=urllib.request.Request(root+path,headers={"PRIVATE-TOKEN":token})
+                  with urllib.request.urlopen(req,timeout=60) as r:
+                      data=json.load(r)
+                  print(path, json.dumps(data).replace(token,"[REDACTED]")[:180000])
+              except urllib.error.HTTPError as e:
+                  print(path, "HTTP", e.code)
+          PY
