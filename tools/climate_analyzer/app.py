@@ -5133,6 +5133,11 @@ def render_solar(df: pd.DataFrame) -> None:
             data.attrs["r24_solar_plane"]=f"selected plane (tilt {tilt:g}°, surface azimuth {azimuth:g}°)"
             render_generic_variable_page(data,["Total POA","Direct POA","Sky diffuse POA","Ground-reflected POA"],"Total POA","Solar surface irradiation",None,variable_key="r223_solar_poa_variable")
             st.caption(solar_text("poa_note"))
+            with st.expander({"ru":"Энергетическое замыкание POA","de":"POA-Strahlungsbilanz","es":"Balance energético POA"}.get(solar_locale,"POA energy closure")):
+                st.caption({"ru":"GHI и DHI задают вертикальную проекцию эффективного вектора прямого излучения; DNI и солнечная геометрия задают горизонтальную проекцию. Это согласование интервальных данных, а не восстановление мгновенного DNI.",
+                    "de":"GHI und DHI bestimmen die vertikale Projektion des effektiven Direktstrahlungsvektors; DNI und Sonnengeometrie bestimmen die horizontale Projektion. Dies ist ein Intervallmodell.",
+                    "es":"GHI y DHI fijan la proyección vertical del vector directo efectivo; DNI y geometría solar fijan la horizontal. Es un modelo de reconciliación de intervalos."}.get(solar_locale,"GHI and DHI anchor the vertical projection of the effective beam vector; DNI and solar geometry define its lateral projection. This reconciles interval energies, not instantaneous DNI."))
+                st.json({k:v for k,v in data.attrs.items() if k.startswith("poa_")})
         else:
             data=with_diffuse_fraction(df)
             render_generic_variable_page(data,["Global horizontal radiation","Direct normal radiation","Diffuse horizontal radiation","Diffuse radiation fraction"],"Global horizontal radiation","Solar radiation",None,variable_key="r223_solar_source_variable")

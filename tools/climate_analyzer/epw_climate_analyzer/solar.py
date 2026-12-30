@@ -355,6 +355,7 @@ def surface_irradiance_components(
 ) -> pd.DataFrame:
     """Return the coincident direct, sky-diffuse, ground and total POA irradiation.
 
+    Direct projection uses the GHI/DHI-anchored effective interval beam vector.
     All outputs are interval energies in Wh/m², masked when mandatory radiation
     or solar-geometry fields are missing. The default calculation uses standard
     ground reflectance 0.20; EPW/provider albedo is never selected implicitly.
@@ -402,7 +403,41 @@ def surface_irradiance_components(
         {name: np.asarray(poa[source], dtype=float) for name, source in columns.items()},
         index=df.index,
     )
+    # Hourly GHI/DHI are interval energies, whereas SPA supplies a single
+    # representative direction. Preserve the observed vertical beam
+    # projection and the nominal DNI-derived lateral projection separately.
+    # This effective beam vector is continuous in tilt and never divides by
+    # cos(zenith). Its magnitude need not equal the original interval DNI.
+    tilt=float(surface_tilt_deg)
+    azimuth=float(surface_azimuth_deg)
+    if not np.isfinite(tilt) or not 0. <= tilt <= 180. or not np.isfinite(azimuth):
+        raise ValueError("Invalid surface orientation.")
+    valid_inputs &= (np.isfinite(solar_zenith) & np.isfinite(solar_azimuth)
+                     & np.isfinite(dni) & np.isfinite(ghi) & np.isfinite(dhi)
+                     & (dni>=0) & (ghi>=0) & (dhi>=0) & (dhi<=ghi))
+    beam_horizontal=ghi-dhi
+    zenith_rad=np.deg2rad(solar_zenith)
+    nominal_horizontal=dni*np.cos(zenith_rad).clip(lower=0.)
+    lateral=(dni*np.sin(zenith_rad)).where(solar_zenith<90.,0.)
+    beta=np.deg2rad(tilt)
+    cos_beta=0. if tilt==90. else np.cos(beta)
+    projection=beam_horizontal*cos_beta+lateral*np.sin(beta)*np.cos(np.deg2rad(solar_azimuth-azimuth))
+    result["poa_direct_wh_m2"]=projection.clip(lower=0.)
+    if tilt==0.:
+        result["poa_direct_wh_m2"]=beam_horizontal
+        result["poa_sky_diffuse_wh_m2"]=dhi
+        result["poa_ground_diffuse_wh_m2"]=0.
+        result["poa_global_wh_m2"]=ghi
+    else:
+        result["poa_global_wh_m2"]=(result["poa_direct_wh_m2"]+
+            result["poa_sky_diffuse_wh_m2"]+result["poa_ground_diffuse_wh_m2"])
     result = result.where(valid_inputs, axis=0)
+    residual=(beam_horizontal-nominal_horizontal).where(valid_inputs).dropna()
+    result.attrs["poa_closure_policy"]="GHI_DHI_ANCHORED_EFFECTIVE_BEAM_VECTOR_V1"
+    result.attrs["poa_invalid_intervals"]=int((~valid_inputs).sum())
+    result.attrs["poa_source_closure_max_abs_wh_m2"]=float(residual.abs().max()) if len(residual) else None
+    result.attrs["poa_source_closure_mean_abs_wh_m2"]=float(residual.abs().mean()) if len(residual) else None
+    result.attrs["poa_positive_horizontal_beam_below_horizon"]=int((valid_inputs & (solar_zenith>=90.) & (beam_horizontal>0.)).sum())
     result.attrs["albedo_origin"] = (
         "standard ground 0.20 (explicit default)" if albedo is None
         else "explicit hourly source/series with missing-value fallback 0.20"
