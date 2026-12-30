@@ -16,6 +16,21 @@ SCENARIOS = ("ssp126", "ssp245", "ssp370", "ssp585")
 PERIODS = {"2030": (2021, 2040), "2050": (2041, 2060), "2080": (2081, 2100)}
 REFERENCE = (1995, 2014)
 SIDE = 30
+BUNDLED = Path(__file__).resolve().parents[1] / "data" / "f27_atlas"
+BUNDLED_PINS = {
+    "ssp126/2030": "5bbf7f2555f214970553c08bdcedb6778cfb7995b61b65edc2597700849e1044",
+    "ssp126/2050": "00272e4a2f4de029b231998f561e622eeac01c8fca9099ff7f9675f9081a2fcf",
+    "ssp126/2080": "ddf2b0ce94e319da7c89bc76b2eceef66a7de1417edbf35d1fb734eed324e271",
+    "ssp245/2030": "c3dbdb5e4023b52552ff46e07f90d04302645ae27da007f5e5740a2756d4fe60",
+    "ssp245/2050": "07309b3e9a537c22081a89d088026ad722232bff779b721dd9db59ec1abd47cb",
+    "ssp245/2080": "82f90b455b8281a8ea97f6ca2d5c7ce5820e86a9f7f3177747951edf31d769b6",
+    "ssp370/2030": "fbd2b3ddbf4d4628fba5ca15428304c8b4820d0b65ae6c5d44690eb380052baa",
+    "ssp370/2050": "b28770b2220feecc07890e1234680b9ea155872df5fd9227af497a43d6bd220b",
+    "ssp370/2080": "465f9dd4069de35a44f92595c6ff831853b0acf9ffb5bcce74fc855313ed4853",
+    "ssp585/2030": "b2de02c8e952977fdce34af71a3265477db3602334a0a1a2fac25fb0b696d525",
+    "ssp585/2050": "57010fe716fc0355e112439635b0a175fddb1c00717527e6254af3f7708dceee",
+    "ssp585/2080": "4c416821e883b418e3fa909c57be3b813068a1280cb51c5553b9d6c69e384304"
+}
 
 
 class CoverageMissing(ValueError):
@@ -78,7 +93,8 @@ def publish(directory, lat, lon, delta, *, scenario, period, provenance):
 def point(site, scenario, period, directory=None, expected_manifest_sha256=None):
     if scenario not in SCENARIOS or period not in PERIODS:
         raise ValueError("F27_UNSUPPORTED_SCENARIO_OR_PERIOD")
-    configured = directory or os.environ.get("IGE_F27_ATLAS_DIR")
+    external = os.environ.get("IGE_F27_ATLAS_DIR")
+    configured = directory or external or BUNDLED
     if not configured:
         raise CoverageMissing("F27_ATLAS_DATABASE_NOT_INSTALLED")
     root = Path(configured)/scenario/period
@@ -89,7 +105,7 @@ def point(site, scenario, period, directory=None, expected_manifest_sha256=None)
     if len(body) > 1024*1024:
         raise ValueError("F27_MANIFEST_SIZE")
     if directory is None:
-        pins = json.loads(os.environ.get("IGE_F27_ATLAS_MANIFESTS","{}"))
+        pins = json.loads(os.environ.get("IGE_F27_ATLAS_MANIFESTS","{}")) if external else BUNDLED_PINS
         expected_manifest_sha256 = pins.get(scenario+"/"+period)
         if not expected_manifest_sha256:
             raise CoverageMissing("F27_ATLAS_MANIFEST_NOT_PINNED")

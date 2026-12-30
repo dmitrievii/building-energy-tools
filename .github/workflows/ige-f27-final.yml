@@ -1,0 +1,49 @@
+name: IGE F2.7 FINAL production qualification and publication
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ige-f27-final.yml'
+      - 'tools/climate_analyzer/scripts/ige_f27_final.py'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: ige-f27-final-publish
+  cancel-in-progress: false
+jobs:
+  qualify-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52725441792
+          name: atlas-paired-qualified-candidate
+          path: atlas-candidate
+      - run: pip install -r tools/climate_analyzer/requirements.txt -r tools/climate_analyzer/requirements-offline-cmip6.txt
+      - name: Verify all tiles and real offline EPW exports
+        working-directory: tools/climate_analyzer
+        run: PYTHONPATH=. python scripts/ige_f27_final.py
+      - name: Existing Quick and Advanced regression tests
+        working-directory: tools/climate_analyzer
+        run: PYTHONPATH=.:tests:../../research/ige_cmip6 python -m unittest test_ige_f27_quick test_ige_f1_selected_future_ui.F1UITests.test_f27_quick_default_no_unverified_coverage test_ige_f1_selected_future_ui.F1UITests.test_f27_quick_exact_graz_explore_with_synthetic_signal test_ige_f1_selected_future_ui.F1UITests.test_f26_automatic_reference_build_uses_documented_period -v
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: f27-final-qualification
+          path: atlas-candidate/production-qualification.json
+      - name: Persist qualified database in main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f tools/climate_analyzer/epw_climate_analyzer/data/f27_atlas
+          git add -f atlas-candidate/production-qualification.json
+          git commit -m "F2.7 FINAL: publish SHA-pinned qualified global Atlas database"
+          git push origin HEAD:main

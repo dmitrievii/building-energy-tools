@@ -54,7 +54,7 @@ class QuickTests(unittest.TestCase):
         a=np.broadcast_to(np.arange(12)[:,None,None],(12,180,360)).astype(float).copy()
         a[:,0,0]=np.nan
         with tempfile.TemporaryDirectory() as root:
-            with patch.dict(os.environ,{},clear=True):
+            with patch.dict(os.environ,{"IGE_F27_ATLAS_DIR":str(Path(root)/"absent")},clear=True):
                 with self.assertRaises(CoverageMissing):point([0,0],"ssp245","2050")
             _,m=publish(root,lat,lon,a,scenario="ssp245",period="2050",
                 provenance={"model":"SYNTHETIC TEST ONLY","original_sha256":{"test":"synthetic"}})
