@@ -112,7 +112,9 @@ class NASARecoveryTests(unittest.TestCase):
 
     def test_timeout_before_nasa_admission_does_not_acquire_multiyear_background(self):
         base = base_from_engine(run_historical_product(pilot_historical_request()))
-        with patch("epw_climate_analyzer.future_selected.matching_saved_nex_packet", return_value=None), \
+        from epw_climate_analyzer.engine.f26_production import CoverageMissing
+        with patch("epw_climate_analyzer.future_selected.f26b.acquire_local", side_effect=CoverageMissing("TEST_NO_LOCAL_COVERAGE")), \
+             patch("epw_climate_analyzer.future_selected.matching_saved_nex_packet", return_value=None), \
              patch("epw_climate_analyzer.future_selected.acquire_nex", side_effect=RuntimeError("F1_SOURCE_UNAVAILABLE test")), \
              patch("epw_climate_analyzer.future_selected.background_reference") as reference:
             with self.assertRaisesRegex(RuntimeError, "F1_SOURCE_UNAVAILABLE"):
