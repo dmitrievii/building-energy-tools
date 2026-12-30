@@ -1,0 +1,38 @@
+name: IGE F2.7 CDS authentication preflight
+on:
+  push:
+    paths:
+      - '.github/workflows/ige-f27-cds-preflight.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install 'cdsapi>=0.7.7,<0.8' requests
+      - name: Verify secret and official catalogue access
+        env:
+          CDS_API_TOKEN: ${{ secrets.CDS_API_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os, requests
+          token = os.environ.get("CDS_API_TOKEN")
+          if not token:
+              raise SystemExit("CDS_SECRET_MISSING")
+          root = "https://cds.climate.copernicus.eu/api"
+          headers = {"PRIVATE-TOKEN": token}
+          for path in ("/retrieve/v1/jobs", "/catalogue/v1/collections/multi-origin-c3s-atlas"):
+              try:
+                  r = requests.get(root + path, headers=headers, timeout=60, allow_redirects=False)
+              except requests.RequestException:
+                  raise SystemExit("CDS_TRANSPORT_FAILED") from None
+              print(path, "HTTP", r.status_code)
+              if r.status_code != 200:
+                  raise SystemExit("CDS_PREFLIGHT_FAILED")
+          print("CDS_PREFLIGHT_PASS")
+          PY
