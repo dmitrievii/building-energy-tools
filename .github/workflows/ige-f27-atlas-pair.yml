@@ -1,0 +1,38 @@
+name: IGE F2.7 paired ensemble qualification
+on:
+  workflow_run:
+    workflows: ["IGE F2.7 Atlas climatology reduction"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      reduction_run:
+        description: Successful reduction run ID
+        required: true
+        default: '52717763182'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  qualify:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy 'netCDF4==1.7.2'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id || inputs.reduction_run }}
+          pattern: atlas-climatology-*
+          path: atlas-reduced
+      - run: python scripts/ige_f27_pair.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atlas-paired-qualified-candidate
+          path: atlas-candidate/
+          if-no-files-found: error
