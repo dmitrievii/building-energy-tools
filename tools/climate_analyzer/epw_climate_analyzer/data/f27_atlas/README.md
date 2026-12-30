@@ -1,0 +1,1 @@
+Derived from Copernicus Climate Change Service (C3S) Interactive Climate Atlas v2.0, IFCA and Predictia. DOI: 10.24381/cds.h35hb680. CC BY 4.0: https://creativecommons.org/licenses/by/4.0/. Modified by IGE: paired CMIP6 monthly climatological differences, equal model weights, 1995–2014 baseline. Source receipts and exclusions in manifests. Qualification run 52725441792.

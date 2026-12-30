@@ -1,0 +1,86 @@
+{
+  "ssp126/2030": {
+    "admission_and_lookup_seconds": 0.13955625799999893,
+    "epw_bytes": 1772089,
+    "full_product_seconds": 0.9166080469999969,
+    "network_calls": 0,
+    "rows": 8760
+  },
+  "ssp126/2050": {
+    "admission_and_lookup_seconds": 0.14079772499999876,
+    "epw_bytes": 1771239,
+    "full_product_seconds": 0.925425949000001,
+    "network_calls": 0,
+    "rows": 8760
+  },
+  "ssp126/2080": {
+    "admission_and_lookup_seconds": 0.12832539299999723,
+    "epw_bytes": 1772127,
+    "full_product_seconds": 0.9034837549999963,
+    "network_calls": 0,
+    "rows": 8760
+  },
+  "ssp245/2030": {
+    "admission_and_lookup_seconds": 0.12813782499999604,
+    "epw_bytes": 1771808,
+    "full_product_seconds": 0.8939314550000006,
+    "network_calls": 0,
+    "rows": 8760
+  },
+  "ssp245/2050": {
+    "admission_and_lookup_seconds": 0.1458174419999949,
+    "epw_bytes": 1771249,
+    "full_product_seconds": 0.9378819669999956,
+    "network_calls": 0,
+    "rows": 8760
+  },
+  "ssp245/2080": {
+    "admission_and_lookup_seconds": 0.12296496300000115,
+    "epw_bytes": 1767758,
+    "full_product_seconds": 0.883192421000004,
+    "network_calls": 0,
+    "rows": 8760
+  },
+  "ssp370/2030": {
+    "admission_and_lookup_seconds": 0.13274542800000688,
+    "epw_bytes": 1769486,
+    "full_product_seconds": 0.8949558559999957,
+    "network_calls": 0,
+    "rows": 8760
+  },
+  "ssp370/2050": {
+    "admission_and_lookup_seconds": 0.12284332699999823,
+    "epw_bytes": 1770048,
+    "full_product_seconds": 0.882394019000003,
+    "network_calls": 0,
+    "rows": 8760
+  },
+  "ssp370/2080": {
+    "admission_and_lookup_seconds": 0.11698904100001073,
+    "epw_bytes": 1769981,
+    "full_product_seconds": 0.869736734,
+    "network_calls": 0,
+    "rows": 8760
+  },
+  "ssp585/2030": {
+    "admission_and_lookup_seconds": 0.1174913020000048,
+    "epw_bytes": 1771751,
+    "full_product_seconds": 0.8953960730000006,
+    "network_calls": 0,
+    "rows": 8760
+  },
+  "ssp585/2050": {
+    "admission_and_lookup_seconds": 0.11895653200001277,
+    "epw_bytes": 1771212,
+    "full_product_seconds": 0.9005880310000123,
+    "network_calls": 0,
+    "rows": 8760
+  },
+  "ssp585/2080": {
+    "admission_and_lookup_seconds": 0.1281346190000079,
+    "epw_bytes": 1769172,
+    "full_product_seconds": 0.9067677459999999,
+    "network_calls": 0,
+    "rows": 8760
+  }
+}
