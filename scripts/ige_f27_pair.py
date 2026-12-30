@@ -43,7 +43,13 @@ def main():
             future,fkeys=load(exp,f"{a}-{b}")
             if not all(np.array_equal(hist[k],future[k]) for k in ("lat","lon")):
                 raise ValueError("GRID_MISMATCH")
-            pairs=[(hindex[k],i,k) for i,k in enumerate(fkeys) if k in hindex]
+            matched=[(hindex[k],i,k) for i,k in enumerate(fkeys) if k in hindex]
+            # Exclude only realizations with no complete paired cell anywhere.
+            # Do not fill missing years or vary ensemble membership by cell.
+            census=[(hi,fi,k,int((np.isfinite(hist["values"][hi]) & np.isfinite(future["values"][fi])).all(axis=0).sum())) for hi,fi,k in matched]
+            excluded=[{"member":list(k),"complete_paired_cells":n,"reason":"no complete paired monthly climatology anywhere"} for hi,fi,k,n in census if n==0]
+            print("PAIR_CENSUS",scenario,period,json.dumps([{"member":list(k),"complete_paired_cells":n} for hi,fi,k,n in census]),flush=True)
+            pairs=[(hi,fi,k) for hi,fi,k,n in census if n>0]
             if not pairs: raise ValueError("NO_PAIRED_MEMBERS")
             models={}
             for hi,fi,k in pairs:
@@ -56,7 +62,7 @@ def main():
                         "member":"exact institution/model/variant/member_id intersection",
                         "paired_members":[list(k) for _,_,k in pairs],
                         "unmatched_future":[list(k) for k in fkeys if k not in hindex],
-                        "model_count":len(models),"operator":"equal-year monthly mean; paired future minus historical; equal model weight; complete case",
+                        "excluded_incomplete_members":excluded,"model_count":len(models),"operator":"equal-year monthly mean; paired future minus historical; equal model weight; complete case",
                         "attribution":"Copernicus Climate Change Service (C3S), IFCA and Predictia"}
             pin,m=publish(OUT/"tiles",hist["lat"],hist["lon"],delta,scenario=scenario,period=period,provenance=provenance)
             if not m["complete_cells"]: raise ValueError("EMPTY_COVERAGE")
@@ -73,7 +79,7 @@ def main():
                 expected=np.array([sum(sum(float(future["values"][fi,mo,iy,ix])-float(hist["values"][hi,mo,iy,ix]) for hi,fi,k in pairs if (k[0],k[1])==model)/len(models[model]) for model in models)/len(models) for mo in range(12)])
                 np.testing.assert_allclose(signal["delta_K"],expected,rtol=0,atol=1e-10)
                 checks[name]={"coverage":True,"delta_K":signal["delta_K"],"grid_cell":signal["grid_cell"]}
-            report[scenario+"/"+period]={"manifest_sha256":pin,"complete_cells":m["complete_cells"],"grid_cells":m["grid_cells"],"paired_members":len(pairs),"models":len(models),"checks":checks}
+            report[scenario+"/"+period]={"manifest_sha256":pin,"complete_cells":m["complete_cells"],"grid_cells":m["grid_cells"],"paired_members":len(pairs),"excluded_incomplete_members":excluded,"models":len(models),"checks":checks}
             print("PAIRED_CANDIDATE",scenario,period,json.dumps(report[scenario+"/"+period]),flush=True)
     (OUT/"qualification.json").write_text(json.dumps(report,indent=2,sort_keys=True))
     (OUT/"manifest-pins.json").write_text(json.dumps({k:v["manifest_sha256"] for k,v in report.items()},sort_keys=True))
