@@ -7134,7 +7134,9 @@ def render_generated_climate_analysis(dataset) -> None:
     from epw_climate_analyzer.engine_display import prepare_engine_display_frame
     from epw_climate_analyzer.epw_parser import EpwFile, EpwLocation
 
-    pages = [p for p in NAVIGATION_PAGES if p not in ("Compare Climates","Climate Anomalies")]
+    from epw_climate_analyzer import universal_comparison as unified
+    comparison_available=unified.navigation_available(st.session_state,None,dataset)
+    pages = [p for p in NAVIGATION_PAGES if p != "Climate Anomalies" and (p != "Compare Climates" or comparison_available)]
     if st.session_state.get(NAVIGATION_KEY) not in pages:
         st.session_state[NAVIGATION_KEY] = "Overview"
     page = _sidebar_layout.render_navigation(st,pages,globals().get("_r219_nav_area"))

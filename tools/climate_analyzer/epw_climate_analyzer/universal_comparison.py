@@ -21,8 +21,45 @@ TEXT={
 }
 def labels(state):return TEXT.get(get_locale(state),TEXT["en"])
 
+def generated_product(state,active):
+    from .engine_application import EngineProduct
+    from .engine_analysis import is_engine_dataset
+    product=state.get("ige_engine_completed_product")
+    if (active is not None and isinstance(product,EngineProduct)
+            and product.dataset is active and is_engine_dataset(active)
+            and isinstance(product.files.get("climate.epw"),bytes)):
+        return product
+    return None
+
+def generated_payloads(state,active):
+    from hashlib import sha256
+    product=generated_product(state,active)
+    if product is None:return []
+    body=product.files["climate.epw"]
+    label=active.display_name
+    source="Generated scenario EPW | "+str(product.report.get("product_kind","engine"))+" | "+label
+    if product.report.get("product_kind")=="F27_QUICK_FUTURE":
+        source+=" | temperature-only; RH retained; radiation and wind inherited"
+    result=[{"climate_id":"generated-"+sha256(body).hexdigest(),"name":"generated-"+sha256(body).hexdigest()[:16]+".epw","display_name":label,"payload":body,"source":source}]
+    base=product.files.get("source_packets/selected_base.epw")
+    if isinstance(base,bytes):
+        h=sha256(base).hexdigest()
+        result.insert(0,{"climate_id":"base-"+h,"name":"base-"+h[:16]+".epw","display_name":label+" · original base","payload":base,"source":"Original selected base EPW | "+h})
+    return result
+
+def add_generated(state,active):
+    candidates=generated_payloads(state,active)
+    if not candidates:raise ValueError("No matching generated EPW package.")
+    payloads=list(state.get("comparison_climate_payloads",[]))
+    for candidate in candidates:
+        if not any(x.get("payload")==candidate["payload"] for x in payloads):
+            payloads.append(candidate)
+    admit_payloads(state,payloads)
+    state["comparison_climate_payloads"]=payloads
+
 def navigation_available(state,active_file=None,active_canonical=None):
     if active_file is not None:return True
+    if generated_product(state,active_canonical) is not None:return True
     if active_canonical is not None and str(getattr(active_canonical,"climate_id","")).startswith(("geosphere:","dwd:","meteoswiss:")):return True
     # Retained comparison operands are not an active climate source.
     # Keep the basket intact, but do not admit analytical navigation.
@@ -50,9 +87,16 @@ def render_manager(st,active_file,active,epw_editor,measured_editor):
     if st.button(t[4],key="r244e_clear_basket"):
         state.pop("comparison_climate_payloads",None);state.pop(measured.KEY,None)
         st.rerun()
+    generated=generated_product(state,active)
+    if generated is not None:
+        button_label={"en":"Add generated climate and original base (if available)","ru":"Добавить сгенерированный климат и исходный EPW (если доступен)","de":"Generiertes Klima und ursprüngliche EPW hinzufügen (falls verfügbar)","es":"Añadir clima generado y EPW original (si está disponible)"}.get(get_locale(state),"Add generated climate and original base (if available)")
+        if st.button(button_label,key="ige_generated_compare_add"):
+            try:add_generated(state,active)
+            except ValueError as exc:st.error(str(exc))
+            else:st.rerun()
     # Only the selected catalogue mounts. Both stored source types remain
     # visible and removable, regardless of which catalogue is being used.
-    mode=localized_radio(st,state,t[1],["epw","measured"],key="r235c_mode",index=0 if active_file is not None else 1,
+    mode=localized_radio(st,state,t[1],["epw","measured"],key="r235c_mode",index=0 if active_file is not None or generated is not None else 1,
         horizontal=True,format_func=lambda x:t[2] if x=="epw" else t[3])
     epw_editor(active_file,show_editor=mode=="epw",unified=True)
     admitted_active=active if str(getattr(active,"climate_id","")).startswith(("geosphere:","dwd:","meteoswiss:")) else None

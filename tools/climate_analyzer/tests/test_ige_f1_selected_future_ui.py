@@ -73,6 +73,34 @@ class F1UITests(unittest.TestCase):
             self.assertEqual(len(product.dataset.data),8760)
             self.assertEqual(product.files["source_packets/selected_base.epw"],original())
 
+    def test_f27_generated_comparison_navigation_and_original_pair(self):
+        from test_ige_f26_hf1 import original
+        from epw_climate_analyzer.engine.f1_base import admit_uploaded_epw
+        from epw_climate_analyzer.future_quick import run_quick
+        from epw_climate_analyzer import universal_comparison as unified
+        base=admit_uploaded_epw(original(),calendar_kind="REPRESENTATIVE_YEAR")
+        signal={"site":base.identity["signal_site"],"scenario":"ssp245","future_window":[2041,2060],
+                "reference_window":[1995,2014],"delta_K":[2.0]*12,"grid_cell":[46.5,15.5],
+                "source":"SYNTHETIC TEST ONLY","complete_cells":1,"grid_cells":64800,
+                "provenance":{"model":"SYNTHETIC"}}
+        product=run_quick(base,signal)
+        state={"ige_engine_completed_product":product}
+        self.assertTrue(unified.navigation_available(state,None,product.dataset))
+        self.assertFalse(unified.navigation_available({},None,product.dataset))
+        unified.add_generated(state,product.dataset)
+        unified.add_generated(state,product.dataset)
+        self.assertEqual(len(state["comparison_climate_payloads"]),2)
+        self.assertEqual(state["comparison_climate_payloads"][0]["payload"],original())
+        self.assertEqual(state["comparison_climate_payloads"][1]["payload"],product.files["climate.epw"])
+        app=AppTest.from_file(APP,default_timeout=60).run()
+        app.session_state["ige_engine_completed_product"]=product
+        app.session_state["active_canonical_climate"]=product.dataset
+        app.run();self.clean(app)
+        navigate_app(app,"Compare Climates");self.clean(app)
+        app.button(key="ige_generated_compare_add").click().run();self.clean(app)
+        self.assertEqual(len(app.session_state["comparison_climate_payloads"]),2)
+        self.assertIs(app.session_state["active_canonical_climate"],product.dataset)
+
     def test_empty_workspace_cannot_generate_arbitrary_future(self):
         with patch("epw_climate_analyzer.future_selected_ui.run_selected_future") as run:
             app=self.app()
