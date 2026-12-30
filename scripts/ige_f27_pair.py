@@ -4,8 +4,12 @@ import json
 from pathlib import Path
 import sys
 import numpy as np
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tools/climate_analyzer"))
-from epw_climate_analyzer.engine.f27_tiles import publish, point, PERIODS, grid, CoverageMissing
+import importlib.util
+# Load the dependency-free tile operator without initializing the application engine.
+spec=importlib.util.spec_from_file_location("f27_tiles",Path(__file__).resolve().parents[1]/"tools/climate_analyzer/epw_climate_analyzer/engine/f27_tiles.py")
+tiles=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(tiles)
+publish,point,PERIODS,grid,CoverageMissing=tiles.publish,tiles.point,tiles.PERIODS,tiles.grid,tiles.CoverageMissing
 from ige_f27_reduce import PINS
 
 ROOT=Path("atlas-reduced")

@@ -1,5 +1,9 @@
 name: IGE F2.7 paired ensemble qualification
 on:
+  push:
+    paths:
+      - 'scripts/ige_f27_pair.py'
+      - '.github/workflows/ige-f27-atlas-pair.yml'
   workflow_run:
     workflows: ["IGE F2.7 Atlas climatology reduction"]
     types: [completed]
@@ -15,7 +19,7 @@ permissions:
   actions: read
 jobs:
   qualify:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -27,7 +31,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: ${{ github.event.workflow_run.id || inputs.reduction_run }}
+          run-id: ${{ github.event.workflow_run.id || inputs.reduction_run || '52717763182' }}
           pattern: atlas-climatology-*
           path: atlas-reduced
       - run: python scripts/ige_f27_pair.py
