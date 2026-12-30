@@ -4,6 +4,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import re
 from hashlib import sha256
 from pathlib import Path
 import numpy as np
@@ -98,7 +99,20 @@ def point(site, scenario, period, directory=None, expected_manifest_sha256=None)
     if (m["schema"],m["doi"],m["scenario"],m["reference_window"],m["future_window"]) != (
             SCHEMA,DOI,scenario,list(REFERENCE),list(PERIODS[period])):
         raise ValueError("F27_MANIFEST_CONTRACT")
+    if directory is None:
+        proof=m["provenance"]
+        originals=proof.get("original_sha256",{})
+        if (proof.get("license")!="CC-BY-4.0" or not proof.get("dataset_version")
+                or not proof.get("model") or not proof.get("member")
+                or set(originals)!={"historical",scenario}
+                or any(not re.fullmatch(r"[a-f0-9]{64}",str(v)) for v in originals.values())):
+            raise ValueError("F27_PRODUCTION_ORIGINAL_SOURCE_RECEIPTS_REQUIRED")
     lat, lon = grid(m["lat"],m["lon"])
+    expected_keys={f"{i}:{j}" for i in range(0,len(lat),SIDE) for j in range(0,len(lon),SIDE)}
+    if (set(m["tiles"])!=expected_keys or m["grid_cells"]!=len(lat)*len(lon)
+            or m["complete_cells"]!=sum(e["complete_cells"] for e in m["tiles"].values())
+            or not 0<=m["complete_cells"]<=m["grid_cells"]):
+        raise ValueError("F27_MANIFEST_TILE_CENSUS")
     y,x = map(float,site)
     if not np.isfinite([y,x]).all() or not -90 <= y <= 90 or not -180 <= x <= 180:
         raise ValueError("F27_SITE_DOMAIN")
@@ -113,6 +127,8 @@ def point(site, scenario, period, directory=None, expected_manifest_sha256=None)
     values = np.load(io.BytesIO(raw),allow_pickle=False)
     if values.dtype != np.dtype("<f8") or values.shape != (12,min(SIDE,len(lat)-a),min(SIDE,len(lon)-b)):
         raise ValueError("F27_TILE_SHAPE_OR_DTYPE")
+    if int(np.isfinite(values).all(axis=0).sum()) != entry["complete_cells"]:
+        raise ValueError("F27_TILE_COVERAGE_CENSUS")
     delta = values[:,i-a,j-b]
     if not np.isfinite(delta).all():
         raise CoverageMissing("F27_INCOMPLETE_NEAREST_GRID_CELL")

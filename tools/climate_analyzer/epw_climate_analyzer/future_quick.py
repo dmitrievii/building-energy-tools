@@ -39,7 +39,7 @@ def run_quick(base, signal):
         "original_source_years":list(base.source_years),"source_geometry":{"signal_site":signal["site"],"Atlas_grid":signal["grid_cell"]},
         "diagnostics":diagnostics,"quality":{"execution_correctness":"COMPLETE_YEAR_AND_EPW_READBACK_PASS",
         "physical_admissibility":"CONDITIONAL_FIXED_RH_WATER_CLOSURE_PASS","independent_accuracy":"NOT_INDEPENDENTLY_VALIDATED",
-        "temperature_only":True,"precipitation_assumption":"Existing hourly depths unchanged; source duration assumptions retained",
+        "temperature_only":"YES","precipitation_assumption":"Existing hourly depths unchanged; source duration assumptions retained",
         "pressure_assumption":base.pressure_contract,"water_curve":base.water_curve},
         "analysis_adapter":analysis.attrs["ige_ui_analysis"],"monthly_summary":json.loads(monthly_engine_summary(analysis).reset_index().to_json(orient="records")),
         "base_not_modified":True,"production_ready":False,"limitations":limitations,"calculation_seconds":time.monotonic()-started}

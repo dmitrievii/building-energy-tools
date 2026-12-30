@@ -54,6 +54,25 @@ class F1UITests(unittest.TestCase):
             self.clean(app)
             self.assertIsNotNone(app.button(key="ige_f1_build"))
 
+    def test_f27_quick_exact_graz_explore_with_synthetic_signal(self):
+        from test_ige_f26_hf1 import original
+        self.epw=original()
+        def fixture(site,scenario,period):
+            return {"site":site,"scenario":scenario,"future_window":[2041,2060],
+                    "reference_window":[1995,2014],"delta_K":[2.0]*12,"grid_cell":[46.5,15.5],
+                    "source":"SYNTHETIC TEST ONLY","complete_cells":1,"grid_cells":64800,
+                    "provenance":{"model":"SYNTHETIC"}}
+        with patch("epw_climate_analyzer.future_quick_ui.point",side_effect=fixture):
+            app=self.app(active=True,quick=True)
+            self.assertFalse(app.button(key="ige_f27_build").disabled)
+            app.button(key="ige_f27_build").click().run();self.clean(app)
+            self.assertEqual(len(app.download_button),4)
+            app.button(key="ige_f27_explore").click().run();self.clean(app)
+            product=app.session_state["ige_engine_completed_product"]
+            self.assertEqual(product.report["product_kind"],"F27_QUICK_FUTURE")
+            self.assertEqual(len(product.dataset.data),8760)
+            self.assertEqual(product.files["source_packets/selected_base.epw"],original())
+
     def test_empty_workspace_cannot_generate_arbitrary_future(self):
         with patch("epw_climate_analyzer.future_selected_ui.run_selected_future") as run:
             app=self.app()

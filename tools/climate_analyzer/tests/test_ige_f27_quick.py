@@ -79,3 +79,37 @@ class QuickTests(unittest.TestCase):
         self.assertEqual(product.report["product_kind"],"F27_QUICK_FUTURE")
         self.assertEqual(len(prepare_engine_analysis_frame(product.dataset)),8760)
         self.assertEqual(product.files["source_packets/selected_base.epw"],self.raw)
+
+    def test_netcdf_monthly_admission(self):
+        try:
+            from netCDF4 import Dataset, date2num
+        except ImportError:
+            if os.environ.get("F26_REQUIRE_NETCDF4"): raise
+            self.skipTest("NetCDF4 unavailable in lightweight executor")
+        from datetime import datetime
+        from hashlib import sha256
+        from scripts.ige_f27_atlas import read_original
+        units="days since 2000-01-01"
+        with tempfile.TemporaryDirectory() as folder:
+            p=Path(folder)/"synthetic.nc"
+            with Dataset(p,"w") as ds:
+                ds.source_id="SYNTHETIC";ds.variant_label="r1i1p1f1";ds.experiment_id="historical"
+                for name,n in (("time",12),("lat",180),("lon",360),("bnds",2)): ds.createDimension(name,n)
+                ds.createVariable("lat","f8",("lat",))[:]=np.arange(89.5,-90,-1)
+                ds.createVariable("lon","f8",("lon",))[:]=np.arange(.5,360)
+                dates=[datetime(2001,m,1) for m in range(1,13)]+[datetime(2002,1,1)]
+                nums=date2num(dates,units)
+                t=ds.createVariable("time","f8",("time",)); t.units=units;t.bounds="time_bnds"
+                t[:]=(nums[:-1]+nums[1:])/2
+                ds.createVariable("time_bnds","f8",("time","bnds"))[:]=np.column_stack((nums[:-1],nums[1:]))
+                tas=ds.createVariable("tas","f8",("time","lat","lon"),zlib=True)
+                tas.units="K";tas.cell_methods="time: mean"
+                for m in range(12):tas[m,:,:]=273.15+m
+            pinned=sha256(p.read_bytes()).hexdigest()
+            a,b,f=read_original(p,pinned,(2001,2001),"historical","SYNTHETIC","r1i1p1f1")
+            np.testing.assert_array_equal(a,np.arange(-89.5,90))
+            np.testing.assert_allclose(f[:,100,100],np.arange(12),atol=1e-12)
+            with self.assertRaisesRegex(ValueError,"MISSING_MONTH"):
+                read_original(p,pinned,(2001,2002),"historical","SYNTHETIC","r1i1p1f1")
+            with self.assertRaisesRegex(ValueError,"HASH"):
+                read_original(p,"0"*64,(2001,2001),"historical","SYNTHETIC","r1i1p1f1")

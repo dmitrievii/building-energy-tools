@@ -42,7 +42,10 @@ def read_original(path, expected, window, experiment, model, member):
         if any(k not in keys for k in expected_months):
             raise ValueError("F27_ORIGINAL_MISSING_MONTH")
         # Require full month bounds; no partial month or time-point inference.
-        bounds=ds.variables[getattr(time,"bounds")]
+        bound_name=getattr(time,"bounds",None)
+        if bound_name not in ds.variables:
+            raise ValueError("F27_ORIGINAL_TIME_BOUNDS")
+        bounds=ds.variables[bound_name]
         if bounds.shape!=(len(keys),2):
             raise ValueError("F27_ORIGINAL_TIME_BOUNDS")
         decoded=num2date(bounds[:],time.units,calendar=getattr(time,"calendar","standard"))
