@@ -30,7 +30,7 @@ class F1UITests(unittest.TestCase):
 
     def clean(self, app): self.assertEqual([e.message for e in app.exception],[])
 
-    def app(self, historical=False, active=False):
+    def app(self, historical=False, active=False, quick=False):
         app=AppTest.from_file(APP,default_timeout=60).run()
         if historical: app.session_state["ige_engine_completed_product"]=self.historical
         if active: app.session_state["active_climate_file"]=ClimateFilePayload("synthetic.epw",self.epw,"SYNTHETIC TEST")
@@ -40,7 +40,19 @@ class F1UITests(unittest.TestCase):
         app.radio(key="climate_source_mode__i18n_en").set_value("Generate climate").run()
         assert app.session_state["climate_source_mode"] == "Generate climate"
         app.radio(key="ige_climate_task__i18n_en").set_value("Future climate from selected base").run()
+        if not quick: app.radio(key="ige_f27_mode").set_value("Advanced").run()
         self.clean(app);return app
+
+    def test_f27_quick_default_no_unverified_coverage(self):
+        from unittest.mock import patch
+        from epw_climate_analyzer.engine.f27_tiles import CoverageMissing
+        with patch("epw_climate_analyzer.future_quick_ui.point",side_effect=CoverageMissing("NO COVERAGE")):
+            app=self.app(active=True,quick=True)
+            self.assertEqual(app.radio(key="ige_f27_mode").value,"Quick")
+            self.assertTrue(app.button(key="ige_f27_build").disabled)
+            app.radio(key="ige_f27_mode").set_value("Advanced").run()
+            self.clean(app)
+            self.assertIsNotNone(app.button(key="ige_f1_build"))
 
     def test_empty_workspace_cannot_generate_arbitrary_future(self):
         with patch("epw_climate_analyzer.future_selected_ui.run_selected_future") as run:

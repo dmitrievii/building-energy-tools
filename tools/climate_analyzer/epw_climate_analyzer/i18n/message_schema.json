@@ -21344,5 +21344,48 @@
   "provider.f26b_coverage": {"kind": "text", "fields": {"years": "text"}, "status": "draft_review"},
   "provider.f26b_missing": {"kind": "text", "fields": {}, "status": "draft_review"},
   "provider.f26b_database_error": {"kind": "text", "fields": {"reason": "text"}, "status": "draft_review"},
-  "provider.f26b_reading": {"kind": "text", "fields": {}, "status": "draft_review"}
+  "provider.f26b_reading": {"kind": "text", "fields": {}, "status": "draft_review"},
+  "provider.f27_method": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f27_quick": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f27_advanced": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f27_title": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f27_scope": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f27_baseline": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f27_missing": {
+    "kind": "text",
+    "fields": {},
+    "status": "draft_review"
+  },
+  "provider.f27_coverage": {
+    "kind": "text",
+    "fields": {
+      "complete": "text",
+      "total": "text"
+    },
+    "status": "draft_review"
+  }
 }

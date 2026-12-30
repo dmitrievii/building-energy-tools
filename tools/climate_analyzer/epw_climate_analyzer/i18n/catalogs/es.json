@@ -3892,5 +3892,13 @@
   "provider.f26b_coverage": "Base NASA local: cobertura completa del índice ({years} teselas anuales).",
   "provider.f26b_missing": "Sin cobertura local NASA completa para esta solicitud; la adquisición original puede ser lenta.",
   "provider.f26b_database_error": "No se puede admitir la base local: {reason}",
-  "provider.f26b_reading": "Lectura de teselas climáticas locales verificadas; sin peticiones HTTP a NASA"
+  "provider.f26b_reading": "Lectura de teselas climáticas locales verificadas; sin peticiones HTTP a NASA",
+  "provider.f27_method": "Método de clima futuro",
+  "provider.f27_quick": "Rápido",
+  "provider.f27_advanced": "Avanzado",
+  "provider.f27_title": "Clima futuro rápido",
+  "provider.f27_scope": "Escenario solo de temperatura; se conserva la humedad relativa y se recalcula el punto de rocío. Se heredan las demás variables.",
+  "provider.f27_baseline": "Referencia del modelo: 1995–2014. El EPW seleccionado es un patrón meteorológico, no necesariamente una normal climática de ese periodo.",
+  "provider.f27_missing": "No hay una tesela rápida verificada para esta solicitud. Seleccione Avanzado para usar el flujo original de NASA.",
+  "provider.f27_coverage": "Celdas completas: {complete}/{total}"
 }

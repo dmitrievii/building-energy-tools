@@ -43,6 +43,17 @@ def _session_bases(st):
 
 
 def render_future_source(st, activate):
+    from .future_quick_ui import render_quick
+    modes = ["Quick", "Advanced"]
+    mode = st.radio(provider_text(st.session_state, "Future climate method"), modes, horizontal=True,
+                    key="ige_f27_mode", format_func=lambda value: provider_text(st.session_state,value))
+    if mode == "Quick":
+        render_quick(st, activate, _session_bases(st))
+    else:
+        render_advanced_future(st, activate)
+
+
+def render_advanced_future(st, activate):
     locale=get_locale(st.session_state)
     def n(value,decimals=0,grouping=False):return format_number(value,locale=locale,decimals=decimals,grouping=grouping)
     def m(key,**fields):return provider_message(st.session_state,key,**fields)

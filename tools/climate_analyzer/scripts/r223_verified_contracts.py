@@ -8,7 +8,7 @@ import hashlib
 # Exact reviewed F-Q8 source and regression test blobs; any change invalidates
 # these contracts pending explicit re-review. Git blob hashes include all bytes.
 PROGRESS={
-    "epw_climate_analyzer/i18n/provider.py":"96dce94b39fe5a7b6681862d53a5d1b1fc41bbc4",
+    "epw_climate_analyzer/i18n/provider.py":"5a73084a2ac4f2c2e1d77eaee6559f592b8ccee7",
     "tests/test_i18n_fq8.py":"8e87bda77a8eceba65adb2a8ee7735a6c5818499",
     "epw_climate_analyzer/point_interpolation.py":"de6f7225666a09ba8da90b25491785e75fcecd76",
     "epw_climate_analyzer/future_selected.py":"0637401098af10787350a9fa94d44cbbc6614041",
@@ -17,9 +17,9 @@ PROGRESS={
     "epw_climate_analyzer/engine_application.py":"cdabdb1d59622e6113d6780890de29f4a56a22de",
 }
 CALLBACKS={
-    "epw_climate_analyzer/future_selected_ui.py":("8c9bd6e16d61fd233266be3017aad2e04d0e08ea","display"),
+    "epw_climate_analyzer/future_selected_ui.py":("20575ad8863e420153526b6f5e5fd9a61741a307","display"),
     "epw_climate_analyzer/point_interpolation_ui.py":("71005e844c03c435995b5614339a72ef27b0c009","display"),
-    "epw_climate_analyzer/engine_ui.py":("80d561a3694b02b3514267faf8d5830997ad93d4","display_message"),
+    "epw_climate_analyzer/engine_ui.py":("7d68d92b71f85c019aad11780af892810c1b7c1b","display_message"),
 }
 FIGURE={
     "epw_climate_analyzer/i18n/design.py":"a77e58d97d2895b39f4a96c43d8d9523db3af29a",

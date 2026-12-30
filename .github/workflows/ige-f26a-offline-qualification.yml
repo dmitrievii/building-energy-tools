@@ -17,6 +17,10 @@ on:
       - 'tools/climate_analyzer/tests/test_ige_f1_selected_future.py'
       - 'tools/climate_analyzer/tests/fixtures/f26_hf1/**'
       - 'tools/climate_analyzer/epw_climate_analyzer/future_selected*.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/future_quick*.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/engine/f27*.py'
+      - 'tools/climate_analyzer/scripts/ige_f27_atlas.py'
+      - 'tools/climate_analyzer/tests/test_ige_f27_quick.py'
   push:
     branches: [main]
     paths:
@@ -33,6 +37,10 @@ on:
       - 'tools/climate_analyzer/tests/test_ige_f1_selected_future.py'
       - 'tools/climate_analyzer/tests/fixtures/f26_hf1/**'
       - 'tools/climate_analyzer/epw_climate_analyzer/future_selected*.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/future_quick*.py'
+      - 'tools/climate_analyzer/epw_climate_analyzer/engine/f27*.py'
+      - 'tools/climate_analyzer/scripts/ige_f27_atlas.py'
+      - 'tools/climate_analyzer/tests/test_ige_f27_quick.py'
 
 permissions:
   contents: read
@@ -63,6 +71,8 @@ jobs:
         run: PYTHONPATH=.:tests:../../research/ige_cmip6 python -m unittest test_ige_f1_selected_future.F1MathTests.test_hf2_exact_graz_application_and_offline_replay_with_synthetic_signal -v
       - name: F2.6B actual production routing, coverage, portable replay and latency
         run: PYTHONPATH=.:tests:../../research/ige_cmip6 python -m unittest test_ige_f26b_production -v
+      - name: F2.7 Quick independent morph, tile controls and common analysis
+        run: PYTHONPATH=.:tests:../../research/ige_cmip6 python -m unittest test_ige_f27_quick test_ige_f1_selected_future_ui.F1UITests.test_f27_quick_default_no_unverified_coverage -v
       - name: Retained Graz application replay and local latency benchmark
         run: python scripts/ige_f26a_database.py benchmark --real-replay --output f26a-evidence/report.json
       - uses: actions/upload-artifact@v4

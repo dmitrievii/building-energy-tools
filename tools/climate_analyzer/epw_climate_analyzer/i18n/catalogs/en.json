@@ -3892,5 +3892,13 @@
   "provider.f26b_coverage": "Local NASA database: complete index coverage ({years} annual tiles).",
   "provider.f26b_missing": "No complete local NASA coverage for this request; original source acquisition may be slow.",
   "provider.f26b_database_error": "Local database cannot be admitted: {reason}",
-  "provider.f26b_reading": "Reading verified local climate tiles; no NASA HTTP requests"
+  "provider.f26b_reading": "Reading verified local climate tiles; no NASA HTTP requests",
+  "provider.f27_method": "Future climate method",
+  "provider.f27_quick": "Quick",
+  "provider.f27_advanced": "Advanced",
+  "provider.f27_title": "Quick future climate",
+  "provider.f27_scope": "Temperature-only scenario; relative humidity is retained and dew point recalculated. Other weather fields are inherited.",
+  "provider.f27_baseline": "Model baseline: 1995–2014. The selected EPW is a weather pattern, not assumed to be a climate normal of that period.",
+  "provider.f27_missing": "No verified Quick tile for this request. Select Advanced to use the original NASA workflow.",
+  "provider.f27_coverage": "Complete grid cells: {complete}/{total}"
 }

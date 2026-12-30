@@ -312,6 +312,8 @@ _MESSAGES.update({
     "Reading verified local climate tiles; no NASA HTTP requests": "provider.f26b_reading",
 })
 
+_MESSAGES.update({'Future climate method': 'provider.f27_method', 'Quick': 'provider.f27_quick', 'Advanced': 'provider.f27_advanced', 'Quick future climate': 'provider.f27_title', 'Temperature-only scenario; relative humidity is retained and dew point recalculated. Other weather fields are inherited.': 'provider.f27_scope', 'Model baseline: 1995–2014. The selected EPW is a weather pattern, not assumed to be a climate normal of that period.': 'provider.f27_baseline', 'No verified Quick tile for this request. Select Advanced to use the original NASA workflow.': 'provider.f27_missing'})
+
 def provider_message(state, key, **values):
     return tr("provider."+key,locale=get_locale(state),**{k:str(v) for k,v in values.items()})
 

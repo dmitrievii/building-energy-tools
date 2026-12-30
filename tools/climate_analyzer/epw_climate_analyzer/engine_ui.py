@@ -42,6 +42,10 @@ VARIABLES = {
 
 
 def _scope(st, product: EngineProduct) -> None:
+    if product.report.get("product_kind") == "F27_QUICK_FUTURE":
+        st.info(provider_text(st.session_state,"Temperature-only scenario; relative humidity is retained and dew point recalculated. Other weather fields are inherited."))
+        st.write(product.dataset.display_name)
+        return
     if product.report.get("product_kind") == "F1_SELECTED_BASE_FUTURE":
         r = product.report["future_request"]; d = product.report["diagnostics"]
         st.info(provider_message(st.session_state,"f1_scope_period",model=r["model"],member=r["member"],scenario=r["scenario"],future=f"{r['future_window'][0]}–{r['future_window'][1]}",reference=f"{r['reference_window'][0]}–{r['reference_window'][1]}",pattern=product.report["pattern_year"]))
@@ -99,14 +103,14 @@ def _station_provenance(st, product: EngineProduct) -> None:
 
 def _downloads(st, product: EngineProduct) -> None:
     st.caption(provider_text(st.session_state, "Downloads always contain the complete generated year. View filters do not change the EPW or source data."))
-    left, csv, quality, right = st.columns(4)
+    left, right = st.columns(2)
     left.download_button(provider_text(st.session_state, "Download EPW"), data=product.files["climate.epw"],
         file_name=product.download_stem + ".epw", mime="application/octet-stream", key="ige_download_epw")
     right.download_button(provider_text(st.session_state, "Download data and report ZIP"), data=product.archive,
         file_name=product.download_stem + ".zip", mime="application/zip", key="ige_download_zip")
-    csv.download_button(provider_text(st.session_state, "Download hourly CSV (gzip)"), data=product.files["hourly.csv.gz"],
+    st.download_button(provider_text(st.session_state, "Download hourly CSV (gzip)"), data=product.files["hourly.csv.gz"],
         file_name=product.download_stem + ".csv.gz", mime="application/gzip", key="ige_download_csv")
-    quality.download_button(provider_text(st.session_state, "Download quality report"), data=product.files["ui_report.json"],
+    st.download_button(provider_text(st.session_state, "Download quality report"), data=product.files["ui_report.json"],
         file_name=product.download_stem + "_quality.json", mime="application/json", key="ige_download_quality")
 
 
@@ -140,12 +144,13 @@ def render_engine_source(activate) -> None:
                                    source_override=network_source_label)
         return
     lat, lon, height, height_reference = render_point_picker(st, purpose="historical", sources=sources)
-    st.info(provider_text(st.session_state, "Grid background is not station interpolation."))
-    st.caption(provider_text(st.session_state, "Grid resolution is not a guarantee of local accuracy."))
     left, right = st.columns(2)
     year = left.number_input(provider_text(st.session_state, "Historical year"), 2002, 2025, 2023, step=1, key="ige_s2_year")
     offset = right.selectbox(provider_text(st.session_state, "Standard UTC offset [hours]"), list(range(-12, 13)), index=13, key="ige_s2_offset")
     label = st.text_input(provider_text(st.session_state, "Location label"), "Selected point", max_chars=120, key="ige_s2_label")
+    st.info(provider_text(st.session_state, "Grid background is a gridded reconstruction, not station interpolation."))
+    st.caption(provider_text(st.session_state,"Historical year selects a real calendar year of ERA5 reanalysis delivered by Open-Meteo. ERA5 is a gridded reconstruction combining observations and a weather model, not a station measurement. NASA POWER supplies hourly downwelling longwave radiation. The EPW uses the returned ERA5 grid point and height."))
+    st.caption(provider_text(st.session_state,"2002–2025 is the current source-request window, not a guarantee of a complete year at every point. The fixed standard UTC offset has no daylight-saving changes; only whole-hour offsets are supported. Missing required weather data block export."))
     height_ready = height is None or bool(height_reference)
     request = None
     try:
@@ -154,7 +159,7 @@ def render_engine_source(activate) -> None:
                                         site_elevation_m=height, site_elevation_reference=height_reference)
     except ValueError as exc:
         st.warning(str(exc))
-
+    st.caption(provider_text(st.session_state,"Build sends the selected coordinates and year to Open-Meteo and NASA POWER. Site elevation is retained locally in the request record."))
     if st.button(provider_text(st.session_state, "Generate climate year"), type="primary", key="ige_build_background", disabled=request is None):
         st.session_state.pop(ERROR_KEY, None)
         st.session_state.pop(ERROR_REQUEST_KEY, None)
@@ -185,26 +190,19 @@ def render_engine_source(activate) -> None:
             st.warning(provider_text(st.session_state,"The downloads below belong to the previous completed request. Build the current selection to obtain a new year."))
         st.write(product.dataset.display_name)
         st.success(provider_message(st.session_state,"grid_hourly_records",count=format_number(len(product.dataset.data),locale=get_locale(st.session_state),decimals=0,grouping=True)))
-        geometry = product.report.get("source_geometry", {})
-        point, cell = geometry.get("requested_point"), geometry.get("background_cell")
-        if point and cell:
-            locale = get_locale(st.session_state)
-            def fmt(value, decimals=2):
-                return "—" if value is None else format_number(value, locale=locale, decimals=decimals)
-            st.table({
-                provider_text(st.session_state, "Location label"): [
-                    provider_text(st.session_state, "Latitude [°]"),
-                    provider_text(st.session_state, "Longitude [°]"), "Elevation [m]"],
-                "Site": [fmt(point[0],5), fmt(point[1],5), fmt(product.report.get("diagnostics", {}).get("site_height_m_requested"))],
-                "ERA5": [fmt(cell[0],5), fmt(cell[1],5), fmt(geometry.get("elevation_m_provider_response_proxy"))],
-            })
-            st.caption("ERA5 + NASA POWER · " + fmt(geometry.get("requested_to_background_distance_km")) + " km")
-        st.caption(provider_text(st.session_state,"Historical grid background from ERA5-derived data and NASA POWER longwave. Local station and terrain corrections are not applied. Pressure is a model-surface proxy, not collocated with two-metre temperature/humidity."))
-        st.caption(provider_text(st.session_state,"Research generator · independent station accuracy is not qualified · production readiness is not qualified"))
+        _scope(st, product)
+        with st.expander(provider_text(st.session_state, "What is this grid?"), expanded=True):
+            st.write(provider_text(st.session_state,"Violet: the grid point actually returned by Open-Meteo. The selected site and this grid point may differ. ERA5 is delivered on an approximately 0.25° grid (about 28 km north–south); the map marker is a model location, not a weather station or a verified native model-cell boundary."))
+            st.write(provider_text(st.session_state,"Temperature, dew point, RH, pressure, wind, cloud, precipitation and shortwave radiation come from the ERA5-derived response. NASA POWER longwave uses a separate processing grid; its returned point metadata do not identify native cell boundaries."))
+            st.json(product.report["source_geometry"])
+            st.caption(provider_text(st.session_state,"Open-Meteo historical source: https://open-meteo.com/en/docs/historical-weather-api · NASA POWER: https://power.larc.nasa.gov/"))
+        requested_height = product.report.get("diagnostics", {}).get("site_height_m_requested")
+        if requested_height is not None:
+            st.caption(provider_message(st.session_state,"grid_height_result",height=format_number(requested_height,locale=get_locale(st.session_state),decimals=2)))
+        _downloads(st, product)
         if st.button(provider_text(st.session_state, "Explore this generated climate"), type="primary", key="ige_explore"):
             activate(product.dataset)
             st.rerun()
-        _downloads(st, product)
 
 
 

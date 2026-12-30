@@ -3892,5 +3892,13 @@
   "provider.f26b_coverage": "Lokale NASA-Datenbank: vollständige Indexabdeckung ({years} Jahreskacheln).",
   "provider.f26b_missing": "Keine vollständige lokale NASA-Abdeckung; Originaldatenabruf kann langsam sein.",
   "provider.f26b_database_error": "Lokale Datenbank nicht zulässig: {reason}",
-  "provider.f26b_reading": "Geprüfte lokale Klimakacheln werden gelesen; keine NASA-HTTP-Anfragen"
+  "provider.f26b_reading": "Geprüfte lokale Klimakacheln werden gelesen; keine NASA-HTTP-Anfragen",
+  "provider.f27_method": "Methode für Zukunftsklima",
+  "provider.f27_quick": "Schnell",
+  "provider.f27_advanced": "Erweitert",
+  "provider.f27_title": "Schnelles Zukunftsklima",
+  "provider.f27_scope": "Nur Temperaturszenario; relative Feuchte bleibt erhalten, Taupunkt wird neu berechnet. Andere Wettergrößen werden übernommen.",
+  "provider.f27_baseline": "Modellreferenz: 1995–2014. Die ausgewählte EPW-Datei ist ein Wettermuster, nicht automatisch ein Klimanormal dieser Periode.",
+  "provider.f27_missing": "Keine verifizierte Schnell-Kachel für diese Anfrage. Wählen Sie Erweitert für den ursprünglichen NASA-Ablauf.",
+  "provider.f27_coverage": "Vollständige Gitterzellen: {complete}/{total}"
 }
