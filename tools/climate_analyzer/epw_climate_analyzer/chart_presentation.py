@@ -721,6 +721,7 @@ def responsive_mobile_geometry(fig, settings, st):
     old_margin = layout.margin.to_plotly_json()
     old_height = layout.height
     old_axes = {}
+    old_annotations = layout.annotations
     old_colorbars = []
     old_names = []
     active = {getattr(t, "legend", None) or "legend" for t in fig.data
@@ -785,7 +786,19 @@ def responsive_mobile_geometry(fig, settings, st):
                                 automargin=True,title_standoff=8)
             layout.yaxis.update(anchor="x",side="left",automargin=True,
                                 ticklabelposition="outside",title_standoff=8)
-            layout.margin.l=max(72,3*settings.font_size+24)
+            # Native Plotly title auto-positioning can use the right edge
+            # after Streamlit resize. Anchor the localized title explicitly
+            # outside the left plot boundary, independent of legend geometry.
+            title=layout.yaxis.title.text
+            if title:
+                font=layout.yaxis.title.font.to_plotly_json()
+                font.setdefault("size",settings.font_size)
+                layout.yaxis.title.text=""
+                fig.add_annotation(text=title,xref="paper",yref="paper",
+                    x=0,y=.5,xshift=-max(48,3*settings.font_size+8),
+                    xanchor="center",yanchor="middle",textangle=-90,
+                    showarrow=False,font=font,name="ige_psych_mobile_y_title")
+            layout.margin.l=max(78,4*settings.font_size+22)
             layout.margin.r=16
         # Move only a single continuous scale; multiple scales retain their
         # independent positions. Do not materialize implicit marker colorbars.
@@ -853,6 +866,7 @@ def responsive_mobile_geometry(fig, settings, st):
         layout.title = old_title
         layout.margin = old_margin
         layout.height = old_height
+        layout.annotations = old_annotations
         for trace, name in old_names:
             trace.name = name
         for bar, value in old_colorbars:

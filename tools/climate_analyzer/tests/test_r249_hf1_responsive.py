@@ -52,8 +52,14 @@ def test_psychrometric_mobile_reclaims_legend_domain_and_restores_axes():
         assert tuple(fig.layout.xaxis.domain)==(0.,1.)
         assert fig.layout.yaxis.side=="left"
         assert fig.layout.yaxis.anchor=="x"
+        assert not fig.layout.yaxis.title.text
+        label=next(a for a in fig.layout.annotations if a.name=="ige_psych_mobile_y_title")
+        assert label.text=="Влагосодержание [г/кг]"
+        assert label.x==0 and label.xshift<0 and label.textangle==-90
+        assert fig.layout.margin.l > abs(label.xshift)
         assert fig.layout.xaxis.side=="bottom"
         assert tuple(fig.layout.xaxis.range)==(-20,50)
         assert tuple(fig.layout.yaxis.range)==(0,20)
     assert fig.layout.xaxis.to_plotly_json()==before["layout"]["xaxis"]
     assert fig.layout.yaxis.to_plotly_json()==before["layout"]["yaxis"]
+    assert not fig.layout.annotations
