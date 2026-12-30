@@ -4794,38 +4794,29 @@ def render_monthly_radiation(df: pd.DataFrame, *, ground_albedo=None, allow_surf
         st.info(solar_display("No solar irradiation observations are available in the selected interval."))
         return
 
-    modes = ["Source radiation"]
-    if allow_surface and surface_available(df):
-        modes.append("Surface irradiation (POA)")
-    basis = st.selectbox(solar_display("Radiation basis"), modes, key="monthly_radiation_basis",format_func=solar_display)
+    tilt = st.slider(solar_display("Surface tilt [deg]"), 0.0, 90.0, 0.0, 5.0,
+                     key="hf6_monthly_tilt", help=solar_text("tilt_help")) if allow_surface and surface_available(df) else 0.
     style = st.selectbox(solar_display("Chart type"), ["Bar chart", "Line chart", "Monthly rose"], key="monthly_radiation_style",format_func=solar_display)
     rose_style = "Sectors"
     if style == "Monthly rose":
         rose_style = st.selectbox(solar_display("Rose style"), ["Sectors", "Lines"], index=0,
                                   key="monthly_radiation_rose_style",format_func=solar_display)
-    tilt = None
-    if basis == "Source radiation":
-        quantities = st.multiselect(solar_display("Radiation quantity"), source, default=source,
-                                     key="monthly_source_quantities",format_func=solar_display)
+    if tilt == 0:
+        quantities = st.multiselect(solar_display("Radiation quantity"), source, default=["GHI"] if "GHI" in source else source[:1],
+                                     key="hf6_monthly_horizontal_quantities",format_func=solar_display)
         st.caption(solar_text("source_planes"))
         if not quantities:
             st.info(solar_display("Select at least one radiation quantity."))
             return
         monthly = monthly_source_irradiation(df, quantities)
     else:
-        tilt = st.slider(solar_display("Surface tilt [deg]"), 0.0, 90.0, 90.0, 5.0,
-                         key="monthly_poa_tilt", help=solar_text("tilt_help"))
-        if tilt == 0:
-            surfaces = [("Horizontal", 0.)]
-            st.caption(solar_display("At zero tilt, orientation has no effect."))
-        else:
-            orientations = st.multiselect(solar_display("Surface orientation"), [*SURFACE_NAMES, "Custom"],
+        orientations = st.multiselect(solar_display("Surface orientation"), [*SURFACE_NAMES, "Custom"],
                 default=["North", "East", "South", "West"], key="monthly_poa_orientations",format_func=solar_display)
-            surfaces = [(name, SURFACE_NAMES[name]) for name in orientations if name != "Custom"]
-            if "Custom" in orientations:
-                azimuth = st.slider(solar_display("Custom azimuth [deg]"), 0.0, 359.0, 180.0, 1.0,
-                                    key="monthly_poa_azimuth", help=solar_text("azimuth_help"))
-                surfaces.append((f"Custom {azimuth:g}°", azimuth))
+        surfaces = [(name, SURFACE_NAMES[name]) for name in orientations if name != "Custom"]
+        if "Custom" in orientations:
+            azimuth = st.slider(solar_display("Custom azimuth [deg]"), 0.0, 359.0, 180.0, 1.0,
+                                key="monthly_poa_azimuth", help=solar_text("azimuth_help"))
+            surfaces.append((f"Custom {azimuth:g}°", azimuth))
         quantities = st.multiselect(solar_display("Radiation quantity"), list(SURFACE_FIELDS),
                                      default=["Total POA"], key="monthly_poa_quantities",format_func=solar_display)
         if not quantities or not surfaces:
@@ -5124,14 +5115,16 @@ def render_solar(df: pd.DataFrame) -> None:
     if chart_group == "Sky radiation distribution":
         render_sky_radiation_distribution(df)
     elif chart_group == "Radiation variable explorer":
-        from epw_climate_analyzer.surface_radiation_views import with_diffuse_fraction,poa_frame
-        basis=st.selectbox(solar_display("Radiation basis"),["Source radiation"]+(["Surface irradiation (POA)"] if surface_available(df) else []),key="solar_explorer_basis",format_func=solar_display)
-        if basis=="Surface irradiation (POA)":
-            tilt=st.slider(solar_display("Surface tilt [deg]"),0.,90.,90.,5.,key="solar_explorer_tilt")
-            azimuth=st.slider(solar_display("Surface azimuth [deg]"),0.,359.,180.,1.,key="solar_explorer_azimuth") if tilt else 0.
-            data=poa_frame(df,tilt,azimuth,ground_albedo)
+        from epw_climate_analyzer.surface_radiation_views import explorer_plane
+        tilt=st.slider(solar_display("Surface tilt [deg]"),0.,90.,0.,5.,key="hf6_solar_explorer_tilt") if surface_available(df) else 0.
+        azimuth=st.slider(solar_display("Surface azimuth [deg]"),0.,359.,180.,1.,key="hf6_solar_explorer_azimuth") if tilt else 0.
+        data,quantities=explorer_plane(df,tilt,azimuth,ground_albedo)
+        if not quantities:
+            st.info(solar_display("No solar irradiation observations are available in the selected interval."))
+        else:
             data.attrs["r24_solar_plane"]=f"selected plane (tilt {tilt:g}°, surface azimuth {azimuth:g}°)"
-            render_generic_variable_page(data,["Total POA","Direct POA","Sky diffuse POA","Ground-reflected POA"],"Total POA","Solar surface irradiation",None,variable_key="r223_solar_poa_variable")
+            render_generic_variable_page(data,quantities,quantities[0],"Solar radiation",None,variable_key="hf6_solar_quantity_horizontal" if tilt==0 else "hf6_solar_quantity_oriented")
+        if tilt:
             st.caption(solar_text("poa_note"))
             with st.expander({"ru":"Энергетическое замыкание POA","de":"POA-Strahlungsbilanz","es":"Balance energético POA"}.get(solar_locale,"POA energy closure")):
                 st.caption({"ru":"GHI и DHI задают вертикальную проекцию эффективного вектора прямого излучения; DNI и солнечная геометрия задают горизонтальную проекцию. Это согласование интервальных данных, а не восстановление мгновенного DNI.",
@@ -5139,9 +5132,7 @@ def render_solar(df: pd.DataFrame) -> None:
                     "es":"GHI y DHI fijan la proyección vertical del vector directo efectivo; DNI y geometría solar fijan la horizontal. Es un modelo de reconciliación de intervalos."}.get(solar_locale,"GHI and DHI anchor the vertical projection of the effective beam vector; DNI and solar geometry define its lateral projection. This reconciles interval energies, not instantaneous DNI."))
                 st.json({k:v for k,v in data.attrs.items() if k.startswith("poa_")})
         else:
-            data=with_diffuse_fraction(df)
-            render_generic_variable_page(data,["Global horizontal radiation","Direct normal radiation","Diffuse horizontal radiation","Diffuse radiation fraction"],"Global horizontal radiation","Solar radiation",None,variable_key="r223_solar_source_variable")
-            st.caption(solar_text("fraction_note"))
+            st.caption(solar_text("source_planes"))
     elif chart_group == "Monthly radiation":
         render_monthly_radiation(df, ground_albedo=ground_albedo)
     elif chart_group == "Radiation totals":

@@ -42,3 +42,26 @@ def orientation_curves(matrix):
         xaxis=dict(title="Surface azimuth [°]",range=[0,360],tickvals=[0,90,180,270,360],ticktext=["0° N","90° E","180° S","270° W","360° N"]),
         yaxis_title="Irradiation [kWh/m²]",legend=dict(orientation="h",y=-.2))
     return fig
+
+
+def explorer_plane(df,tilt=0.,azimuth=0.,albedo=None):
+    """One surface-first selector, retaining independent source quantities."""
+    from .monthly_radiation import available_source_quantities
+    source=available_source_quantities(df)
+    data=with_diffuse_fraction(df)
+    labels=[]
+    if tilt==0.:
+        if "GHI" in source:labels.append("Global horizontal radiation")
+        if "GHI" in source and "DHI" in source:
+            g=pd.to_numeric(data[SOURCE_FIELDS["GHI"]],errors="coerce")
+            d=pd.to_numeric(data[SOURCE_FIELDS["DHI"]],errors="coerce")
+            data["poa_direct_wh_m2"]=(g-d).where(np.isfinite(g)&np.isfinite(d)&(g>=d)&(d>=0))
+            if data["poa_direct_wh_m2"].notna().any():labels.append("Direct POA")
+        if "DHI" in source:labels.append("Diffuse horizontal radiation")
+    else:
+        data=poa_frame(data,tilt,azimuth,albedo)
+        labels.extend(["Total POA","Direct POA","Sky diffuse POA","Ground-reflected POA"])
+    if "DNI" in source:labels.append("Direct normal radiation")
+    if FRACTION in data and data[FRACTION].notna().any():labels.append("Diffuse radiation fraction")
+    data.attrs["r223_solar_plane_angles"]=(float(tilt),float(azimuth))
+    return data,labels
