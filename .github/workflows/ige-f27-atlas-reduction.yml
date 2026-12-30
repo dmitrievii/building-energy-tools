@@ -1,0 +1,40 @@
+name: IGE F2.7 Atlas climatology reduction
+on:
+  push:
+    paths:
+      - '.github/workflows/ige-f27-atlas-reduction.yml'
+      - 'scripts/ige_f27_reduce.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  reduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        experiment: [historical, ssp1_2_6, ssp2_4_5, ssp3_7_0, ssp5_8_5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install 'netCDF4==1.7.2' numpy
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52709372821
+          name: atlas-original-${{ matrix.experiment }}
+          path: atlas-acquisition
+      - run: python scripts/ige_f27_reduce.py
+        env:
+          ATLAS_EXPERIMENT: ${{ matrix.experiment }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atlas-climatology-${{ matrix.experiment }}
+          path: atlas-reduced/
+          if-no-files-found: error
+          retention-days: 30
