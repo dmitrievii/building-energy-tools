@@ -280,12 +280,46 @@ def profile_line_chart(df,column,aggregation,title,unit,representation="Observed
     return fig
 
 
+def solar_profile_axis(fig, column, unit):
+    """Deterministic, zero-based irradiation scale from plotted values only."""
+    import math
+    if not is_irradiation_metric(column) or unit not in ("Wh/m²", "kWh/m²", "W/m²", "Wh/m2", "kWh/m2", "W/m2"):
+        return fig
+    axis=fig.layout.yaxis
+    if axis.type not in (None,"linear") or axis.matches or axis.scaleanchor:
+        return fig
+    maxima=[]
+    for trace in fig.data:
+        if trace.type not in ("scatter","scattergl","bar") or trace.yaxis not in (None,"y"):
+            continue
+        if trace.visible is False or trace.visible=="legendonly" or trace.y is None:
+            continue
+        values=pd.to_numeric(pd.Series(trace.y),errors="coerce").to_numpy(dtype=float)
+        values=values[np.isfinite(values)]
+        if values.size:
+            if values.min()<0:
+                return fig
+            maxima.append(float(values.max()))
+    if not maxima:
+        return fig
+    peak=max(maxima)
+    target=peak*1.05/10 if peak>0 else .1
+    decade=10.**math.floor(math.log10(target))
+    step=next(m*decade for m in (1,2,2.5,5,10) if m*decade>=target)
+    upper=math.ceil(peak*1.05/step)*step if peak>0 else 1.
+    fig.update_yaxes(range=[0.,upper],autorange=False,tickmode="linear",
+                     tick0=0.,dtick=step,autorangeoptions=dict(minallowed=0.,maxallowed=upper))
+    return fig
+
+
 def time_series_profile_chart(df,column,aggregation,title,unit,representation):
     if representation=="Min–mean–max":
-        return profile_ribbon_chart(df,column,aggregation,title,unit)
-    if representation=="P05–median–P95":
-        return percentile_band_chart(df,column,aggregation,title,unit)
-    return profile_line_chart(df,column,aggregation,title,unit,representation)
+        fig=profile_ribbon_chart(df,column,aggregation,title,unit)
+    elif representation=="P05–median–P95":
+        fig=percentile_band_chart(df,column,aggregation,title,unit)
+    else:
+        fig=profile_line_chart(df,column,aggregation,title,unit,representation)
+    return solar_profile_axis(fig,column,fig.layout.yaxis.title.text or unit)
 
 
 def profile_ribbon_chart(
