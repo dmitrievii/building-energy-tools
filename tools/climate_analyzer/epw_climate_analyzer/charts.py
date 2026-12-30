@@ -1919,8 +1919,13 @@ def psychrometric_chart(
         ),
         margin=dict(l=64, r=24, t=74, b=70 if hide_climate_legend else 155),
     )
-    fig.update_xaxes(domain=[0.0, 0.72], range=list(axis_ranges[0]), autorange=False, constrain="domain")
-    fig.update_yaxes(range=list(axis_ranges[1]), autorange=False)
+    meta=dict(fig.layout.meta or {})
+    meta["ige_psychrometric_cartesian"]=True
+    fig.update_layout(meta=meta)
+    fig.update_xaxes(domain=[0.0, 0.72], range=list(axis_ranges[0]), autorange=False,
+                     constrain="domain", side="bottom", anchor="y", automargin=True)
+    fig.update_yaxes(range=list(axis_ranges[1]), autorange=False, side="left",
+                     anchor="x", automargin=True, title_standoff=8)
     return fig
 
 def wind_rose_chart(

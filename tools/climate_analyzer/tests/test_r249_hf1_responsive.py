@@ -36,3 +36,24 @@ def test_calendar_axis_typography():
     apply_chart_presentation(fig, ChartPresentationSettings(font_size=18))
     assert fig.layout.xaxis.tickfont.size == 18
     assert fig.layout.yaxis.tickfont.size == 18
+
+
+def test_psychrometric_mobile_reclaims_legend_domain_and_restores_axes():
+    from types import SimpleNamespace
+    from epw_climate_analyzer.chart_presentation import responsive_mobile_geometry
+    fig=go.Figure(go.Scatter(x=[0,20],y=[0,10],name="Zone",legend="legend2",showlegend=True))
+    fig.update_layout(meta={"ige_psychrometric_cartesian":True},height=750,
+        xaxis=dict(domain=[0,.72],range=[-20,50],title="Температура [°C]",side="bottom"),
+        yaxis=dict(range=[0,20],title="Влагосодержание [г/кг]",side="left"),
+        legend2=dict(orientation="v",x=.755,y=1))
+    before=fig.to_plotly_json()
+    st=SimpleNamespace(context=SimpleNamespace(headers={"User-Agent":"Android Mobile"}))
+    with responsive_mobile_geometry(fig,ChartPresentationSettings(),st):
+        assert tuple(fig.layout.xaxis.domain)==(0.,1.)
+        assert fig.layout.yaxis.side=="left"
+        assert fig.layout.yaxis.anchor=="x"
+        assert fig.layout.xaxis.side=="bottom"
+        assert tuple(fig.layout.xaxis.range)==(-20,50)
+        assert tuple(fig.layout.yaxis.range)==(0,20)
+    assert fig.layout.xaxis.to_plotly_json()==before["layout"]["xaxis"]
+    assert fig.layout.yaxis.to_plotly_json()==before["layout"]["yaxis"]

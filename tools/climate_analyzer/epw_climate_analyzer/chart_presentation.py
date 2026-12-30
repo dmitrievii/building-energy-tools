@@ -776,6 +776,17 @@ def responsive_mobile_geometry(fig, settings, st):
                 legend.update(orientation="v",xref="container",yref="container",
                               x=0,xanchor="left",y=offset/layout.height,yanchor="top")
                 offset -= h
+        # Psychrometric desktop geometry reserves 28% for the zone legend.
+        # On narrow screens the legend has moved below; reclaim that space.
+        if (layout.meta or {}).get("ige_psychrometric_cartesian") and settings.legend_position == "Auto":
+            for key in ("xaxis","yaxis"):
+                old_axes.setdefault(key,getattr(layout,key).to_plotly_json())
+            layout.xaxis.update(domain=[0.,1.],anchor="y",side="bottom",
+                                automargin=True,title_standoff=8)
+            layout.yaxis.update(anchor="x",side="left",automargin=True,
+                                ticklabelposition="outside",title_standoff=8)
+            layout.margin.l=max(72,3*settings.font_size+24)
+            layout.margin.r=16
         # Move only a single continuous scale; multiple scales retain their
         # independent positions. Do not materialize implicit marker colorbars.
         bars = []
