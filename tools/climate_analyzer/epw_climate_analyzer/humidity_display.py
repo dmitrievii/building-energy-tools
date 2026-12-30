@@ -61,3 +61,14 @@ def humidity_ratio(t_c, rh, pressure_pa):
     if not 0 <= e < pressure_pa:
         raise ValueError("Chart guide vapour exceeds its reference pressure")
     return EPSILON*e/(pressure_pa-e)
+
+
+def guide_temperature_range(t_min, t_max):
+    """Intersect display-only construction domain with the declared water law.
+
+    The small interior margin avoids floating-point rounding back onto the
+    open Kelvin endpoints. Never apply this to source observations.
+    """
+    if current_water_curve() == "MURPHY_KOOP_WATER":
+        return max(float(t_min), 123.0-273.15+1e-6), min(float(t_max),332.0-273.15-1e-6)
+    return float(t_min),float(t_max)

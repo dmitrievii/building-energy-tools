@@ -42,6 +42,27 @@ class QuickTests(unittest.TestCase):
         self.assertTrue(all(a[:6]==b[:6] and a[9:]==b[9:] for a,b in zip(before,after)))
         self.assertAlmostEqual(sum(float(r[33]) for r in after),989.3,places=6)
 
+    def test_murphy_koop_chart_guides_wide_viewport(self):
+        import pandas as pd
+        import plotly.graph_objects as go
+        from epw_climate_analyzer.charts import _add_psychrometric_metric_layers
+        from epw_climate_analyzer.humidity_display import source_humidity_chart, humidity_ratio
+        frame=pd.DataFrame({"atmospheric_station_pressure_pa":[97000.]})
+        frame.attrs["ige_display_water_curve"]="MURPHY_KOOP_WATER"
+        @source_humidity_chart
+        def draw(df,chart_type):
+            fig=go.Figure()
+            _add_psychrometric_metric_layers(fig,chart_type,97000.,(-160.,65.),(0.,35.),(-20.,130.),
+                ["Relative humidity","Dry-bulb temperature","Humidity ratio","Wet-bulb temperature",
+                 "Vapour pressure","Specific volume","Enthalpy"])
+            self.assertGreater(len(fig.data),0)
+            self.assertFalse(any(str(trace.name).startswith("Twb") for trace in fig.data))
+            with self.assertRaisesRegex(ValueError,"DOMAIN"):
+                humidity_ratio(60.,1.,97000.)
+            if chart_type=="T-d":
+                self.assertTrue(all(-150.15<float(x)<58.85 for trace in fig.data for x in trace.x))
+        for kind in ("T-d","i-d"):draw(frame,kind)
+
     def test_missing_and_invalid_signal_refused(self):
         for bad in ([1]*11,[float("nan")]*12,[100]*12):
             with self.assertRaises(ValueError): morph(self.base,{**self.signal,"delta_K":bad})

@@ -8,7 +8,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 from plotly.colors import sample_colorscale
 import psychrolib
-from .humidity_display import source_humidity_chart, humidity_ratio, current_water_curve
+from .humidity_display import source_humidity_chart, humidity_ratio, current_water_curve, guide_temperature_range
 
 from .aggregations import (
     HEATMAP_COMPARE_HOUR,
@@ -1392,7 +1392,11 @@ def _add_psychrometric_metric_layers(
     t_min, t_max = t_range or (-10.0, 50.0)
     d_min, d_max = d_range or (0.0, 35.0)
     h_min, h_max = h_range or (-20.0, 130.0)
-    t_values = np.arange(t_min, t_max + 0.01, 0.75)
+    t_min, t_max = guide_temperature_range(t_min,t_max)
+    if t_min >= t_max:
+        return
+    t_values = np.arange(t_min, t_max, 0.75)
+    t_values = np.append(t_values,t_max)
 
     if "Relative humidity" in layers:
         internal_type = "i-d" if chart_type == "i-d" else "T-d"
@@ -1400,7 +1404,7 @@ def _add_psychrometric_metric_layers(
             _add_line(fig, list(curve["x"]), list(curve["y"]), str(curve["label"]), dash="dash", width=0.75)
 
     if "Dry-bulb temperature" in layers:
-        for t in np.arange(np.floor(t_min / 5) * 5, np.ceil(t_max / 5) * 5 + 0.1, 5):
+        for t in np.arange(np.ceil(t_min / 5) * 5, np.floor(t_max / 5) * 5 + 0.1, 5):
             d_stop = min(d_max, _sat_humidity_ratio_g_kg(float(t), pressure_pa))
             d_values = np.linspace(max(0.0, d_min), max(d_stop, max(0.0, d_min)), 32)
             points = [_psychrometric_point_from_td(float(t), float(d), chart_type) for d in d_values]
@@ -1592,7 +1596,9 @@ def _add_psychrometric_tile_occupancy(
         colorscale = _metric_colorscale(color_metric_column)
     for _, row in tiles.iterrows():
         t0 = float(row["temperature_bin_c"])
-        t1 = t0 + 1.0
+        t0,t1 = guide_temperature_range(t0,t0 + 1.0)
+        if t0 >= t1:
+            continue
         rh0 = float(row["rh_bin_pct"])
         rh1 = min(rh0 + 5.0, 100.0)
         corners_td = [
