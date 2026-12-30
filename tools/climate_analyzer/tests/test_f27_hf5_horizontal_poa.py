@@ -53,3 +53,28 @@ def test_closed_source_matches_original_pvlib():
             solar_zenith=df.solar_apparent_zenith_deg,solar_azimuth=df.solar_azimuth_deg,
             dni=df[N],ghi=df[G],dhi=df[D],albedo=.2)
         np.testing.assert_allclose(p[T],ref["poa_global"],rtol=0,atol=1e-9)
+
+
+def test_real_graz_epw_hourly_and_monthly_identity():
+    import csv
+    import gzip
+    from pathlib import Path
+    from epw_climate_analyzer.solar import add_solar_position_for_site
+    fixture=Path(__file__).parent/"fixtures/f26_hf1/graz_tmyx.epw.gz"
+    with gzip.open(fixture,"rt",encoding="utf-8-sig") as stream:
+        rows=list(csv.reader(stream))[8:]
+    assert len(rows)==8760
+    idx=pd.DatetimeIndex([pd.Timestamp(2001,int(r[1]),int(r[2]))+
+        pd.Timedelta(hours=int(r[3])-1,minutes=30) for r in rows])
+    df=pd.DataFrame({G:[float(r[13]) for r in rows],
+                     N:[float(r[14]) for r in rows],
+                     D:[float(r[15]) for r in rows]},index=idx)
+    df=add_solar_position_for_site(df,latitude=46.9806,longitude=15.44,
+                                   elevation_m=363.,utc_offset_hours=1.)
+    p=surface_irradiance_components(df,0.,180.)
+    valid=p[T].notna()
+    assert valid.sum()>8700
+    np.testing.assert_array_equal(p.loc[valid,T],df.loc[valid,G])
+    pd.testing.assert_series_equal(p[T].groupby(idx.month).sum(),
+        df[G].where(valid).groupby(idx.month).sum(),check_names=False)
+    print("HF5_GRAZ",int(valid.sum()),p.attrs)
